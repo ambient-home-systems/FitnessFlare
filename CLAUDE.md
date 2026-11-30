@@ -83,7 +83,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - The sign-in library and its plugins are pinned to one exact version. Moving it is its own pull request.
 - Nobody signs up without an invitation, except the first person on an empty install.
 - A second factor is asked for and never forced: a member may sign in with a password alone. That is the owner's decision; do not add a block.
-- The passkey relying-party ID is a setting and cannot change once passkeys exist. Do not derive it somewhere new.
+- The passkey relying-party ID is the app's own host. Never set it to a parent domain: the owner uses that domain for other apps, some with passkeys of their own.
 
 ### Licensing and the reference product
 

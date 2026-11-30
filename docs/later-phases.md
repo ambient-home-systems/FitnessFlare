@@ -36,7 +36,7 @@ The planner reads the reference product's public feature pages for the phase and
 | CSV importers | Diary and check-ins. Each is a job that ends in a review, never a silent write | — |
 | The one-time importer | From the household's existing instance ([conflict 10](implementation-plan.md#conflicts-with-the-build-plan)) | — |
 | Adaptive TDEE and measured BMR | Now that weight history exists | — |
-| Cutover | The old address moves to this app after the gate | Needs owner |
+| Cutover | The old address moves to this app after the gate. Passkeys belong to the old host, so each member signs in once on the new address by password or a fresh invitation and adds a passkey again; the plan writes those steps out | Needs owner |
 
 **The plan must settle:** the importer's route and its legal comfort; the chart library and a house chart style; the adaptive estimator, designed fresh and tested on the imported history before it steers anyone's target; whether a job mechanism beyond queue stages is needed; how the ten sample dates are compared, and what counts as a match when the two apps round differently.
 
