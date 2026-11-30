@@ -27,8 +27,8 @@
   // Resources are named, never identified by ID. Wrangler creates each one on
   // the first deploy and finds it by name afterwards, as it does for Recipeflare.
   //
-  // Only apps/worker/src/data/core/ touches DB (T0.5 adds the guard). The
-  // binding is never renamed. Migrations are one folder each, as Drizzle
+  // Only apps/worker/src/data/core/ touches DB: routes are given the bindings
+  // without it (implementation plan §4.6). The binding is never renamed. Migrations are one folder each, as Drizzle
   // writes them; Wrangler records a migration by its path, so a folder is
   // never renamed either.
   "d1_databases": [

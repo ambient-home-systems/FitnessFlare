@@ -73,24 +73,25 @@ Merging T0.3 to `main` deploys staging. Then run the production deploy once (see
 
 **Staging** deploys by itself when a pull request merges to `main` and the checks pass (the `deploy-staging` job in `.github/workflows/ci.yml`). To try a branch on staging before it merges: **Actions** > **Deploy** > **Run workflow**, choose the branch, and leave the target as `staging`.
 
-**Production**: **Actions** > **Deploy** > **Run workflow**, on `main`, with the target `production`. The run runs lint, typecheck and the tests, then deploys; it does not wait for a further approval. It refuses to deploy production from any branch but `main`.
+**Production**: **Actions** > **Deploy** > **Run workflow**, on `main`, with the target `production`. The run runs lint, typecheck, the two database checks and the tests, then deploys; it does not wait for a further approval. It refuses to deploy production from any branch but `main`.
 
 Both run the same script, `scripts/deploy.mjs`, which:
 
 1. fails at once if `APP_HOSTNAME` is missing or is not a plain hostname, without printing it;
 2. builds the web app;
-3. applies any database migrations to that environment's remote database (from T0.5);
+3. applies any database migrations to that environment's remote database, with `wrangler d1 migrations apply DB --remote`;
 4. sets any Worker secrets it is given (from T0.6);
 5. deploys the Worker with the hostname as its custom domain.
 
 Everything Wrangler prints passes through the script, which replaces anything shaped like a Cloudflare ID, the hostname, and every domain above the hostname. GitHub masks the secrets themselves.
 
-Migrations run before the new code is uploaded, so each migration must work with the code that is already live. Migrations only move forward.
+Migrations run before the new code is uploaded, so each migration must work with the code that is already live. Migrations only move forward. D1 records each one it has applied, by its folder's path, in the database's own `d1_migrations` table; a migration already recorded is skipped.
 
 ## Checking a deploy
 
 - Open `https://<hostname>/api/v1/health`. It should answer `{"status":"ok"}`.
 - Open the hostname. The app's page should load.
+- In the deploy log, the step "apply database migrations" should list each new migration with a tick, or say there is nothing to apply. To see what a database has applied, with Wrangler signed in: `pnpm exec wrangler d1 migrations list DB --remote --env staging` lists the ones still waiting (`--env ""` for production).
 - In the Cloudflare dashboard, under **Workers & Pages**, the Worker's **Settings** > **Domains & Routes** should list the hostname as a custom domain, with **workers.dev** and **Preview URLs** off.
 - In the deploy log, the hostname should appear only as `***` or `<hostname>`, and IDs only as `<id>`. A `workers.dev` address there means something is wrong: the script is set to fail before that can happen.
 

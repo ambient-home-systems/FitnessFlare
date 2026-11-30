@@ -12,3 +12,5 @@ coverage/
 *.tsbuildinfo
 worker-configuration.d.ts
 .DS_Store
+# Scratch files written and removed by scripts/*.test.ts
+.probes/
