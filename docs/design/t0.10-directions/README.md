@@ -1,6 +1,8 @@
 # T0.10: three visual directions
 
-30 Nov 2026. Three directions for the app's shell and the Today screen, for the owner to choose one. Each is a sketch of an iPhone's first screen (390 by 844 CSS pixels), in light and dark, with invented people and food. Open the HTML files in a browser at that width, or look at the PNGs: light on the left, dark on the right.
+30 Nov 2026. Three directions for the app's shell and the Today screen, for the owner to choose one.
+
+**Chosen: C, the category standard**, by the owner on 30 Nov 2026, with Apple Health and Fitness as the products whose finish it should match. It is recorded in [apps/web/DESIGN.md](../../../apps/web/DESIGN.md), with its tokens in `apps/web/src/styles/tokens.css`. One value moved on the way: the light accent was darkened from `#0b7f7a` to `#0a7570` so that accent text passes 4.5 to 1 on the grey ground. A and B are kept here as the record of what was offered. Each is a sketch of an iPhone's first screen (390 by 844 CSS pixels), in light and dark, with invented people and food. Open the HTML files in a browser at that width, or look at the PNGs: light on the left, dark on the right.
 
 The product brief they answer is [PRODUCT.md](../../../PRODUCT.md). All three show the same day, so only the direction differs: Alex has eaten 1,410 of 2,250 kcal, protein is behind, breakfast and lunch are logged. The navigation is the same in all three (Today, Foods, Log, Goals, More), since the plan's Phase 1 screens need those places whichever direction is chosen. Only the chosen direction goes on to `apps/web/DESIGN.md` and tokens.
 

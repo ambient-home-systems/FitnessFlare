@@ -11,6 +11,7 @@
       "!**/pnpm-lock.yaml",
       "!**/*.md",
       "!apps/worker/migrations",
+      "!docs/design",
       "!apps/worker/src/data/core/auth-schema.ts"
     ]
   },

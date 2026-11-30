@@ -54,6 +54,7 @@ It belongs to the household and runs on the household's own account; it is not a
 - It must not become a gym-bro app: no aggressive dark-neon styling, flames, "beast mode" or hype copy.
 - It must not become a dense dashboard: Today reads at a glance on a phone, not as a wall of charts and tiles.
 - Teenagers use it too, so nothing in its look or words should assume an adult audience.
+- The visual direction is the category standard, played straight: the familiar food-tracker layout at full fidelity, chosen by the owner on 30 Nov 2026 over two directions of the app's own. Convention is the commitment; no irony and no smuggled quirk. Apple Health and Fitness are the products it sits alongside, and their finish is the bar. The system is recorded in `apps/web/DESIGN.md`.
 
 ## Evidence on Hand
 

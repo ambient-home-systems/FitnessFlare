@@ -1,0 +1,134 @@
+/*
+ * Design tokens for FitnessFlare: the category standard, played straight
+ * (docs/design/t0.10-directions/, chosen by the owner on 30 Nov 2026), with
+ * Apple Health and Fitness as the bar for finish.
+ *
+ * Colours are hex on purpose: tokens.test.ts reads this file and checks the
+ * WCAG contrast of every text and control pairing in both themes.
+ *
+ * Light is a phone at the table in daylight. Dark is the same phone in the
+ * evening, designed for it and not made by inverting light. The shell follows
+ * the iPhone's own setting (T0.11 sets data-theme from it); the mock harness
+ * can force either.
+ */
+:root {
+  color-scheme: light;
+
+  /* Text: the label colour, and a secondary one for amounts, units and hints. */
+  --ff-ink: #111827;
+  --ff-ink-secondary: #545a68;
+
+  /* Grouped ground, as in Settings and Health: white cards on a light grey. */
+  --ff-ground: #f2f2f7;
+  --ff-surface: #ffffff;
+  --ff-surface-sunk: #f2f2f7;
+
+  /* Hairlines between rows (decorative), and the line around a control (meaningful). */
+  --ff-rule: #e5e5ea;
+  --ff-rule-strong: #8a8a90;
+
+  /* The one accent: the ring, the Log button, links, the current tab. */
+  --ff-accent: #0a7570;
+  --ff-accent-press: #065e59;
+  --ff-on-accent: #ffffff;
+  --ff-accent-tint: #dcf1ef;
+
+  /* Macros: the same colour wherever a nutrient is drawn. */
+  --ff-protein: #c2417a;
+  --ff-carbs: #2f6fd6;
+  --ff-fat: #b7791f;
+
+  /* The coach's warning (behind or over a goal), and destructive actions. */
+  --ff-warn: #a84b14;
+  --ff-danger: #c2362c;
+  --ff-danger-press: #a12c24;
+  --ff-on-danger: #ffffff;
+
+  /* States. */
+  --ff-focus: #0a64d6;
+  --ff-notice: #fff1cc;
+  --ff-on-notice: #111827;
+  --ff-skeleton: #e5e5ea;
+  --ff-card-shadow: 0 1px 3px rgb(17 24 39 / 0.06);
+  --ff-overlay-shadow: 0 12px 32px rgb(17 24 39 / 0.18), 0 2px 6px rgb(17 24 39 / 0.1);
+  /* What dims the page behind a sheet. */
+  --ff-scrim: rgb(17 24 39 / 0.4);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ff-ink: #f2f2f7;
+  --ff-ink-secondary: #a1a1aa;
+
+  --ff-ground: #000000;
+  --ff-surface: #1c1c1e;
+  --ff-surface-sunk: #2c2c2e;
+
+  --ff-rule: #2c2c2e;
+  --ff-rule-strong: #8e8e93;
+
+  --ff-accent: #3cc6bd;
+  --ff-accent-press: #2fb0a8;
+  --ff-on-accent: #04201f;
+  --ff-accent-tint: #123a38;
+
+  --ff-protein: #f07aa8;
+  --ff-carbs: #7aa7f5;
+  --ff-fat: #e8b45b;
+
+  --ff-warn: #f0a46b;
+  --ff-danger: #ff6961;
+  --ff-danger-press: #ff847d;
+  --ff-on-danger: #1f0705;
+
+  --ff-focus: #6fb2ff;
+  --ff-notice: #3d3214;
+  --ff-on-notice: #fff1cc;
+  --ff-skeleton: #2c2c2e;
+  --ff-card-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  --ff-overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+  --ff-scrim: rgb(0 0 0 / 0.6);
+}
+
+:root {
+  /* Type: the iPhone's own face. The root size is the body size: on iOS it is
+     the text-size setting (Dynamic Type, through app.css), elsewhere 17 px. Each
+     step is one of Apple's text styles as a share of body, so the whole scale
+     follows the setting. */
+  --ff-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
+  --ff-text-caption: 0.7059rem; /* 12 px at the default size: tab labels */
+  --ff-text-footnote: 0.7647rem; /* 13 px: units, small print */
+  --ff-text-subhead: 0.8824rem; /* 15 px: secondary rows, the coach's line */
+  --ff-text-body: 1rem; /* 17 px: rows, buttons, fields */
+  --ff-text-title3: 1.1765rem; /* 20 px: section titles */
+  --ff-text-title2: 1.2941rem; /* 22 px */
+  --ff-text-title1: 1.6471rem; /* 28 px: the number in the ring */
+  --ff-text-large: 2rem; /* 34 px: a screen's large title */
+
+  /* Space, radius and touch are in pixels: a small text setting must never
+     shrink a button below what a finger can hit. Space is a 4 px step. */
+  --ff-space-1: 4px;
+  --ff-space-2: 8px;
+  --ff-space-3: 12px;
+  --ff-space-4: 16px;
+  --ff-space-5: 20px;
+  --ff-space-6: 24px;
+  --ff-space-8: 32px;
+  --ff-space-10: 40px;
+
+  /* Radius: controls, cards (grouped sections), and pills. */
+  --ff-radius-sm: 8px;
+  --ff-radius-md: 14px;
+  --ff-radius-pill: 999px;
+
+  /* The smallest thing a finger is asked to hit. */
+  --ff-touch: 44px;
+
+  /* The tab bar along the bottom, with the home indicator's safe area. A
+     screen's own bottom action sits this far up, so the two never overlap. */
+  --ff-tab-bar-height: calc(56px + env(safe-area-inset-bottom));
+
+  --ff-motion: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
