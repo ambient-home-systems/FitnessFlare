@@ -1,0 +1,36 @@
+// Worker configuration for FitnessFlare.
+// The repository is public: this file names resources and never holds a
+// hostname, a route, an account ID or a resource ID. Hostnames are passed at
+// deploy time (T0.3).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fitnessflare",
+  "main": "apps/worker/src/index.ts",
+  "compatibility_date": "2026-11-30",
+  // On by default from 2026-08-04, and added by the test plugin on its own.
+  // Declared so that tests and production run with the same flags.
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  // The app has its own sign-in and nothing else in front of it, so it is
+  // reached only through its own hostname: no workers.dev address and no
+  // preview addresses.
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "apps/web/dist",
+    "not_found_handling": "single-page-application",
+    // The API always runs the Worker, even for a browser navigation.
+    "run_worker_first": ["/api/*"]
+  },
+
+  // The top-level configuration is production. Staging is the second copy.
+  // Bindings are not inherited by environments, so each one added to the top
+  // level is repeated here with a staging name.
+  "env": {
+    "staging": {
+      "workers_dev": false,
+      "preview_urls": false
+    }
+  }
+}

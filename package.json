@@ -1,0 +1,26 @@
+{
+  "name": "fitnessflare",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm run \"/^dev:.*/\"",
+    "dev:worker": "node scripts/ensure-web-dist.mjs && wrangler dev --local",
+    "dev:web": "pnpm --filter @fitnessflare/web dev",
+    "build": "pnpm --filter @fitnessflare/web build",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "types": "wrangler types apps/worker/worker-configuration.d.ts",
+    "typecheck": "pnpm run types && pnpm -r run typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.1"
+  }
+}
