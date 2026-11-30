@@ -2,7 +2,7 @@
 
 The spike asked whether better-auth, through its Drizzle adapter in this repository, does what the plan needs: email and password, passkeys and TOTP on D1 in the Workers runtime, on a deployed address, with an iPhone. It starts from the [planning probe](sign-in-probe.md) and is limited to two sessions. The plan's design for sign-in is in [§5 of the implementation plan](../implementation-plan.md#5-sign-in).
 
-**Status, end of the first session (30 Nov 2026):** everything that can be checked without a deployed address passes, as Worker tests and as an end-to-end run with a virtual authenticator. Still to do, in the second session: the same on staging, the owner's passkey sign-in with an iPhone in Safari, and a password sign-in's CPU time read from staging's logs. Then the verdict, which is the owner's.
+**Status (30 Nov 2026):** every check passes: as Worker tests, as an end-to-end run with a virtual authenticator, and on staging, where the owner signed up, added a passkey and signed in with it on an iPhone in Safari. A password sign-in took 103 ms of CPU time on staging. The spike took one session of the two allowed. The verdict is the owner's; the recommendation is go.
 
 ## What was built
 
@@ -76,11 +76,11 @@ Nothing else needed working round. The Drizzle adapter on D1 behaved as the prob
 | The probe's check ([§5.1](../implementation-plan.md#51-what-the-probe-showed)) | Worker tests | End-to-end run | Staging |
 | --- | --- | --- | --- |
 | The library's tables are made by the migrations | Pass | Pass (applied by Wrangler to an empty local database) | Pass (applied by the deploy) |
-| Email and password sign-up, sign-in, reading the session | Pass | Pass | Not yet |
+| Email and password sign-up, sign-in, reading the session | Pass | Pass | Pass (the owner, on an iPhone) |
 | An API key created and verified (test only) | Pass | — | — |
 | Passkey registration options, for the app's own host | Pass | — | Sign-in options checked; registration needs the owner's session |
-| TOTP enabled, with an `otpauth://` address and backup codes | Pass | — | Not yet |
-| A passkey registered, the session ended, and signed in with the passkey | — (needs a browser) | Pass | The owner, with an iPhone |
+| TOTP enabled, with an `otpauth://` address and backup codes | Pass | — | Not tried (optional) |
+| A passkey registered, the session ended, and signed in with the passkey | — (needs a browser) | Pass | Pass (the owner, on an iPhone in Safari, with Face ID) |
 
 Checked beyond the probe, all as Worker tests:
 
@@ -111,22 +111,33 @@ The branch was deployed to staging on 30 Nov 2026 by the Deploy workflow, after 
 | `GET /spike/sign-in` | 200 |
 | `POST /api/v1/auth/sign-in/email` with another site's `Origin` | 403 |
 
-## Still to do on staging
+## The owner's check on an iPhone
 
-1. ~~The owner adds `AUTH_SECRET` to the `staging` and `production` GitHub environments.~~ Done.
-2. ~~This branch is deployed to staging.~~ Done; see "On staging so far".
-3. On an iPhone, in Safari, the owner opens `https://<staging hostname>/spike/sign-in` and:
-   - signs up with their email address, a password and a name (the first person to sign up is the only one who can);
-   - presses **Add a passkey** and accepts with Face ID;
-   - presses **Sign out**, then **Sign in with a passkey**, and accepts with Face ID;
-   - presses **Sign out**, then signs in with the password, so that its CPU time can be read;
-   - optionally turns on TOTP with the password, opens the link in an authenticator app, and checks a code; then signs out and in with the password and a code.
-   Each step writes "ok" or "failed" in the log at the bottom of the page. A screenshot of the log is enough.
-4. The CPU time of `POST /api/v1/auth/sign-in/email` and of the passkey sign-in is read from the staging Worker's logs, which observability keeps.
-5. The owner decides: go, or the fallback in [§5.6](../implementation-plan.md#56-if-the-spike-fails).
+On 30 Nov 2026 the owner opened the test page on staging in Safari on an iPhone, signed up, added a passkey with Face ID, signed out, signed in with the passkey, signed out, and signed in with the password. Every step said "ok". TOTP was not tried on the phone; the Worker tests cover it, including the second step of a sign-in.
 
-The staging database will keep the account made in step 3. That is intended: it is the owner's own account on staging, and T0.7 makes them its owner member.
+The staging database keeps the account. That is intended: it is the owner's own account on staging, and T0.7 makes them its owner member.
+
+## CPU time on staging
+
+Read from the staging Worker's logs (Workers Logs, through the observability query API) for the owner's run. CPU time is what counts against the Workers limit; wall time includes waiting on D1.
+
+| Request | CPU time | Wall time |
+| --- | --- | --- |
+| `POST /sign-up/email` | 115 ms | 558 ms |
+| `POST /sign-in/email` (password) | 103 ms | 439 ms |
+| `GET /passkey/generate-register-options` | 16 ms | 308 ms |
+| `POST /passkey/verify-registration` | 22 ms | 452 ms |
+| `GET /passkey/generate-authenticate-options` | 10 ms | 192 ms |
+| `POST /passkey/verify-authentication` | 20 ms | 484 ms |
+| `GET /get-session` | 6 to 17 ms once warm | 118 to 217 ms |
+| `POST /sign-out` | 17 to 21 ms | 354 to 373 ms |
+
+The password hash is nearly all of a password sign-in's CPU time, as the probe found. 103 ms is far inside the Workers Paid limit (30 seconds by default) and would not fit the Free plan's 10 ms, which the household is not on. A passkey sign-in costs a fifth as much. The first requests after the deploy cost more (31 to 74 ms for a session read or a refused sign-in) while the Worker warmed up.
+
+The rest of the wall time is mostly waiting, most likely on the library's D1 queries, which run one after another. Half a second for a sign-in is acceptable. One sign-up was repeated with the same address within two seconds and answered 422, the library's answer for an address that already has an account, so it made no second row.
 
 ## Verdict
 
-Not yet given. So far there is no reason for a no-go: every check that can be run without a deployed address passed, and only one workaround was needed, a different entry point of the same adapter package. The verdict waits for the staging checks and the owner.
+**Recommendation: go.** better-auth 1.7.29 through the Drizzle adapter does everything the plan asked of it: email and password, passkeys on an iPhone against the deployed address, TOTP with its second step and backup codes, rate limits kept in D1, and the origin check. It needed one workaround, a different entry point of the same adapter package. None of the guards had to widen. The fallback in [§5.6](../implementation-plan.md#56-if-the-spike-fails) is not needed.
+
+The decision is the owner's, recorded in the pull request.
