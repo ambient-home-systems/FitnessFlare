@@ -1,0 +1,195 @@
+// Builds the web app, applies database migrations, and deploys the Worker.
+// Ported from Recipeflare's script of the same name.
+//
+//   node scripts/deploy.mjs                 deploy the top-level (production) config
+//   node scripts/deploy.mjs --env staging   deploy the staging environment
+//   node scripts/deploy.mjs --dry-run       build and bundle, but change nothing remote
+//
+// Everything that identifies the install comes from the environment, never from
+// the repository:
+//
+//   APP_HOSTNAME       The hostname to serve the app on, attached to the Worker
+//                      as a custom domain. The Wrangler file turns off the
+//                      workers.dev and preview addresses, so without it the
+//                      Worker has no address at all.
+//   REQUIRE_HOSTNAME   Set to "true" to fail when APP_HOSTNAME is missing. CI
+//                      sets it, so a deploy never leaves the app unreachable.
+//
+// Wrangler reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID itself.
+//
+// The repository and its CI logs are public. GitHub masks the values of
+// secrets, and this script never prints the hostname. What Wrangler prints is
+// passed through with anything shaped like a Cloudflare ID replaced, because
+// Wrangler names the databases and buckets it creates and migrates by their IDs.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const migrationsDir = join(root, "apps", "worker", "migrations");
+
+/**
+ * Worker secrets taken from the environment when they are set. None yet: the
+ * sign-in secret arrives with T0.6 and provider keys with T1.9. Each is named
+ * in docs/operations.md, and passed to this script by the deploy jobs.
+ */
+const SECRET_NAMES = [];
+
+function fail(message) {
+  console.error(`deploy: ${message}`);
+  process.exit(1);
+}
+
+function parseArgs(argv) {
+  let env = null;
+  let dryRun = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg === "--env" || arg === "-e") {
+      env = argv[++i] ?? fail("--env needs a value");
+    } else if (arg.startsWith("--env=")) {
+      env = arg.slice("--env=".length);
+    } else {
+      fail(`unknown argument "${arg}"`);
+    }
+  }
+  if (env !== null && !/^[a-z][a-z0-9-]*$/.test(env)) {
+    fail(`"${env}" is not a valid environment name`);
+  }
+  return { env, dryRun };
+}
+
+/**
+ * The hostname and each domain above it, longest first. GitHub masks the
+ * secret's whole value in a log, but not the domain it sits in, which Wrangler
+ * may print on its own when it attaches the hostname.
+ */
+function namesToHide(hostname) {
+  const labels = hostname.toLowerCase().split(".");
+  const names = [];
+  for (let i = 0; i <= labels.length - 2; i++) {
+    names.push(labels.slice(i).join("."));
+  }
+  return names;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+let hiddenNames = [];
+
+/** Replaces anything shaped like a Cloudflare ID, and the app's hostname and its domains. */
+function redact(text) {
+  let out = (text ?? "")
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
+    .replace(/\b[0-9a-f]{32}\b/gi, "<id>");
+  for (const name of hiddenNames) {
+    out = out.replace(new RegExp(escapeRegExp(name), "gi"), "<hostname>");
+  }
+  return out;
+}
+
+/** Runs a command and prints what it printed, redacted. Fails the deploy if it fails. */
+function run(label, command, args) {
+  console.log(`\ndeploy: ${label}`);
+  const result = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    // No terminal on either end, so Wrangler never waits for a yes.
+    stdio: ["ignore", "pipe", "pipe"],
+    // pnpm is a .cmd shim on Windows, which needs a shell to start.
+    shell: process.platform === "win32",
+    env: { ...process.env, CI: process.env.CI ?? "true" },
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  process.stdout.write(redact(result.stdout));
+  process.stderr.write(redact(result.stderr));
+  if (result.error) {
+    fail(`could not start ${command}: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    fail(`"${label}" failed with exit code ${result.status}`);
+  }
+}
+
+function hasMigrations() {
+  return (
+    existsSync(migrationsDir) && readdirSync(migrationsDir).some((name) => !name.startsWith("."))
+  );
+}
+
+/** A hostname only: no scheme, path, port or spaces. */
+function validHostname(value) {
+  return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(value);
+}
+
+const { env, dryRun } = parseArgs(process.argv.slice(2));
+// An empty --env names the top-level configuration, which is production.
+const envArgs = ["--env", env ?? ""];
+const hostname = process.env.APP_HOSTNAME?.trim() ?? "";
+
+if (hostname === "" && process.env.REQUIRE_HOSTNAME === "true") {
+  fail("APP_HOSTNAME is not set. Add it as a secret of this deploy environment.");
+}
+if (hostname !== "" && !validHostname(hostname)) {
+  // Do not print the value: it may be a mistyped secret.
+  fail("APP_HOSTNAME is not a plain hostname. Use a name such as app.example.com.");
+}
+hiddenNames = hostname === "" ? [] : namesToHide(hostname);
+
+run("build the web app", "pnpm", ["run", "build"]);
+
+if (dryRun) {
+  console.log("\ndeploy: dry run, skipping database migrations");
+} else if (hasMigrations()) {
+  // Before the new code is uploaded: each migration must work with the code already live.
+  run("apply database migrations", "pnpm", [
+    "exec",
+    "wrangler",
+    "d1",
+    "migrations",
+    "apply",
+    "DB",
+    "--remote",
+    ...envArgs,
+  ]);
+} else {
+  console.log("\ndeploy: no database migrations to apply");
+}
+
+const secrets = SECRET_NAMES.map((name) => [name, process.env[name]?.trim() ?? ""]).filter(
+  ([, value]) => value !== "",
+);
+
+const deployArgs = ["exec", "wrangler", "deploy", ...envArgs];
+if (hostname !== "") {
+  deployArgs.push("--domain", hostname);
+}
+if (dryRun) {
+  deployArgs.push("--dry-run");
+}
+
+let secretsDir = null;
+try {
+  if (secrets.length > 0) {
+    secretsDir = mkdtempSync(join(tmpdir(), "fitnessflare-deploy-"));
+    const secretsFile = join(secretsDir, "secrets.json");
+    // JSON, not dotenv: Wrangler expands $VAR in a dotenv file.
+    writeFileSync(secretsFile, JSON.stringify(Object.fromEntries(secrets)), { mode: 0o600 });
+    deployArgs.push("--secrets-file", secretsFile);
+    console.log(`\ndeploy: setting ${secrets.length} Worker secret(s)`);
+  }
+  run(`deploy the Worker (${env ?? "production"})`, "pnpm", deployArgs);
+} finally {
+  if (secretsDir) {
+    rmSync(secretsDir, { recursive: true, force: true });
+  }
+}
+
+console.log("\ndeploy: done");
