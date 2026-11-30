@@ -1,0 +1,123 @@
+# CLAUDE.md
+
+Guidance for Claude Code working in this repository.
+
+## What this is
+
+FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
+
+**Status: nothing is built. The repository holds the plans and this file. The next task is T0.1.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+
+## Read first
+
+- `docs/build-plan.md` is the owner's design doc: scope, architecture, the eight phases and their gates, risks and ground rules. If something in it conflicts with a fact you can verify, stop and say so; do not work around it quietly.
+- `docs/implementation-plan.md` covers Phases 0 and 1: what was checked, the authorization layer, sign-in, the data model, and the task list (T0.1 to T0.14, T1.1 to T1.24). Its "Decisions" table records what the owner has decided; where that amends the build plan, it wins. Its open questions each have a default to build on.
+- `docs/later-phases.md` outlines Phases 2 to 7. It is not a task list. Do not build from it; each phase gets its own plan first.
+
+## How to work
+
+- One task from the implementation plan per pull request. Put the task ID in the title, for example `T0.8 The authorization layer`.
+- A task is done when its acceptance checks in the plan pass. Say which you ran and which you could not.
+- Stay inside the current task and phase. A missing Phase 2 feature is not a bug in Phase 1.
+- If a task changes the data model, the shared package, the API or a rule below, update `docs/implementation-plan.md` in the same pull request, under an "As built" note in the section it touches.
+- Tasks marked "needs owner" stop at the step you cannot do. Say exactly what the owner must do, and do not guess a value.
+- Decisions are the owner's. Raise one with the options and a recommendation; never make one silently.
+- No screen is connected to data before the owner has approved its mock screen. Server work with no screen does not wait.
+- Check Cloudflare and library specifics against the live docs before relying on them. Package names and limits moved several times during planning; the plan's first table says what was verified and when.
+- The household's Recipeflare repository (`ambient-home-systems/maverick-recipeflare`, public, the owner's own code) uses the same stack. Port its scripts, workflows and patterns where the plan says to; read it before inventing something it already solved.
+
+Stop and ask before any of these:
+
+- Loosening a table's entry in the policy table, or adding a query outside `apps/worker/src/data/`.
+- Copying anything from SparkyFitness.
+- Committing a hostname, an ID, an email address or any other household detail.
+- Starting a task past the current phase's gate.
+
+## Layout and commands
+
+Not created yet. T0.1 creates the workspace as laid out in the implementation plan's section 2 and fills in this section with the layout and a command table, as Recipeflare's `CLAUDE.md` does.
+
+## Rules that are easy to break
+
+### Authorization
+
+This is the rule that matters most. A mistake here shows one family member's health data to another.
+
+- Only `apps/worker/src/data/core/` touches the database. Routes, jobs and tools call repository functions from `apps/worker/src/data/index.ts`, and every one takes a scope.
+- A scope is made only by `openProfile()` (or `adminScope()` and `systemScope()` for system tables). Never build one by hand, and never pass a member ID to a repository in place of a scope.
+- Every table has an entry in `data/core/policy.ts`, and nothing else decides who may read or write a row. A new table ships with its policy entry and its permission-matrix case in the same pull request.
+- A changed policy entry changes the policy snapshot. A loosened one needs the owner's approval in that pull request.
+- Every route under `/api/v1/profiles/:profileId/` is declared with `profileRoute(table, "read" | "write")`. A new route gets its row in the route table the matrix reads.
+- A resource the caller may not see answers 404, not 403.
+- Admins manage the install. Being an admin gives no access to anyone's data.
+- A write by someone other than the profile's owner records an audit row in the same batch.
+- Do not weaken a matrix test to make a change pass. If the matrix refuses something the plan says should work, the policy or the plan is wrong: stop and say so.
+
+### Database (D1)
+
+- There are no interactive transactions. A write that touches several rows is one `db.batch()`; nothing it depends on happens outside the batch.
+- Every write is safe to repeat: creates take the client's ID and use `ON CONFLICT DO NOTHING`; updates name the `version` they read; multi-row commands carry an `Idempotency-Key`.
+- At most 100 bound parameters per statement. Chunk multi-row inserts and pass `IN` lists as one JSON parameter expanded with `json_each`.
+- Never build SQL by concatenating values. Never pass a person's text to FTS `MATCH` except through the query builder.
+- IDs are UUIDv7 text. Timestamps are ISO 8601 UTC text. A day is a `local_date` string chosen by the client; the server never derives a diary's "today" from a UTC clock.
+- Values are stored in one unit each (grams, millilitres, centimetres, kilocalories) and converted only for display. Nothing is rounded before it is stored.
+- A diary entry is a snapshot of what was eaten. Editing or deleting a food never changes one.
+- Enumerations that will grow are validated in the shared schema, not with `CHECK`.
+
+### Migrations
+
+- Forward only. Never edit a migration that has been applied; add a new one.
+- Generate with `pnpm db:generate --name <what_changed>`. Virtual tables, triggers and seed data are hand-written with `--custom`. Never run `drizzle-kit push`.
+- A migration must work with the previously deployed code. Dropping or renaming a column takes two releases.
+- Never rename or move a migration folder, and do not let a formatter touch generated files.
+- Two branches that each add a migration cannot both merge as they are: the second rebases and generates its migration again.
+- The D1 binding is `DB`. Do not rename it.
+
+### Sign-in
+
+- Route handlers read the actor from the request context. They never read identity from headers, cookies or tokens; that is the middleware's job.
+- A new way to sign in is a new identity provider in `apps/worker/src/auth/`, not a branch in a route.
+- The dev provider must stay refused off localhost. A request a provider recognises but finds wrong is refused; it never falls through to another provider.
+- The sign-in library's writes are not atomic on D1. Never tie a write of ours to one of its writes.
+- The sign-in library and its plugins are pinned to one exact version. Moving it is its own pull request.
+- Nobody signs up without an invitation, except the first person on an empty install.
+
+### Licensing and the reference product
+
+- SparkyFitness is a behavioural reference only. Its license is non-commercial and binds derivative works. Work from its public feature pages and from what the running app does.
+- Do not open its repository. Do not copy its code, SQL, schema, table or column names, UI text, images, prompts or translations into anything in this project.
+- Two pages of its documentation list its schema (`developer/database` and `developer/advanced/chatbot-workflow`). Do not read them. The permission behaviour this project needs is already written down in the implementation plan, section 4.
+- Where its behaviour comes from its own design (coaching rules, running programs, adaptive estimates and their thresholds), design this project's own and say so in the phase plan.
+- Formulas from published papers (BMR, body fat, blood alcohol) are implemented from the publication and tested against hand-worked cases.
+- This repository has no license file yet. Do not add one; that is the owner's decision.
+- Do not use the word Cloudflare or its flare shapes in the app's name or icon.
+
+### Secrets and privacy
+
+- The repository is public. Do not commit the household's domain, hostnames, Cloudflare account or resource IDs, email addresses or names. This applies to docs, tests, fixtures, commit messages and pull requests too.
+- `wrangler.jsonc` names resources and never holds an ID, a route or a hostname. Hostnames and keys are GitHub environment secrets, passed at deploy time.
+- No secrets in the repository or in CI logs. Local secrets go in `.dev.vars`; deployed ones are Wrangler secrets. Never print a secret or a hostname from a script or a workflow step.
+- Fixtures and test data are invented. Never commit a real person's health data, a real provider response, or anything exported from the household's existing instance. Test email addresses are at `example.com`.
+
+### Web
+
+- A screen is given its data as props and fetches nothing; its page calls the hooks. A mock screen renders the real screen from fixtures; do not draw a second copy.
+- Every request goes through `api()`. Query keys begin with the profile ID, and signing out clears the cache, so one person's data is never shown as another's.
+- Every screen handles loading, empty, error, offline, and someone else's profile read-only.
+- Every word shown to a person comes from `apps/web/src/strings/`. Do not assemble a sentence from fragments in a component.
+- Colours, sizes and radii come from design tokens. No hex colour and no `dark:` variant in a component.
+- Mobile first at 390 px. Every link and button is at least 44 by 44 CSS pixels.
+
+## Testing
+
+- New behaviour comes with a test. A bug fix comes with a test that fails without it.
+- Worker tests run in the Workers runtime against the real migration files. They have no network: a test that needs a provider's answer hands the provider its own `fetch`.
+- Test tooling is installed at the workspace root only.
+- Never skip, weaken or delete a test to get a green run.
+
+## Style
+
+- TypeScript throughout, strict mode. No `any` without a comment saying why.
+- Database tables and columns are `snake_case`; API JSON is `camelCase`.
+- API errors use the shared error body: `{ error: { code, message, issues? } }`.
+- Docs are written in plain words, in the manner of the plans. Markdown is not auto-formatted.

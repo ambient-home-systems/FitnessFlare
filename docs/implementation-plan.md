@@ -1,0 +1,639 @@
+# FitnessFlare — Implementation Plan (Phases 0 and 1)
+
+30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
+
+**Nothing is built yet.** The repository holds these documents and `CLAUDE.md`. Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+
+## Contents
+
+- [What was checked, and what it changed](#what-was-checked-and-what-it-changed)
+- [Conflicts with the build plan](#conflicts-with-the-build-plan)
+- [Decisions](#decisions)
+- [1. How the work is run](#1-how-the-work-is-run)
+- [2. Stack and repository layout](#2-stack-and-repository-layout)
+- [3. Conventions](#3-conventions)
+- [4. The authorization layer](#4-the-authorization-layer)
+- [5. Sign-in](#5-sign-in)
+- [6. Data model](#6-data-model)
+- [7. Shared package and the energy calculations](#7-shared-package-and-the-energy-calculations)
+- [8. Food providers](#8-food-providers)
+- [9. Large records in R2](#9-large-records-in-r2)
+- [10. Web app](#10-web-app)
+- [11. Testing, CI, migrations and deploys](#11-testing-ci-migrations-and-deploys)
+- [12. Task list](#12-task-list)
+- [13. Open questions](#13-open-questions)
+
+## What was checked, and what it changed
+
+Checked on 30 Nov 2026 against the live Cloudflare docs, the published packages on npm, the household's Recipeflare repository, and a local probe. The build plan marks two things as unverified (the sign-in library on D1, and Workers AI quality); the first is now checked, the second waits for Phase 6.
+
+| Fact | Source | Effect on this plan |
+| --- | --- | --- |
+| better-auth 1.7.29 runs on D1 inside the Workers runtime. With the D1 binding passed straight in, sign-up, sign-in, reading a session, creating and verifying an API key, and enabling TOTP with backup codes all passed in workerd. A passkey was registered and then used to sign in, in headless Chromium with a virtual authenticator, against `wrangler dev` | [Local probe](spikes/sign-in-probe.md) written for this plan; better-auth docs at tag `v1.7.29` | Open decision 3 stands on evidence. The spike (T0.6) repeats it in this repository through the Drizzle adapter and on a deployed address with a real phone ([§5](#5-sign-in)) |
+| better-auth does not use transactions on D1: its steps run one after another. Its docs name the consequence: a failed password reset can spend the token without saving the password | better-auth docs, "Email and password"; adapter source | Accepted for sign-in tables only. Nothing of ours shares a write with the library's ([§5.3](#53-what-the-library-owns)) |
+| Its default password hash is scrypt. One sign-in took about 100 ms in local workerd, far over the 10 ms of CPU a Free-plan Worker gets | Local probe; [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) | Password sign-in needs the Workers Paid plan (30 s of CPU by default). Whether the account is on it could not be read from here ([§13](#13-open-questions), question 4) |
+| better-auth's plugins moved: passkeys are `@better-auth/passkey`, API keys `@better-auth/api-key`, the MCP authorization server `@better-auth/mcp`; the CLI is `npx auth@latest`, and `@better-auth/cli` is out of date | npm; better-auth 1.7 upgrade guide | [§5](#5-sign-in) names the current packages. The library is pinned exactly, because three releases in a row moved things |
+| D1: 10 GB per database; 2 MB per row, string or blob; 100 columns per table; 100 bound parameters per statement; 100 KB per statement; 30 s for a whole batch; 50 MB per result; 1,000 queries per invocation on Paid, 50 on Free | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | Wide records are JSON columns; multi-row inserts are chunked; large series go to R2 ([§9](#9-large-records-in-r2)) |
+| `db.batch()` is one transaction that rolls back whole if a statement fails, and counts as one query. No interactive transaction is documented | [D1 database API](https://developers.cloudflare.com/d1/worker-api/d1-database/) | The write rules in [§3.1](#31-writes-that-are-safe-to-repeat) |
+| Time Travel keeps 30 days on Paid, 7 on Free | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | Recovery from a bad migration is a restore to the minute before the deploy |
+| `wrangler d1 export` does not work on a database with virtual tables | Recipeflare's plan, checked 22 Nov 2026 against [import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/) | Conflict 6 |
+| The Workers Vitest integration is `@cloudflare/vitest-plugin` 1.10 (Vitest 4.1 or 5), configured with `cloudflareTest()`. `@cloudflare/vitest-pool-workers` is deprecated. Storage is isolated per test file, not per test | npm; [Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration/) | [§11.1](#111-tests) |
+| Biome 2.6.9's `noRestrictedImports`, with `paths`, `patterns` and a per-folder override, refuses an import of `drizzle-orm/d1` outside one folder | Tried locally | [§4.6](#46-how-the-rule-is-enforced) |
+| With SPA asset handling, browser navigations skip the Worker unless `assets.run_worker_first` lists the path; it takes patterns such as `["/api/*"]` | [Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/) | `run_worker_first: ["/api/*"]`, and later `/mcp` |
+| `nodejs_compat` is on by default from compatibility date 2026-08-04. The test plugin also adds it by itself, which can hide a deploy failure | [Vitest integration, known issues](https://developers.cloudflare.com/workers/testing/vitest-integration/known-issues/) | The Wrangler file declares the flag anyway, as Recipeflare's does, so tests and production match |
+| The Rate Limiting binding is generally available; it counts per location and approximately | [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) | Used in front of the sign-in routes ([§5.4](#54-keeping-strangers-out)) |
+| Cloudflare's Email Sending is in public beta. Sending to any address needs Workers Paid and a sending domain on Cloudflare DNS | [Email Service](https://developers.cloudflare.com/email-service/) | Conflict 7; a candidate when email is added |
+| The account already runs sibling apps with D1, R2, Queues, Workers AI, the Images binding and Durable Objects, each with a `-staging` twin on its own hostname, all behind Cloudflare Access | Read-only look at the account through the Cloudflare API | The deploy shape in [§11.4](#114-environments-and-deploys); question 3 in [§13](#13-open-questions) |
+| The reference product documents five BMR formulas, percentage and weekly-change goal modes, a safety floor, dated calculation settings, seven family-sharing permissions, and a per-item public switch on foods and exercises | Its public feature pages, read 30 Nov 2026 | [§4.2](#42-the-policy-table), [§7.2](#72-the-energy-target) |
+
+Checked for later phases and recorded in [later-phases.md](later-phases.md): queue and Workflow limits, the Durable Object config change, the Images binding, the Workers AI model list, AI Gateway, and the move from `McpAgent` to a stateless MCP handler.
+
+Not verified: the account's Workers plan; a passkey on a real phone against a deployed address; whether iOS Safari has a built-in barcode reader (T1.17 checks before choosing); Open Food Facts' and USDA's current rate limits and terms (T1.9 reads them first).
+
+## Conflicts with the build plan
+
+None of these reopens a settled decision. Each is a fact found while planning, with the reading this plan takes so that the owner can object.
+
+1. **The repository is public.** Open decision 5 says "private household deployment first", and decision 1 says the license position matters once the work is distributed. A public repository is distribution of the source. **Reading:** the clean-room rules apply from the first commit, nothing that identifies the household is ever committed ([§11.4](#114-environments-and-deploys)), and no `LICENSE` file is added until the owner chooses one ([open question 1](#13-open-questions)). Without a license file the code is public to read and not licensed for reuse, which is the cautious state.
+2. **Name and repository (open decision 6).** The repository exists and is called FitnessFlare. **Reading:** the Worker is `fitnessflare`, with `fitnessflare-staging` beside it, following the household's Recipeflare app. What is still open is the name people see and the hostnames ([open question 2](#13-open-questions)). The household's current SparkyFitness instance keeps its address until the Phase 2 gate, so this app needs a different one until then.
+3. **"Vitest with the Workers pool."** `@cloudflare/vitest-pool-workers` has been renamed. The package is now `@cloudflare/vitest-plugin`, and its API is different. **Reading:** [§11.1](#111-tests) uses the new package.
+4. **"A lint rule that blocks direct D1 calls."** The household's linter is Biome, not ESLint. Biome's `noRestrictedImports` rule with a per-folder override does this, and was tried on Biome 2.6.9 while planning. **Reading:** the lint rule, a CI script and the types all enforce it ([§4.6](#46-how-the-rule-is-enforced)).
+5. **"Workflows for multi-step imports."** Recipeflare found that the Deploy to Cloudflare button does not provision Workflows, and built multi-step imports as stages on a job row, one queue message per stage. **Reading:** no job mechanism is needed before Phase 2. The Phase 2 plan decides, and its default is the Recipeflare pattern, because it is proven in the household's own code and keeps a Deploy button possible.
+6. **"Nightly export to R2."** `wrangler d1 export` does not work on a database that has virtual tables, and food search uses an FTS5 virtual table. **Reading:** backups are D1 Time Travel plus an export the app writes itself, table by table, in Phase 7. Nothing in Phases 0 and 1 depends on it.
+7. **Email.** The build plan lists "an HTTP email API" for sign-up verification and password reset. A household of a few people does not need one to start. **Reading:** Phase 0 ships invitation links and reset links that the owner hands over by any means, and no email. Email is added when a provider is chosen ([open question 6](#13-open-questions)).
+8. **Sign-in "unverified".** It is now largely verified ([§5.1](#51-what-the-probe-showed)). The Phase 0 spike shrinks to confirming it inside this repository and on a deployed address with a real phone.
+9. **Adaptive TDEE and Phase 1.** The scope table puts adaptive TDEE under Goals. It needs weight history, and measurements arrive in Phase 2. **Reading:** Phase 1 builds the formula-based target (BMR, activity level, goal mode, safety floor, presets, weekly plans). Adaptive TDEE, calorie cycling and exercise earn-back are designed in the Phase 2 and Phase 3 plans, when their inputs exist.
+10. **The one-time importer from the existing instance (Phase 2).** Reading another product's database means writing code against its table and column names. **Reading:** the importer first uses the reference product's own documented exports (its full CSV export and per-table downloads). Only what those do not carry is read from a dump of the household's own data, by a script that runs on the owner's machine and writes a neutral file this app imports. The Phase 2 plan settles it, and the owner may want the legal view the build plan already asks for.
+
+Places where this plan reads the build plan in a particular way:
+
+- **"The profile being viewed"** is a member's own body of data. In Phases 0 to 7 a profile and a member are the same thing: one person, one sign-in, one profile. The API puts the profile in the address (`/api/v1/profiles/<id>/…`), so a profile with no sign-in of its own (a child, say) could be added later without changing routes.
+- **"Owner-only, family-permission and admin tiers"** is implemented as a per-table policy that names who may read and who may write ([§4.2](#42-the-policy-table)). The reference product's seven sharing permissions are matched in behaviour.
+- **"One table has passing owner, family and stranger tests"** is met with two real tables, not a throwaway: `water_entries` (shared with family) and `assets` (never shared).
+- **"Every phase starts with UI mockups"** follows Recipeflare: a mockup is the real screen component fed with invented data at `/mock`, reviewed on a phone on staging, with the reasons written beside it. Server work that has no screen does not wait for mockups.
+
+## Decisions
+
+The build plan's six open decisions, with what this plan assumes. The owner has not confirmed any of them; the assumptions are the build plan's own recommendations unless a row says otherwise. New questions this plan raises are in [§13](#13-open-questions).
+
+| # | Decision | Assumed | What changed since the build plan |
+| --- | --- | --- | --- |
+| 1 | License position | Independent implementation; nothing copied from the reference product | The repository is public, so this is in force now. Which license this code carries is a separate question ([§13](#13-open-questions), question 1) |
+| 2 | Storage shape | One shared D1 database behind one authorization layer | Nothing. [§4](#4-the-authorization-layer) is its design |
+| 3 | Sign-in | better-auth on D1 with passkeys and TOTP; API keys in Phase 4 | A probe passed ([§5.1](#51-what-the-probe-showed)). The household's other apps all sit behind Cloudflare Access, which changes what "fallback" costs ([§13](#13-open-questions), question 3) |
+| 4 | Languages | English only, every string in one place | Nothing |
+| 5 | Distribution | Private household deployment first | The repository is public; the deployment is private. No Deploy button until decision 1 and the license are settled |
+| 6 | Name and repository | Repository and Worker names are set by the repository's name | Display name and hostnames remain ([§13](#13-open-questions), question 2) |
+
+Decisions made after this date are added here with their date, as Recipeflare's plan does. Where one amends the build plan, this table wins and the build plan's text is left as written.
+
+## 1. How the work is run
+
+### 1.1 Who does what
+
+| Role | Model | Does |
+| --- | --- | --- |
+| Planner and reviewer | Claude Fable 5.2 | Writes this plan and each later phase's plan. Writes the feature spec with the owner. Reviews the authorization layer at T0.13 and at every phase gate. Takes over a task that has failed twice |
+| Builder | Claude Opus 5.5 | Builds every task in [§12](#12-task-list): code, tests, migrations, mock screens, and the docs a task changes |
+| Owner | — | Answers decisions, does the steps that need the Cloudflare or GitHub dashboard, approves mockups, and runs each gate |
+
+**Should any task be built by Fable?** No. The owner asked for Opus unless there is a very strong argument, and there is not one for building. Every task here is specified with acceptance checks that a test or a person can run, which is the kind of work to hand to the builder. The one place a mistake is expensive is authorization, and the answer there is not a stronger builder but a second reader: the layer is designed here ([§4](#4-the-authorization-layer)), built by Opus against that design, guarded by tests that fail when a table or route is added without its checks, and then read by Fable with the single aim of getting one member's data out through another member's session (T0.13, and again at each gate). That costs a few review sessions for the whole project.
+
+This is a judgement from the shape of the tasks, not a measurement of either model on this codebase. The escalation rule below is the correction if it proves wrong.
+
+### 1.2 One task, one session, one pull request
+
+- A task is one row of [§12](#12-task-list). It is built in one session by Opus and merged as one pull request with the task ID in its title, for example `T1.8 Foods API`.
+- The session's prompt is short, because `CLAUDE.md` and this plan carry the context: *"Build task T1.8 from docs/implementation-plan.md. Read CLAUDE.md first. Stop and ask before doing anything the plan marks as needing the owner."*
+- A task is done when its acceptance checks pass. The pull request says which were run and which could not be.
+- A task that changes the data model, the shared package, the API table or a rule in `CLAUDE.md` updates this plan in the same pull request, under an "As built" note in the section it touches. The plan is kept true; it is not rewritten.
+- Tasks marked "needs owner" stop at the step they cannot do and say exactly what the owner has to do.
+- Tasks in the same phase with no dependency between them ([§12](#12-task-list) says which) may run as separate sessions at the same time, each on its own branch.
+
+### 1.3 When the builder stops and asks
+
+- The plan conflicts with a fact that can be checked. Say so; do not work around it.
+- A task needs a table's policy to be looser than this plan gives it, or needs a query outside the data module.
+- A decision in [§13](#13-open-questions) blocks the task and its default does not cover the case.
+- Anything would be copied from the reference product: code, SQL, schema, text, images or translations.
+- A hostname, account ID, email address or other household detail would have to be committed.
+
+### 1.4 When Fable is brought in
+
+- **Planning.** Before each phase from 2 on: a session that reads the build plan, [later-phases.md](later-phases.md), the code as built and the reference product's public feature pages for that phase, and writes `docs/phase-N-plan.md` in the shape of this document. The owner approves it before any task starts.
+- **Review.** T0.13 and the review task at the end of each phase. The reviewer reads the diff of everything under `apps/worker/src/data/` and `apps/worker/src/auth/` since the last review, the policy table, and the route list, and writes findings as issues. Opus fixes them.
+- **Escalation.** A task whose acceptance checks still fail after two Opus sessions, or whose pull request the owner has sent back twice, goes to a Fable session, which either builds it or rewrites the task.
+
+## 2. Stack and repository layout
+
+The stack is Recipeflare's, on purpose: the household already runs it, its deploy path and test setup are proven, and anyone (or any agent) who has worked on one repository can work on the other. The public Recipeflare repository (`ambient-home-systems/maverick-recipeflare`) is the reference for layout, scripts and workflow files, and its `scripts/`, CI workflows and `apps/worker/src/http.ts` are to be ported, not reinvented. It is the owner's own code, so the clean-room rule does not apply to it.
+
+| Concern | Choice | Version when planned |
+| --- | --- | --- |
+| Workspace | pnpm workspace, Node 22.12 or later, TypeScript strict | pnpm 10, TypeScript 7.0 |
+| Lint and format | Biome | 2.6 |
+| API | Hono on Workers; routes chained so the web app gets a typed client | Hono 4.13 |
+| Validation | Zod, in a shared package used by the API and the web app | Zod 4.6 |
+| Database | D1 through Drizzle; migrations generated by drizzle-kit, applied by Wrangler | drizzle-orm and drizzle-kit pinned to exactly `1.0.0-rc.6` |
+| Sign-in | better-auth with the passkey and two-factor plugins | 1.7.29, pinned exactly |
+| Web | React, Vite, TanStack Router and Query, Tailwind, a hand-written service worker built by vite-plugin-pwa | React 19.3, Vite 8, Tailwind 4.3 |
+| Tests | Vitest; Worker tests run in workerd through `@cloudflare/vitest-plugin`; Playwright for the end-to-end run | Vitest 5.1, plugin 1.10, Playwright pinned exactly |
+| Deploy | Wrangler from GitHub Actions through `scripts/deploy.mjs` | Wrangler 4.169 |
+
+Versions are what npm served on 30 Nov 2026. T0.1 installs the current ones and records them; a library still at release-candidate stage (Drizzle) and the sign-in library are pinned exactly and moved on purpose.
+
+```text
+wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
+apps/worker/
+  src/index.ts          The Worker's default export: fetch now; queue and scheduled from Phase 2
+  src/app.ts            createApp(): middleware order and every route mount
+  src/auth/             Sign-in: better-auth setup, identity providers, the member lookup
+  src/data/core/        The ONLY code that touches env.DB: db handle, policy table, scopes, guards
+  src/data/repos/       One file per group of tables; every function takes a scope
+  src/data/index.ts     What the rest of the Worker may import from data/
+  src/routes/           One file per resource; handlers call repos, never SQL
+  src/providers/        Food providers (Open Food Facts, USDA): fetch, map, cache
+  src/blobs.ts          Large records in R2
+  src/http.ts           jsonBody(), queryParams(), the shared error body
+  migrations/           One folder per migration
+  test/                 Worker tests; test/matrix/ is the permission matrix
+apps/web/
+  src/api/              client.ts (the one fetch), queries.ts (TanStack Query hooks), session.ts
+  src/shell/            Frame, navigation, profile switcher, signed-out band
+  src/ui/               Shared components
+  src/pages/            Screens (given data as props) and pages (fetch, then hand over)
+  src/mock/             The /mock harness: the same screens fed fixtures
+  src/strings/          Every word the app shows, in one place (open decision 4)
+  src/sw.ts             The service worker
+packages/schema/        @fitnessflare/schema: Zod schemas, types, units, nutrients, energy maths, fixtures
+scripts/                deploy.mjs, check-migrations.mjs, check-data-access.mjs, e2e-server.mjs
+e2e/                    Playwright
+docs/                   Plans, feature spec, operations, spike reports
+```
+
+## 3. Conventions
+
+- **Names.** Tables and columns are `snake_case`; API JSON is `camelCase`. The sign-in library's own tables keep the names it gives them and are the only exception.
+- **IDs.** Text UUIDv7, generated by whoever creates the row. **The client may send the ID of a row it creates.** That one rule gives idempotent creates now and offline logging in Phase 3 without changing the API ([§3.1](#31-writes-that-are-safe-to-repeat)).
+- **Timestamps.** ISO 8601 UTC text with milliseconds, set by the Worker, in columns ending `_at`.
+- **Days.** Anything that belongs to a day carries `local_date`, a `YYYY-MM-DD` string chosen by the client in the member's own time zone. The server never works out "today" from a UTC clock for a diary. Each member has an IANA `time_zone` for jobs that must (sync in Phase 4, reminders in Phase 5).
+- **Units.** Stored in one unit each and converted only for display: mass in grams (body weight in kilograms), volume in millilitres, length in centimetres (distance in metres), energy in kilocalories. A member's display units are preferences. Conversion and rounding live in the shared package and are tested there; nothing is rounded before it is stored.
+- **Booleans** are `INTEGER` 0 or 1. **JSON columns** are `TEXT`, validated by the shared schema on write and on read.
+- **Enumerations that will grow** are validated in the shared schema, not with `CHECK`.
+- **Foreign keys** are always enforced by D1. Rows that belong to a member cascade when the member is deleted.
+- **Errors.** `{ error: { code, message, issues? } }`. A resource the caller may not see answers 404, not 403, so that nothing is learned from the difference.
+- **Routes.** Everything is under `/api/v1`. A route's body goes through `jsonBody(Schema)` and its query through `queryParams(Schema)`.
+- **Strings.** Every word shown to a person comes from `apps/web/src/strings/`. No sentence is assembled from fragments in a component, so that a translation could be added later without touching screens.
+
+### 3.1 Writes that are safe to repeat
+
+D1 has no interactive transactions, phones lose their connection mid-request, and Phase 3 logs workouts offline. So every write can be sent twice without harm:
+
+- **Create.** The client sends the row's ID. The Worker runs `INSERT … ON CONFLICT(id) DO NOTHING` and reads the row back through the caller's scope. Sending it again returns the same row. If the ID exists but the caller cannot see it, the answer is 409 `id_taken` and nothing about the other row.
+- **Update.** Every editable row has an integer `version`. An update names the version it read; `UPDATE … WHERE id = ? AND version = ?` either changes one row or none. None means 409 with the current row, and the screen decides.
+- **Delete.** Deleting what is already gone answers 204.
+- **Commands that are not one row** ("copy yesterday", "log this meal") carry an `Idempotency-Key` header. The key and the answer are written to `idempotency_keys` in the same batch as the command's rows; a repeat returns the stored answer. Keys are kept for a day.
+- **A write that touches several rows is one `db.batch()`**, which D1 runs as one transaction that rolls back whole. Nothing a write depends on happens outside its batch.
+
+## 4. The authorization layer
+
+The reference product keeps members' data apart inside the database, with row-level security. D1 has none, so this layer is the only thing between one family member's health data and another's. It is designed here in full and built in T0.8. The aim is that leaving a check out is hard to do and fails CI when done, not merely that the checks written are correct.
+
+### 4.1 Words
+
+| Word | Meaning |
+| --- | --- |
+| Member | A person with a sign-in. A row in `members` |
+| Profile | The body of data that belongs to one member. Its ID is the member's ID |
+| Actor | Who is making this request: a member, how they proved it (session, dev sign-in; later an API key or an MCP token), and any limit that proof carries (a read-only key) |
+| Grant | One member letting another into their profile: a set of permissions and an optional end date. A row in `family_grants` |
+| Scope | An actor's opened view of one profile, with the rights already worked out. Every repository function takes one. It is the only way to reach profile data |
+
+The actor never changes during a request. Looking at someone else's profile changes the scope, not who you are, so every write still records who made it.
+
+### 4.2 The policy table
+
+`apps/worker/src/data/core/policy.ts` holds one entry per table and nothing else decides who may touch a row. A table is one of five kinds:
+
+| Kind | Who reads | Who writes | Examples in Phases 0 and 1 |
+| --- | --- | --- | --- |
+| **Private** | The owner | The owner | `assets`; later: medications' private parts, cycle and pregnancy data, appointments, AI chat history, provider connections |
+| **Shared, owner writes** | The owner, and family holding one of the entry's read permissions | The owner | `profiles`, `member_settings`, `foods`, `food_portions`, `meals`, `meal_items`, `meal_types`, `water_containers`, `custom_nutrients`, `goal_presets`, `calculation_settings` |
+| **Shared, family writes** | The owner, and family holding a read permission | The owner, and family holding a write permission | `diary_entries`, `water_entries`, `favorites`, `goal_sets`, `weekly_goal_plans` |
+| **Public library** | As its shared kind, plus every member when the row is marked public | The owner | `foods` and `meals` rows with `visibility = 'public'` |
+| **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `family_grants`, `audit_events`, `idempotency_keys`, the sign-in library's tables |
+
+The permissions a grant can carry match the reference product's seven in behaviour, under this project's own names:
+
+| Permission | Lets the family member | Never |
+| --- | --- | --- |
+| `diary` | Write food, water and (Phase 3) exercise entries, goals and weekly plans, favourites; read the owner's food library, meals, meal types and profile settings | Check-in, medication or symptom logs |
+| `checkin` | (Phase 2) Write weight, measurements, photos, mood, fasting status, sleep and vitals | Diary or medication logs |
+| `medications` | (Phase 5) Write schedules and dose logs | Diary or check-in logs |
+| `symptoms` | (Phase 5) Write symptom logs | Cycle and pregnancy data |
+| `reports` | Read every log the other permissions cover, and write nothing | Any write |
+| `foodLibrary`, `exerciseLibrary` | Read the owner's custom foods and meals, or exercises and presets | Profile, settings, logs |
+| `integrations` | (Phase 4) Use the owner's food and exercise search providers | See or edit their keys |
+
+A policy entry therefore reads like this, and the tests are generated from it:
+
+```ts
+diary_entries: { owner: "member_id", read: ["diary", "reports"], write: ["diary"] },
+foods:         { owner: "owner_member_id", read: ["diary", "foodLibrary"], write: [], public: "visibility" },
+assets:        { owner: "member_id", read: [], write: [] },          // private
+members:       { system: true },
+```
+
+**A change to this file is a change to who can see health data.** The file has a snapshot test, so any change shows in a pull request as a diff of the snapshot, and `CLAUDE.md` says a loosened entry needs the owner's word in that pull request.
+
+### 4.3 Opening a profile
+
+One function, `openProfile(db, actor, profileId)`, makes a scope:
+
+1. If the profile is the actor's own, the scope has every right, cut down only by the actor's own limit (a read-only key cannot write).
+2. Otherwise it reads the grant from that profile's owner to the actor. A grant that is missing, revoked or past its end date gives nothing: the function throws `NotFound`, and the route answers 404.
+3. Otherwise the scope holds exactly the grant's permissions, again cut down by the actor's limit.
+
+That is one indexed read per request for someone else's profile and none for your own. Admins get no scope on another member's profile: being an admin is about managing the install, and gives no way to read anyone's data.
+
+### 4.4 Repositories
+
+- Code outside `apps/worker/src/data/` never sees the database. It imports repository functions from `data/index.ts`, and each takes a scope first: `listDiaryEntries(scope, date)`, `createDiaryEntry(scope, input)`.
+- Inside a repository, rows are reached through four helpers on the scope, which add the owner filter and check the right before building anything:
+  - `scope.rows(table)` starts a select already filtered to the profile (and, for a public-library table, to the profile's rows or public ones, as the caller asks).
+  - `scope.insert(table, values)` sets the owner column itself; a caller cannot name another owner.
+  - `scope.update(table, id, version, values)` and `scope.remove(table, id)` filter by owner and by ID.
+  - Each returns Drizzle statements, so a repository can put several in one `db.batch()` through `scope.batch([...])`.
+- A helper asked for a table the scope may not read or write throws `Forbidden` before any SQL exists.
+- A query the helpers cannot express (a join across tables, an aggregate for a report) uses `scope.query(tables, build)`, which checks the right on every table named and hands the builder the owner filter to apply. It is the one sharp tool, and each use carries a comment saying why and a matrix case of its own.
+- System tables are reached through `systemScope(reason)` and `adminScope(actor)`, which only `auth/`, the admin routes and (later) jobs may call. The CI script lists the callers.
+
+### 4.5 Routes and guards
+
+```text
+/api/v1/health                       no sign-in
+/api/v1/auth/*                       the sign-in library
+/api/v1/me                           the actor: member, settings, profiles they may open
+/api/v1/profiles/:profileId/...      everything that belongs to a profile
+/api/v1/providers/...                food provider search (a member, no profile data)
+/api/v1/family/...                   grants given and received (Phase 4 screens; the table exists from T0.8)
+/api/v1/admin/...                    members and invitations; owner and admins only
+```
+
+- Middleware order is fixed in `createApp()`: sign-in first, then the same-origin check for writes, then, for `/profiles/:profileId/*`, `openProfile`. All three run before a body is parsed, so someone with no right to a profile gets their 404 whatever they send.
+- Every route under `/profiles/:profileId/` is declared with the table it serves and whether it reads or writes: `profileRoute("diary_entries", "write")`. The guard refuses before the handler runs. The repository checks again; the guard exists so that refusals can be tested for every route without building a valid body for each.
+- `profileId` may be the word `me`.
+
+### 4.6 How the rule is enforced
+
+"No route may query D1 directly" is held four ways, because any one of them alone can be got round by accident:
+
+1. **Types.** Routes are typed with the Worker's bindings minus `DB`. `c.env.DB` does not compile outside `data/core/`.
+2. **Lint.** Biome's `noRestrictedImports` refuses `drizzle-orm/d1`, the Drizzle schema and `data/core/**` anywhere but under `src/data/` (and `src/auth/` for the sign-in library's adapter).
+3. **A CI script.** `scripts/check-data-access.mjs` fails on `.prepare(`, `.batch(`, `.exec(`, `drizzle(` or `systemScope(` outside the files allowed to use them, and prints the allowed list so a reviewer sees when it grows.
+4. **Tests that count.** [§4.7](#47-the-permission-matrix).
+
+### 4.7 The permission matrix
+
+`apps/worker/test/matrix/` is the regression guard the build plan asks for. It has a fixed cast, seeded once per test file:
+
+| Actor | Relation to the profile under test |
+| --- | --- |
+| `owner` | It is theirs |
+| `writer` | Holds a grant with the table's write permission |
+| `reader` | Holds a grant with `reports` only |
+| `otherArea` | Holds a grant, but for an unrelated permission |
+| `expired` | Held the write permission until yesterday |
+| `revoked` | Held it; the owner took it back |
+| `stranger` | A member with no grant |
+| `admin` | An admin with no grant |
+| `readOnlyOwner` | The owner, through a read-only credential |
+| `anonymous` | Not signed in |
+
+Three kinds of test, and each fails when something is added without its checks:
+
+- **Per table.** A table's case gives a way to seed one row for the owner and the repository's list, get, create, update and delete. The harness runs every actor through every operation and works out what should happen from the policy entry: allowed means the call succeeds and a read returns the seeded row; refused means it throws, a list never contains the row, and the owner re-reading afterwards finds it unchanged. A meta-test lists the tables in the database and fails if one has no policy entry or no case.
+- **Per route.** A meta-test lists the routes registered on the app and fails if one is missing from the route table. For every profile route the harness then checks, with no valid body: `anonymous` gets 401; `stranger`, `admin`, `expired` and `revoked` get 404; `otherArea` gets 403; `reader` and `readOnlyOwner` get 403 on a write.
+- **The policy snapshot.** The policy table printed as text, compared with a committed copy.
+
+The expectations come from the policy, so a wrong policy entry would pass its own tests. The snapshot is what catches that: a person reads the diff.
+
+### 4.8 A record of family writes
+
+When a scope that is not the owner's writes, the same batch adds a row to `audit_events`: when, the actor, the profile, the table, the row and the action. Rows that family may write also carry `created_by_member_id`. The owner can then see who logged what, and a mistake in a grant leaves a trace. Reads are not recorded.
+
+### 4.9 Jobs
+
+Nothing in Phases 0 and 1 runs in the background. From Phase 2, a queue or cron handler builds an actor that names the member it works for and the job it is, opens that member's profile like any request, and uses the same repositories. A job has no way to reach a table that a route could not.
+
+## 5. Sign-in
+
+### 5.1 What the probe showed
+
+A scratch Worker with better-auth 1.7.29, the D1 binding and Hono, run in workerd by the test plugin and then under `wrangler dev`. Its files and results are in [spikes/sign-in-probe.md](spikes/sign-in-probe.md), for T0.6 to start from:
+
+- The library's own migration made its seven tables on D1.
+- Email and password sign-up, sign-in and reading the session worked. Sign-in took about 100 ms, nearly all of it the scrypt hash.
+- An API key was created and verified. TOTP was enabled, with backup codes.
+- In headless Chromium with a virtual authenticator, a passkey was registered, the session ended, and the passkey signed back in.
+
+Not shown by the probe: the Drizzle adapter path this plan uses (the probe passed the binding directly), a deployed address, a real phone's passkey, and the OAuth provider that Phase 6's MCP server needs. T0.6 covers the first three; the last is checked in the Phase 6 plan.
+
+### 5.2 One middleware, several ways in
+
+As in Recipeflare, every route under `/api/v1` except health and the sign-in library's own passes through one middleware that ends with an actor on the request context. Route handlers read the actor from context and never look at cookies, headers or tokens. The middleware runs an ordered list of identity providers; the first to recognise the request decides, and one that recognises a request but finds it wrong refuses it without falling through.
+
+| Provider | Phase | Reads | Gives |
+| --- | --- | --- | --- |
+| Session | 0 | The sign-in library's session cookie | The member, full rights |
+| Dev | 0, localhost only | A local variable | A member by email |
+| API key | 4 | `Authorization: Bearer` | The member, with the key's limit (full or read-only) |
+| MCP token | 6 | An OAuth access token for `/mcp` | The member, with the token's scopes |
+| Cloudflare Access | Only if the fallback is taken | `Cf-Access-Jwt-Assertion` | A member by email |
+
+A new way in is a new provider file in `apps/worker/src/auth/`, never a branch in a route. This is also what makes the fallback cheap: Recipeflare's Access provider is a file that can be brought over.
+
+### 5.3 What the library owns
+
+- **Its tables** (`user`, `session`, `account`, `verification`, `passkey`, `twoFactor`, `rateLimit`; `apikey` in Phase 4). They are generated into `apps/worker/src/auth/auth-schema.ts` by `npx auth@latest generate --adapter drizzle --dialect sqlite`, which needs no database connection, and migrated like every other table. The library reaches them through its Drizzle adapter, in `src/auth/` only. They keep the library's column names.
+- **Its writes are not atomic on D1.** That is accepted for these tables. No write of ours is ever tied to one of its writes: the `members` row is made by our own middleware on the first request that carries a valid session, not inside the library's sign-up.
+- **Setup.** One `createAuth(env, ctx)` builds the instance, per request, since bindings exist only then. `basePath` is `/api/v1/auth`. The base address and the secret are Worker secrets (`APP_ORIGIN`, `AUTH_SECRET`); the passkey's relying-party ID is that address's host. `advanced.ipAddress.ipAddressHeaders` is `["cf-connecting-ip"]`. Its rate limiter uses database storage; KV is documented as unsuitable. Work it wants done after the response goes through `ctx.waitUntil`.
+- **Pinned exactly**, with the plugin packages at the same version. Moving it is its own pull request with the sign-in tests and the end-to-end passkey run.
+
+### 5.4 Keeping strangers out
+
+With its own sign-in the app faces the internet without Cloudflare Access in front, unlike the household's other apps. So:
+
+- **Nobody signs up uninvited.** The first person to sign up on an empty install becomes the owner. After that, sign-up needs an invitation: the owner creates one for an email address and is given a link to pass on. A `databaseHooks.user.create.before` hook refuses any other address.
+- **Passkey first.** The sign-in screen offers the passkey before the password, and a new member is asked to add one straight after signing up.
+- **A password alone is not enough.** A member who has a password and neither a passkey nor TOTP is taken to add one before anything else opens. (Default; [§13](#13-open-questions), question 5.)
+- **Rate limits.** The Rate Limiting binding in front of `/api/v1/auth/*`, by address, beside the library's own limiter.
+- **Forgotten password.** Until email exists, the owner or an admin makes a one-time reset link for the member. The owner's own way back is a passkey or a backup code, and `docs/operations.md` says what to do if both are lost.
+- **Writes come from the app.** As in Recipeflare, a small middleware in front of the member lookup requires a same-origin `Sec-Fetch-Site` or a JSON or binary content type on every write, and the library is given the app's own origin as its only trusted origin.
+- **No side doors.** `workers_dev` and `preview_urls` are off for staging and production.
+
+### 5.5 Local development and tests
+
+`AUTH_MODE=dev` and `DEV_MEMBER_EMAIL` in `.dev.vars` sign a developer in on `localhost` only; the provider refuses any other hostname, so a misconfigured deploy cannot switch it on. Worker tests build their own app and state every auth setting themselves. The end-to-end run covers the real thing once: sign up, add a passkey with a virtual authenticator, sign out, sign in with it.
+
+### 5.6 If the spike fails
+
+If T0.6 finds a blocker on a deployed address, the fallback is the build plan's: Cloudflare Access in front, with the Access provider from Recipeflare, and API keys issued by the app in Phase 4. The members table, the middleware and the whole authorization layer are unchanged, because none of them knows how a member proved who they are. The spike is limited to two sessions; at the end of the second it reports and the owner chooses.
+
+## 6. Data model
+
+These are this project's own tables, designed from what the app must do. They are not taken from the reference product's schema, which nobody working on this project should open.
+
+Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it says otherwise. "Versioned" means it also has `version` and `updated_at` ([§3.1](#31-writes-that-are-safe-to-repeat)). The policy column is the entry it gets in [§4.2](#42-the-policy-table): **P** private, **O** shared and owner-written, **F** shared and family-written, **S** system; the permissions that may read follow in brackets.
+
+### 6.1 Phase 0
+
+| Table | Columns | Policy |
+| --- | --- | --- |
+| `members` | `auth_user_id` (unique, the sign-in library's user; null under the Access fallback), `email` (unique, lowercased), `display_name`, `role` (`owner`, `admin`, `member`), `status` (`active`, `disabled`), `time_zone`; versioned | S |
+| `invitations` | `email`, `role`, `invited_by_member_id`, `token_hash`, `expires_at`, `accepted_at` | S |
+| `family_grants` | `owner_member_id`, `grantee_member_id`, `permissions` (JSON list), `ends_on` (a local date, nullable), `revoked_at`; unique on owner and grantee; versioned | S |
+| `audit_events` | `at`, `actor_member_id`, `profile_member_id`, `table_name`, `row_id`, `action` | S |
+| `idempotency_keys` | Primary key (`member_id`, `key`); `route`, `status`, `body` (JSON), `created_at` | S |
+| `assets` | `member_id`, `kind`, `content_type`, `bytes`, `sha256`, `status` (`pending`, `stored`) | P |
+| `water_entries` | `member_id`, `local_date`, `amount_ml`, `container_id` (nullable), `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
+
+`water_entries` arrives in Phase 0 with its repository and API, and no screen, so that the matrix has a family-written table from the first day. `water_containers` and its foreign key follow in Phase 1.
+
+### 6.2 Phase 1
+
+| Table | Columns | Policy |
+| --- | --- | --- |
+| `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`; versioned | O [`diary`, `reports`] |
+| `member_settings` | Primary key `member_id`; `settings` (JSON: display units, energy unit, date format, first day of week, which nutrients show and in what order, each nutrient's goal direction); versioned | O [`diary`] |
+| `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`private`, `public`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | O [`diary`, `foodLibrary`], public |
+| `food_portions` | `food_id` (cascade), `label`, `factor` (how many of the food's basis one portion is), `is_default`, `sort` | As `foods` |
+| `meals` | `owner_member_id`, `name`, `notes`, `visibility`; versioned | O [`diary`, `foodLibrary`], public |
+| `meal_items` | `meal_id` (cascade), `food_id` or `child_meal_id`, `portion_id` (nullable), `quantity`, `factor`, `sort` | As `meals` |
+| `meal_types` | `member_id`, `name`, `system_key` (`breakfast`, `lunch`, `dinner`, `snack`, or null), `default_time` (`HH:MM`), `sort`, `hidden`; versioned | O [`diary`, `reports`] |
+| `diary_entries` | `member_id`, `local_date`, `meal_type_id`, `sort`, `food_id` (nullable, set null on delete), `portion_id` (nullable), `meal_log_id` (groups the rows of one logged meal), `quantity`, `unit_label`, `factor`, `name`, `brand`, `basis` (JSON snapshot: amount, unit and every nutrient per basis), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g` (totals for this entry), `note`, `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
+| `favorites` | `member_id`, `food_id` or `meal_id`; unique per member and item | F [`diary`] |
+| `water_containers` | `member_id`, `name`, `volume_ml`, `hydration_factor` (default 1), `sort`; versioned | O [`diary`] |
+| `custom_nutrients` | `member_id`, `name`, `unit`, `sort`; versioned | O [`diary`, `foodLibrary`] |
+| `goal_sets` | `member_id`, `effective_from` (a local date), `for_date` (nullable: an override for one day), `energy_kcal`, `macro_mode` (`grams`, `percent`), `protein`, `carbs`, `fat`, `nutrients` (JSON: other nutrient goals), `water_ml`, `preset_id` (nullable); versioned | F [`diary`, `reports`] |
+| `goal_presets` | `member_id`, `name`, and the same goal fields; versioned | O [`diary`] |
+| `weekly_goal_plans` | `member_id`, `start_date`, `days` (JSON: seven preset IDs or nulls, Monday first), `active`; versioned | F [`diary`] |
+| `calculation_settings` | `member_id`, `effective_from`, `settings` (JSON: BMR formula, activity level, goal mode and its value, safety floor mode and value, body-fat method) | O [`diary`, `reports`] |
+
+Rules the tables depend on:
+
+- **A food's nutrients are stated once, against its basis**: whatever the label uses, such as 100 g, 250 ml or 1 bar. A portion is a name and a multiple of the basis ("1 packet" of a 100 g basis with factor 1.5). Logging picks the basis unit and an amount, or a portion and a count; either way the entry stores a `factor`. Units convert within a kind (grams and ounces, millilitres and cups). Mass never converts to volume, because the app does not know densities.
+- **A diary entry is a snapshot.** It copies the food's name, brand and basis nutrients when it is logged, and stores the four totals as columns so reports can sum them in SQL. Editing or deleting a food never changes what was eaten. Changing an entry's quantity recomputes its totals from its own snapshot.
+- **The four macros are columns; every other nutrient is in the JSON.** Nutrient keys come from one list in the shared package ([§7.1](#71-modules)); a custom nutrient's key is `custom:<id>`.
+- **A goal is dated.** The goal for a day is the override for that day if there is one, else the active weekly plan's preset for that weekday, else the latest `goal_sets` row whose `effective_from` is on or before it. Calculation settings are dated the same way: a change applies from today, and earlier days keep what they had.
+- **Meal types.** Four are made for each new member and can be hidden but not deleted. Deleting a custom one that entries use asks first and offers to move them; it is refused while another member's entries are in it.
+- **A meal may contain another meal**, to a depth of three, and never itself.
+- **Provider foods.** Saving a product from a provider makes a food with that `source` and `source_id`; saving the same product again finds the existing one. Looking at provider results saves nothing ([§8](#8-food-providers)).
+
+### 6.3 Food search
+
+One FTS5 table over a food's name and brand, kept in step by triggers, in hand-written migrations (drizzle-kit cannot model them), as Recipeflare does for recipes. Search text from a person never reaches `MATCH` except through a query builder that quotes it. A search covers the profile's own foods and public ones, own first; recent and favourite foods are ordinary queries, not search.
+
+### 6.4 The day
+
+`GET /api/v1/profiles/:profileId/days/:date` answers with everything the diary screen shows: entries grouped by meal type, water entries and the total, the day's goal and where it came from, the energy target with its breakdown ([§7.2](#72-the-energy-target)), and totals for every nutrient. It is two batches of reads at most. Totals are summed on read; nothing is kept in a totals table to drift.
+
+### 6.5 The API as planned
+
+All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each task that builds a route adds its row to an "API as built" table here.
+
+| Resource | Routes | Task |
+| --- | --- | --- |
+| Health, me | `GET /api/v1/health`, `GET /api/v1/me` | T0.1, T0.7 |
+| Members and invitations | `GET, PATCH /api/v1/admin/members`, `GET, POST, DELETE /api/v1/admin/invitations`, `POST /api/v1/admin/members/:id/reset-link` | T0.7 |
+| Water | `GET, POST /water-entries`, `PATCH, DELETE /water-entries/:id`; containers the same | T0.8, T1.12 |
+| Assets | `POST /assets`, `PUT /assets/:id/content`, `GET /assets/:id/content`, `DELETE /assets/:id` | T0.9 |
+| Profile and settings | `GET, PUT /profile`, `GET, PUT /settings` | T1.7 |
+| Foods | `GET /foods?q=&scope=`, `POST /foods`, `GET, PUT, DELETE /foods/:id`, `GET /foods/recent`, `GET /foods/by-barcode/:code`, `PUT, DELETE /favorites/:itemId` | T1.8 |
+| Providers | `GET /api/v1/providers/foods/search?provider=&q=`, `GET /api/v1/providers/foods/barcode/:code` | T1.9 |
+| Diary | `GET /days/:date`, `POST /diary-entries`, `PATCH, DELETE /diary-entries/:id`, `POST /days/:date/copy`, meal types CRUD | T1.10 |
+| Meals | `GET, POST /meals`, `GET, PUT, DELETE /meals/:id`, `POST /meals/:id/log` | T1.11 |
+| Goals | `GET, POST /goals`, goal presets CRUD, `GET, PUT /weekly-plan`, `GET, PUT /calculation-settings`, custom nutrients CRUD | T1.14 |
+
+## 7. Shared package and the energy calculations
+
+### 7.1 Modules
+
+`packages/schema` is `@fitnessflare/schema`. The API validates with it, the web app's forms use it, and the two can never disagree about a shape. It has no dependency but Zod and runs in the browser.
+
+| Module | Holds |
+| --- | --- |
+| `primitives.ts`, `id.ts`, `dates.ts` | IDs, local dates and times, size caps (`LIMITS`), the error body |
+| `units.ts` | Conversions within a kind, display formatting, rounding rules |
+| `nutrients.ts` | The list of nutrient keys with unit, display name key, default goal direction, and the kcal-per-gram factors |
+| `food.ts`, `diary.ts`, `meal.ts`, `water.ts`, `goals.ts`, `profile.ts`, `settings.ts` | The shapes the API takes and gives |
+| `permissions.ts` | The permission names of [§4.2](#42-the-policy-table) and the grant shape |
+| `energy.ts` | The energy target, as pure functions ([§7.2](#72-the-energy-target)) |
+| `api.ts` | Request and response schemas per route |
+| `fixtures/` | Invented members, foods, meals and days for tests and mock screens; a separate entry point so they stay out of production bundles |
+
+### 7.2 The energy target
+
+The day's calorie target is worked out by one pure function, used by the Worker for the day view and by the web app for the live preview in settings, so the two always agree. Its steps, each of which adds a line to the breakdown the diary shows:
+
+1. **Resting energy** from the chosen formula: Mifflin-St Jeor (the default), revised Harris-Benedict, Katch-McArdle, Cunningham or Oxford (Henry). These are published formulas; each is implemented from its publication and tested against hand-worked cases. The two that need lean mass use a body-fat figure, which arrives with measurements in Phase 2; until a member has one they are offered but say what is missing.
+2. **Expenditure**: resting energy times the activity level's multiplier.
+3. **Goal mode**: maintain; a percentage up or down (named presets and a custom value); or a weekly weight change, turned into a daily amount with one stated energy-per-kilogram constant.
+4. **Safety floor**: by default the higher of resting energy and a fixed minimum by sex. It can be set to a custom value or turned off, and the screen keeps showing the recommendation when it is. When the floor moves the target, the breakdown says so.
+5. **Goal source**: a fixed goal a member typed in is used as it is and skips steps 1 to 4; an override for the day or a weekly plan's preset wins over both.
+6. **Macros**: from grams as entered, or from percentages of the day's target.
+
+Left for later plans, with their inputs: measured BMR from devices and adaptive TDEE (Phase 2, needs weight history); exercise earn-back and calorie cycling (Phase 3, needs exercise). The function takes these as optional inputs from the start so that adding them does not change its callers.
+
+Adaptive TDEE in particular is to be designed in the Phase 2 plan as this project's own estimator, from the general idea of comparing intake with weight change and tested against the household's own imported history. The reference product's documented thresholds and windows are its design and are not to be reproduced.
+
+## 8. Food providers
+
+Phase 1 has two: Open Food Facts (search and barcode, no key needed) and USDA FoodData Central (search, needs a free key). The rest come in Phase 4.
+
+- A provider is one file in `apps/worker/src/providers/` that exports `search(query)` and `byBarcode(code)`, takes `fetch` as a parameter, and returns foods in this app's shape: a basis, the nutrients it could map to our keys, and portions. What it could not map is left out, not guessed.
+- **Looking saves nothing.** Results are shown from the provider's answer. A food is created only when the member logs or saves one.
+- **Barcode order**: the profile's own foods with that barcode (custom first, then the most recently changed), then Open Food Facts. The screen can then show other providers' matches side by side, per 100 g or 100 ml where the serving is a known mass or volume.
+- **Each provider fails alone.** A provider that is down or has no match says so beside the others' results.
+- **Manners.** Requests carry an honest user agent naming the app, answers are cached in the Workers cache for a day by query, and T1.9 begins by reading each provider's current terms and rate limits and writing them into this section.
+- **Keys** are Worker secrets, per install, never per member in Phase 1.
+- Worker tests have no network: the test config answers every outbound request with a 503, and provider tests pass their own `fetch` with synthetic answers. No real provider response is committed.
+
+## 9. Large records in R2
+
+D1 rows stop at 2 MB, so GPS tracks, intraday heart-rate samples, photos, lab PDFs and exports live in R2 with a row in `assets` saying whose they are. Phase 0 proves the pattern; later phases use it.
+
+- **Private bucket, no public address.** Every byte is served by the Worker, through the authorization layer, to someone holding a scope that may read the asset's row.
+- **Keys are derived, never stored**: `assets/<member id>/<asset id>`. A stored object never changes, so it is served as immutable to its owner.
+- **Upload in two steps.** `POST /assets` makes a `pending` row; `PUT /assets/:id/content` streams the body to R2 without buffering it (a Worker has 128 MB), checks the size and the SHA-256 against what was declared, and marks the row `stored`. A repeat of either step is harmless.
+- **What a file is** comes from sniffing its first bytes, never from the request's content type. Only known image types are served inline; nothing from R2 is ever served as HTML or SVG from the app's origin.
+- **Delete** removes the row first and the object after answering, with `waitUntil`. A sweep (from Phase 2, when cron exists) removes `pending` rows older than a day and objects with no row.
+- **Series** (a GPS track, a day's heart rate) are stored as one compressed object each, in a format the Phase 3 plan chooses; D1 keeps only the summary a list needs.
+
+T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs the asset through the permission matrix as a private table.
+
+## 10. Web app
+
+- **One origin.** The Worker serves the built app as static assets and the API under `/api/v1`. In development Vite proxies `/api` to `wrangler dev`.
+- **Screens and pages.** A screen in `src/pages/<area>/` is given its data as props and fetches nothing. A page is the container that calls the query hooks and hands the screen its data. This is what lets a mock screen be the real screen.
+- **Mock screens.** `/mock` lists every screen fed from fixtures, in each of its states (loading, empty, full, error, offline, someone else's profile read-only). Nothing in the app links to it. A phase's mockups are reviewed there, on a phone, on staging.
+- **Data.** Every request goes through `api()` in `src/api/client.ts` with a schema for the answer. Server state lives in TanStack Query. Query keys begin with the profile ID, so switching profile never shows one person's cached data as another's, and signing out clears the cache.
+- **The profile switcher** is part of the shell from Phase 0: it lists the profiles `/me` says the member may open, and the whole app below it works on the chosen one. Until Phase 4 builds the sharing screens it lists only the member's own, but every screen is built and mocked against "viewing someone else's, read-only" from the start.
+- **Design.** T0.10 writes `PRODUCT.md` (who it is for, what it must not become) and offers three sketched visual directions; the owner picks one, and it is recorded in `apps/web/DESIGN.md` with tokens in `src/styles/tokens.css`. Components use tokens through Tailwind classes; no hex colour and no `dark:` variant appears in a component. Phone first at 390 px; every link and button at least 44 by 44 CSS pixels; WCAG AA contrast in light and dark, held by a token test.
+- **Installable, and readable offline.** A hand-written service worker keeps the app's own files; the query cache is persisted so that today and recent days open without a connection. Phase 1 does not write offline: logging with no connection says so and keeps what was typed. Writing offline arrives with workouts in Phase 3, on the idempotent writes of [§3.1](#31-writes-that-are-safe-to-repeat). (Default; [§13](#13-open-questions), question 7.)
+- **Barcode scanning** uses the browser's own detector where there is one and a WebAssembly reader elsewhere, with typing the number as the way that always works. The camera is asked for only when the member presses Scan.
+
+Phase 1's screens, each mocked before it is built: Today (the diary, the calorie card, water); Add food (search, recent, favourites, providers, scan) with the sheet that sets amount and meal; Food editor with portions; Meals; Goals with presets and the weekly plan; Calculation settings with the live breakdown; Settings (units, meal types, nutrients). Phase 0's: sign in, accept an invitation, add a passkey, set up TOTP, and the shell.
+
+## 11. Testing, CI, migrations and deploys
+
+### 11.1 Tests
+
+Three Vitest projects run together from the root, as in Recipeflare:
+
+| Project | Runs in | Covers |
+| --- | --- | --- |
+| `schema` | Node | Units, nutrients, the energy target against hand-worked cases, every schema against the fixtures |
+| `worker` | workerd, through `@cloudflare/vitest-plugin`, reading the root Wrangler file | Repositories on local D1, routes, sign-in, providers with a handed-in `fetch`, the permission matrix |
+| `web` | happy-dom with Testing Library | Screens' logic, the API client, the service worker's rules |
+
+- Worker tests apply the real migration files before each test file, so a schema change needs its migration before its tests can pass. Storage is isolated per test file, not per test.
+- Test tooling is installed at the workspace root only.
+- New behaviour comes with a test. A bug fix comes with a test that fails without it.
+- The end-to-end run is Playwright against the built app served by a local Worker with its own empty database: from T0.12 the sign-in story with a virtual authenticator; from T1.22 a full day logged at a phone's size, an axe check of every screen in both themes, and a load-time guard.
+
+### 11.2 CI
+
+GitHub Actions on every pull request and on pushes to `main`: install with a frozen lockfile; lint; typecheck; `pnpm db:check` (the schema and the migrations agree); `pnpm check:data` ([§4.6](#46-how-the-rule-is-enforced)); test; build; a deploy dry run for both configurations; the end-to-end run. A red check blocks merge. A push to `main` then deploys staging.
+
+### 11.3 Migrations
+
+As Recipeflare: forward only; generated by `pnpm db:generate --name <what>` into one folder each; virtual tables, triggers and seed data hand-written with `--custom`; applied by Wrangler by binding name (`DB`, never renamed); never `drizzle-kit push`; a migration must work with the previously deployed code, so dropping or renaming a column takes two releases; generated files are never edited and Biome skips the folder.
+
+### 11.4 Environments and deploys
+
+| | Local | Staging | Production |
+| --- | --- | --- | --- |
+| Worker | `wrangler dev` plus Vite | `fitnessflare-staging` (`env.staging`) | `fitnessflare` (top-level config) |
+| D1 and R2 | Simulated on disk | Its own database and bucket | Its own |
+| Hostname | `localhost` | A staging hostname | The production hostname |
+| Sign-in | Dev provider | The app's own, invitation only | The app's own, invitation only |
+| Deployed by | — | GitHub Actions on every merge to `main`, after CI | GitHub Actions, started by hand, with an approval on the `production` environment |
+
+Both deploys run `scripts/deploy.mjs`, ported from Recipeflare: build, apply migrations, set secrets from the environment, `wrangler deploy` with the hostname passed in.
+
+**Nothing that identifies the household is committed**, because the repository is public: no domain or hostname, no account or resource ID, no email address, no team domain. `wrangler.jsonc` names resources and Wrangler finds them by name. Hostnames, the app's origin, the auth secret and provider keys are GitHub environment secrets, so they are masked in public CI logs. `docs/operations.md` names every setting and gives no values. This covers docs, tests, commit messages and pull requests too.
+
+## 12. Task list
+
+Each task is one pull request, built by Opus unless the last column says otherwise. Size is relative: S is an hour or two of a session, M most of a session, L a full session that may need a second. "Needs owner" marks a dashboard step, a decision or an approval.
+
+Tasks that add a migration merge one at a time. drizzle-kit keeps a snapshot of the whole schema with each migration, so a second branch rebases and generates its migration again before it merges.
+
+### Phase 0 — gate: a passkey sign-in on a deployed address, and the matrix green on two tables
+
+| ID | Task | Acceptance checks | Size | Who |
+| --- | --- | --- | --- | --- |
+| T0.1 | **Scaffold.** pnpm workspace, TypeScript and Biome config, root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`; layout as [§2](#2-stack-and-repository-layout), ported from Recipeflare | `pnpm dev` serves the app and `/api/v1/health` on one origin; lint, typecheck and build pass; `CLAUDE.md`'s command table matches reality; no license file is added | S | Opus |
+| T0.2 | **CI.** The workflow in [§11.2](#112-ci), with a first test in each Vitest project | A pull request shows every check; a deliberately failing test blocks merge | S | Opus |
+| T0.3 | **Deploy pipeline and environments.** `scripts/deploy.mjs`, the deploy workflow, staging and production Workers with their databases and buckets, `docs/operations.md` | A merge to `main` deploys staging; production deploys by hand with approval; `workers_dev` and preview addresses are off; nothing that identifies the household is in the repository or the logs; the operations note lists each manual step and setting by name | M | Opus; needs owner (API token, GitHub environments and secrets, hostnames) |
+| T0.4 | **Shared package foundations.** `primitives`, `id`, `dates`, `units`, `nutrients`, `permissions`, the error body, first fixtures | Unit conversions round-trip within stated tolerance; a local date never shifts across time zones in tests; the nutrient list is exported with units and default directions; fixtures validate | M | Opus |
+| T0.5 | **Database foundations and the guard.** Drizzle setup, the migration layout, the test setup that applies migrations, `db:generate` and `db:check`, the `data/core` skeleton holding the only database handle, and the lint rule, types and CI script of [§4.6](#46-how-the-rule-is-enforced) | A first migration applies locally, in tests and on staging; a route file that imports the database handle fails lint, fails typecheck and fails `pnpm check:data`; `db:check` fails on a schema change with no migration | M | Opus |
+| T0.6 | **Sign-in spike.** better-auth through the Drizzle adapter in this repository: email and password, passkey, TOTP; API key in a test only. Written up as `docs/spikes/sign-in.md` | The probe's checks ([§5.1](#51-what-the-probe-showed)) pass as Worker tests and as an end-to-end run with a virtual authenticator; the same works on staging, and the owner signs in with a real phone's passkey; the report names every setting and anything that needed a workaround, and ends with go or no-go. Two sessions at most | M | Opus; needs owner (phone check, the go) |
+| T0.7 | **Sign-in and members.** The middleware and its providers ([§5.2](#52-one-middleware-several-ways-in)), `members`, first-member-is-owner, invitations, reset links, the second-factor rule, rate limits, the same-origin check, `GET /me`, the admin routes | An uninvited address cannot sign up; the first sign-up is the owner and a second at the same moment is not; a member with only a password is held at "add a passkey or TOTP"; the dev provider is refused off localhost; a bad session is 401 and never falls through; writes from another origin are refused; sign-in attempts are rate limited | L | Opus |
+| T0.8 | **The authorization layer.** [§4](#4-the-authorization-layer) whole: policy table, actor, `openProfile`, scope helpers, route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the matrix harness with its three kinds of test | Every row of the cast table in [§4.7](#47-the-permission-matrix) behaves as the policy says for `water_entries`, by repository and by route; a table added to the schema without a policy entry fails a test, as does a route added without a guard; the policy snapshot exists; a family write leaves an audit row in the same batch; a create sent twice makes one row; a stale version answers 409 | L | Opus |
+| T0.9 | **Large records in R2.** `assets`, `blobs.ts`, the routes of [§9](#9-large-records-in-r2) | A 5 MB synthetic track uploads and reads back byte for byte without being buffered whole; a wrong size or hash is refused; `assets` passes the matrix as a private table (the `writer` and `reader` get nothing); HTML and SVG are never served inline | M | Opus |
+| T0.10 | **Product brief and visual direction.** `PRODUCT.md`; three sketched directions for the shell and one diary screen | The owner picks a direction; it is recorded in `apps/web/DESIGN.md` with tokens; contrast pairings pass the token test in both themes | M | Opus; needs owner |
+| T0.11 | **Shell and Phase 0 mock screens.** Navigation, page frame, profile switcher, the `/mock` harness, strings in one place; sign in, accept invitation, add passkey and TOTP setup as mock screens | The shell and each screen render at 390 px and tablet width, in both themes, in every state; the owner approves them on staging | M | Opus; needs owner |
+| T0.12 | **Sign-in screens on the real thing.** The approved screens connected; manifest and icons; the end-to-end sign-in story | A new member accepts an invitation, adds a passkey, signs out and back in, on staging from a phone; the end-to-end run does the same with a virtual authenticator; axe finds nothing serious on these screens | M | Opus |
+| T0.13 | **Authorization review.** A fresh reading of everything under `data/` and `auth/`, the policy and the route list, trying to reach one member's rows as another | Findings are filed as issues, each with a failing test where one can be written; none of severity "data crosses members" is open at the gate | M | Fable |
+| T0.14 | **Gate.** The owner signs in with a passkey on the deployed address; CI is green; open decisions 1, 2, 3 and 6 are answered and recorded in [Decisions](#decisions) | Recorded in the pull request that closes the phase | S | Needs owner |
+
+T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs T0.3 and T0.5. T0.7, T0.8 and T0.9 follow in that order. T0.11 needs T0.10; T0.12 needs T0.7 and T0.11.
+
+### Phase 1 — gate: a household member logs a full day of food and water on a phone, against goals
+
+| ID | Task | Acceptance checks | Size | Who |
+| --- | --- | --- | --- | --- |
+| T1.1 | **Feature spec.** `docs/feature-spec.md`: how each Phase 1 screen behaves, from the build plan, the reference product's public feature pages and the owner's answers | Every screen in [§10](#10-web-app) has its states, its rules and its decisions; the questions in [§13](#13-open-questions) that touch Phase 1 are answered in it | M | Fable; needs owner |
+| T1.2 | **Mock: Today.** The diary by meal, the calorie card with its breakdown, macros, water | Everything the spec lists is visible at `/mock` on staging, in every state, including someone else's profile read-only | M | Opus |
+| T1.3 | **Mock: Add food.** Search, recent, favourites, provider results, scan, and the sheet that sets amount, portion and meal | As above; a provider that is down and a barcode with several matches are both drawn | M | Opus |
+| T1.4 | **Mock: Food editor and meals.** Basis and nutrients, portions, the public switch; a meal's items, a meal inside a meal | As above | M | Opus |
+| T1.5 | **Mock: Goals and settings.** Goals, presets, the weekly plan, calculation settings with the live breakdown, units, meal types, nutrients and their directions, first-run profile | As above; the safety floor moving a target is drawn | M | Opus |
+| T1.6 | **Design gate.** The owner reviews T1.2 to T1.5 on a phone on staging; changes go back into the spec and the screens | Approval is recorded in the pull request; no screen is connected to data before this | S | Needs owner |
+| T1.7 | **Profile and settings.** `profiles`, `member_settings`, their policy entries, matrix cases, repositories and routes | Settings validate against the shared schema on write and on read; the matrix passes for both tables | S | Opus |
+| T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before public, and hostile input never errors; a private food is invisible to a stranger and to `reports` alone, visible with `foodLibrary`; a public food is visible to every member and writable only by its owner; saving a provider product twice gives one food; the matrix passes | L | Opus |
+| T1.9 | **Providers.** Open Food Facts and USDA as [§8](#8-food-providers) | Synthetic answers map to our shape, including missing nutrients, odd units and a product with no serving size; one provider failing does not hide the other; nothing is saved by a search; each provider's terms and limits are written into [§8](#8-food-providers) | M | Opus; needs owner (USDA key) |
+| T1.10 | **Diary.** `meal_types`, `diary_entries`, the day view, copy a day, deleting a meal type that is in use | An entry keeps its totals when its food is edited or deleted; changing quantity recomputes from the entry's own snapshot; the day view is at most two batches; copy is one batch and safe to repeat; a meal type holding another member's entries cannot be deleted; the matrix passes, including `writer` creating an entry that records who made it | L | Opus |
+| T1.11 | **Meals.** `meals`, `meal_items`, logging a meal as grouped entries | A meal inside a meal logs every leaf once; a cycle and a fourth level are refused; logging is one batch with an idempotency key; editing a meal leaves logged entries alone; the matrix passes | M | Opus |
+| T1.12 | **Water.** `water_containers`; entries finished against containers and the daily goal | A container's hydration factor is applied once, at logging; the matrix passes for containers | S | Opus |
+| T1.13 | **The energy target.** `energy.ts` as [§7.2](#72-the-energy-target) | Each formula matches hand-worked cases from its publication, at the edges of every age band; each goal mode, the floor in all three settings and both macro modes are covered; the breakdown names the step that set the final number; the function is pure and runs in the browser | M | Opus |
+| T1.14 | **Goals.** `goal_sets`, `goal_presets`, `weekly_goal_plans`, `calculation_settings`, `custom_nutrients`; the day view gains the goal and the target | The goal for a day follows the order in [§6.2](#62-phase-1); a settings change today leaves yesterday's target as it was; a custom nutrient can be given a goal and appears in totals; the matrix passes | M | Opus |
+| T1.15 | **Web data layer and Today.** `api()`, query hooks keyed by profile, session handling, error states; the Today screen on real data | Today matches its mock with real data; a session that has ended shows "sign in again" and recovers; switching profile never shows the last profile's data | M | Opus |
+| T1.16 | **Add food and logging** on real data | A food is found and logged in a few taps on a phone; the suggested meal follows the time of day; recent and favourites work; a provider result is saved only when logged | L | Opus |
+| T1.17 | **Barcode scanning** | A real product scans on the household's phones and lands in the log sheet; other providers' matches can be compared; with no camera permission, typing the number works. The task first checks what each phone's browser offers and records the choice | M | Opus; needs owner (phone check) |
+| T1.18 | **Food editor and meals** on real data | A custom food with two portions is created and logged; validation shows on its field; a conflict is shown, not overwritten; leaving with unsaved changes asks | M | Opus |
+| T1.19 | **Goals and calculation settings** on real data, and the first-run profile | Changing a setting updates the breakdown at once and matches what the day view then returns; a preset applies; a weekly plan changes Tuesday's goal | M | Opus |
+| T1.20 | **Settings**: units, energy unit, meal types, nutrient display and directions, custom nutrients | Switching kilocalories to kilojoules changes every screen and no stored value; a nutrient set to "maximum" reads as a limit on Today | M | Opus |
+| T1.21 | **Install and read offline** | Installs on the household's phones; with no connection the shell, today and recent days open, and logging says it needs a connection and keeps what was typed; a signed-out page is never cached in place of the app | M | Opus |
+| T1.22 | **End-to-end run and polish** | The Playwright run logs a full day at a phone's size and is in CI; axe finds nothing serious or critical on any screen in either theme; the load-time guard passes | M | Opus |
+| T1.23 | **Authorization review** of everything since T0.13 | As T0.13; every Phase 1 route is in the route table and every table has a matrix case | M | Fable |
+| T1.24 | **Gate run.** A household member logs a full day of food and water on production, on a phone, against goals, without opening the old instance | Every workaround is written down as an issue; the gate passes when a day goes in with none | S | Needs owner |
+
+T1.2 to T1.5 can run side by side after T1.1. The server tasks T1.7 to T1.14 have no screens, so they do not wait for the design gate and can run while the mocks are drawn, one at a time because each adds a migration. T1.13 adds none and can run at any point. T1.15 to T1.21 need the gate (T1.6) and the server task each one shows.
+
+## 13. Open questions
+
+Each has the default this plan assumes, so that work can start. Questions 1 to 4 should be answered before T0.3; the rest by the task named.
+
+1. **Which license this code carries.** The repository is public and has no license file. Recipeflare is AGPL-3.0-only. The build plan says copying from the reference product "would rule out AGPL or any paid offering", which suggests both are still wanted as options. Default: no license file until the owner chooses; T0.1 adds none.
+2. **The name people see, and the hostnames.** Default: "FitnessFlare" in the app, and hostnames chosen by the owner and held as GitHub secrets. As with Recipeflare, the word Cloudflare and its flare shapes stay out of the name and the icon. The existing instance keeps its address until the Phase 2 gate.
+3. **Cloudflare Access in front, or not.** The household's other apps are all behind Access. Three ways: (a) the app's own sign-in only, as open decision 3 recommends and [§5.4](#54-keeping-strangers-out) hardens; (b) Access in front as well, which means signing in twice and carving out paths for API keys and MCP later; (c) Access only, the house standard, giving up passkeys and TOTP of our own. Default: (a) for production and staging.
+4. **The Workers plan.** Password sign-in needs more CPU than the Free plan allows ([what was checked](#what-was-checked-and-what-it-changed)). Default: the account is on Workers Paid. If it is not, sign-in is passkey-only or the plan changes; T0.6 measures before anything depends on it.
+5. **A second factor for password accounts.** Default: required, since the app is reachable from the internet and holds health data. Answer by T0.7.
+6. **Email.** Default: none in Phases 0 and 1; invitations and resets are links the owner hands over. Cloudflare's Email Sending is in public beta and needs a sending domain; decide before Phase 4, when family members who are not in the room get invited.
+7. **Writing offline in Phase 1.** Default: no. The diary reads offline and logging needs a connection, with offline writes arriving in Phase 3. If logging in a shop with no signal matters to the household, the outbox moves forward into Phase 1 as one more task. Answer in T1.1.
+8. **Whose foods a new custom food belongs to.** The reference product keeps each member's library private with a per-food public switch. In one household it may be more useful for a new custom food to be visible to everyone unless marked private. Default: private with the switch, as the reference does. Answer in T1.1.
+9. **The household's devices and services.** The build plan's first task for the owner. It orders Phase 4, and the phones in use decide how T0.6, T1.17 and T1.21 are checked.
+10. **The Phase 2 importer's route** ([conflict 10](#conflicts-with-the-build-plan)). Default: the reference product's own exports first. Answer in the Phase 2 plan.
+11. **Drizzle 1.0** is still a release candidate, pinned as Recipeflare pins it. Move both repositories together when it is released.
