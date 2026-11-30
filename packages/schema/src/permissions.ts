@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LocalDate } from "./dates";
 import { Id } from "./id";
+import { Timestamp } from "./primitives";
 
 /**
  * What a family grant can let another member do in a profile (implementation
@@ -17,9 +18,6 @@ import { Id } from "./id";
  * - `foodLibrary`, `exerciseLibrary`: read foods and meals, or exercises and
  *   presets, the private ones included.
  * - `integrations`: use the owner's search providers, never see their keys.
- *
- * T0.8 added this module, because the policy table needed the names; T0.4
- * owns the rest of the shared package's foundations.
  */
 export const Permission = z.enum([
   "diary",
@@ -53,9 +51,9 @@ export const FamilyGrant = z.object({
   granteeMemberId: Id,
   permissions: GrantPermissions,
   endsOn: LocalDate.nullable(),
-  revokedAt: z.iso.datetime().nullable(),
+  revokedAt: Timestamp.nullable(),
   version: z.number().int(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
 });
 export type FamilyGrant = z.infer<typeof FamilyGrant>;

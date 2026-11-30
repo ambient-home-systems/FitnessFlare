@@ -3,6 +3,8 @@ export * from "./assets";
 export * from "./dates";
 export * from "./id";
 export * from "./members";
+export * from "./nutrients";
 export * from "./permissions";
 export * from "./primitives";
+export * from "./units";
 export * from "./water";

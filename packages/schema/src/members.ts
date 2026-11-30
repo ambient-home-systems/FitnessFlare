@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Id } from "./id";
 import { Permission } from "./permissions";
+import { LIMITS, Timestamp } from "./primitives";
 
 /**
  * What a member may do to the install. Being an admin manages members and
@@ -19,10 +20,11 @@ export const MemberStatus = z.enum(["active", "disabled"]);
 export type MemberStatus = z.infer<typeof MemberStatus>;
 
 /** An email address as stored: trimmed and lower-cased. */
-export const Email = z.string().trim().toLowerCase().pipe(z.email("Not an email address").max(254));
-
-/** ISO 8601 UTC, with milliseconds, as the Worker writes it. */
-const Timestamp = z.iso.datetime();
+export const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Not an email address").max(LIMITS.emailLength));
 
 export const Member = z.object({
   id: Id,

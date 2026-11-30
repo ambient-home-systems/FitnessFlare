@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { newId } from "@fitnessflare/schema";
+import { localDateIn, newId } from "@fitnessflare/schema";
 import { count } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -11,7 +11,6 @@ import {
 } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
 import { members, waterEntries } from "../../src/data/core/schema";
-import { localDateIn } from "../../src/data/core/scope";
 import { type Cast, FIXTURE_DATE, seedCast } from "../matrix/cast";
 
 // The scope and `openProfile()` (implementation plan §4.3, §4.4), beyond what

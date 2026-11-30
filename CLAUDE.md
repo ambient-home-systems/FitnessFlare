@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3, T0.5, T0.6, T0.7, T0.8, T0.9 and T0.10 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope; and the product brief and visual direction: `PRODUCT.md`, the owner's choice of the category standard with Apple Health and Fitness as the bar, `apps/web/DESIGN.md`, the tokens and their contrast test. T0.4 and T0.11 can start; T0.13 can review the authorization layer now.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3, T0.4, T0.5, T0.6, T0.7, T0.8, T0.9 and T0.10 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the shared package's foundations (`LIMITS`, local dates and time zones, units and their display rounding, the nutrient list, and the first fixtures), the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope; and the product brief and visual direction: `PRODUCT.md`, the owner's choice of the category standard with Apple Health and Fitness as the bar, `apps/web/DESIGN.md`, the tokens and their contrast test. T0.11 can start; T0.13 can review the authorization layer now.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -68,9 +68,14 @@ apps/web/               Vite React app; builds to apps/web/dist, served by the W
   DESIGN.md             The design system the owner chose (T0.10): read it before building any screen
   src/styles/           tokens.css (every colour, size and radius, light and dark), app.css (Tailwind theme from
                         the tokens), and their tests: contrast in both themes, and no stray colour in a component
-  src/strings/          Every word the app shows, in one place
+  src/strings/          Every word the app shows, in one place; nutrients.ts names each nutrient and unit
   spike/, src/spike/    The sign-in spike's test page (T0.6); T0.12 deletes it
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
+  src/primitives.ts     LIMITS (every size cap), Timestamp, Name, Note, the error body
+  src/dates.ts          LocalDate, LocalTime, TimeZone, day arithmetic, localDateIn() and localDateOf()
+  src/units.ts          Units of mass, volume, length and energy; convert(), display rounding, formatAmount()
+  src/nutrients.ts      The nutrient list: keys, units, default goal directions; kcal per gram
+  src/fixtures/         Invented data for tests and mock screens, at @fitnessflare/schema/fixtures only
 scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project)
 docs/                   Plans, spike reports, operations.md (every deploy setting, by name), and design/ (the
                         T0.10 sketches)
@@ -127,7 +132,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - At most 100 bound parameters per statement. Chunk multi-row inserts and pass `IN` lists as one JSON parameter expanded with `json_each`.
 - Never build SQL by concatenating values. Never pass a person's text to FTS `MATCH` except through the query builder.
 - IDs are UUIDv7 text. Timestamps are ISO 8601 UTC text. A day is a `local_date` string chosen by the client; the server never derives a diary's "today" from a UTC clock.
-- Values are stored in one unit each (grams, millilitres, centimetres, kilocalories) and converted only for display. Nothing is rounded before it is stored.
+- Values are stored in one unit each (grams, millilitres, centimetres, kilocalories; `STORED_UNITS`) and converted only for display, with `convert()` and `formatAmount()` from the shared package. Nothing is rounded before it is stored.
 - A diary entry is a snapshot of what was eaten. Editing or deleting a food never changes one.
 - A new food or meal is visible to the whole household unless its creator marks it private. Only its creator edits it.
 - Enumerations that will grow are validated in the shared schema, not with `CHECK`.

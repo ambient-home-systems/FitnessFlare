@@ -1,15 +1,10 @@
 import { z } from "zod";
 import { LocalDate } from "./dates";
 import { Id } from "./id";
-
-/**
- * The most one water entry may hold, in millilitres. A guard against a typo,
- * not a health rule. T0.4's `LIMITS` takes it over.
- */
-export const MAX_WATER_ML = 10_000;
+import { LIMITS, Timestamp } from "./primitives";
 
 /** An amount of water in millilitres, as stored: never rounded. */
-const AmountMl = z.number().positive("Must be more than nothing").max(MAX_WATER_ML);
+const AmountMl = z.number().positive("Must be more than nothing").max(LIMITS.waterEntryMl);
 
 /**
  * Water drunk on a day (implementation plan §6.1). Family holding `diary` may
@@ -22,12 +17,12 @@ export const WaterEntry = z.object({
   localDate: LocalDate,
   amountMl: z.number(),
   containerId: Id.nullable(),
-  loggedAt: z.iso.datetime(),
+  loggedAt: Timestamp,
   /** Null once the member who logged it has been removed. */
   createdByMemberId: Id.nullable(),
   version: z.number().int(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
 });
 export type WaterEntry = z.infer<typeof WaterEntry>;
 

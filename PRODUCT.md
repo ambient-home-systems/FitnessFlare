@@ -58,7 +58,7 @@ It belongs to the household and runs on the household's own account; it is not a
 
 ## Evidence on Hand
 
-- No fixtures yet: the shared package's first fixtures arrive with T0.4. Mock screens use invented foods, amounts and people, and say so.
+- The shared package's fixtures (`@fitnessflare/schema/fixtures`, from T0.4) hold invented people and a day of water; foods, meals and whole days arrive with their tasks. Mock screens use invented foods, amounts and people, and say so.
 - No logo or icon exists yet.
 - No photographs of food or of household members are in the repository, and none may be committed.
 - Do not invent testimonials, user counts, ratings, or results ("lost 5 kg").

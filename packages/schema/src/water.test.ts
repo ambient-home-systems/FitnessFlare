@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newId } from "./id";
-import { CreateWaterEntryRequest, MAX_WATER_ML, UpdateWaterEntryRequest } from "./water";
+import { LIMITS } from "./primitives";
+import { CreateWaterEntryRequest, UpdateWaterEntryRequest } from "./water";
 
 describe("CreateWaterEntryRequest", () => {
   const id = newId();
@@ -14,7 +15,7 @@ describe("CreateWaterEntryRequest", () => {
   it.each([
     ["no amount", { id, localDate: "2026-11-30", amountMl: 0 }],
     ["a negative amount", { id, localDate: "2026-11-30", amountMl: -1 }],
-    ["too much at once", { id, localDate: "2026-11-30", amountMl: MAX_WATER_ML + 1 }],
+    ["too much at once", { id, localDate: "2026-11-30", amountMl: LIMITS.waterEntryMl + 1 }],
     ["a timestamp for a day", { id, localDate: "2026-11-30T10:00:00Z", amountMl: 250 }],
     ["an ID that is not one", { id: "1", localDate: "2026-11-30", amountMl: 250 }],
     ["an owner", { id, localDate: "2026-11-30", amountMl: 250, memberId: newId() }],
