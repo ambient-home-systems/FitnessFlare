@@ -45,6 +45,13 @@
   ],
   // Large records (T0.9). A private bucket: every byte is served by the Worker.
   "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-blobs" }],
+  // Counts sign-in attempts per client address, in front of the sign-in
+  // library's own limiter (implementation plan §5.4). The namespace is a number
+  // chosen here, unique in the account, and not an ID Cloudflare assigns; staging
+  // has its own so that the two never share counts. Period is 10 or 60 seconds.
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMIT", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } }
+  ],
 
   // The top-level configuration is production. Staging is the second copy.
   // Bindings are not inherited by environments, so each one added to the top
@@ -62,7 +69,14 @@
           "migrations_pattern": "apps/worker/migrations/*/migration.sql"
         }
       ],
-      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-staging-blobs" }]
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-staging-blobs" }],
+      "ratelimits": [
+        {
+          "name": "AUTH_RATE_LIMIT",
+          "namespace_id": "7302",
+          "simple": { "limit": 20, "period": 60 }
+        }
+      ]
     }
   }
 }

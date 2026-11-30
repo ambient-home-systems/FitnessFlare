@@ -1,0 +1,311 @@
+import {
+  GrantableRole,
+  type Invitation,
+  type Member,
+  MemberRole,
+  MemberStatus,
+  newId,
+} from "@fitnessflare/schema";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { type Database, orm } from "./database";
+import { account, invitations, members, passkey, user } from "./schema";
+
+// The members and invitations tables, and what sign-in needs to read from the
+// sign-in library's tables. These are system tables: only src/auth/ and the
+// admin routes call these functions. T0.8 puts them behind `systemScope()` and
+// `adminScope()` (implementation plan §4.4); until then they take the
+// database token, like `authAdapter`.
+
+type MemberRow = typeof members.$inferSelect;
+type InvitationRow = typeof invitations.$inferSelect;
+
+function toMember(row: MemberRow): Member {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.displayName,
+    role: MemberRole.parse(row.role),
+    status: MemberStatus.parse(row.status),
+    timeZone: row.timeZone,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function toInvitation(row: InvitationRow): Invitation {
+  return {
+    id: row.id,
+    email: row.email,
+    role: GrantableRole.parse(row.role),
+    invitedByMemberId: row.invitedByMemberId,
+    expiresAt: row.expiresAt,
+    createdAt: row.createdAt,
+  };
+}
+
+/** Who a provider says is asking, as the member lookup needs it. */
+export type SignInIdentity = {
+  /** The sign-in library's user, or null for the dev provider. */
+  readonly authUserId: string | null;
+  readonly email: string;
+  readonly displayName: string;
+  /** When the library made the user, ISO 8601. Null for the dev provider. */
+  readonly userCreatedAt: string | null;
+};
+
+async function findMember(database: Database, identity: SignInIdentity) {
+  const db = orm(database);
+  const where =
+    identity.authUserId === null
+      ? eq(members.email, identity.email.toLowerCase())
+      : eq(members.authUserId, identity.authUserId);
+  return db.select().from(members).where(where).get();
+}
+
+/**
+ * The member a sign-in belongs to, made on its first request if it may have
+ * one. Null when it may not: the install has members and no open invitation
+ * for this address was made before the sign-in was.
+ *
+ * Making a member is one batch, and each statement decides for itself, so two
+ * requests at the same moment cannot make two owners:
+ *
+ * - On an install with no members, the first user the sign-in library made
+ *   becomes the owner. Another user made at the same moment is not the first,
+ *   and gets nothing.
+ * - Otherwise the address needs an open invitation, older than the user, which
+ *   gives the role and is marked accepted in the same batch. An older user
+ *   cannot claim a newer invitation: the invitation was meant for whoever
+ *   signs up with its link.
+ *
+ * Usually one read. A first request adds one batch and a second read.
+ */
+export async function memberForSignIn(
+  database: Database,
+  identity: SignInIdentity,
+  now: Date = new Date(),
+): Promise<Member | null> {
+  const found = await findMember(database, identity);
+  if (found) return toMember(found);
+
+  const db = orm(database);
+  const id = newId(now.getTime());
+  const at = now.toISOString();
+  const email = identity.email.toLowerCase();
+  const signedUpAt = identity.userCreatedAt ?? at;
+
+  await db.batch([
+    db.run(sql`
+      INSERT INTO members
+        (id, auth_user_id, email, display_name, role, status, time_zone, version, created_at, updated_at)
+      SELECT ${id}, ${identity.authUserId}, ${email}, ${identity.displayName},
+        CASE WHEN NOT EXISTS (SELECT 1 FROM members) THEN 'owner'
+             ELSE (SELECT role FROM invitations WHERE email = ${email} AND accepted_at IS NULL)
+        END,
+        'active', 'UTC', 1, ${at}, ${at}
+      WHERE (
+          NOT EXISTS (SELECT 1 FROM members)
+          AND (${identity.authUserId} IS NULL
+               OR ${identity.authUserId} = (SELECT id FROM "user" ORDER BY created_at, id LIMIT 1))
+        )
+        OR EXISTS (
+          SELECT 1 FROM invitations
+          WHERE email = ${email} AND accepted_at IS NULL AND created_at <= ${signedUpAt}
+        )
+      ON CONFLICT DO NOTHING
+    `),
+    db.run(sql`
+      UPDATE invitations SET accepted_at = ${at}
+      WHERE email = ${email} AND accepted_at IS NULL
+        AND EXISTS (SELECT 1 FROM members WHERE id = ${id})
+    `),
+  ]);
+
+  const made = await findMember(database, identity);
+  return made ? toMember(made) : null;
+}
+
+/** Whether nobody has signed up yet: no member and no user of the sign-in library. */
+export async function isEmptyInstall(database: Database): Promise<boolean> {
+  const db = orm(database);
+  const [memberCount, userCount] = await db.batch([
+    db.select({ n: count() }).from(members),
+    db.select({ n: count() }).from(user),
+  ]);
+  return (memberCount[0]?.n ?? 0) === 0 && (userCount[0]?.n ?? 0) === 0;
+}
+
+/** The status of the member a sign-in library user belongs to, or null when there is none yet. */
+export async function memberStatusForUser(database: Database, authUserId: string) {
+  const row = await orm(database)
+    .select({ status: members.status })
+    .from(members)
+    .where(eq(members.authUserId, authUserId))
+    .get();
+  return row ? MemberStatus.parse(row.status) : null;
+}
+
+/** How a sign-in library user can prove who they are: password, passkeys, TOTP. */
+export async function signInFactors(database: Database, authUserId: string) {
+  const db = orm(database);
+  const [passwords, passkeys, users] = await db.batch([
+    db
+      .select({ n: count() })
+      .from(account)
+      .where(
+        and(
+          eq(account.userId, authUserId),
+          eq(account.providerId, "credential"),
+          sql`${account.password} IS NOT NULL`,
+        ),
+      ),
+    db.select({ n: count() }).from(passkey).where(eq(passkey.userId, authUserId)),
+    db.select({ totp: user.twoFactorEnabled }).from(user).where(eq(user.id, authUserId)),
+  ]);
+  return {
+    password: (passwords[0]?.n ?? 0) > 0,
+    passkeys: passkeys[0]?.n ?? 0,
+    totp: users[0]?.totp === true,
+  };
+}
+
+/** Every member, oldest first. */
+export async function listMembers(database: Database): Promise<Member[]> {
+  const rows = await orm(database).select().from(members).orderBy(asc(members.createdAt));
+  return rows.map(toMember);
+}
+
+/** One member by ID, with the sign-in library user behind it. */
+export async function getMember(database: Database, id: string) {
+  const row = await orm(database).select().from(members).where(eq(members.id, id)).get();
+  return row ? { member: toMember(row), authUserId: row.authUserId } : null;
+}
+
+export type MemberChanges = { role?: GrantableRole; status?: MemberStatus };
+
+/**
+ * Changes a member's role or status, if the row is still at the version the
+ * caller read. Answers the changed member, the current one on a stale
+ * version, or null when there is no such member.
+ */
+export async function updateMember(
+  database: Database,
+  id: string,
+  version: number,
+  changes: MemberChanges,
+  now: Date = new Date(),
+): Promise<{ updated: Member } | { stale: Member } | null> {
+  const db = orm(database);
+  const rows = await db
+    .update(members)
+    .set({
+      ...(changes.role ? { role: changes.role } : {}),
+      ...(changes.status ? { status: changes.status } : {}),
+      version: sql`${members.version} + 1`,
+      updatedAt: now.toISOString(),
+    })
+    .where(and(eq(members.id, id), eq(members.version, version)))
+    .returning();
+  const updated = rows[0];
+  if (updated) return { updated: toMember(updated) };
+  const current = await getMember(database, id);
+  return current ? { stale: current.member } : null;
+}
+
+/** Invitations not yet accepted, newest first, expired ones included. */
+export async function listOpenInvitations(database: Database): Promise<Invitation[]> {
+  const rows = await orm(database)
+    .select()
+    .from(invitations)
+    .where(isNull(invitations.acceptedAt))
+    .orderBy(sql`${invitations.createdAt} DESC`);
+  return rows.map(toInvitation);
+}
+
+export type NewInvitation = {
+  id: string;
+  email: string;
+  role: GrantableRole;
+  invitedByMemberId: string;
+  tokenHash: string;
+  expiresAt: string;
+};
+
+/**
+ * Makes an invitation, replacing any open one for the same address in the
+ * same batch. Safe to repeat: the ID is the client's, and a repeat with the
+ * same address and role answers the invitation already made.
+ */
+export async function createInvitation(
+  database: Database,
+  input: NewInvitation,
+  now: Date = new Date(),
+): Promise<{ invitation: Invitation } | { refused: "id_taken" } | { refused: "already_a_member" }> {
+  const db = orm(database);
+  const existing = await db.select().from(invitations).where(eq(invitations.id, input.id)).get();
+  if (existing) {
+    return existing.email === input.email && existing.role === input.role
+      ? { invitation: toInvitation(existing) }
+      : { refused: "id_taken" };
+  }
+  const member = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(eq(members.email, input.email))
+    .get();
+  if (member) return { refused: "already_a_member" };
+
+  const at = now.toISOString();
+  await db.batch([
+    db
+      .delete(invitations)
+      .where(and(eq(invitations.email, input.email), isNull(invitations.acceptedAt))),
+    db
+      .insert(invitations)
+      .values({ ...input, acceptedAt: null, createdAt: at })
+      .onConflictDoNothing({ target: invitations.id }),
+  ]);
+  const made = await db.select().from(invitations).where(eq(invitations.id, input.id)).get();
+  if (!made) throw new Error("The invitation was not saved");
+  return made.email === input.email && made.role === input.role
+    ? { invitation: toInvitation(made) }
+    : { refused: "id_taken" };
+}
+
+/** An open, unexpired invitation by the hash of its token. */
+export async function openInvitationByTokenHash(
+  database: Database,
+  tokenHash: string,
+  now: Date = new Date(),
+): Promise<Invitation | null> {
+  const row = await orm(database)
+    .select()
+    .from(invitations)
+    .where(and(eq(invitations.tokenHash, tokenHash), isNull(invitations.acceptedAt)))
+    .get();
+  if (!row || row.expiresAt <= now.toISOString()) return null;
+  return toInvitation(row);
+}
+
+/** Deletes an invitation that has not been accepted. Deleting one already gone is not an error. */
+export async function deleteOpenInvitation(database: Database, id: string): Promise<void> {
+  await orm(database)
+    .delete(invitations)
+    .where(and(eq(invitations.id, id), isNull(invitations.acceptedAt)));
+}
+
+/**
+ * A sign-in library user with this address and no member: someone who signed
+ * up and was never let in, such as the second of two sign-ups on an empty
+ * install. Inviting the address removes it, so the invitee can sign up.
+ */
+export async function unenrolledUserId(database: Database, email: string): Promise<string | null> {
+  const row = await orm(database)
+    .select({ id: user.id })
+    .from(user)
+    .leftJoin(members, eq(members.authUserId, user.id))
+    .where(and(eq(user.email, email.toLowerCase()), isNull(members.id)))
+    .get();
+  return row?.id ?? null;
+}

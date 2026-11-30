@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3, T0.5 and T0.6 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), and the sign-in spike: better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`, whose verdict the owner gave as go. T0.7 can start; T0.4 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3, T0.5, T0.6 and T0.7 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes. T0.8 can start; T0.4 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -45,10 +45,14 @@ apps/worker/            The Worker: Hono API under /api/v1
   src/index.ts          The Worker's default export
   src/app.ts            createApp(): middleware order and every route mount
   src/http.ts           errorBody(), the shared error body
-  src/auth/             Sign-in: the library's options (options.ts), its settings (settings.ts), createAuth() (index.ts)
+  src/auth/             Sign-in: the library's options (options.ts), its settings (settings.ts), createAuth() and
+                        authFor() (index.ts), the middleware (middleware.ts), the providers (session.ts, dev.ts),
+                        the sign-up and session checks (gate.ts), invitation tokens (tokens.ts), AppEnv (types.ts)
+  src/routes/           One file per resource: me.ts, admin.ts, invitations.ts
   src/data/index.ts     What the rest of the Worker may import from the data layer
   src/data/core/        The only code that touches D1: schema.ts (Drizzle tables), database.ts, bindings.ts,
-                        auth-adapter.ts (the sign-in library's way in) and auth-schema.ts (its tables, generated)
+                        auth-adapter.ts (the sign-in library's way in), auth-schema.ts (its tables, generated)
+                        and members.ts (members and invitations)
   migrations/           One folder per migration, as drizzle-kit writes them; applied by Wrangler
   drizzle.config.ts     drizzle-kit's config, for `generate` and `check` only
   auth.config.ts        The sign-in library's config for its CLI, for `pnpm auth:generate` only
@@ -66,7 +70,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | Command | Does |
 | --- | --- |
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed. Sign-in needs `.dev.vars`: copy `.dev.vars.example` |
+| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed. Sign-in needs `.dev.vars`: copy `.dev.vars.example`; its `AUTH_MODE=dev` lines skip signing in, on localhost only |
 | `pnpm build` | Build the web app into `apps/web/dist` |
 | `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
 | `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests and `scripts/` included |
@@ -91,7 +95,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `ma
 This is the rule that matters most. A mistake here shows one family member's health data to another.
 
 - Only `apps/worker/src/data/core/` touches the database. Routes, jobs and tools call repository functions from `apps/worker/src/data/index.ts`, and every one takes a scope.
-- Routes are given the Worker's bindings without `DB`: they get `c.env.database`, a token with no methods that only `data/` can turn into queries. Four guards hold this, and none is loosened to make a change pass: Biome refuses an import of `drizzle-orm/d1`, `data/core` or the `env` of `cloudflare:workers` outside `src/data/`; the types refuse `c.env.DB`; `pnpm check:data` refuses database calls outside `data/core/`; and the permission matrix (T0.8).
+- Routes are given the Worker's bindings without `DB`: they get `c.env.database`, a token with no methods that only `data/` can turn into queries. Four guards hold this, and none is loosened to make a change pass: Biome refuses an import of `drizzle-orm/d1`, `data/core` or the `env` of `cloudflare:workers` outside `src/data/`, and of `authAdapter` outside `src/data/` and `src/auth/`; the types refuse `c.env.DB`; `pnpm check:data` refuses database calls outside `data/core/`; and the permission matrix (T0.8).
 - A scope is made only by `openProfile()` (or `adminScope()` and `systemScope()` for system tables). Never build one by hand, and never pass a member ID to a repository in place of a scope.
 - Every table has an entry in `data/core/policy.ts`, and nothing else decides who may read or write a row. A new table ships with its policy entry and its permission-matrix case in the same pull request.
 - A changed policy entry changes the policy snapshot. A loosened one needs the owner's approval in that pull request.
@@ -124,7 +128,8 @@ This is the rule that matters most. A mistake here shows one family member's hea
 
 ### Sign-in
 
-- Route handlers read the actor from the request context. They never read identity from headers, cookies or tokens; that is the middleware's job.
+- Route handlers read the actor from the request context (`c.get("actor")`). They never read identity from headers, cookies or tokens; that is the middleware's job (`requireActor` in `src/auth/middleware.ts`).
+- A member row is made only by `memberForSignIn()`, on a sign-in's first request, in one batch that decides the owner and spends the invitation. Never make one anywhere else.
 - A new way to sign in is a new identity provider in `apps/worker/src/auth/`, not a branch in a route.
 - The dev provider must stay refused off localhost. A request a provider recognises but finds wrong is refused; it never falls through to another provider.
 - The sign-in library's writes are not atomic on D1. Never tie a write of ours to one of its writes.

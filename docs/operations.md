@@ -18,7 +18,9 @@ How the app is deployed and what has to be set up by hand. Written for T0.3 of t
 
 Wrangler creates the database and the bucket on the first deploy and finds them by name afterwards. No resource ID is ever committed. The `workers.dev` and preview addresses are off for both, so each Worker is reached only on its own hostname.
 
-There is no Cloudflare Access in front of either: the app has its own sign-in (decision 3 of the plan). Until T0.7, a deployed Worker serves the empty app, `/api/v1/health`, the sign-in library's routes under `/api/v1/auth/`, and the sign-in spike's test page at `/spike/sign-in`. Only the first person to sign up on an empty install can; everyone after is refused until invitations exist.
+There is no Cloudflare Access in front of either: the app has its own sign-in (decision 3 of the plan). A deployed Worker serves the empty app, `/api/v1/health`, the sign-in library's routes under `/api/v1/auth/`, the sign-in spike's test page at `/spike/sign-in` (until T0.12), `/api/v1/me`, the invitation lookup and the admin routes (T0.7). Only the first person to sign up on an empty install can do so without an invitation; that person becomes the owner on their first request to `/api/v1/me` or any other signed-in route. Everyone after needs an invitation.
+
+Each Worker has a Rate Limiting binding, `AUTH_RATE_LIMIT`, that counts sign-in attempts per client address: 20 a minute. Its namespace is `7301` for production and `7302` for staging. A namespace is a number chosen in `wrangler.jsonc`, not an ID Cloudflare assigns, and it is not secret. It must not be used by another Worker in the account, or the two would share counts. Nothing needs setting up: the deploy makes the binding. The Workers Scripts permission of the deploy token is expected to cover it; the first staging deploy after T0.7 merges confirms it.
 
 ## One-time setup
 
@@ -133,10 +135,40 @@ Every setting the deploys read. Later tasks add theirs here.
 | `REQUIRE_HOSTNAME` | Set to `true` in the workflows | — | `scripts/deploy.mjs` |
 | `AUTH_SECRET` | Secret | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the Worker's sign-in |
 | `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
+| `AUTH_MODE`, `DEV_MEMBER_EMAIL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
+| `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
 
 ## Local sign-in
 
 `pnpm dev` needs the two sign-in settings in a `.dev.vars` file at the repository root, which git ignores. Copy `.dev.vars.example` to `.dev.vars` and put any local string of 32 characters or more in `AUTH_SECRET`. `APP_ORIGIN` is the address the browser uses: `http://localhost:5173` with `pnpm dev`, `http://localhost:8787` with `pnpm dev:worker` alone. Without them the sign-in routes answer 503 and Wrangler warns that the secrets are missing.
+
+To skip signing in while working on the app, add `AUTH_MODE=dev` and `DEV_MEMBER_EMAIL` to `.dev.vars` (both are in the example, commented out). Every request to `localhost` is then signed in as that address: the owner on an empty local database, otherwise the member with that address. It works on `localhost` only; on any other hostname the setting does nothing. A browser that has a session cookie is signed in by the session instead.
+
+## Members, invitations and reset links
+
+There is no email (the plan's Decisions). The owner and admins hand links over themselves, by any means.
+
+- **Invite someone:** `POST /api/v1/admin/invitations` with `{ id, email, role }`, from a signed-in owner or admin; the app's screens do this from T0.12. The answer has a link to pass on. It lasts 7 days and works once, for that address only. Asking again with the same `id` gives the same link. Only the owner can invite an admin.
+- **A forgotten password:** `POST /api/v1/admin/members/<id>/reset-link` gives a link that sets a new password once, within a day, and signs the member out everywhere. The owner can make one for anyone; an admin for members only. Nobody can make one for the owner.
+- **Someone leaves:** `PATCH /api/v1/admin/members/<id>` with `{ version, status: "disabled" }` ends their sessions and stops them signing in. Their data stays.
+
+### If the owner is locked out
+
+Nobody outranks the owner, so nobody can make them a reset link. The owner's way back is a passkey, the password, or a TOTP backup code. If those are lost, the owner can recover with Wrangler signed in on a computer (`pnpm exec wrangler login`), against the database of the environment concerned (`--env staging`, or `--env ""` for production). These write to the sign-in library's own tables, and are written for better-auth 1.7.29: check them against the library's version before use.
+
+- **The password is known, TOTP is lost:** turn TOTP off, then sign in with the password and set it up again.
+
+  ```bash
+  pnpm exec wrangler d1 execute DB --remote --env staging --command "DELETE FROM two_factor WHERE user_id = (SELECT id FROM user WHERE email = '<owner address>'); UPDATE user SET two_factor_enabled = 0 WHERE email = '<owner address>';"
+  ```
+
+- **The password is lost too:** make a reset token by hand, valid for an hour, then open `https://<hostname>/reset-password#<token>` (the screen arrives with T0.12; until then, `POST /api/v1/auth/reset-password` with `{ token, newPassword }`). Make the token with `openssl rand -hex 24`.
+
+  ```bash
+  pnpm exec wrangler d1 execute DB --remote --env staging --command "INSERT INTO verification (id, identifier, value, expires_at, created_at, updated_at) SELECT lower(hex(randomblob(16))), 'reset-password:<token>', id, (unixepoch() + 3600) * 1000, unixepoch() * 1000, unixepoch() * 1000 FROM user WHERE email = '<owner address>';"
+  ```
+
+Neither command is printed by anything in the repository, and the owner's address is typed only on the owner's own computer.
 
 ## Reading a sign-in's CPU time
 
