@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C: the category standard</title>
+<style>
+  /* Sketch only: invented content. The familiar food-tracker layout, played straight, in the iPhone's own type. */
+  :root { --ground: #f2f2f7; --card: #ffffff; --ink: #111827; --ink-2: #5b6170; --rule: #e5e5ea;
+          --accent: #0b7f7a; --on-accent: #ffffff; --accent-tint: #dcf1ef; --protein: #c2417a; --carbs: #2f6fd6; --fat: #b7791f; --warn: #b4531a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ground: #000000; --card: #1c1c1e; --ink: #f2f2f7; --ink-2: #a1a1aa; --rule: #2c2c2e;
+            --accent: #3cc6bd; --on-accent: #04201f; --accent-tint: #123a38; --protein: #f07aa8; --carbs: #7aa7f5; --fat: #e8b45b; --warn: #f0a46b; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { background: var(--ground); color: var(--ink); font: 400 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+         font-variant-numeric: tabular-nums; position: relative; }
+  button { font: inherit; color: inherit; background: none; border: 0; min-width: 44px; min-height: 44px; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 50px 8px 0 16px; }
+  .top h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+  .who { width: 44px; height: 44px; display: grid; place-items: center; }
+  .who i { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid;
+           place-items: center; font-style: normal; font-weight: 700; }
+  .date { display: flex; align-items: center; padding: 0 8px; color: var(--ink-2); font-weight: 600; }
+  .date button { display: grid; place-items: center; }
+
+  .card { background: var(--card); border-radius: 14px; margin: 10px 12px 0; padding: 14px 16px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }
+  .energy { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center; }
+  .ring { position: relative; width: 132px; height: 132px; }
+  .ring svg { width: 132px; height: 132px; transform: rotate(-90deg); stroke-width: 12; }
+  .ring .t { stroke: var(--accent-tint); } .ring .v { stroke: var(--accent); }
+  .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring strong { font-size: 30px; font-weight: 800; line-height: 1; } .ring span { font-size: 13px; color: var(--ink-2); }
+  .sum div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 15px; }
+  .sum span { color: var(--ink-2); } .sum b { font-weight: 650; }
+  .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .mac b { display: block; font-size: 13px; font-weight: 650; }
+  .mac span { font-size: 13px; color: var(--ink-2); }
+  .bar { height: 6px; border-radius: 3px; background: var(--rule); margin: 5px 0 4px; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+  .tip { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+  .tip b { color: var(--warn); }
+
+  .meal header { display: flex; justify-content: space-between; align-items: center; margin: -6px -8px 2px 0; }
+  .meal h2 { font-size: 17px; font-weight: 700; } .meal h2 span { font-weight: 400; color: var(--ink-2); font-size: 15px; margin-left: 6px; }
+  .meal header button { display: grid; place-items: center; color: var(--accent); }
+  .e { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--rule); }
+  .e small { display: block; color: var(--ink-2); font-size: 13px; }
+  .e > span { align-self: center; color: var(--ink-2); }
+
+  nav { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 6px 8px 28px; background: var(--card);
+        border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(5, 1fr); }
+  nav a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11px; font-weight: 600;
+          color: var(--ink-2); text-decoration: none; min-height: 48px; }
+  nav a.on { color: var(--accent); }
+  nav a.log span { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Today</h1>
+    <div style="display:flex;align-items:center">
+      <div class="date"><button aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>Mon 30 Nov<button aria-label="Next day"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      <button class="who" aria-label="Viewing Alex. Switch profile"><i>A</i></button>
+    </div>
+  </div>
+
+  <section class="card" aria-label="Energy and macros">
+    <div class="energy">
+      <div class="ring">
+        <svg viewBox="0 0 132 132"><circle class="t" cx="66" cy="66" r="56"/><circle class="v" cx="66" cy="66" r="56" stroke-dasharray="351.9" stroke-dashoffset="131.4"/></svg>
+        <div><strong>840</strong><span>kcal left</span></div>
+      </div>
+      <div class="sum">
+        <div><span>Goal</span><b>2,250</b></div>
+        <div><span>Food</span><b>1,410</b></div>
+        <div><span>Water</span><b>1,250 ml</b></div>
+      </div>
+    </div>
+    <div class="macros">
+      <div class="mac" style="--c:var(--protein)"><b>Protein</b><div class="bar"><i style="width:66%"></i></div><span>92 / 140 g</span></div>
+      <div class="mac" style="--c:var(--carbs)"><b>Carbs</b><div class="bar"><i style="width:64%"></i></div><span>160 / 250 g</span></div>
+      <div class="mac" style="--c:var(--fat)"><b>Fat</b><div class="bar"><i style="width:64%"></i></div><span>48 / 75 g</span></div>
+    </div>
+    <p class="tip"><b>Protein is 48 g behind.</b> Eggs or Greek yoghurt at dinner would close most of it.</p>
+  </section>
+
+  <section class="card meal" aria-label="Breakfast">
+    <header><h2>Breakfast<span>450 kcal</span></h2><button aria-label="Add to breakfast"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="e"><div>Porridge oats<small>60 g</small></div><span>310</span></div>
+    <div class="e"><div>Banana<small>1 medium</small></div><span>105</span></div>
+    <div class="e"><div>Coffee with milk<small>1 mug</small></div><span>35</span></div>
+  </section>
+
+  <section class="card meal" aria-label="Lunch">
+    <header><h2>Lunch<span>615 kcal</span></h2><button aria-label="Add to lunch"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="e"><div>Chicken wrap<small>1 wrap</small></div><span>520</span></div>
+  </section>
+
+  <nav aria-label="Main">
+    <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Today</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Foods</a>
+    <a class="log" href="#" aria-label="Log food"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>More</a>
+  </nav>
+</body>
+</html>

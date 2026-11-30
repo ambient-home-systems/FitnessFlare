@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B: the label</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..900&display=swap" rel="stylesheet">
+<style>
+  /* Sketch only: invented content. Each member's label is printed in their own ink; Alex's is deep cobalt. */
+  :root { --paper: #ffffff; --ink: #172554; --ink-2: #3f4b73; --hair: #b9c0d6; --over: #b42318; --tint: #eef1f9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #0d1020; --ink: #e8ecfb; --ink-2: #b3bcdc; --hair: #3a4266; --over: #ff8a7a; --tint: #182042; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { background: var(--paper); color: var(--ink); font: 400 16px/1.35 "Libre Franklin", system-ui, sans-serif;
+         font-variant-numeric: tabular-nums; position: relative; }
+  button { font: inherit; color: inherit; background: none; border: 0; min-width: 44px; min-height: 44px; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 50px 8px 4px 12px; }
+  .who { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; padding-right: 6px; }
+  .who i { width: 14px; height: 14px; background: var(--ink); border-radius: 50%; }
+  .who svg { width: 18px; height: 18px; }
+  .nav { display: flex; align-items: center; font-weight: 600; }
+  .nav button { display: grid; place-items: center; }
+
+  .label { margin: 4px 12px 0; border: 2px solid var(--ink); padding: 4px 10px 8px; }
+  h1 { font-size: 40px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
+  .sub { font-size: 14px; color: var(--ink-2); padding-bottom: 4px; }
+  .r10 { border-top: 10px solid var(--ink); } .r5 { border-top: 5px solid var(--ink); } .r1 { border-top: 1px solid var(--ink); }
+  .line { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; }
+  .line b { font-weight: 800; }
+  .eaten { font-size: 20px; }
+  .left { padding: 2px 0 4px; }
+  .left span { font-size: 24px; font-weight: 900; }
+  .left strong { font-size: 48px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+  .left strong small { font-size: 20px; font-weight: 800; margin-left: 4px; }
+  .head { font-size: 13px; font-weight: 800; justify-content: flex-end; padding: 3px 0 2px; }
+  .n { display: grid; grid-template-columns: 1fr auto 52px; gap: 8px; padding: 4px 0; border-top: 1px solid var(--hair); }
+  .n b { font-weight: 800; } .n span { color: var(--ink-2); } .n em { font-style: normal; font-weight: 800; text-align: right; }
+  .note { font-size: 14px; padding-top: 6px; }
+  .note b { color: var(--over); font-weight: 800; }
+
+  .meal { margin: 10px 12px 0; }
+  .meal header { display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid var(--ink); }
+  .meal h2 { font-size: 20px; font-weight: 900; }
+  .meal h2 span { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-left: 6px; }
+  .meal header button { display: grid; place-items: center; margin-right: -10px; }
+  .e { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+  .e small { color: var(--ink-2); font-size: 14px; margin-left: 6px; }
+  .e b { font-weight: 700; }
+
+  nav { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 6px 8px 28px; background: var(--paper);
+        border-top: 2px solid var(--ink); display: grid; grid-template-columns: repeat(5, 1fr); }
+  nav a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 700;
+          color: var(--ink-2); text-decoration: none; min-height: 48px; }
+  nav a.on { color: var(--ink); text-decoration: underline 3px; text-underline-offset: 4px; }
+  nav a.log span { width: 52px; height: 44px; background: var(--ink); color: var(--paper); display: grid; place-items: center; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="who" aria-label="Viewing Alex. Switch profile"><i></i>Alex<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="nav">
+      <button aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <span>Mon 30 Nov</span>
+      <button aria-label="Next day"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </div>
+
+  <section class="label" aria-label="Today's totals">
+    <h1>Today</h1>
+    <p class="sub">Alex · Monday 30 November</p>
+    <div class="r10"></div>
+    <div class="line"><span>Energy goal</span><b>2,250 kcal</b></div>
+    <div class="line eaten r1"><b>Eaten</b><b>1,410</b></div>
+    <div class="line left r5"><span>Left</span><strong>840<small>kcal</small></strong></div>
+    <div class="r10"></div>
+    <div class="line head"><span>% of goal</span></div>
+    <div class="n"><b>Protein</b><span>92 of 140 g</span><em>66%</em></div>
+    <div class="n"><b>Carbohydrate</b><span>160 of 250 g</span><em>64%</em></div>
+    <div class="n"><b>Fat</b><span>48 of 75 g</span><em>64%</em></div>
+    <div class="n"><b>Water</b><span>1,250 of 2,000 ml</span><em>63%</em></div>
+    <div class="r5"></div>
+    <p class="note"><b>Protein is 48 g behind.</b> Eggs or Greek yoghurt at dinner would close most of it.</p>
+  </section>
+
+  <section class="meal" aria-label="Breakfast">
+    <header><h2>Breakfast<span>450 kcal</span></h2><button aria-label="Add to breakfast"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="e"><span>Porridge oats<small>60 g</small></span><b>310</b></div>
+    <div class="e"><span>Banana<small>1 medium</small></span><b>105</b></div>
+    <div class="e"><span>Coffee with milk<small>1 mug</small></span><b>35</b></div>
+  </section>
+
+  <nav aria-label="Main">
+    <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Today</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Foods</a>
+    <a class="log" href="#" aria-label="Log food"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>More</a>
+  </nav>
+</body>
+</html>

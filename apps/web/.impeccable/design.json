@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "title": "Design System: FitnessFlare",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Household Teal",
+        "dark": "#3cc6bd",
+        "cssVar": "--ff-accent"
+      },
+      "accent-press": {
+        "role": "primary",
+        "displayName": "Pressed Teal",
+        "dark": "#2fb0a8",
+        "cssVar": "--ff-accent-press"
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Teal",
+        "dark": "#04201f",
+        "cssVar": "--ff-on-accent"
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Teal Wash",
+        "dark": "#123a38",
+        "cssVar": "--ff-accent-tint"
+      },
+      "protein": {
+        "role": "secondary",
+        "displayName": "Protein Pink",
+        "dark": "#f07aa8",
+        "cssVar": "--ff-protein"
+      },
+      "carbs": {
+        "role": "secondary",
+        "displayName": "Carbs Blue",
+        "dark": "#7aa7f5",
+        "cssVar": "--ff-carbs"
+      },
+      "fat": {
+        "role": "secondary",
+        "displayName": "Fat Amber",
+        "dark": "#e8b45b",
+        "cssVar": "--ff-fat"
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Coach's Amber",
+        "dark": "#f0a46b",
+        "cssVar": "--ff-warn"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Stop Red",
+        "dark": "#ff6961",
+        "cssVar": "--ff-danger"
+      },
+      "danger-press": {
+        "role": "tertiary",
+        "displayName": "Stop Red, pressed",
+        "dark": "#ff847d",
+        "cssVar": "--ff-danger-press"
+      },
+      "on-danger": {
+        "role": "tertiary",
+        "displayName": "On Stop Red",
+        "dark": "#1f0705",
+        "cssVar": "--ff-on-danger"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Label Ink",
+        "dark": "#f2f2f7",
+        "cssVar": "--ff-ink"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "dark": "#a1a1aa",
+        "cssVar": "--ff-ink-secondary"
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Grouped Ground",
+        "dark": "#000000",
+        "cssVar": "--ff-ground"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "dark": "#1c1c1e",
+        "cssVar": "--ff-surface"
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Fill",
+        "dark": "#2c2c2e",
+        "cssVar": "--ff-surface-sunk"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "dark": "#2c2c2e",
+        "cssVar": "--ff-rule"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Control Line",
+        "dark": "#8e8e93",
+        "cssVar": "--ff-rule-strong"
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus Blue",
+        "dark": "#6fb2ff",
+        "cssVar": "--ff-focus"
+      },
+      "notice": {
+        "role": "neutral",
+        "displayName": "Notice",
+        "dark": "#3d3214",
+        "cssVar": "--ff-notice"
+      },
+      "on-notice": {
+        "role": "neutral",
+        "displayName": "On Notice",
+        "dark": "#fff1cc",
+        "cssVar": "--ff-on-notice"
+      },
+      "skeleton": {
+        "role": "neutral",
+        "displayName": "Skeleton",
+        "dark": "#2c2c2e",
+        "cssVar": "--ff-skeleton"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "dark": "rgb(0 0 0 / 0.6)",
+        "cssVar": "--ff-scrim"
+      }
+    },
+    "typographyMeta": {
+      "large": {
+        "displayName": "Large",
+        "purpose": "A screen's large title."
+      },
+      "title1": {
+        "displayName": "Title 1",
+        "purpose": "The number in the energy ring."
+      },
+      "title2": {
+        "displayName": "Title 2",
+        "purpose": "Defined; no use set yet."
+      },
+      "title3": {
+        "displayName": "Title 3",
+        "purpose": "Section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, buttons, fields."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Secondary rows, the summary beside the ring, the coach's line."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Units, portions, macro labels and amounts, small print."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tab labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 3px rgb(17 24 39 / 0.06)",
+        "dark": "0 1px 3px rgb(0 0 0 / 0.4)",
+        "purpose": "Every card at rest."
+      },
+      {
+        "name": "overlay",
+        "value": "0 12px 32px rgb(17 24 39 / 0.18), 0 2px 6px rgb(17 24 39 / 0.1)",
+        "dark": "0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4)",
+        "purpose": "Sheets, dialogs and anything that floats above the page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one transition. Cut to 0.01ms under prefers-reduced-motion."
+      }
+    ],
+    "focus": {
+      "value": "3px solid var(--ff-focus)",
+      "offset": "2px",
+      "radius": "var(--ff-radius-sm)",
+      "purpose": "One focus ring everywhere."
+    },
+    "themes": {
+      "light": ":root",
+      "dark": ":root[data-theme=\"dark\"]"
+    },
+    "viewport": {
+      "designWidth": "390px",
+      "breakpoints": []
+    }
+  },
+  "components": [
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A grouped section on the ground: every card on every screen.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Breakfast <span>450 kcal</span></h2><p class=\"ds-card-body\">Porridge oats</p></section>",
+      "css": ".ds-card { background: var(--ff-surface); color: var(--ff-ink); border-radius: var(--ff-radius-md); box-shadow: var(--ff-card-shadow); padding: var(--ff-space-3) var(--ff-space-4); font-family: var(--ff-font); } .ds-card-title { font-size: var(--ff-text-body); font-weight: 700; margin: 0; } .ds-card-title span { font-weight: 400; color: var(--ff-ink-secondary); font-size: var(--ff-text-subhead); } .ds-card-body { margin: var(--ff-space-2) 0 0; padding-top: var(--ff-space-2); border-top: 1px solid var(--ff-rule); }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The accent action. Pressed state darkens to accent-press.",
+      "html": "<button class=\"ds-btn-primary\">Add</button>",
+      "css": ".ds-btn-primary { background: var(--ff-accent); color: var(--ff-on-accent); min-height: var(--ff-touch); min-width: var(--ff-touch); padding: 0 var(--ff-space-4); border: 0; border-radius: var(--ff-radius-sm); font: 600 var(--ff-text-body) var(--ff-font); transition: background var(--ff-motion); } .ds-btn-primary:active { background: var(--ff-accent-press); } .ds-btn-primary:focus-visible { outline: 3px solid var(--ff-focus); outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Only for actions that delete or remove.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger { background: var(--ff-danger); color: var(--ff-on-danger); min-height: var(--ff-touch); min-width: var(--ff-touch); padding: 0 var(--ff-space-4); border: 0; border-radius: var(--ff-radius-sm); font: 600 var(--ff-text-body) var(--ff-font); transition: background var(--ff-motion); } .ds-btn-danger:active { background: var(--ff-danger-press); } .ds-btn-danger:focus-visible { outline: 3px solid var(--ff-focus); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Five places along the bottom; Log is the round accent button.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"1\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/></svg>Today</a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 6h14M5 12h14M5 18h9\"/></svg>Foods</a><a class=\"ds-tab\" href=\"#\" aria-label=\"Log food\"><span class=\"ds-tab-log\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></span></a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Goals</a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg>More</a></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ff-surface); border-top: 1px solid var(--ff-rule); padding: var(--ff-space-1) var(--ff-space-2); font-family: var(--ff-font); } .ds-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: var(--ff-touch); color: var(--ff-ink-secondary); font-size: var(--ff-text-caption); font-weight: 600; text-decoration: none; } .ds-tab-on { color: var(--ff-accent); } .ds-tab-log { width: 48px; height: 48px; border-radius: var(--ff-radius-pill); background: var(--ff-accent); color: var(--ff-on-accent); display: grid; place-items: center; } .ds-tab:active .ds-tab-log { background: var(--ff-accent-press); } .ds-tab:focus-visible { outline: 3px solid var(--ff-focus); outline-offset: 2px; border-radius: var(--ff-radius-sm); }"
+    },
+    {
+      "name": "Energy Ring",
+      "kind": "custom",
+      "refersTo": "energy-ring-value",
+      "description": "The energy left on Today: accent arc on an accent-tint track, the number inside.",
+      "html": "<div class=\"ds-ring\"><svg viewBox=\"0 0 132 132\"><circle class=\"ds-ring-t\" cx=\"66\" cy=\"66\" r=\"56\"/><circle class=\"ds-ring-v\" cx=\"66\" cy=\"66\" r=\"56\" stroke-dasharray=\"351.9\" stroke-dashoffset=\"131.4\"/></svg><div><strong>840</strong><span>kcal left</span></div></div>",
+      "css": ".ds-ring { position: relative; width: 132px; height: 132px; font-family: var(--ff-font); font-variant-numeric: tabular-nums; } .ds-ring svg { width: 132px; height: 132px; transform: rotate(-90deg); fill: none; stroke-width: 12; stroke-linecap: round; } .ds-ring-t { stroke: var(--ff-accent-tint); } .ds-ring-v { stroke: var(--ff-accent); } .ds-ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } .ds-ring strong { font-size: var(--ff-text-title1); font-weight: 800; line-height: 1; color: var(--ff-ink); } .ds-ring span { font-size: var(--ff-text-footnote); color: var(--ff-ink-secondary); }"
+    },
+    {
+      "name": "Macro Bars",
+      "kind": "custom",
+      "refersTo": "macro-bar-track",
+      "description": "Protein, carbs and fat, each in its fixed colour.",
+      "html": "<div class=\"ds-macros\"><div class=\"ds-mac\" style=\"--c: var(--ff-protein)\"><b>Protein</b><div class=\"ds-bar\"><i style=\"width:66%\"></i></div><span>92 / 140 g</span></div><div class=\"ds-mac\" style=\"--c: var(--ff-carbs)\"><b>Carbs</b><div class=\"ds-bar\"><i style=\"width:64%\"></i></div><span>160 / 250 g</span></div><div class=\"ds-mac\" style=\"--c: var(--ff-fat)\"><b>Fat</b><div class=\"ds-bar\"><i style=\"width:64%\"></i></div><span>48 / 75 g</span></div></div>",
+      "css": ".ds-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ff-space-3); font-family: var(--ff-font); font-variant-numeric: tabular-nums; } .ds-mac b { display: block; font-size: var(--ff-text-footnote); font-weight: 650; color: var(--ff-ink); } .ds-mac span { font-size: var(--ff-text-footnote); color: var(--ff-ink-secondary); } .ds-bar { height: 6px; border-radius: var(--ff-radius-pill); background: var(--ff-rule); margin: var(--ff-space-1) 0; } .ds-bar i { display: block; height: 100%; border-radius: var(--ff-radius-pill); background: var(--c); }"
+    },
+    {
+      "name": "Coach's Line",
+      "kind": "custom",
+      "description": "The finding in warn, the suggestion in secondary ink.",
+      "html": "<p class=\"ds-coach\"><b>Protein is 48 g behind.</b> Eggs or Greek yoghurt at dinner would close most of it.</p>",
+      "css": ".ds-coach { font-family: var(--ff-font); font-size: var(--ff-text-subhead); color: var(--ff-ink-secondary); margin: 0; } .ds-coach b { color: var(--ff-warn); }"
+    },
+    {
+      "name": "Profile Initial",
+      "kind": "custom",
+      "refersTo": "profile-initial",
+      "description": "Whose profile is open; opens the profile switcher.",
+      "html": "<button class=\"ds-who\" aria-label=\"Viewing Alex. Switch profile\"><i>A</i></button>",
+      "css": ".ds-who { width: var(--ff-touch); height: var(--ff-touch); display: grid; place-items: center; background: none; border: 0; padding: 0; } .ds-who i { width: 34px; height: 34px; border-radius: var(--ff-radius-pill); background: var(--ff-accent); color: var(--ff-on-accent); display: grid; place-items: center; font: normal 700 var(--ff-text-body) var(--ff-font); } .ds-who:focus-visible { outline: 3px solid var(--ff-focus); outline-offset: 2px; border-radius: var(--ff-radius-sm); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Category Standard, Played Straight",
+    "overview": "FitnessFlare looks the way a food tracker on an iPhone is expected to look, and does it well. On 30 Nov 2026 the owner chose this direction (C in `docs/design/t0.10-directions/`) over two directions with a world of their own (A, the family calendar; B, the nutrition label). Convention is the commitment: grouped white cards on a light grey ground, one teal accent, a ring for the energy left, three colour-coded macro bars, meals as rounded cards, the iPhone's own type, and a tab bar along the bottom. Nothing is ironic and no quirk is smuggled in. It should sit beside Apple Health and Apple Fitness on the same phone without looking out of place, and their finish is the bar.\n\nThe app is used at a meal, on a phone, often one-handed. Today reads at a glance: what is left of the day, then what has been logged. Density is the density of iOS Settings and Health, not of a dashboard. Light is the phone at the table in daylight; dark is the same phone in the evening, designed for it rather than made by inverting light.\n\nThe system rejects what PRODUCT.md rules out: aggressive dark-neon styling, flames and hype, and a wall of charts and tiles.",
+    "keyCharacteristics": [
+      "Grouped white cards (14 px corners) on a light grey ground; in dark, grey cards on black.",
+      "One accent, teal, for the ring, the Log button, links and the current tab.",
+      "Protein, carbs and fat each have one colour, used for that nutrient everywhere.",
+      "The iPhone's system font, sized from the member's text-size setting (Dynamic Type).",
+      "Space, radii and touch targets in pixels; text in rem.",
+      "A five-place tab bar (Today, Foods, Log, Goals, More) with Log as the round accent button.",
+      "Tabular figures throughout, so numbers line up."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Teal is the only accent. There is no secondary brand colour; a second colour on screen is a macro, the coach's amber, danger, or focus, each with its own job.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Macro Rule",
+        "body": "Protein is always protein pink, carbs always carbs blue, fat always fat amber, on every screen and chart. These three colours mean nothing else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tested Pair Rule",
+        "body": "A text and background pairing is used only if `tokens.test.ts` checks it at 4.5 to 1 in both themes; a line, bar or ring that carries meaning only if it is checked at 3 to 1. A new pairing is added to the test before it is used.",
+        "section": "colors"
+      },
+      {
+        "name": "The Designed Dark Rule",
+        "body": "Dark is a theme of its own, selected by `data-theme=\"dark\"` on the root element, never `prefers-color-scheme` in a component and never an inversion. The shell sets the attribute from the iPhone's own setting (T0.11), and the mock harness can force either theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dynamic Type Rule",
+        "body": "Text is sized in rem from the type tokens, so it follows the member's text-size setting. No font size in pixels in a component.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numbers are set in tabular figures so that columns of amounts line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pixel Floor Rule",
+        "body": "Space, radii and touch targets are in pixels, not rem: a small text setting must never shrink a button below what a finger can hit.",
+        "section": "layout"
+      },
+      {
+        "name": "The 44 Rule",
+        "body": "Every link and button is at least 44 by 44 CSS pixels (`touch`), even when what is drawn is smaller, like the 34 px profile initial or a 24 px icon.",
+        "section": "layout"
+      },
+      {
+        "name": "The Two Heights Rule",
+        "body": "There are two heights: a card on the ground, and an overlay above the page. Nothing else gets a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour, size and radius from the tokens, through Tailwind classes (`bg-surface`, `text-ink-secondary`, `rounded-md`, `min-h-touch`). Tailwind's own palette is cleared, so a colour that is not a token produces no CSS.",
+      "**Do** take every word a person sees from `apps/web/src/strings/`, and never assemble a sentence from fragments in a component.",
+      "**Do** design each screen at 390 px first, and check it in iOS Safari and as an app installed to the home screen before calling it done.",
+      "**Do** give every link and button a 44 by 44 px target.",
+      "**Do** handle loading, empty, error, offline, and someone else's profile read-only on every screen.",
+      "**Do** say over and under a goal in words or shape as well as colour.",
+      "**Do** add a new text or graphic pairing to `tokens.test.ts` before using it, and check it in both themes.",
+      "**Do** let motion use the one motion token (200 ms, `cubic-bezier(0.16, 1, 0.3, 1)`), and let it fall away when the device asks for reduced motion."
+    ],
+    "donts": [
+      "**Don't** write a hex colour or a `dark:` variant in a component; `theme-classes.test.ts` fails on either.",
+      "**Don't** add a second accent colour, or use a macro colour for anything but its nutrient.",
+      "**Don't** size text in pixels, or space, radii and touch targets in rem.",
+      "**Don't** make dark by inverting light, or by reading `prefers-color-scheme` in a component.",
+      "**Don't** use aggressive dark-neon styling, flames, \"beast mode\" or hype.",
+      "**Don't** turn Today into a dense dashboard of charts and tiles.",
+      "**Don't** use the word Cloudflare or its flare shapes in the name, icon or logo."
+    ]
+  }
+}

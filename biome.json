@@ -11,6 +11,8 @@
       "!**/pnpm-lock.yaml",
       "!**/*.md",
       "!apps/worker/migrations",
+      "!docs/design",
+      "!**/.impeccable",
       "!apps/worker/src/data/core/auth-schema.ts"
     ]
   },

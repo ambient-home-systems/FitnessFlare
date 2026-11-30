@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3, T0.5, T0.6, T0.7, T0.8 and T0.9 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope. T0.4 and T0.10 can run side by side; T0.11 follows T0.10, and T0.13 can review the layer now.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3, T0.5, T0.6, T0.7, T0.8, T0.9 and T0.10 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope; and the product brief and visual direction: `PRODUCT.md`, the owner's choice of the category standard with Apple Health and Fitness as the bar, `apps/web/DESIGN.md`, the tokens and their contrast test. T0.4 and T0.11 can start; T0.13 can review the authorization layer now.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -63,12 +63,17 @@ apps/worker/            The Worker: Hono API under /api/v1
   test/                 Worker tests, run in workerd against the real migrations; their own tsconfig.json
   test/matrix/          The permission matrix: the cast, a case per table (cases.ts), the route table
                         (routes.ts), and the policy snapshot (policy.snapshot.txt)
+PRODUCT.md              The product brief: who the app is for, its voice, what it must not become
 apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
+  DESIGN.md             The design system the owner chose (T0.10): read it before building any screen
+  src/styles/           tokens.css (every colour, size and radius, light and dark), app.css (Tailwind theme from
+                        the tokens), and their tests: contrast in both themes, and no stray colour in a component
   src/strings/          Every word the app shows, in one place
   spike/, src/spike/    The sign-in spike's test page (T0.6); T0.12 deletes it
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
 scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project)
-docs/                   Plans, spike reports, and operations.md (every deploy setting, by name)
+docs/                   Plans, spike reports, operations.md (every deploy setting, by name), and design/ (the
+                        T0.10 sketches)
 ```
 
 Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack enable` picks the pinned version).
@@ -174,7 +179,8 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - Every request goes through `api()`. Query keys begin with the profile ID, and signing out clears the cache, so one person's data is never shown as another's.
 - Every screen handles loading, empty, error, offline, and someone else's profile read-only.
 - Every word shown to a person comes from `apps/web/src/strings/`. Do not assemble a sentence from fragments in a component.
-- Colours, sizes and radii come from design tokens. No hex colour and no `dark:` variant in a component.
+- Colours, sizes and radii come from design tokens (`apps/web/src/styles/tokens.css`) through Tailwind classes. No hex colour and no `dark:` variant in a component; `theme-classes.test.ts` refuses both. A new colour is a token in both themes with its contrast pairing in `tokens.test.ts`.
+- The look is the category standard, played straight, at Apple Health and Fitness's finish (`apps/web/DESIGN.md`). Do not add a world, motif or quirk of your own to it.
 - Mobile first at 390 px. Every link and button is at least 44 by 44 CSS pixels.
 - The household uses iPhones only. A screen that works in desktop Chrome is not done until it works in iOS Safari and as an app installed to the home screen.
 

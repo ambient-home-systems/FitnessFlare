@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Tailwind utilities are generated from the tokens, so `bg-surface` or
+   `text-ink` follow the theme without a `dark:` variant anywhere. The default
+   palette is cleared: a colour that is not a token produces no CSS, and
+   theme-classes.test.ts catches it. */
+@theme inline {
+  --color-*: initial;
+  --color-ink: var(--ff-ink);
+  --color-ink-secondary: var(--ff-ink-secondary);
+  --color-ground: var(--ff-ground);
+  --color-surface: var(--ff-surface);
+  --color-surface-sunk: var(--ff-surface-sunk);
+  --color-rule: var(--ff-rule);
+  --color-rule-strong: var(--ff-rule-strong);
+  --color-accent: var(--ff-accent);
+  --color-accent-press: var(--ff-accent-press);
+  --color-on-accent: var(--ff-on-accent);
+  --color-accent-tint: var(--ff-accent-tint);
+  --color-protein: var(--ff-protein);
+  --color-carbs: var(--ff-carbs);
+  --color-fat: var(--ff-fat);
+  --color-warn: var(--ff-warn);
+  --color-danger: var(--ff-danger);
+  --color-danger-press: var(--ff-danger-press);
+  --color-on-danger: var(--ff-on-danger);
+  --color-focus: var(--ff-focus);
+  --color-notice: var(--ff-notice);
+  --color-on-notice: var(--ff-on-notice);
+  --color-skeleton: var(--ff-skeleton);
+  --color-transparent: transparent;
+
+  --font-sans: var(--ff-font);
+
+  --text-caption: var(--ff-text-caption);
+  --text-footnote: var(--ff-text-footnote);
+  --text-subhead: var(--ff-text-subhead);
+  --text-body: var(--ff-text-body);
+  --text-title3: var(--ff-text-title3);
+  --text-title2: var(--ff-text-title2);
+  --text-title1: var(--ff-text-title1);
+  --text-large: var(--ff-text-large);
+
+  --spacing: 4px;
+  --spacing-touch: var(--ff-touch);
+  --spacing-tab-bar: var(--ff-tab-bar-height);
+
+  --radius-sm: var(--ff-radius-sm);
+  --radius-md: var(--ff-radius-md);
+  --radius-pill: var(--ff-radius-pill);
+
+  --shadow-card: var(--ff-card-shadow);
+  --shadow-overlay: var(--ff-overlay-shadow);
+}
+
+@layer base {
+  html {
+    /* 17 px, the iPhone's body size, where the text-size setting is not offered. */
+    font-size: 106.25%;
+    -webkit-text-size-adjust: 100%;
+    background: var(--ff-ground);
+    color: var(--ff-ink);
+    accent-color: var(--ff-accent);
+    caret-color: var(--ff-accent);
+  }
+
+  /* On iOS the root size is the member's own text-size setting (Dynamic Type). */
+  @supports (font: -apple-system-body) {
+    html {
+      /* biome-ignore lint/a11y/useGenericFontNames: this keyword carries the iOS text-size setting; the family is set just below. */
+      font: -apple-system-body;
+    }
+  }
+
+  html,
+  body {
+    font-family: var(--ff-font);
+  }
+
+  body {
+    font-size: var(--ff-text-body);
+    line-height: 1.35;
+    min-height: 100dvh;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--ff-accent-tint);
+    color: var(--ff-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+
+  a {
+    color: var(--ff-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  /* One focus ring everywhere. */
+  :focus-visible {
+    outline: 3px solid var(--ff-focus);
+    outline-offset: 2px;
+    border-radius: var(--ff-radius-sm);
+  }
+
+  dialog::backdrop {
+    background: var(--ff-scrim);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component's own transition. */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: as above, for animations. */
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
