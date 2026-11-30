@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CreateAssetRequest, MAX_ASSET_BYTES } from "./assets";
+import { CreateAssetRequest } from "./assets";
 import { newId } from "./id";
+import { LIMITS } from "./primitives";
 
 describe("CreateAssetRequest", () => {
   const id = newId();
@@ -18,7 +19,7 @@ describe("CreateAssetRequest", () => {
   it.each([
     ["an unknown kind", { id, kind: "page", bytes: 5, sha256 }],
     ["no bytes", { id, kind: "track", bytes: 0, sha256 }],
-    ["too many bytes", { id, kind: "track", bytes: MAX_ASSET_BYTES + 1, sha256 }],
+    ["too many bytes", { id, kind: "track", bytes: LIMITS.assetBytes + 1, sha256 }],
     ["a part byte", { id, kind: "track", bytes: 1.5, sha256 }],
     ["a short digest", { id, kind: "track", bytes: 5, sha256: "ab" }],
     ["a digest that is not hex", { id, kind: "track", bytes: 5, sha256: "zz".repeat(32) }],

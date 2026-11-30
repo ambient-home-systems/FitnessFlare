@@ -8,7 +8,6 @@ type RandomSource = { getRandomValues<T extends Uint8Array>(array: T): T };
  * Recipeflare.
  *
  * Works in Workers, browsers and Node, which all provide a global `crypto`.
- * T0.7 added this module for the members table; T0.4 owns the rest of it.
  */
 export function newId(now: number = Date.now()): string {
   const bytes = new Uint8Array(16);

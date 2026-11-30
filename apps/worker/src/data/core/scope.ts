@@ -1,6 +1,7 @@
 import {
   GrantPermissions,
   Id,
+  localDateIn,
   type MemberRole,
   newId,
   type Permission,
@@ -526,23 +527,6 @@ export class Scope {
 /** Bytes as lower-case hex. */
 function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/** Today's date where the profile's owner lives: `YYYY-MM-DD`. UTC if the zone is unknown. */
-export function localDateIn(timeZone: string, now: Date): string {
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 /** A grant as stored, with its owner's time zone. */

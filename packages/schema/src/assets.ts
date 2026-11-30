@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Id } from "./id";
+import { LIMITS, Timestamp } from "./primitives";
 
 /**
  * What an asset holds (implementation plan §9). An enumeration that grows:
@@ -9,13 +10,6 @@ import { Id } from "./id";
 export const ASSET_KINDS = ["track", "photo"] as const;
 export const AssetKind = z.enum(ASSET_KINDS);
 export type AssetKind = z.infer<typeof AssetKind>;
-
-/**
- * The largest asset, in bytes. A request body is capped at 100 MB by
- * Cloudflare on the Free and Pro plans (Workers limits, checked 30 Nov 2026),
- * and the content arrives as one request.
- */
-export const MAX_ASSET_BYTES = 100_000_000;
 
 /** A SHA-256 digest in hex. Upper case is accepted and stored in lower case. */
 export const Sha256 = z
@@ -42,8 +36,8 @@ export const Asset = z.object({
   sha256: z.string(),
   status: AssetStatus,
   version: z.number().int(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
 });
 export type Asset = z.infer<typeof Asset>;
 
@@ -56,7 +50,7 @@ export const CreateAssetRequest = z
   .object({
     id: Id,
     kind: AssetKind,
-    bytes: z.number().int().positive().max(MAX_ASSET_BYTES),
+    bytes: z.number().int().positive().max(LIMITS.assetBytes),
     sha256: Sha256,
   })
   .strict();
