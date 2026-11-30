@@ -75,7 +75,8 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | Command | Does |
 | --- | --- |
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed. Sign-in needs `.dev.vars`: copy `.dev.vars.example`; its `AUTH_MODE=dev` lines skip signing in, on localhost only, and `DEV_CREDENTIAL=read-only` makes that sign-in read-only |
+| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed. Sign-in needs `.dev.vars`: copy `.dev.vars.example`; its `AUTH_MODE=dev` lines skip signing in, on localhost only, and `DEV_CREDENTIAL=read-only` makes that sign-in read-only. Wrangler loads only the `secrets.required` names from `.dev.vars`, so `pnpm dev` and `pnpm dev:worker` start Wrangler through `scripts/dev-worker.mjs`, which passes `AUTH_MODE`, `DEV_MEMBER_EMAIL` and `DEV_CREDENTIAL` on as `--var` flags; a bare `wrangler dev` ignores them |
+| `pnpm dev:worker` | The Worker alone (`wrangler dev --local` through `scripts/dev-worker.mjs`, port 8787). Extra arguments go to Wrangler. Set `APP_ORIGIN=http://localhost:8787` in `.dev.vars` when using it without Vite |
 | `pnpm build` | Build the web app into `apps/web/dist` |
 | `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
 | `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests and `scripts/` included |
