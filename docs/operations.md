@@ -18,7 +18,7 @@ How the app is deployed and what has to be set up by hand. Written for T0.3 of t
 
 Wrangler creates the database and the bucket on the first deploy and finds them by name afterwards. No resource ID is ever committed. The `workers.dev` and preview addresses are off for both, so each Worker is reached only on its own hostname.
 
-There is no Cloudflare Access in front of either: the app has its own sign-in (decision 3 of the plan). Until sign-in is built (T0.6 and T0.7), a deployed Worker serves only the empty app and `/api/v1/health`, and has no data.
+There is no Cloudflare Access in front of either: the app has its own sign-in (decision 3 of the plan). Until T0.7, a deployed Worker serves the empty app, `/api/v1/health`, the sign-in library's routes under `/api/v1/auth/`, and the sign-in spike's test page at `/spike/sign-in`. Only the first person to sign up on an empty install can; everyone after is refused until invitations exist.
 
 ## One-time setup
 
@@ -57,8 +57,11 @@ In GitHub: **Settings** > **Environments** > **New environment**. Create `stagin
 | Secret | Value |
 | --- | --- |
 | `APP_HOSTNAME` | That environment's hostname, with no `https://` and no path |
+| `AUTH_SECRET` | The sign-in library's signing secret: a random string of at least 32 characters, different for each environment. Make one with `openssl rand -hex 32` |
 
-It is a secret, not a variable, so that GitHub masks it in the public deploy logs.
+They are secrets, not variables, so that GitHub masks them in the public deploy logs. A deploy with a hostname and no `AUTH_SECRET` stops before it builds.
+
+Changing `AUTH_SECRET` signs everyone out, and makes existing TOTP secrets and backup codes unreadable, because they are stored encrypted with it. Set it once and leave it.
 
 On the `production` environment also set:
 
@@ -80,7 +83,7 @@ Both run the same script, `scripts/deploy.mjs`, which:
 1. fails at once if `APP_HOSTNAME` is missing or is not a plain hostname, without printing it;
 2. builds the web app;
 3. applies any database migrations to that environment's remote database, with `wrangler d1 migrations apply DB --remote`;
-4. sets any Worker secrets it is given (from T0.6);
+4. sets the Worker secrets: `AUTH_SECRET` from the environment, and `APP_ORIGIN`, which it makes from `APP_HOSTNAME` as `https://<hostname>`;
 5. deploys the Worker with the hostname as its custom domain.
 
 Everything Wrangler prints passes through the script, which replaces anything shaped like a Cloudflare ID, the hostname, and every domain above the hostname. GitHub masks the secrets themselves.
@@ -91,6 +94,7 @@ Migrations run before the new code is uploaded, so each migration must work with
 
 - Open `https://<hostname>/api/v1/health`. It should answer `{"status":"ok"}`.
 - Open the hostname. The app's page should load.
+- Open `https://<hostname>/api/v1/auth/ok`. It should answer `{"ok":true}`. A 503 with `auth_not_configured` means the Worker has no `AUTH_SECRET` or `APP_ORIGIN`.
 - In the deploy log, the step "apply database migrations" should list each new migration with a tick, or say there is nothing to apply. To see what a database has applied, with Wrangler signed in: `pnpm exec wrangler d1 migrations list DB --remote --env staging` lists the ones still waiting (`--env ""` for production).
 - In the Cloudflare dashboard, under **Workers & Pages**, the Worker's **Settings** > **Domains & Routes** should list the hostname as a custom domain, with **workers.dev** and **Preview URLs** off.
 - In the deploy log, the hostname should appear only as `***` or `<hostname>`, and IDs only as `<id>`. A `workers.dev` address there means something is wrong: the script is set to fail before that can happen.
@@ -127,3 +131,13 @@ Every setting the deploys read. Later tasks add theirs here.
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | Repository | Wrangler |
 | `APP_HOSTNAME` | Secret | `staging` and `production` environments | `scripts/deploy.mjs` |
 | `REQUIRE_HOSTNAME` | Set to `true` in the workflows | — | `scripts/deploy.mjs` |
+| `AUTH_SECRET` | Secret | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the Worker's sign-in |
+| `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
+
+## Local sign-in
+
+`pnpm dev` needs the two sign-in settings in a `.dev.vars` file at the repository root, which git ignores. Copy `.dev.vars.example` to `.dev.vars` and put any local string of 32 characters or more in `AUTH_SECRET`. `APP_ORIGIN` is the address the browser uses: `http://localhost:5173` with `pnpm dev`, `http://localhost:8787` with `pnpm dev:worker` alone. Without them the sign-in routes answer 503 and Wrangler warns that the secrets are missing.
+
+## Reading a sign-in's CPU time
+
+Workers Logs are on for both Workers (`observability` in `wrangler.jsonc`). In the Cloudflare dashboard: **Workers & Pages** > the Worker > **Observability**, filter on the request path, for example `/api/v1/auth/sign-in/email`, and read the CPU time of each invocation.

@@ -23,7 +23,13 @@ export default defineConfig(async () => {
         // Tests need no Cloudflare account and cost nothing.
         remoteBindings: false,
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            // The sign-in settings every test runs with, stated here rather
+            // than read from a .dev.vars file. Invented values.
+            APP_ORIGIN: "https://fitnessflare.test",
+            AUTH_SECRET: "a-test-secret-that-is-at-least-32-characters-long",
+          },
           // Tests never reach the network. A test that needs a provider's
           // answer hands the provider its own fetch.
           outboundService: () => new Response("No network in tests", { status: 503 }),

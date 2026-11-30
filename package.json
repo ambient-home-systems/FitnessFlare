@@ -20,6 +20,8 @@
     "test:watch": "vitest",
     "db:generate": "pnpm --filter @fitnessflare/worker exec drizzle-kit generate",
     "db:check": "node scripts/check-migrations.mjs",
+    "spike:sign-in": "node scripts/spike-sign-in-e2e.mjs",
+    "auth:generate": "pnpm --filter @fitnessflare/worker exec auth generate --config auth.config.ts --output src/data/core/auth-schema.ts --yes",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "check:data": "node scripts/check-data-access.mjs",
     "deploy": "node scripts/deploy.mjs",
@@ -32,6 +34,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
     "happy-dom": "^21.0.4",
+    "playwright": "1.63.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.169.1"
