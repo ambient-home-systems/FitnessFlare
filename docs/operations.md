@@ -144,6 +144,8 @@ Every setting the deploys read. Later tasks add theirs here.
 
 To skip signing in while working on the app, add `AUTH_MODE=dev` and `DEV_MEMBER_EMAIL` to `.dev.vars` (both are in the example, commented out). Every request to `localhost` is then signed in as that address: the owner on an empty local database, otherwise the member with that address. It works on `localhost` only; on any other hostname the setting does nothing. A browser that has a session cookie is signed in by the session instead.
 
+Wrangler does not read these two from `.dev.vars` itself: because `wrangler.jsonc` declares `secrets.required`, it loads only `APP_ORIGIN` and `AUTH_SECRET` from the file and drops every other line (`--env-file` is filtered the same way). `pnpm dev` and `pnpm dev:worker` start Wrangler through `scripts/dev-worker.mjs`, which reads `AUTH_MODE` and `DEV_MEMBER_EMAIL` from `.dev.vars` and passes them as `--var` flags; Wrangler lists them as "(hidden)". They are kept out of `secrets.required`, which every deploy checks, and out of `vars`, which every deploy would carry. A bare `wrangler dev` starts without them, and every request is then unauthenticated. A new local-only setting is added to `LOCAL_ONLY` in that script.
+
 ## Members, invitations and reset links
 
 There is no email (the plan's Decisions). The owner and admins hand links over themselves, by any means.

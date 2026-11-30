@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm run \"/^dev:.*/\"",
-    "dev:worker": "node scripts/ensure-web-dist.mjs && wrangler dev --local",
+    "dev:worker": "node scripts/ensure-web-dist.mjs && node scripts/dev-worker.mjs",
     "dev:web": "pnpm --filter @fitnessflare/web dev",
     "build": "pnpm --filter @fitnessflare/web build",
     "lint": "biome check .",

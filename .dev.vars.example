@@ -6,5 +6,8 @@ AUTH_SECRET=replace-with-a-local-secret-of-at-least-32-characters
 # Optional: skip signing in, on localhost only. The dev provider signs in this
 # address as a member: the owner on an empty install, otherwise an existing
 # member. It is refused on any other hostname.
+# Wrangler itself loads only APP_ORIGIN and AUTH_SECRET from this file (the
+# names in secrets.required). pnpm dev and pnpm dev:worker pass these two on as
+# --var flags (scripts/dev-worker.mjs); a bare `wrangler dev` ignores them.
 # AUTH_MODE=dev
 # DEV_MEMBER_EMAIL=you@example.com
