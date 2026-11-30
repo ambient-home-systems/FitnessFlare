@@ -2,7 +2,7 @@
 
 The spike asked whether better-auth, through its Drizzle adapter in this repository, does what the plan needs: email and password, passkeys and TOTP on D1 in the Workers runtime, on a deployed address, with an iPhone. It starts from the [planning probe](sign-in-probe.md) and is limited to two sessions. The plan's design for sign-in is in [§5 of the implementation plan](../implementation-plan.md#5-sign-in).
 
-**Status (30 Nov 2026):** every check passes: as Worker tests, as an end-to-end run with a virtual authenticator, and on staging, where the owner signed up, added a passkey and signed in with it on an iPhone in Safari. A password sign-in took 103 ms of CPU time on staging. The spike took one session of the two allowed. The verdict is the owner's; the recommendation is go.
+**Status (30 Nov 2026):** every check passes: as Worker tests, as an end-to-end run with a virtual authenticator, and on staging, where the owner signed up, added a passkey and signed in with it on an iPhone in Safari. A password sign-in took 103 ms of CPU time on staging. The spike took one session of the two allowed. The owner's verdict is go.
 
 ## What was built
 
@@ -138,6 +138,8 @@ The rest of the wall time is mostly waiting, most likely on the library's D1 que
 
 ## Verdict
 
+**Go**, the owner's decision of 30 Nov 2026, on the recommendation below. Sign-in is built on better-auth as planned, and T0.7 can start.
+
 **Recommendation: go.** better-auth 1.7.29 through the Drizzle adapter does everything the plan asked of it: email and password, passkeys on an iPhone against the deployed address, TOTP with its second step and backup codes, rate limits kept in D1, and the origin check. It needed one workaround, a different entry point of the same adapter package. None of the guards had to widen. The fallback in [§5.6](../implementation-plan.md#56-if-the-spike-fails) is not needed.
 
-The decision is the owner's, recorded in the pull request.
+The decision is the owner's, and is recorded above and in the pull request.
