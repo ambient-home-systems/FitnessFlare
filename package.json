@@ -15,12 +15,19 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "types": "wrangler types apps/worker/worker-configuration.d.ts",
-    "typecheck": "pnpm run types && pnpm -r run typecheck"
+    "typecheck": "pnpm run types && pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.169.1"
   }
 }

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request replaces the run in progress. Runs on main are
+# never cancelled, because from T0.3 they deploy staging.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  checks:
+    # Branch protection on main requires this check by this name.
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and format check
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # T0.5 adds two steps here: `pnpm db:check` (the schema and the
+      # migrations agree) and `pnpm check:data` (only data/core touches the
+      # database).
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # Bundles the Worker for both configurations without contacting
+      # Cloudflare, so a broken wrangler.jsonc fails here and not in a deploy.
+      # T0.3 moves these to scripts/deploy.mjs --dry-run.
+      - name: Check the production bundle
+        run: pnpm exec wrangler deploy --dry-run --env=""
+
+      - name: Check the staging bundle
+        run: pnpm exec wrangler deploy --dry-run --env staging
+
+      # T0.12 adds the end-to-end run here.

@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold) **and T0.2** (CI and the three test projects). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -574,6 +574,10 @@ Three Vitest projects run together from the root, as in Recipeflare:
 ### 11.2 CI
 
 GitHub Actions on every pull request and on pushes to `main`: install with a frozen lockfile; lint; typecheck; `pnpm db:check` (the schema and the migrations agree); `pnpm check:data` ([§4.6](#46-how-the-rule-is-enforced)); test; build; a deploy dry run for both configurations; the end-to-end run. A red check blocks merge. A push to `main` then deploys staging.
+
+**As built (T0.2, 30 Nov 2026).** Installed at the root: Vitest 5.1.2, `@cloudflare/vitest-plugin` 1.10.1, happy-dom 21.0.4, `@testing-library/react` 16.3.3 and `@testing-library/dom` 10.4.2. The root `vitest.config.ts` names the three projects, and each has its own config beside its `package.json`, as in Recipeflare. The `worker` project reads the root Wrangler file through `cloudflareTest()`, with remote bindings off and every outbound request answered 503, so tests need no account and no network. Its tests live in `apps/worker/test/` with their own `tsconfig.json` (types from `@cloudflare/vitest-plugin/types`), and `pnpm typecheck` checks them. The first tests: the error body in `schema`, the health route and the 404 for an unknown `/api` path in `worker`, the app's heading from the strings module in `web`. The migrations binding and its setup file arrive with T0.5.
+
+The workflow is `.github/workflows/ci.yml`, ported from Recipeflare's, with one job named "Lint, typecheck, test, build". What it runs now: install with a frozen lockfile, lint, typecheck, test, build, and `wrangler deploy --dry-run` for production (`--env=""`) and for staging. The steps the other tasks own are marked in the file where they go: `pnpm db:check` and `pnpm check:data` (T0.5), the dry runs through `scripts/deploy.mjs` and the staging deploy job (T0.3), the end-to-end run (T0.12). A red check blocks merge only once `main` requires that job: a ruleset on `main` that requires the status check "Lint, typecheck, test, build" and a pull request, set in the repository's settings.
 
 ### 11.3 Migrations
 
