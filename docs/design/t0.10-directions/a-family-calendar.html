@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A: the family calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+  /* Sketch only: invented content. Alex's colour is cobalt; each member has their own. */
+  :root {
+    --ground: #f3f5f8; --surface: #ffffff; --ink: #141a26; --ink-2: #4a5468; --rule: #dde2ea;
+    --member: #2850c8; --member-deep: #1d3c9c; --on-member: #ffffff; --on-member-2: #d5defa;
+    --member-tint: #e6ecfb; --warn: #b4531a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0f1218; --surface: #171b23; --ink: #eef1f6; --ink-2: #a7b0c2; --rule: #2a303c;
+      --member: #2347b4; --member-deep: #1a3690; --on-member: #ffffff; --on-member-2: #c9d5fb;
+      --member-tint: #1c2744; --warn: #f0a46b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { background: var(--ground); color: var(--ink); font: 400 16px/1.4 Archivo, system-ui, sans-serif;
+         font-variant-numeric: tabular-nums; position: relative; }
+  button { font: inherit; color: inherit; background: none; border: 0; min-width: 44px; min-height: 44px; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .band { background: var(--member); color: var(--on-member); padding: 52px 16px 18px; }
+  .bar { display: flex; gap: 6px; margin: 0 -4px; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 12px; border-radius: 22px;
+         font-weight: 650; font-size: 16px; color: var(--on-member-2); }
+  .tab.on { background: var(--on-member); color: var(--member-deep); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--on-member); }
+  .tab.on .dot { background: var(--member); box-shadow: none; }
+  .day { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; }
+  .num { font-size: 96px; line-height: .8; font-weight: 850; font-stretch: 68%; letter-spacing: -0.03em; }
+  .date { padding-bottom: 6px; flex: 1; }
+  .date b { display: block; font-size: 22px; font-weight: 750; font-stretch: 90%; }
+  .date span { color: var(--on-member-2); font-size: 15px; }
+  .step { display: flex; }
+  .step button { display: grid; place-items: center; border-radius: 22px; }
+
+  .left { display: grid; grid-template-columns: 1fr 1fr 1.25fr; background: var(--surface);
+          border-bottom: 1px solid var(--rule); }
+  .left div { padding: 12px 16px 14px; }
+  .left div + div { border-left: 1px solid var(--rule); }
+  .left small { display: block; font-size: 13px; font-weight: 650; color: var(--ink-2); }
+  .left strong { font-size: 22px; font-weight: 700; }
+  .left .go strong { font-size: 34px; font-weight: 850; font-stretch: 80%; color: var(--member); line-height: 1.1; }
+  @media (prefers-color-scheme: dark) { .left .go strong { color: #9db4ff; } }
+  .left em { font-style: normal; font-size: 13px; color: var(--ink-2); }
+
+  .macros { background: var(--surface); padding: 10px 16px 14px; display: grid; gap: 9px; }
+  .m { display: grid; grid-template-columns: 64px 1fr 92px; align-items: center; gap: 10px; font-size: 15px; }
+  .m span:last-child { text-align: right; color: var(--ink-2); }
+  .m b { font-weight: 650; }
+  .track { height: 10px; background: var(--member-tint); }
+  .track i { display: block; height: 100%; background: var(--member); }
+  .coach { margin-top: 2px; padding: 10px 12px; background: var(--member-tint); font-size: 15px; }
+  .coach b { color: var(--warn); font-weight: 700; }
+
+  .meal { margin-top: 10px; background: var(--surface); }
+  .meal header { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 6px 16px; }
+  .meal h2 { font-size: 18px; font-weight: 750; font-stretch: 90%; }
+  .meal h2 span { font-weight: 500; color: var(--ink-2); font-size: 15px; margin-left: 6px; }
+  .meal header button { display: grid; place-items: center; color: var(--member); }
+  @media (prefers-color-scheme: dark) { .meal header button { color: #9db4ff; } }
+  .row { display: grid; grid-template-columns: 1fr auto; padding: 9px 16px; border-top: 1px solid var(--rule); }
+  .row small { display: block; color: var(--ink-2); font-size: 14px; }
+  .row > span { align-self: center; font-weight: 600; }
+
+  nav { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 6px 8px 28px;
+        background: var(--surface); border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(5, 1fr); }
+  nav a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 600;
+          color: var(--ink-2); text-decoration: none; min-height: 48px; }
+  nav a.on { color: var(--member); }
+  @media (prefers-color-scheme: dark) { nav a.on { color: #9db4ff; } }
+  nav a.log { color: var(--on-member); }
+  nav a.log span { width: 52px; height: 44px; border-radius: 22px; background: var(--member); display: grid; place-items: center; }
+</style>
+</head>
+<body>
+  <section class="band" aria-label="Alex's day">
+    <div class="bar" role="tablist" aria-label="Profiles you can open">
+      <button class="tab on" role="tab" aria-selected="true"><i class="dot" style="--c:#ffffff"></i>Alex</button>
+      <button class="tab" role="tab" aria-selected="false"><i class="dot" style="--c:#e2553d"></i>Jordan</button>
+      <button class="tab" role="tab" aria-selected="false"><i class="dot" style="--c:#2e9a5a"></i>Sam</button>
+    </div>
+    <div class="day">
+      <div class="num">30</div>
+      <div class="date"><b>Today, Monday</b><span>November 2026</span></div>
+      <div class="step">
+        <button aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button aria-label="Next day"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="left" aria-label="Energy">
+    <div><small>Goal</small><strong>2,250</strong></div>
+    <div><small>Food</small><strong>1,410</strong></div>
+    <div class="go"><small>Left</small><strong>840</strong> <em>kcal</em></div>
+  </section>
+
+  <section class="macros" aria-label="Macros">
+    <div class="m"><b>Protein</b><span class="track"><i style="width:66%"></i></span><span>92 / 140 g</span></div>
+    <div class="m"><b>Carbs</b><span class="track"><i style="width:64%"></i></span><span>160 / 250 g</span></div>
+    <div class="m"><b>Fat</b><span class="track"><i style="width:64%"></i></span><span>48 / 75 g</span></div>
+    <p class="coach"><b>Protein is 48 g behind.</b> Eggs or Greek yoghurt at dinner would close most of it.</p>
+  </section>
+
+  <section class="meal" aria-label="Breakfast">
+    <header><h2>Breakfast<span>450 kcal</span></h2><button aria-label="Add to breakfast"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="row"><div>Porridge oats<small>60 g</small></div><span>310</span></div>
+    <div class="row"><div>Banana<small>1 medium</small></div><span>105</span></div>
+    <div class="row"><div>Coffee with milk<small>1 mug</small></div><span>35</span></div>
+  </section>
+
+  <section class="meal" aria-label="Lunch">
+    <header><h2>Lunch<span>615 kcal</span></h2><button aria-label="Add to lunch"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="row"><div>Chicken wrap<small>1 wrap</small></div><span>520</span></div>
+  </section>
+
+  <nav aria-label="Main">
+    <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Today</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Foods</a>
+    <a class="log" href="#" aria-label="Log food"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Goals</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>More</a>
+  </nav>
+</body>
+</html>
