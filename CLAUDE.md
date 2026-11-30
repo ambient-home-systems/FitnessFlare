@@ -68,7 +68,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 
 To see the built app served by the Worker alone, as in production: `pnpm build`, then `pnpm dev:worker`, then open `http://localhost:8787`.
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys by hand from the Actions tab, from `main` only, after the owner approves. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`).
+CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys only when the owner starts it from the Actions tab, from `main` only. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`).
 
 Migrations (T0.5) add their commands here when they are built.
 

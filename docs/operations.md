@@ -13,7 +13,7 @@ How the app is deployed and what has to be set up by hand. Written for T0.3 of t
 | D1 database (binding `DB`) | `fitnessflare-staging` | `fitnessflare` |
 | R2 bucket (binding `BLOBS`) | `fitnessflare-staging-blobs` | `fitnessflare-blobs` |
 | Hostname | The `APP_HOSTNAME` secret of the `staging` environment | The `APP_HOSTNAME` secret of the `production` environment |
-| Deployed | Automatically, on every merge to `main`, after CI passes | By hand from the Actions tab, after approval |
+| Deployed | Automatically, on every merge to `main`, after CI passes | By hand from the Actions tab, from `main` only |
 | GitHub environment | `staging` | `production` |
 
 Wrangler creates the database and the bucket on the first deploy and finds them by name afterwards. No resource ID is ever committed. The `workers.dev` and preview addresses are off for both, so each Worker is reached only on its own hostname.
@@ -62,7 +62,7 @@ It is a secret, not a variable, so that GitHub masks it in the public deploy log
 
 On the `production` environment also set:
 
-- **Required reviewers:** yourself. A production deploy then waits for your approval. Without this setting it starts as soon as the workflow is run.
+- **Required reviewers:** leave it off. Starting the deploy by hand is the approval (the owner's decision of 30 Nov 2026, in the plan's Decisions). Anyone who can run workflows in the repository can then deploy production, so turn it on, with yourself as reviewer and **Prevent self-review** off, if someone else is ever given write access.
 - **Deployment branches and tags:** **Selected branches and tags**, with `main` only.
 
 ### 4. First deploys
@@ -73,7 +73,7 @@ Merging T0.3 to `main` deploys staging. Then run the production deploy once (see
 
 **Staging** deploys by itself when a pull request merges to `main` and the checks pass (the `deploy-staging` job in `.github/workflows/ci.yml`). To try a branch on staging before it merges: **Actions** > **Deploy** > **Run workflow**, choose the branch, and leave the target as `staging`.
 
-**Production**: **Actions** > **Deploy** > **Run workflow**, on `main`, with the target `production`. The run waits for approval on the `production` environment, then runs lint, typecheck and the tests, then deploys. It refuses to deploy production from any branch but `main`.
+**Production**: **Actions** > **Deploy** > **Run workflow**, on `main`, with the target `production`. The run runs lint, typecheck and the tests, then deploys; it does not wait for a further approval. It refuses to deploy production from any branch but `main`.
 
 Both run the same script, `scripts/deploy.mjs`, which:
 
