@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1 and T0.2 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the three Vitest projects with a first test each, and the CI workflow. The next tasks are T0.3, T0.4, T0.5 and T0.10, which can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2 and T0.3 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the three Vitest projects with a first test each, the CI workflow, and the deploys to staging and production. T0.4, T0.5 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -38,9 +38,9 @@ Stop and ask before any of these:
 The full layout, as planned, is in the implementation plan's section 2. What exists so far:
 
 ```text
-wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
+wrangler.jsonc          Worker config at the repo root; names resources (D1 `DB`, R2 `BLOBS`), never IDs or hostnames
 vitest.config.ts        Names the three test projects; each has its own vitest.config.ts
-.github/workflows/      ci.yml: the checks every pull request and every push to main must pass
+.github/workflows/      ci.yml: the checks, then a staging deploy on main; deploy.yml: deploys by hand
 apps/worker/            The Worker: Hono API under /api/v1
   src/index.ts          The Worker's default export
   src/app.ts            createApp(): middleware order and every route mount
@@ -49,8 +49,8 @@ apps/worker/            The Worker: Hono API under /api/v1
 apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
   src/strings/          Every word the app shows, in one place
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
-scripts/                Small Node scripts used by the root package scripts
-docs/                   Plans and spike reports
+scripts/                Small Node scripts used by the root package scripts; deploy.mjs deploys
+docs/                   Plans, spike reports, and operations.md (every deploy setting, by name)
 ```
 
 Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack enable` picks the pinned version).
@@ -63,13 +63,14 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
 | `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests included |
 | `pnpm test` | Run the three Vitest projects once: `schema` in Node, `worker` in workerd through `@cloudflare/vitest-plugin`, `web` in happy-dom. `pnpm test:watch` keeps them running. `pnpm vitest run --project worker` runs one |
+| `pnpm run deploy` | Build, apply migrations and deploy production; `pnpm run deploy:staging` for staging. Add `--dry-run` to bundle without contacting Cloudflare. Normally run by GitHub Actions; see `docs/operations.md`. Not `pnpm deploy`, which is a different pnpm command |
 | `pnpm types` | Regenerate `apps/worker/worker-configuration.d.ts` from `wrangler.jsonc`. The file is git-ignored; run this after changing bindings |
 
 To see the built app served by the Worker alone, as in production: `pnpm build`, then `pnpm dev:worker`, then open `http://localhost:8787`.
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `wrangler deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`).
+CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys by hand from the Actions tab, from `main` only, after the owner approves. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`).
 
-Migrations (T0.5) and deploys (T0.3) add their commands here when they are built.
+Migrations (T0.5) add their commands here when they are built.
 
 ## Rules that are easy to break
 
@@ -133,6 +134,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 
 - The repository is public. Do not commit the household's domain, hostnames, Cloudflare account or resource IDs, email addresses or names. This applies to docs, tests, fixtures, commit messages and pull requests too.
 - `wrangler.jsonc` names resources and never holds an ID, a route or a hostname. Hostnames and keys are GitHub environment secrets, passed at deploy time.
+- What Wrangler prints during a deploy goes through `scripts/deploy.mjs`, which hides IDs, the hostname and its domains. A new deploy step runs through it too, and a new setting is named in `docs/operations.md` with no value.
 - No secrets in the repository or in CI logs. Local secrets go in `.dev.vars`; deployed ones are Wrangler secrets. Never print a secret or a hostname from a script or a workflow step.
 - Fixtures and test data are invented. Never commit a real person's health data, a real provider response, or anything exported from the household's existing instance. Test email addresses are at `example.com`.
 

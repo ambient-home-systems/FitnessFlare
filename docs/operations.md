@@ -1,0 +1,128 @@
+# FitnessFlare — Operations
+
+How the app is deployed and what has to be set up by hand. Written for T0.3 of the [implementation plan](implementation-plan.md), and ported from Recipeflare's operations note.
+
+**This document names settings and never gives their values.** The repository is public, and so are its CI logs. Hostnames, the account ID and the API token live only in GitHub secrets and in Cloudflare.
+
+## What runs where
+
+| | Staging | Production |
+| --- | --- | --- |
+| Worker | `fitnessflare-staging` | `fitnessflare` |
+| Wrangler config | `env.staging` in `wrangler.jsonc` | Top level of `wrangler.jsonc` |
+| D1 database (binding `DB`) | `fitnessflare-staging` | `fitnessflare` |
+| R2 bucket (binding `BLOBS`) | `fitnessflare-staging-blobs` | `fitnessflare-blobs` |
+| Hostname | The `APP_HOSTNAME` secret of the `staging` environment | The `APP_HOSTNAME` secret of the `production` environment |
+| Deployed | Automatically, on every merge to `main`, after CI passes | By hand from the Actions tab, after approval |
+| GitHub environment | `staging` | `production` |
+
+Wrangler creates the database and the bucket on the first deploy and finds them by name afterwards. No resource ID is ever committed. The `workers.dev` and preview addresses are off for both, so each Worker is reached only on its own hostname.
+
+There is no Cloudflare Access in front of either: the app has its own sign-in (decision 3 of the plan). Until sign-in is built (T0.6 and T0.7), a deployed Worker serves only the empty app and `/api/v1/health`, and has no data.
+
+## One-time setup
+
+Do these in order, before merging T0.3: from then on every merge to `main` deploys staging, and the deploy fails until the settings below exist.
+
+### 1. Repository secrets
+
+In GitHub: **Settings** > **Secrets and variables** > **Actions** > **Secrets** > **New repository secret**.
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | An API token with the two policies below |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account ID |
+
+Make the token under **My Profile** > **API Tokens** > **Create Token**. Starting from the **Edit Cloudflare Workers** template is fine, but it has no D1 permission and several the deploys do not need, so the result must be exactly these two policies (the dashboard checked on 30 Nov 2026 builds a token from policies, each with its own scope):
+
+| Policy scope (the dropdown at the top of the policy) | Permissions |
+| --- | --- |
+| **Entire Account** | **Workers Scripts** Edit, **D1** Edit, **Workers R2 Storage** Edit, **Account Settings** Read |
+| **Specified Domains**, with the domain the hostnames are in | **Workers Routes** Edit |
+
+Remove anything else the template brings: Workers KV Storage, Workers Tail, User Details and User Memberships. The deploys pass `CLOUDFLARE_ACCOUNT_ID`, so Wrangler does not need to look the account up. The box under the scope dropdown searches permissions by name; it does not choose a domain. Some permissions are labelled Write instead of Edit; they are the same level. The **Continue to summary** page should list the five permissions above and nothing more.
+
+The account policy cannot yet be narrowed to the Workers, the database and the bucket, because the first deploys create them. These are the permissions Recipeflare's first deploys needed to create a database and a bucket and attach a custom domain; this app needs no Queues permission until Phase 2.
+
+### 2. Choose two hostnames
+
+Pick a staging hostname and a production hostname, in a domain that is on Cloudflare. Production starts on a temporary hostname and moves at the Phase 2 gate (see the plan's Decisions); the move is a change to the secret and a deploy, not a code change.
+
+Neither hostname may already have a DNS record. Nothing needs creating: the deploy attaches the hostname to the Worker as a custom domain, and Cloudflare adds the DNS record and the certificate.
+
+### 3. GitHub environments
+
+In GitHub: **Settings** > **Environments** > **New environment**. Create `staging` and `production`, and in each add this **environment secret**:
+
+| Secret | Value |
+| --- | --- |
+| `APP_HOSTNAME` | That environment's hostname, with no `https://` and no path |
+
+It is a secret, not a variable, so that GitHub masks it in the public deploy logs.
+
+On the `production` environment also set:
+
+- **Required reviewers:** yourself. A production deploy then waits for your approval. Without this setting it starts as soon as the workflow is run.
+- **Deployment branches and tags:** **Selected branches and tags**, with `main` only.
+
+### 4. First deploys
+
+Merging T0.3 to `main` deploys staging. Then run the production deploy once (see below). Each first deploy creates that environment's database and bucket and attaches its hostname.
+
+## Deploying
+
+**Staging** deploys by itself when a pull request merges to `main` and the checks pass (the `deploy-staging` job in `.github/workflows/ci.yml`). To try a branch on staging before it merges: **Actions** > **Deploy** > **Run workflow**, choose the branch, and leave the target as `staging`.
+
+**Production**: **Actions** > **Deploy** > **Run workflow**, on `main`, with the target `production`. The run waits for approval on the `production` environment, then runs lint, typecheck and the tests, then deploys. It refuses to deploy production from any branch but `main`.
+
+Both run the same script, `scripts/deploy.mjs`, which:
+
+1. fails at once if `APP_HOSTNAME` is missing or is not a plain hostname, without printing it;
+2. builds the web app;
+3. applies any database migrations to that environment's remote database (from T0.5);
+4. sets any Worker secrets it is given (from T0.6);
+5. deploys the Worker with the hostname as its custom domain.
+
+Everything Wrangler prints passes through the script, which replaces anything shaped like a Cloudflare ID, the hostname, and every domain above the hostname. GitHub masks the secrets themselves.
+
+Migrations run before the new code is uploaded, so each migration must work with the code that is already live. Migrations only move forward.
+
+## Checking a deploy
+
+- Open `https://<hostname>/api/v1/health`. It should answer `{"status":"ok"}`.
+- Open the hostname. The app's page should load.
+- In the Cloudflare dashboard, under **Workers & Pages**, the Worker's **Settings** > **Domains & Routes** should list the hostname as a custom domain, with **workers.dev** and **Preview URLs** off.
+- In the deploy log, the hostname should appear only as `***` or `<hostname>`, and IDs only as `<id>`. A `workers.dev` address there means something is wrong: the script is set to fail before that can happen.
+
+## Rolling back
+
+In the Cloudflare dashboard, open the Worker, go to **Deployments**, and roll back to the previous version. This restores the code and static files at once.
+
+A rollback does not undo a database migration. Migrations are written so that the previous release still works after them, which is what makes rolling back the code safe. To undo a bad migration, restore the database with D1 Time Travel to the minute before the deploy began, with Wrangler signed in:
+
+```bash
+pnpm exec wrangler d1 time-travel restore DB --env staging --timestamp <time before the deploy>
+```
+
+Use `--env ""` for production. Everything written after that time is lost, so do it promptly. Time Travel keeps 30 days on the Workers Paid plan.
+
+## Deploying from a computer
+
+Not needed for normal work. With Wrangler signed in (`pnpm exec wrangler login`) and the hostname in the shell environment:
+
+```bash
+APP_HOSTNAME=<hostname> REQUIRE_HOSTNAME=true pnpm run deploy:staging
+```
+
+`pnpm run deploy --dry-run` builds and bundles without contacting Cloudflare. Use `pnpm run deploy`, not `pnpm deploy`, which is a different pnpm command.
+
+## Settings, by name
+
+Every setting the deploys read. Later tasks add theirs here.
+
+| Name | Kind | Where | Read by |
+| --- | --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Repository | Wrangler |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | Repository | Wrangler |
+| `APP_HOSTNAME` | Secret | `staging` and `production` environments | `scripts/deploy.mjs` |
+| `REQUIRE_HOSTNAME` | Set to `true` in the workflows | — | `scripts/deploy.mjs` |

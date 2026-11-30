@@ -24,13 +24,40 @@
     "run_worker_first": ["/api/*"]
   },
 
+  // Resources are named, never identified by ID. Wrangler creates each one on
+  // the first deploy and finds it by name afterwards, as it does for Recipeflare.
+  //
+  // Only apps/worker/src/data/core/ touches DB (T0.5 adds the guard). The
+  // binding is never renamed. Migrations are one folder each, as Drizzle
+  // writes them; Wrangler records a migration by its path, so a folder is
+  // never renamed either.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fitnessflare",
+      "migrations_dir": "apps/worker/migrations",
+      "migrations_pattern": "apps/worker/migrations/*/migration.sql"
+    }
+  ],
+  // Large records (T0.9). A private bucket: every byte is served by the Worker.
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-blobs" }],
+
   // The top-level configuration is production. Staging is the second copy.
   // Bindings are not inherited by environments, so each one added to the top
   // level is repeated here with a staging name.
   "env": {
     "staging": {
       "workers_dev": false,
-      "preview_urls": false
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "fitnessflare-staging",
+          "migrations_dir": "apps/worker/migrations",
+          "migrations_pattern": "apps/worker/migrations/*/migration.sql"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-staging-blobs" }]
     }
   }
 }

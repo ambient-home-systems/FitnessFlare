@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 # A newer push to a pull request replaces the run in progress. Runs on main are
-# never cancelled, because from T0.3 they deploy staging.
+# never cancelled, because they deploy staging.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -57,11 +57,46 @@ jobs:
 
       # Bundles the Worker for both configurations without contacting
       # Cloudflare, so a broken wrangler.jsonc fails here and not in a deploy.
-      # T0.3 moves these to scripts/deploy.mjs --dry-run.
       - name: Check the production bundle
-        run: pnpm exec wrangler deploy --dry-run --env=""
+        run: pnpm run deploy --dry-run
 
       - name: Check the staging bundle
-        run: pnpm exec wrangler deploy --dry-run --env staging
+        run: pnpm run deploy:staging --dry-run
 
       # T0.12 adds the end-to-end run here.
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Settings are named in docs/operations.md. Their values are GitHub
+      # secrets, which GitHub masks in this public log.
+      - name: Deploy
+        run: pnpm run deploy:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_HOSTNAME: ${{ secrets.APP_HOSTNAME }}
+          REQUIRE_HOSTNAME: "true"
