@@ -14,3 +14,6 @@ worker-configuration.d.ts
 .DS_Store
 # Scratch files written and removed by scripts/*.test.ts
 .probes/
+
+# The design hook's cache (Impeccable); its design.json is committed
+**/.impeccable/hook.cache.json
