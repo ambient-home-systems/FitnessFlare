@@ -4,10 +4,13 @@ import { HTTPException } from "hono/http-exception";
 import { authFor } from "./auth";
 import { requireActor, sameOriginWrites, signInRateLimit } from "./auth/middleware";
 import type { AppEnv } from "./auth/types";
+import { Forbidden, IdempotencyKeyReused, NotFound } from "./data";
 import { errorBody } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { openProfileScope } from "./routes/profiles";
+import { waterRoutes } from "./routes/water";
 
 /**
  * Routes see the Worker's bindings without the D1 binding: `c.env.DB` does not
@@ -24,8 +27,9 @@ export type { AppEnv } from "./auth/types";
  * Without a session: health; the sign-in library's own routes, behind the
  * rate limit and the same-origin check; and the invitation lookup, behind the
  * rate limit. Everything registered after `requireActor` has an actor on its
- * context, and its writes then pass the same-origin check (§4.5). T0.8 adds
- * `openProfile` for `/profiles/:profileId/*` after these two.
+ * context, and its writes then pass the same-origin check (§4.5). Under
+ * `/profiles/:profileId/` the profile is then opened, before any body is
+ * parsed, and every route there starts with `profileRoute()`.
  */
 export function createApp() {
   const v1 = new Hono<AppEnv>()
@@ -43,7 +47,9 @@ export function createApp() {
     .use(requireActor)
     .use(sameOriginWrites)
     .route("/me", meRoutes)
-    .route("/admin", adminRoutes);
+    .route("/admin", adminRoutes)
+    .use("/profiles/:profileId/*", openProfileScope)
+    .route("/profiles/:profileId/water-entries", waterRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 
@@ -53,6 +59,12 @@ export function createApp() {
   app.notFound((c) => c.json(errorBody("not_found", "Not found"), 404));
 
   app.onError((err, c) => {
+    // A resource the caller may not see answers 404, never 403 (§3).
+    if (err instanceof NotFound) return c.json(errorBody("not_found", "Not found"), 404);
+    if (err instanceof Forbidden) return c.json(errorBody("forbidden", err.message), 403);
+    if (err instanceof IdempotencyKeyReused) {
+      return c.json(errorBody("idempotency_key_reused", err.message), 422);
+    }
     if (err instanceof HTTPException) {
       return c.json(errorBody("bad_request", err.message || "Bad request"), err.status);
     }

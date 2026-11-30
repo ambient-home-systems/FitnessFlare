@@ -8,6 +8,7 @@ import {
   MembersResponse,
   MeResponse,
   newId,
+  PERMISSIONS,
   ResetLinkResponse,
 } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -60,7 +61,9 @@ describe("the first person on an empty install", () => {
     expect(status).toBe(200);
     const parsed = MeResponse.parse(body);
     expect(parsed.member).toMatchObject({ email: owner.email, role: "owner", status: "active" });
-    expect(parsed.profiles).toEqual([{ id: parsed.member.id, displayName: "Owner", own: true }]);
+    expect(parsed.profiles).toEqual([
+      { id: parsed.member.id, displayName: "Owner", own: true, permissions: [...PERMISSIONS] },
+    ]);
   });
 
   it("is asked for a second factor while they have only a password", async () => {

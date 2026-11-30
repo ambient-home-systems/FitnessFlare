@@ -1,0 +1,13 @@
+account           system
+audit_events      system
+family_grants     system
+idempotency_keys  system
+invitations       system
+members           system
+passkey           system
+rate_limit        system
+session           system
+two_factor        system
+user              system
+verification      system
+water_entries     shared, family writes  owner member_id  read [diary, reports]  write [diary]

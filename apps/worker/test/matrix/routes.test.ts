@@ -1,0 +1,148 @@
+import { env } from "cloudflare:workers";
+import { newId } from "@fitnessflare/schema";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../../src/app";
+import { appBindings } from "../../src/data";
+import { POLICY } from "../../src/data/core/policy";
+import { type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
+import { ACTORS, type ActorName, type Cast, expected, seedCast } from "./cast";
+import { ROUTES, type RouteRow } from "./routes";
+
+// The permission matrix, per route (implementation plan §4.7). Every route
+// the app registers must be in the route table, and every route under
+// /profiles/:profileId/ must start with its guard. Then every actor calls
+// every route with no valid body, signed in through the dev provider as each
+// member of the cast, and gets the answer the policy says.
+
+type Registered = { method: string; path: string; handlers: unknown[] };
+
+/** The app's routes, one per method and path, with their handlers in order. Middleware is left out. */
+function registeredRoutes(): Registered[] {
+  const byKey = new Map<string, Registered>();
+  for (const route of createApp().routes) {
+    // `.use()` registers ALL on a wildcard path: middleware, not a route.
+    if (route.method === "ALL" && route.path.endsWith("*")) continue;
+    const key = `${route.method} ${route.path}`;
+    const found = byKey.get(key) ?? { method: route.method, path: route.path, handlers: [] };
+    found.handlers.push(route.handler);
+    byKey.set(key, found);
+  }
+  return [...byKey.values()];
+}
+
+const key = (route: { method: string; path: string }) => `${route.method} ${route.path}`;
+
+describe("the route table", () => {
+  it("names every route the app registers, and no other", () => {
+    const registered = registeredRoutes().map(key).sort();
+    const listed = ROUTES.map(key).sort();
+
+    expect(registered.filter((route) => !listed.includes(route))).toEqual([]);
+    expect(listed.filter((route) => !registered.includes(route))).toEqual([]);
+  });
+
+  it("puts a guard first on every route under /profiles/:profileId/, matching its row", () => {
+    for (const route of registeredRoutes()) {
+      if (!route.path.startsWith("/api/v1/profiles/")) continue;
+      const row = ROUTES.find((r) => key(r) === key(route));
+      const guard: ProfileGuard | undefined = profileGuardOf(route.handlers[0]);
+
+      expect(guard, `${key(route)} has no profileRoute() guard`).toBeDefined();
+      expect(row?.kind, key(route)).toBe("profile");
+      if (row?.kind === "profile") expect(guard).toEqual({ table: row.table, access: row.access });
+    }
+  });
+
+  it("would catch a profile route without a guard", () => {
+    const unguarded = createApp().get("/api/v1/profiles/:profileId/unguarded", (c) => c.text("x"));
+    const route = unguarded.routes.find((r) => r.path.endsWith("/unguarded"));
+
+    expect(profileGuardOf(route?.handler)).toBeUndefined();
+  });
+});
+
+/** A route's path with its parameters filled in. */
+function fill(path: string, profileId: string): string {
+  return path
+    .replace(":profileId", profileId)
+    .replace(":token", "not-a-token")
+    .replace(":id", newId())
+    .replace("/auth/*", "/auth/get-session");
+}
+
+/** Calls a route as one of the cast, on localhost, with no valid body. */
+async function call(row: RouteRow, actor: ActorName, cast: Cast): Promise<Response> {
+  const vars: Record<string, string> =
+    actor === "anonymous"
+      ? {}
+      : {
+          AUTH_MODE: "dev",
+          DEV_MEMBER_EMAIL: cast[actor].email,
+          ...(actor === "readOnlyOwner" ? { DEV_CREDENTIAL: "read-only" } : {}),
+        };
+  const hasBody = row.method === "POST" || row.method === "PATCH" || row.method === "PUT";
+  const init: RequestInit = {
+    method: row.method,
+    headers: {
+      "sec-fetch-site": "same-origin",
+      "cf-connecting-ip": `198.51.100.${ACTORS.indexOf(actor) + 1}`,
+      ...(hasBody ? { "content-type": "application/json" } : {}),
+    },
+    ...(hasBody ? { body: "{}" } : {}),
+  };
+  return await createApp().request(`http://localhost:8787${fill(row.path, cast.ownerId)}`, init, {
+    ...appBindings(env),
+    ...vars,
+  });
+}
+
+/** Neither a refusal nor a failure: the caller got as far as the handler or its validation. */
+const REFUSALS = [401, 403, 404];
+
+describe.each(ROUTES)("$method $path", (row) => {
+  let cast: Cast;
+
+  beforeAll(async () => {
+    const tag = `${row.method}_${row.path}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+    cast = await seedCast(tag, row.kind === "profile" ? POLICY[row.table] : POLICY.water_entries);
+  });
+
+  it.each(ACTORS)("as %s", async (actor) => {
+    const { status } = await call(row, actor, cast);
+    expect(status).toBeLessThan(500);
+
+    if (row.kind === "public") {
+      expect(status).not.toBe(401);
+      return;
+    }
+    if (actor === "anonymous") {
+      expect(status).toBe(401);
+      return;
+    }
+    if (row.kind === "signedIn") {
+      expect(REFUSALS).not.toContain(status);
+      return;
+    }
+    if (row.kind === "admin") {
+      // The cast's owner owns the profile under test, not the install: to the
+      // admin routes they are a member like the rest. The admin is let in, and
+      // may still be told that a member or invitation does not exist.
+      if (actor === "admin") {
+        expect([401, 403]).not.toContain(status);
+      } else {
+        expect(status).toBe(403);
+      }
+      return;
+    }
+    if (row.kind !== "profile") throw new Error(`Unknown kind of route: ${row.kind}`);
+
+    const should = expected(actor, POLICY[row.table]);
+    if (!should.opens) {
+      expect(status).toBe(404);
+    } else if (row.access === "read" ? should.read : should.write) {
+      expect(REFUSALS).not.toContain(status);
+    } else {
+      expect(status).toBe(403);
+    }
+  });
+});

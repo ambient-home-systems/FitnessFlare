@@ -1,5 +1,5 @@
 import type { ErrorBody, Member } from "@fitnessflare/schema";
-import type { AppBindings, SignInIdentity } from "../data";
+import type { AppBindings, CredentialLimit, Scope, SignInIdentity } from "../data";
 
 /**
  * Settings only local development uses. Never part of wrangler.jsonc, so the
@@ -10,6 +10,8 @@ export type DevSettings = {
   AUTH_MODE?: string;
   /** Who the dev provider signs in. */
   DEV_MEMBER_EMAIL?: string;
+  /** `read-only` signs the dev member in with a read-only credential, to try the read-only view. */
+  DEV_CREDENTIAL?: string;
 };
 
 /** How a request proved who is making it. API keys (Phase 4) and MCP tokens (Phase 6) join this. */
@@ -18,13 +20,16 @@ export type SignInMethod = "session" | "dev";
 /**
  * Who is making this request (implementation plan §4.1). Set by the sign-in
  * middleware; route handlers read identity from here only, never from
- * cookies, headers or tokens. T0.8 adds the limit a credential carries.
+ * cookies, headers or tokens. It never changes during a request: opening
+ * someone else's profile changes the scope, not the actor.
  */
 export type Actor = {
   readonly member: Member;
   readonly method: SignInMethod;
   /** The sign-in library's user, or null for the dev provider. */
   readonly authUserId: string | null;
+  /** What the credential allows. A session is `full`; an API key may be `readOnly` (Phase 4). */
+  readonly limit: CredentialLimit;
 };
 
 export type AppEnv = {
@@ -32,12 +37,16 @@ export type AppEnv = {
   Variables: {
     /** The signed-in member. Present on every route behind `requireActor`. */
     actor: Actor;
+    /** The opened profile. Present on every route under `/profiles/:profileId`. */
+    scope: Scope;
   };
 };
 
 /** Who a provider says is asking, and any cookie it wants set on the answer. */
 export type Identity = SignInIdentity & {
   readonly method: SignInMethod;
+  /** What the credential allows; `full` when left out. */
+  readonly limit?: CredentialLimit;
   readonly setCookies?: readonly string[];
 };
 

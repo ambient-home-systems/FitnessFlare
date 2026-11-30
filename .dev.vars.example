@@ -8,3 +8,6 @@ AUTH_SECRET=replace-with-a-local-secret-of-at-least-32-characters
 # member. It is refused on any other hostname.
 # AUTH_MODE=dev
 # DEV_MEMBER_EMAIL=you@example.com
+# Optional, with AUTH_MODE=dev: sign in with a read-only credential, as an API
+# key may be from Phase 4, to try the read-only view. Writes then answer 403.
+# DEV_CREDENTIAL=read-only

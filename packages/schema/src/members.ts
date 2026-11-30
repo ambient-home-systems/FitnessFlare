@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Id } from "./id";
+import { Permission } from "./permissions";
 
 /**
  * What a member may do to the install. Being an admin manages members and
@@ -52,11 +53,17 @@ export const SignInFactors = z.object({
 });
 export type SignInFactors = z.infer<typeof SignInFactors>;
 
-/** A profile the member may open. Until family sharing (T0.8, Phase 4), only their own. */
+/**
+ * A profile the member may open: their own, and each one whose owner has
+ * given them a grant that is still in force (T0.8; the sharing screens arrive
+ * in Phase 4). `permissions` is what the grant allows; for their own profile,
+ * every permission.
+ */
 export const ProfileSummary = z.object({
   id: Id,
   displayName: z.string(),
   own: z.boolean(),
+  permissions: z.array(Permission),
 });
 export type ProfileSummary = z.infer<typeof ProfileSummary>;
 

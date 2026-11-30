@@ -1,5 +1,5 @@
 import { createMiddleware } from "hono/factory";
-import { memberForSignIn } from "../data";
+import { memberForSignIn, systemScope } from "../data";
 import { errorBody } from "../http";
 import { devProvider } from "./dev";
 import { type Auth, authFor } from "./index";
@@ -29,7 +29,7 @@ export const requireActor = createMiddleware<AppEnv>(async (c, next) => {
       const identity = await provider.identify(c.req.raw, c.env);
       if (identity === null) continue;
 
-      const member = await memberForSignIn(c.env.database, identity);
+      const member = await memberForSignIn(systemScope(c.env.database, "sign-in"), identity);
       if (member === null) {
         throw new AuthError(403, "not_a_member", "This sign-in is not a member of the household");
       }
@@ -39,7 +39,12 @@ export const requireActor = createMiddleware<AppEnv>(async (c, next) => {
       for (const cookie of identity.setCookies ?? []) {
         c.header("set-cookie", cookie, { append: true });
       }
-      c.set("actor", { member, method: identity.method, authUserId: identity.authUserId });
+      c.set("actor", {
+        member,
+        method: identity.method,
+        authUserId: identity.authUserId,
+        limit: identity.limit ?? "full",
+      });
       return next();
     }
     throw notSignedIn();

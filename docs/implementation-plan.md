@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike) **and T0.7** (sign-in and members). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members) **and T0.8** (the authorization layer). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -163,6 +163,8 @@ Versions are what npm served on 30 Nov 2026. T0.1 installs the current ones and 
 **As built (T0.1, 30 Nov 2026).** Installed: pnpm 10.34.9 (pinned in `packageManager`), TypeScript 7.0.2, Biome 2.6.9, Wrangler 4.169.1, Hono 4.13.23, Zod 4.6.7, React 19.3.1, Vite 8.4.0 with `@vitejs/plugin-react` 6.3.0. The Wrangler file's compatibility date is 2026-11-30, and `workers_dev` and `preview_urls` are off at the top level and for staging. Each library is added by the task that first uses it rather than all at once: Vitest and the test plugin with T0.2, Drizzle with T0.5, better-auth with T0.6, Tailwind with T0.10, TanStack Router and Query with T0.11, vite-plugin-pwa with T1.21. The Wrangler file has no bindings yet; the D1 binding `DB` arrives with T0.5 and the R2 bucket with T0.9. (T0.3 brought both forward: see [§11.4](#114-environments-and-deploys).) `packages/schema` holds only `primitives.ts` (the error body) and `api.ts` (the health answer) until T0.4.
 
 **As built (T0.7, 30 Nov 2026).** `src/routes/` exists, with `me.ts`, `admin.ts` and `invitations.ts`. `src/http.ts` has Recipeflare's `jsonBody()`, `invalid()`, `fieldIssues()` and `notFound()`; `queryParams()` is ported when a route first needs it. The sign-in middleware's types (`AppEnv`, `Actor`, `AuthError`) are in `src/auth/types.ts`, and `app.ts` re-exports `AppEnv`.
+
+**As built (T0.8, 30 Nov 2026).** `src/data/core/` gains `policy.ts`, `scope.ts`, `system.ts` and `errors.ts`; `src/data/repos/water.ts` is the first repository. `src/routes/profiles.ts` holds the middleware that opens a profile and the `profileRoute()` guard, and `src/routes/water.ts` the water routes. `src/http.ts` gains Recipeflare's `queryParams()`. The permission matrix is in `apps/worker/test/matrix/`.
 
 ```text
 wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
@@ -356,6 +358,22 @@ When a scope that is not the owner's writes, the same batch adds a row to `audit
 
 Nothing in Phases 0 and 1 runs in the background. From Phase 2, a queue or cron handler builds an actor that names the member it works for and the job it is, opens that member's profile like any request, and uses the same repositories. A job has no way to reach a table that a route could not.
 
+### As built (T0.8, 30 Nov 2026)
+
+The design above, built. Where the build adds to it or reads it a particular way:
+
+- **The policy table** (`data/core/policy.ts`) has an entry for every table: the sign-in library's seven, `members`, `invitations`, `family_grants`, `audit_events` and `idempotency_keys` as system, and `water_entries` as `{ owner: "member_id", read: ["diary", "reports"], write: ["diary"] }`. The kind of an entry is worked out from its lists, not stated. Family may read whatever they may write; a test holds every entry to that. The household-library kind gets its field (`household`) with its first table, `foods`, in T1.8; until then the scope knows nothing of it.
+- **The policy snapshot** is `apps/worker/test/matrix/policy.snapshot.txt`, one line per table, written by `describePolicy()` and compared by Vitest's file snapshot. In CI a missing or changed snapshot fails; locally `-u` rewrites it, and the diff is what the owner reads.
+- **The actor** carries `limit`, `full` or `readOnly`. Sessions are `full`. The dev provider is `readOnly` when `.dev.vars` sets `DEV_CREDENTIAL=read-only`, so the read-only view can be tried locally and the matrix can call routes as `readOnlyOwner` before API keys exist (Phase 4).
+- **`openProfile(database, actor, profileId, now?)`** is as [§4.3](#43-opening-a-profile). A grant gives nothing if it is revoked, if it has no permission in it, or if its `ends_on` is before today **in the owner's time zone** (`members.time_zone`, UTC if it is not a zone): the last day is included. A grant whose permissions do not parse is an error (500), not a refusal. A profile ID that is not an ID answers 404.
+- **The scope's helpers** are `rows`, `insert`, `update`, `remove` and `query`, as [§4.4](#44-repositories). Each returns a `Write` that only the same scope's **`scope.write([...])`** runs, as one `db.batch()`. The plan's `scope.batch()` is named `write()` so that `pnpm check:data` can keep `.batch(` to `data/core/` alone: a repository never calls it. `insert` sets the owner, `created_by_member_id` (when the table has it) and the timestamps, and refuses values that name any of them; `update` adds `version + 1` and `updated_at`, and filters by ID, owner and version.
+- **Audit rows** ([§4.8](#48-a-record-of-family-writes)) go into the batch straight after each write by a scope that is not the owner's, as `INSERT … SELECT … WHERE changes() > 0`. SQLite's `changes()` reports the statement before it on the same connection, and a D1 batch runs on one connection as one transaction, so a create sent twice, an update with a stale version or a delete of a row already gone records nothing. A test renames `audit_events` and shows the write then fails whole. `audit_events.actor_member_id` has no foreign key, so the record outlives a removed member; `profile_member_id` cascades.
+- **Idempotency keys** ([§3.1](#31-writes-that-are-safe-to-repeat)): `scope.recall(key, route)` gives back a stored answer from the same member within a day, and `scope.remember(key, route, status, body)` is a `Write` for the command's batch. A key reused within the day for another route throws `IdempotencyKeyReused`, answered 422 `idempotency_key_reused`. An older key is replaced. No route uses them yet; T1.10 and T1.11 are the first. Old rows are not swept until cron exists (Phase 2); they are ignored after a day.
+- **System and admin scopes** are in `data/core/system.ts`. The members and invitations functions take a `SystemScope` (sign-in, the library's hooks, the invitation lookup, `/me`) or an `AdminScope` (the admin routes), never the database token. `adminScope()` refuses anyone but the owner and admins, and a read-only credential cannot write through it. `pnpm check:data` lists who may call each: `systemScope(` in `data/core/`, `src/auth/`, `routes/me.ts` and `routes/invitations.ts`; `adminScope(` in `data/core/` and `routes/admin.ts`; `openProfile(` in `data/core/` and `routes/profiles.ts`. The plan named `auth/` and the admin routes; `/me` and the invitation lookup are added because each reads only rows about the actor or one invitation.
+- **Refusals** from the data layer are errors the app answers: `NotFound` 404, `Forbidden` 403 `forbidden`. A route never catches them.
+- **Routes.** `createApp()` adds `.use("/profiles/:profileId/*", openProfileScope)` after `requireActor` and `sameOriginWrites`; every route there starts with `profileRoute(table, access)`, before its body or query is validated.
+- **The matrix** ([§4.7](#47-the-permission-matrix)) is in `apps/worker/test/matrix/`. `cast.ts` seeds a fresh cast per table and works out each actor's grant from the table's entry: `writer`, `expired` and `revoked` hold its write permissions (every permission, for a table family cannot write); `reader` holds `reports`; `otherArea` one permission that touches the table not at all. `cases.ts` has a case for every policy entry, compelled by its type; a system table's case is `SYSTEM`, which checks that no profile scope, the owner's included, can reach it through any helper. `tables.test.ts` also checks that every table in the database has an entry and a case (with a table made on the spot to show it is caught), and that every actor opening their own profile never sees or changes the owner's row. `routes.ts` is the route table; `routes.test.ts` fails on a registered route missing from it or one listed that does not exist, and on a profile route whose first handler is not a guard matching its row, then calls every route as every actor through the dev provider with no valid body. Breaking the owner filter, the read-only limit or the revocation check, or dropping a guard, each turns it red; that was tried while building.
+
 ## 5. Sign-in
 
 ### 5.1 What the probe showed
@@ -388,7 +406,7 @@ A new way in is a new provider file in `apps/worker/src/auth/`, never a branch i
 - **Session.** A request is the session provider's if it carries the library's session cookie (`better-auth.session_token`, with or without `__Secure-`). It reads the session with the library's `getSession`; a cookie that names no valid session is refused with 401 `session_invalid` and no other provider is asked. With a cookie but no `APP_ORIGIN` or `AUTH_SECRET` it answers 503. When the library extends a session it sends a new cookie, and the middleware passes it on with the answer.
 - **Dev.** Recipeflare's: `AUTH_MODE=dev` and a loopback hostname (`localhost`, a name under it, `127.x.x.x`, `::1`), else it stays silent and the request is unauthenticated. It signs in `DEV_MEMBER_EMAIL` as a member with no sign-in library user.
 - **The member.** `memberForSignIn()` in `data/core/members.ts` finds the member by the library's user ID (by address for the dev provider), and on a first request makes one in a single batch: on an install with no members, the owner, but only for the first user the library made (oldest `created_at`, then ID); otherwise only with an open invitation for that address made before the user was, whose role it takes and which it marks accepted in the same batch. A sign-in with no member is refused 403 `not_a_member`, and a disabled member 403 `member_disabled`.
-- **The actor** on the context is `{ member, method, authUserId }`. T0.8 adds the limit a credential carries.
+- **The actor** on the context is `{ member, method, authUserId }`. T0.8 adds the limit a credential carries: `{ …, limit }` ([§4](#as-built-t08-30-nov-2026)).
 - **Order.** In `createApp()`: health; the library's routes behind the rate limit and the same-origin check; the invitation lookup behind the rate limit; then `requireActor`, then `sameOriginWrites` for every route after them, as [§4.5](#45-routes-and-guards) says. A consequence: any unknown path under `/api/v1` answers 401 to someone not signed in, and 404 only once signed in. Paths under `/api` outside `/api/v1` still answer 404.
 
 ### 5.3 What the library owns
@@ -461,6 +479,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 
 **As built (T0.7, 30 Nov 2026).** Migration `20261130194818_members_and_invitations`. `members` is as above, with `auth_user_id` a foreign key to the library's `user` that becomes null if the user is deleted, unique indexes on `email` and `auth_user_id`, `status` defaulting to `active`, `time_zone` to `UTC` (settings arrive in T1.7) and `version` to 1. `invitations` is as above, with `invited_by_member_id` cascading from `members`, a unique index on `token_hash`, a partial unique index on `email` where `accepted_at` is null (one open invitation per address), and an index on `invited_by_member_id`. Both tables get their policy entries (system) and matrix cases with T0.8, which builds the policy table.
 
+**As built (T0.8, 30 Nov 2026).** Migration `20261130204415_authorization`. `family_grants` is as above, both member columns cascading, with the unique index on owner and grantee and an index on the grantee. `audit_events` has `id`, and `at` serves as its creation time; `profile_member_id` cascades, `actor_member_id` has no foreign key, and it is indexed on (`profile_member_id`, `at`). `idempotency_keys` is as above, with `member_id` (the member who sent the key) cascading. `water_entries` is as above: `amount_ml` is `REAL`, never rounded; `member_id` cascades; `created_by_member_id` becomes null if that member is removed; `container_id` has no foreign key until `water_containers` exists (T1.12), and the API does not take it yet, so it is always null.
+
 ### 6.2 Phase 1
 
 | Table | Columns | Policy |
@@ -509,13 +529,18 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | --- | --- | --- |
 | `GET /api/v1/health` | `{ "status": "ok" }`, with no sign-in | T0.1 |
 | Any other path under `/api` | 404 with the shared error body; under `/api/v1`, 401 first to someone not signed in | T0.1, T0.7 |
-| `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, and the profiles they may open (their own until T0.8) | T0.7 |
+| `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, and the profiles they may open: their own, then each shared by a grant in force, each with its `permissions` (every permission for their own) | T0.7, T0.8 |
 | `GET /api/v1/invitations/:token` | The address and expiry of an open invitation, with no sign-in; else 404 | T0.7 |
 | `GET /api/v1/admin/members` | Every member. Owner and admins | T0.7 |
 | `PATCH /api/v1/admin/members/:id` | `{ version, role?, status? }`; 409 with the current row on a stale version | T0.7 |
 | `POST /api/v1/admin/members/:id/reset-link` | `{ link, expiresAt }`, 201 | T0.7 |
 | `GET, POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/:id` | Open invitations; a new one with its link (201); withdrawing one (204) | T0.7 |
 | `GET, POST /api/v1/auth/*` | The sign-in library; sign-up takes an extra `invitation` field | T0.6, T0.7 |
+| `GET /api/v1/profiles/:profileId/water-entries?date=` | `{ entries }`, a day's entries in the order logged; `date` is required | T0.8 |
+| `POST /api/v1/profiles/:profileId/water-entries` | `{ id, localDate, amountMl }`; 201 with `{ entry }`, 200 with the same entry when sent again, 409 `id_taken` when the ID is another profile's | T0.8 |
+| `PATCH /api/v1/profiles/:profileId/water-entries/:id` | `{ version, localDate?, amountMl? }`; 409 `version_conflict` with the current `{ entry }` on a stale version | T0.8 |
+| `DELETE /api/v1/profiles/:profileId/water-entries/:id` | 204, also when already gone or not visible | T0.8 |
+| Any route under `/api/v1/profiles/:profileId/` | `:profileId` may be `me`. 404 for a profile the caller may not open; 403 `forbidden` for a table their grant or credential does not allow | T0.8 |
 
 **As planned.**
 
@@ -551,6 +576,8 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `members.ts` | (T0.7) Roles, statuses, the member, `/me`, invitations and the admin routes' bodies |
 
 **As built (T0.7, 30 Nov 2026).** `id.ts` exists with `newId()` (UUIDv7, Recipeflare's) and the `Id` schema, because members needed IDs before T0.4 runs; T0.4 adds the rest of the module. `members.ts` holds the shapes of [§5.4](#54-keeping-strangers-out)'s routes and `INVITATION_FIELD`, the name of the sign-up's extra field.
+
+**As built (T0.8, 30 Nov 2026).** `permissions.ts` exists: the eight permission names as `Permission` and `PERMISSIONS`, `GrantPermissions` (a list, each name once) and `FamilyGrant`. `dates.ts` holds only `LocalDate` (`YYYY-MM-DD`, a real calendar day), and `water.ts` the water entry and its routes' bodies, with `MAX_WATER_ML` (10,000) as a guard against typos until T0.4's `LIMITS`. `ProfileSummary` in `members.ts` gains `permissions`. T0.4 adds the rest of `dates.ts` and `permissions.ts`.
 
 ### 7.2 The energy target
 
