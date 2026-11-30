@@ -30,10 +30,19 @@ In GitHub: **Settings** > **Secrets and variables** > **Actions** > **Secrets** 
 
 | Secret | Value |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | An API token with these permissions. Account: **Workers Scripts** Edit, **D1** Edit, **Workers R2 Storage** Edit, **Account Settings** Read. Zone, for the zone the hostnames are in: **Workers Routes** Edit. Nothing else |
+| `CLOUDFLARE_API_TOKEN` | An API token with the two policies below |
 | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account ID |
 
-Make the token under **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**, limited to the one account and the one zone. These are the permissions Recipeflare's first deploys needed to create a database and a bucket and attach a custom domain; this app needs no Queues permission until Phase 2.
+Make the token under **My Profile** > **API Tokens** > **Create Token**. Starting from the **Edit Cloudflare Workers** template is fine, but it has no D1 permission and several the deploys do not need, so the result must be exactly these two policies (the dashboard checked on 30 Nov 2026 builds a token from policies, each with its own scope):
+
+| Policy scope (the dropdown at the top of the policy) | Permissions |
+| --- | --- |
+| **Entire Account** | **Workers Scripts** Edit, **D1** Edit, **Workers R2 Storage** Edit, **Account Settings** Read |
+| **Specified Domains**, with the domain the hostnames are in | **Workers Routes** Edit |
+
+Remove anything else the template brings: Workers KV Storage, Workers Tail, User Details and User Memberships. The deploys pass `CLOUDFLARE_ACCOUNT_ID`, so Wrangler does not need to look the account up. The box under the scope dropdown searches permissions by name; it does not choose a domain. Some permissions are labelled Write instead of Edit; they are the same level. The **Continue to summary** page should list the five permissions above and nothing more.
+
+The account policy cannot yet be narrowed to the Workers, the database and the bucket, because the first deploys create them. These are the permissions Recipeflare's first deploys needed to create a database and a bucket and attach a custom domain; this app needs no Queues permission until Phase 2.
 
 ### 2. Choose two hostnames
 
