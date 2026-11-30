@@ -62,6 +62,8 @@ export const POLICY = {
   idempotency_keys: system,
 
   // Profile data (§6.1).
+  // Private: the owner alone, whatever a grant holds (§9).
+  assets: { owner: "member_id", read: [], write: [] },
   water_entries: { owner: "member_id", read: ["diary", "reports"], write: ["diary"] },
 } as const satisfies Record<string, TablePolicy>;
 

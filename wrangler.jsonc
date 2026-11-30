@@ -44,6 +44,8 @@
     }
   ],
   // Large records (T0.9). A private bucket: every byte is served by the Worker.
+  // Like DB, it is reached only from apps/worker/src/data/core/, through a
+  // scope that keeps each profile to its own keys; routes never see it.
   "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "fitnessflare-blobs" }],
   // Counts sign-in attempts per client address, in front of the sign-in
   // library's own limiter (implementation plan §5.4). The namespace is a number

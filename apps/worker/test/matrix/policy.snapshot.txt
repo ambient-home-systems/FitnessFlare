@@ -1,4 +1,5 @@
 account           system
+assets            private  owner member_id  read []  write []
 audit_events      system
 family_grants     system
 idempotency_keys  system

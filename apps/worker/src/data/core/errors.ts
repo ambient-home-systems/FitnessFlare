@@ -31,3 +31,14 @@ export class IdempotencyKeyReused extends Error {
     this.name = "IdempotencyKeyReused";
   }
 }
+
+/**
+ * Content that does not match the size or SHA-256 its client declared (§9).
+ * Nothing is stored. Answers 422.
+ */
+export class ContentMismatch extends Error {
+  constructor() {
+    super("The content does not match the size or checksum declared for it");
+    this.name = "ContentMismatch";
+  }
+}

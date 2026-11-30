@@ -2,11 +2,16 @@ import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { expect } from "vitest";
 import {
+  createAsset,
   createWaterEntry,
+  deleteAsset,
   deleteWaterEntry,
+  getAsset,
   getWaterEntry,
+  listAssets,
   listWaterEntries,
   type Scope,
+  storeAssetContent,
   updateWaterEntry,
 } from "../../src/data";
 import type { PolicyTable } from "../../src/data/core/policy";
@@ -38,6 +43,14 @@ export type TableCase = {
 
 export const SYSTEM = "system" as const;
 
+/** The content of every asset the matrix makes: small, since R2 is not what it tests. */
+const ASSET_CONTENT = new TextEncoder().encode("a matrix track");
+
+async function sha256Of(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export const CASES = {
   user: SYSTEM,
   session: SYSTEM,
@@ -51,6 +64,41 @@ export const CASES = {
   family_grants: SYSTEM,
   audit_events: SYSTEM,
   idempotency_keys: SYSTEM,
+
+  // Updating an asset is storing its content: the one change its row takes.
+  assets: {
+    async seed(profileId) {
+      const id = newId();
+      const now = new Date().toISOString();
+      await env.DB.prepare(
+        `INSERT INTO assets (id, member_id, kind, content_type, bytes, sha256, status, version, created_at, updated_at)
+         VALUES (?, ?, 'track', NULL, ?, ?, 'pending', 1, ?, ?)`,
+      )
+        .bind(id, profileId, ASSET_CONTENT.length, await sha256Of(ASSET_CONTENT), now, now)
+        .run();
+      return id;
+    },
+    list: (scope) => listAssets(scope),
+    get: (scope, id) => getAsset(scope, id),
+    async create(scope, id) {
+      const result = await createAsset(scope, {
+        id,
+        kind: "track",
+        bytes: ASSET_CONTENT.length,
+        sha256: await sha256Of(ASSET_CONTENT),
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const body = new Response(ASSET_CONTENT).body;
+      const asset = await storeAssetContent(scope, id, body, ASSET_CONTENT.length);
+      expect(asset?.status).toBe("stored");
+    },
+    async remove(scope, id) {
+      const removeObject = await deleteAsset(scope, id);
+      await removeObject();
+    },
+  },
 
   water_entries: {
     async seed(profileId, createdBy) {

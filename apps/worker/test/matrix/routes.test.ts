@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -5,6 +6,7 @@ import { createApp } from "../../src/app";
 import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
 import { type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
+import { CASES, type TableCase } from "./cases";
 import { ACTORS, type ActorName, type Cast, expected, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
 
@@ -61,12 +63,23 @@ describe("the route table", () => {
   });
 });
 
-/** A route's path with its parameters filled in. */
-function fill(path: string, profileId: string): string {
-  return path
+/**
+ * A route's path with its parameters filled in. Under a profile, `:id` is a
+ * row seeded in the owner's profile just now, so a caller who is let in
+ * reaches a real row, and a 404 can only be a refusal; elsewhere it is an ID
+ * that names nothing.
+ */
+async function fill(row: RouteRow, profileId: string): Promise<string> {
+  let id = newId();
+  if (row.kind === "profile" && row.path.includes(":id")) {
+    // A profile table's case, never SYSTEM: `ProfileTable` names no system table.
+    const tableCase: TableCase = CASES[row.table];
+    id = await tableCase.seed(profileId, profileId);
+  }
+  return row.path
     .replace(":profileId", profileId)
     .replace(":token", "not-a-token")
-    .replace(":id", newId())
+    .replace(":id", id)
     .replace("/auth/*", "/auth/get-session");
 }
 
@@ -90,10 +103,13 @@ async function call(row: RouteRow, actor: ActorName, cast: Cast): Promise<Respon
     },
     ...(hasBody ? { body: "{}" } : {}),
   };
-  return await createApp().request(`http://localhost:8787${fill(row.path, cast.ownerId)}`, init, {
-    ...appBindings(env),
-    ...vars,
-  });
+  return await createApp().request(
+    `http://localhost:8787${await fill(row, cast.ownerId)}`,
+    init,
+    { ...appBindings(env), ...vars },
+    // Some routes finish work after answering, with waitUntil.
+    createExecutionContext(),
+  );
 }
 
 /** Neither a refusal nor a failure: the caller got as far as the handler or its validation. */

@@ -4,9 +4,10 @@ import { HTTPException } from "hono/http-exception";
 import { authFor } from "./auth";
 import { requireActor, sameOriginWrites, signInRateLimit } from "./auth/middleware";
 import type { AppEnv } from "./auth/types";
-import { Forbidden, IdempotencyKeyReused, NotFound } from "./data";
+import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./data";
 import { errorBody } from "./http";
 import { adminRoutes } from "./routes/admin";
+import { assetRoutes } from "./routes/assets";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
 import { openProfileScope } from "./routes/profiles";
@@ -49,7 +50,8 @@ export function createApp() {
     .route("/me", meRoutes)
     .route("/admin", adminRoutes)
     .use("/profiles/:profileId/*", openProfileScope)
-    .route("/profiles/:profileId/water-entries", waterRoutes);
+    .route("/profiles/:profileId/water-entries", waterRoutes)
+    .route("/profiles/:profileId/assets", assetRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 
@@ -64,6 +66,9 @@ export function createApp() {
     if (err instanceof Forbidden) return c.json(errorBody("forbidden", err.message), 403);
     if (err instanceof IdempotencyKeyReused) {
       return c.json(errorBody("idempotency_key_reused", err.message), 422);
+    }
+    if (err instanceof ContentMismatch) {
+      return c.json(errorBody("content_mismatch", err.message), 422);
     }
     if (err instanceof HTTPException) {
       return c.json(errorBody("bad_request", err.message || "Bad request"), err.status);

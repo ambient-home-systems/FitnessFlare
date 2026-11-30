@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3, T0.5, T0.6, T0.7 and T0.8 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix. T0.9 can start; T0.4 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3, T0.5, T0.6, T0.7, T0.8 and T0.9 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope. T0.4 and T0.10 can run side by side; T0.11 follows T0.10, and T0.13 can review the layer now.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -45,17 +45,18 @@ apps/worker/            The Worker: Hono API under /api/v1
   src/index.ts          The Worker's default export
   src/app.ts            createApp(): middleware order and every route mount
   src/http.ts           errorBody(), the shared error body
+  src/blobs.ts          What a stored file is, from its first bytes, and the headers it is served with; no R2 code
   src/auth/             Sign-in: the library's options (options.ts), its settings (settings.ts), createAuth() and
                         authFor() (index.ts), the middleware (middleware.ts), the providers (session.ts, dev.ts),
                         the sign-up and session checks (gate.ts), invitation tokens (tokens.ts), AppEnv (types.ts)
-  src/routes/           One file per resource: me.ts, admin.ts, invitations.ts, water.ts; profiles.ts holds
+  src/routes/           One file per resource: me.ts, admin.ts, invitations.ts, water.ts, assets.ts; profiles.ts holds
                         openProfileScope (the middleware) and profileRoute() (the guard)
   src/data/index.ts     What the rest of the Worker may import from the data layer
-  src/data/core/        The only code that touches D1: schema.ts (Drizzle tables), database.ts, bindings.ts,
+  src/data/core/        The only code that touches D1 and R2: schema.ts (Drizzle tables), database.ts, bindings.ts,
                         policy.ts (who may read and write each table), scope.ts (openProfile(), the scope and
                         its helpers), system.ts (systemScope(), adminScope()), errors.ts, auth-adapter.ts (the
                         sign-in library's way in), auth-schema.ts (its tables, generated) and members.ts
-  src/data/repos/       One file per group of profile tables; every function takes a scope: water.ts
+  src/data/repos/       One file per group of profile tables; every function takes a scope: water.ts, assets.ts
   migrations/           One folder per migration, as drizzle-kit writes them; applied by Wrangler
   drizzle.config.ts     drizzle-kit's config, for `generate` and `check` only
   auth.config.ts        The sign-in library's config for its CLI, for `pnpm auth:generate` only
@@ -86,7 +87,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm db:migrate:local` | Apply the migrations to the local database that `pnpm dev` uses. Run it after pulling a new migration |
 | `pnpm auth:generate` | Regenerate the sign-in library's tables into `apps/worker/src/data/core/auth-schema.ts` after changing its options or version; then `pnpm db:generate` |
 | `pnpm spike:sign-in` | The sign-in spike's end-to-end run: a local Worker with an empty database, Chromium with a virtual authenticator, the passkey story. Run `pnpm build` first. Needs Playwright's Chromium, so not in CI |
-| `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database, or a file not on its list makes a scope (`systemScope`, `adminScope`, `openProfile`); prints where each is allowed |
+| `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database or the bucket, or a file not on its list makes a scope (`systemScope`, `adminScope`, `openProfile`); prints where each is allowed |
 | `pnpm vitest run --project worker test/matrix/policy.test.ts -u` | Rewrite the policy snapshot after an intended change to `policy.ts`. The diff is what the owner reads |
 | `pnpm run deploy` | Build, apply migrations and deploy production; `pnpm run deploy:staging` for staging. Add `--dry-run` to bundle without contacting Cloudflare. Normally run by GitHub Actions; see `docs/operations.md`. Not `pnpm deploy`, which is a different pnpm command |
 | `pnpm types` | Regenerate `apps/worker/worker-configuration.d.ts` from `wrangler.jsonc`. The file is git-ignored; run this after changing bindings |
@@ -102,7 +103,8 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `ma
 This is the rule that matters most. A mistake here shows one family member's health data to another.
 
 - Only `apps/worker/src/data/core/` touches the database. Routes, jobs and tools call repository functions from `apps/worker/src/data/index.ts`, and every one takes a scope.
-- Routes are given the Worker's bindings without `DB`: they get `c.env.database`, a token with no methods that only `data/` can turn into queries. Four guards hold this, and none is loosened to make a change pass: Biome refuses an import of `drizzle-orm/d1`, `data/core` or the `env` of `cloudflare:workers` outside `src/data/`, and of `authAdapter` outside `src/data/` and `src/auth/`; the types refuse `c.env.DB`; `pnpm check:data` refuses database calls outside `data/core/`; and the permission matrix in `apps/worker/test/matrix/`.
+- Routes are given the Worker's bindings without `DB` or `BLOBS`: they get `c.env.database`, a token with no methods that only `data/` can turn into queries or reach the bucket with. Four guards hold this, and none is loosened to make a change pass: Biome refuses an import of `drizzle-orm/d1`, `data/core` or the `env` of `cloudflare:workers` outside `src/data/`, and of `authAdapter` outside `src/data/` and `src/auth/`; the types refuse `c.env.DB`; `pnpm check:data` refuses database calls outside `data/core/`; and the permission matrix in `apps/worker/test/matrix/`.
+- R2 objects are reached only through a scope's `putObject`, `getObject` and `removeObject`, which check the table's right and derive the key from the scope's own profile (`<table>/<profile ID>/<row ID>`). Never build a key elsewhere or hand a route the bucket.
 - A scope is made only by `openProfile()` (or `adminScope()` and `systemScope()` for system tables). Never build one by hand, and never pass a member ID to a repository in place of a scope. `pnpm check:data` lists the files allowed to call each; adding one is a change a reviewer must see.
 - A repository reaches rows only through the scope's helpers (`rows`, `insert`, `update`, `remove`, `query`) and writes through `scope.write([...])`, one batch. It never calls `.batch(` itself. `scope.query()` is for what the others cannot express; each use says why and has its own matrix case.
 - Every table has an entry in `data/core/policy.ts`, and nothing else decides who may read or write a row. A new table ships with its policy entry and its permission-matrix case in the same pull request.

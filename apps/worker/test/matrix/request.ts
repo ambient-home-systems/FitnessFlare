@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { createApp } from "../../src/app";
 import { appBindings } from "../../src/data";
@@ -30,5 +31,7 @@ export async function asMember(
       DEV_MEMBER_EMAIL: email,
       ...(options.readOnly ? { DEV_CREDENTIAL: "read-only" } : {}),
     },
+    // Some routes finish work after answering, with waitUntil.
+    createExecutionContext(),
   );
 }

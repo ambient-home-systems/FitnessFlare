@@ -17,6 +17,7 @@ export type RouteRow = { readonly method: string; readonly path: string } & (
 );
 
 const water = "/api/v1/profiles/:profileId/water-entries";
+const assets = "/api/v1/profiles/:profileId/assets";
 
 export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/health", kind: "public" },
@@ -49,4 +50,21 @@ export const ROUTES: readonly RouteRow[] = [
     table: "water_entries",
     access: "write",
   },
+
+  { method: "POST", path: assets, kind: "profile", table: "assets", access: "write" },
+  {
+    method: "PUT",
+    path: `${assets}/:id/content`,
+    kind: "profile",
+    table: "assets",
+    access: "write",
+  },
+  {
+    method: "GET",
+    path: `${assets}/:id/content`,
+    kind: "profile",
+    table: "assets",
+    access: "read",
+  },
+  { method: "DELETE", path: `${assets}/:id`, kind: "profile", table: "assets", access: "write" },
 ];

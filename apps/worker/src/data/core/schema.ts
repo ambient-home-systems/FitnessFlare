@@ -184,3 +184,35 @@ export const waterEntries = sqliteTable(
   },
   (table) => [index("water_entries_member_date_idx").on(table.memberId, table.localDate)],
 );
+
+/**
+ * A large record kept in R2 (§9): GPS tracks now; photos, series, documents
+ * and exports later. The row says whose it is; the object's key is derived
+ * from it, `assets/<member id>/<asset id>`, never stored. Private: no family
+ * permission reads or writes it.
+ *
+ * `bytes` and `sha256` are what the client declared when it made the row;
+ * the content must match both before `status` moves from `pending` to
+ * `stored`. `content_type` is what the stored bytes were found to be, set
+ * when they are stored. `kind` and `status` are checked by the shared schema.
+ * A member removed takes their rows with them; their objects are left for the
+ * sweep (Phase 2).
+ */
+export const assets = sqliteTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    contentType: text("content_type"),
+    bytes: integer("bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    status: text("status").notNull().default("pending"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("assets_member_idx").on(table.memberId)],
+);
