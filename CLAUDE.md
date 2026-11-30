@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: nothing is built. The repository holds the plans and this file. The next task is T0.1.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1 is built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, and `pnpm dev`. The next task is T0.2.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -35,7 +35,35 @@ Stop and ask before any of these:
 
 ## Layout and commands
 
-Not created yet. T0.1 creates the workspace as laid out in the implementation plan's section 2 and fills in this section with the layout and a command table, as Recipeflare's `CLAUDE.md` does.
+The full layout, as planned, is in the implementation plan's section 2. What exists so far:
+
+```text
+wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
+apps/worker/            The Worker: Hono API under /api/v1
+  src/index.ts          The Worker's default export
+  src/app.ts            createApp(): middleware order and every route mount
+  src/http.ts           errorBody(), the shared error body
+apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
+  src/strings/          Every word the app shows, in one place
+packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
+scripts/                Small Node scripts used by the root package scripts
+docs/                   Plans and spike reports
+```
+
+Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack enable` picks the pinned version).
+
+| Command | Does |
+| --- | --- |
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed |
+| `pnpm build` | Build the web app into `apps/web/dist` |
+| `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
+| `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package |
+| `pnpm types` | Regenerate `apps/worker/worker-configuration.d.ts` from `wrangler.jsonc`. The file is git-ignored; run this after changing bindings |
+
+To see the built app served by the Worker alone, as in production: `pnpm build`, then `pnpm dev:worker`, then open `http://localhost:8787`.
+
+Tests (T0.2), migrations (T0.5) and deploys (T0.3) add their commands here when they are built.
 
 ## Rules that are easy to break
 

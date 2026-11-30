@@ -2,7 +2,7 @@
 
 A household fitness tracker that runs on Cloudflare: food and water logging against goals first, then check-ins and reports, training, family sharing and device sync, health modules, and AI logging.
 
-**Status:** planning. Nothing is built yet.
+**Status:** Phase 0, foundations. The workspace scaffold (T0.1) is built; see [CLAUDE.md](CLAUDE.md) for the commands.
 
 - [Build plan](docs/build-plan.md): scope, architecture, the eight phases and their gates, risks.
 - [Implementation plan](docs/implementation-plan.md): Phases 0 and 1 in detail, with the authorization layer, the data model and the task list.

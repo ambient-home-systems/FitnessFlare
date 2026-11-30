@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Nothing is built yet.** The repository holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -158,6 +158,8 @@ The stack is Recipeflare's, on purpose: the household already runs it, its deplo
 | Deploy | Wrangler from GitHub Actions through `scripts/deploy.mjs` | Wrangler 4.169 |
 
 Versions are what npm served on 30 Nov 2026. T0.1 installs the current ones and records them; a library still at release-candidate stage (Drizzle) and the sign-in library are pinned exactly and moved on purpose.
+
+**As built (T0.1, 30 Nov 2026).** Installed: pnpm 10.34.9 (pinned in `packageManager`), TypeScript 7.0.2, Biome 2.6.9, Wrangler 4.169.1, Hono 4.13.23, Zod 4.6.7, React 19.3.1, Vite 8.4.0 with `@vitejs/plugin-react` 6.3.0. The Wrangler file's compatibility date is 2026-11-30, and `workers_dev` and `preview_urls` are off at the top level and for staging. Each library is added by the task that first uses it rather than all at once: Vitest and the test plugin with T0.2, Drizzle with T0.5, better-auth with T0.6, Tailwind with T0.10, TanStack Router and Query with T0.11, vite-plugin-pwa with T1.21. The Wrangler file has no bindings yet; the D1 binding `DB` arrives with T0.5 and the R2 bucket with T0.9. `packages/schema` holds only `primitives.ts` (the error body) and `api.ts` (the health answer) until T0.4.
 
 ```text
 wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
@@ -458,6 +460,15 @@ One FTS5 table over a food's name and brand, kept in step by triggers, in hand-w
 ### 6.5 The API as planned
 
 All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each task that builds a route adds its row to an "API as built" table here.
+
+**API as built.**
+
+| Route | Answers | Task |
+| --- | --- | --- |
+| `GET /api/v1/health` | `{ "status": "ok" }`, with no sign-in | T0.1 |
+| Any other path under `/api` | 404 with the shared error body | T0.1 |
+
+**As planned.**
 
 | Resource | Routes | Task |
 | --- | --- | --- |
