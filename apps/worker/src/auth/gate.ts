@@ -3,6 +3,7 @@ import {
   isEmptyInstall,
   memberStatusForUser,
   openInvitationByTokenHash,
+  systemScope,
 } from "../data";
 import { isTokenShaped, tokenHash } from "./tokens";
 
@@ -19,18 +20,19 @@ export type SignInGate = {
 };
 
 export function signInGate(database: Database): SignInGate {
+  const scope = systemScope(database, "the sign-in library's sign-up and session checks");
   return {
     async mayCreateUser(email, invitation) {
       if (isTokenShaped(invitation)) {
-        const open = await openInvitationByTokenHash(database, await tokenHash(invitation));
+        const open = await openInvitationByTokenHash(scope, await tokenHash(invitation));
         if (open !== null) return open.email === email.trim().toLowerCase();
       }
       // The first person on an empty install needs no invitation. Two at the
       // same moment both pass here; only the first gets a member.
-      return isEmptyInstall(database);
+      return isEmptyInstall(scope);
     },
     async mayStartSession(authUserId) {
-      return (await memberStatusForUser(database, authUserId)) !== "disabled";
+      return (await memberStatusForUser(scope, authUserId)) !== "disabled";
     },
   };
 }

@@ -11,6 +11,7 @@ describe("localVarArgs", () => {
       "AUTH_SECRET=local-secret-0123456789abcdef0123456789",
       "AUTH_MODE=dev",
       "DEV_MEMBER_EMAIL=ada.lovelace@example.com",
+      "DEV_CREDENTIAL=read-only",
       "SOMETHING_ELSE=1",
     ].join("\n");
     expect(localVarArgs(text)).toEqual([
@@ -18,6 +19,8 @@ describe("localVarArgs", () => {
       "AUTH_MODE:dev",
       "--var",
       "DEV_MEMBER_EMAIL:ada.lovelace@example.com",
+      "--var",
+      "DEV_CREDENTIAL:read-only",
     ]);
   });
 

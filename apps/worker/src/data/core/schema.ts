@@ -6,7 +6,15 @@
 // `pnpm auth:generate` after changing the library's options or version, then
 // `pnpm db:generate --name <what_changed>`.
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -69,4 +77,110 @@ export const invitations = sqliteTable(
       .where(sql`${table.acceptedAt} IS NULL`),
     index("invitations_invited_by_idx").on(table.invitedByMemberId),
   ],
+);
+
+/**
+ * One member letting another into their profile (§4.1, §6.1): a JSON list of
+ * permissions, checked by the shared schema on write and on read, an optional
+ * last day (a local date in the owner's time zone) and a revocation time. One
+ * grant per owner and grantee. A system table: only `openProfile()` and the
+ * lists of profiles a member may open read it, and the sharing screens of
+ * Phase 4 will write it.
+ */
+export const familyGrants = sqliteTable(
+  "family_grants",
+  {
+    id: text("id").primaryKey(),
+    ownerMemberId: text("owner_member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    granteeMemberId: text("grantee_member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    permissions: text("permissions").notNull(),
+    endsOn: text("ends_on"),
+    revokedAt: text("revoked_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("family_grants_owner_grantee_unique").on(
+      table.ownerMemberId,
+      table.granteeMemberId,
+    ),
+    index("family_grants_grantee_idx").on(table.granteeMemberId),
+  ],
+);
+
+/**
+ * A write made in someone's profile by a member who is not its owner (§4.8),
+ * added in the same batch as the write. Reads are not recorded. `at` is the
+ * row's creation time. The actor has no foreign key, so the record outlives a
+ * member who is removed; the profile's rows go with the profile.
+ */
+export const auditEvents = sqliteTable(
+  "audit_events",
+  {
+    id: text("id").primaryKey(),
+    at: text("at").notNull(),
+    actorMemberId: text("actor_member_id").notNull(),
+    profileMemberId: text("profile_member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    /** `create`, `update` or `delete`. */
+    action: text("action").notNull(),
+  },
+  (table) => [index("audit_events_profile_at_idx").on(table.profileMemberId, table.at)],
+);
+
+/**
+ * The answer to a command that is not one row, kept for a day under the key
+ * its client sent, so that sending it again returns the same answer (§3.1).
+ * Keyed by the member who sent it. Written in the same batch as the command.
+ */
+export const idempotencyKeys = sqliteTable(
+  "idempotency_keys",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    /** The method and path the key was first used for. */
+    route: text("route").notNull(),
+    status: integer("status").notNull(),
+    /** The answer's JSON body. */
+    body: text("body").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.key] })],
+);
+
+/**
+ * Water drunk on a day (§6.1). Shared, and written by family holding `diary`.
+ * `container_id` gets its foreign key with `water_containers` in T1.12; until
+ * then it is always null. `created_by_member_id` is who logged it, which is
+ * not always the owner; it becomes null if that member is removed.
+ */
+export const waterEntries = sqliteTable(
+  "water_entries",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    amountMl: real("amount_ml").notNull(),
+    containerId: text("container_id"),
+    loggedAt: text("logged_at").notNull(),
+    createdByMemberId: text("created_by_member_id").references(() => members.id, {
+      onDelete: "set null",
+    }),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("water_entries_member_date_idx").on(table.memberId, table.localDate)],
 );

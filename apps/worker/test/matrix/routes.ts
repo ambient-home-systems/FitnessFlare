@@ -1,0 +1,52 @@
+import type { ProfileTable } from "../../src/data";
+
+// Every route the app registers, and who may call it (implementation plan
+// §4.7). routes.test.ts fails if the app has a route this table lacks, or the
+// other way round, so a new route is added here in the same pull request.
+//
+// - `public`: no sign-in.
+// - `signedIn`: any member; 401 to someone not signed in.
+// - `admin`: the owner and admins; 403 to any other member.
+// - `profile`: under /profiles/:profileId/, with the table and access its
+//   `profileRoute()` guard declares. The matrix works out every actor's
+//   answer from the table's policy entry.
+
+export type RouteRow = { readonly method: string; readonly path: string } & (
+  | { readonly kind: "public" | "signedIn" | "admin" }
+  | { readonly kind: "profile"; readonly table: ProfileTable; readonly access: "read" | "write" }
+);
+
+const water = "/api/v1/profiles/:profileId/water-entries";
+
+export const ROUTES: readonly RouteRow[] = [
+  { method: "GET", path: "/api/v1/health", kind: "public" },
+  { method: "GET", path: "/api/v1/auth/*", kind: "public" },
+  { method: "POST", path: "/api/v1/auth/*", kind: "public" },
+  { method: "GET", path: "/api/v1/invitations/:token", kind: "public" },
+
+  { method: "GET", path: "/api/v1/me", kind: "signedIn" },
+
+  { method: "GET", path: "/api/v1/admin/members", kind: "admin" },
+  { method: "PATCH", path: "/api/v1/admin/members/:id", kind: "admin" },
+  { method: "POST", path: "/api/v1/admin/members/:id/reset-link", kind: "admin" },
+  { method: "GET", path: "/api/v1/admin/invitations", kind: "admin" },
+  { method: "POST", path: "/api/v1/admin/invitations", kind: "admin" },
+  { method: "DELETE", path: "/api/v1/admin/invitations/:id", kind: "admin" },
+
+  { method: "GET", path: water, kind: "profile", table: "water_entries", access: "read" },
+  { method: "POST", path: water, kind: "profile", table: "water_entries", access: "write" },
+  {
+    method: "PATCH",
+    path: `${water}/:id`,
+    kind: "profile",
+    table: "water_entries",
+    access: "write",
+  },
+  {
+    method: "DELETE",
+    path: `${water}/:id`,
+    kind: "profile",
+    table: "water_entries",
+    access: "write",
+  },
+];

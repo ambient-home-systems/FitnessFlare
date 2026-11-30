@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { CreateInvitationResponse, MeResponse, newId } from "@fitnessflare/schema";
 import { describe, expect, it } from "vitest";
-import { appBindings, memberForSignIn } from "../../src/data";
+import { appBindings, memberForSignIn, systemScope } from "../../src/data";
 import { Browser } from "../sign-in/browser";
 
 // Who gets a member row on their first request, decided in one batch (T0.7).
 // This file starts from an empty database.
 
-const database = appBindings(env).database;
+const scope = systemScope(appBindings(env).database, "test");
 const ownerBrowser = new Browser();
 let ownerUserId = "";
 const lateUserId = "a-user-who-slipped-through";
@@ -45,15 +45,15 @@ describe("on an install with no members", () => {
       userCreatedAt: new Date(owner?.created_at ?? 0).toISOString(),
     };
     const [lateMember, ownerMember] = await Promise.all([
-      memberForSignIn(database, late),
-      memberForSignIn(database, first),
+      memberForSignIn(scope, late),
+      memberForSignIn(scope, first),
     ]);
 
     expect(lateMember).toBeNull();
     expect(ownerMember?.role).toBe("owner");
     // Asking again changes nothing.
-    expect((await memberForSignIn(database, first))?.id).toBe(ownerMember?.id);
-    expect(await memberForSignIn(database, late)).toBeNull();
+    expect((await memberForSignIn(scope, first))?.id).toBe(ownerMember?.id);
+    expect(await memberForSignIn(scope, late)).toBeNull();
   });
 });
 
