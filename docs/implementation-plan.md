@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members) **and T0.8** (the authorization layer). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members), **T0.8** (the authorization layer) **and T0.9** (large records in R2). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -166,6 +166,8 @@ Versions are what npm served on 30 Nov 2026. T0.1 installs the current ones and 
 
 **As built (T0.8, 30 Nov 2026).** `src/data/core/` gains `policy.ts`, `scope.ts`, `system.ts` and `errors.ts`; `src/data/repos/water.ts` is the first repository. `src/routes/profiles.ts` holds the middleware that opens a profile and the `profileRoute()` guard, and `src/routes/water.ts` the water routes. `src/http.ts` gains Recipeflare's `queryParams()`. The permission matrix is in `apps/worker/test/matrix/`.
 
+**As built (T0.9, 30 Nov 2026).** `src/blobs.ts` is as planned, but holds no R2 code: it works out what a file is from its first bytes and the headers it is served with. The bucket itself is reached only from `src/data/core/`, like the database ([§9](#9-large-records-in-r2)). `src/data/repos/assets.ts` and `src/routes/assets.ts` are the assets' repository and routes.
+
 ```text
 wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
 apps/worker/
@@ -323,6 +325,7 @@ That is one indexed read per request for someone else's profile and none for you
 - **Lint.** An override in `biome.json` applies `noRestrictedImports` to `apps/worker/src/**` except `src/data/**`. It refuses `drizzle-orm/d1`, any path through `data/core`, and also the `env` export of `cloudflare:workers`, which would hand any module the raw bindings. Worker tests are outside the rule: their setup applies migrations through `env.DB`. The exception for `src/auth/` arrives with T0.6, when there is an adapter to allow. (T0.6 put the adapter in `data/core/` instead, so no exception was needed: see [§5.3](#53-what-the-library-owns).)
 - **The script** looks for the five calls listed above, and also for the D1 binding (`.DB`, `["DB"]`, or `DB` taken out of an object), `drizzle-orm/d1`, and an import through `data/core`. Each is allowed in `src/data/core/` only, except the `data/core` import, which all of `src/data/` may make. Lines that are only a comment are skipped. `.exec(` also matches a regular expression's `exec`, so code outside the data layer uses `match` or `matchAll`. Repositories in `data/repos/` will call `scope.batch()` ([§4.4](#44-repositories)); T0.8 decides whether that widens `.batch(` or the helper takes another name, and the change shows in the printed list.
 - **`authAdapter`** (T0.7). The lint rule now has two overrides: one for `src/**` outside `src/data/` and `src/auth/`, which also refuses importing `authAdapter` from `data/`, and one for `src/auth/`, which refuses only what it did before. So only `src/auth/` can hand the sign-in library the database. The members and invitations functions that T0.7 added to `data/core/members.ts` take the database token, like `authAdapter`; they are called from `src/auth/` and the admin routes only, and T0.8 puts them behind `systemScope()` and `adminScope()` ([§4.4](#44-repositories)).
+- **The R2 bucket** (T0.9) is held to the same rule as `DB`: routes' bindings leave out `BLOBS` as well, the database token carries the bucket beside D1, and `pnpm check:data` refuses `BLOBS` outside `data/core/`. The lint rule needed nothing new, since it already refuses the `env` of `cloudflare:workers`. See [§9](#9-large-records-in-r2).
 - **Their test.** `scripts/data-guard.test.ts`, in a fourth Vitest project, `scripts`, writes a route file that imports `data/core`, imports `drizzle-orm/d1` and calls `c.env.DB.prepare()`, and checks that Biome, TypeScript and the script each refuse it, while a route that only carries the token passes all three. If someone switches a guard off, that test fails.
 
 ### 4.7 The permission matrix
@@ -481,6 +484,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 
 **As built (T0.8, 30 Nov 2026).** Migration `20261130204415_authorization`. `family_grants` is as above, both member columns cascading, with the unique index on owner and grantee and an index on the grantee. `audit_events` has `id`, and `at` serves as its creation time; `profile_member_id` cascades, `actor_member_id` has no foreign key, and it is indexed on (`profile_member_id`, `at`). `idempotency_keys` is as above, with `member_id` (the member who sent the key) cascading. `water_entries` is as above: `amount_ml` is `REAL`, never rounded; `member_id` cascades; `created_by_member_id` becomes null if that member is removed; `container_id` has no foreign key until `water_containers` exists (T1.12), and the API does not take it yet, so it is always null.
 
+**As built (T0.9, 30 Nov 2026).** Migration `20261130215046_assets`. `assets` is as above, and also versioned (`version`, `updated_at`), since storing the content is an update that names the version it read. `member_id` cascades, and is indexed. `content_type` is null until the content is stored; it is what the bytes were found to be, never what a client sent. `bytes` is an integer and `sha256` lower-case hex, both declared by the client when the row is made. `status` defaults to `pending`. `kind` and `status` are checked by the shared schema (`AssetKind` is `track` or `photo` for now; later phases add theirs). Removing a member removes their rows but not their objects; the sweep of [§9](#9-large-records-in-r2) will.
+
 ### 6.2 Phase 1
 
 | Table | Columns | Policy |
@@ -540,6 +545,10 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `POST /api/v1/profiles/:profileId/water-entries` | `{ id, localDate, amountMl }`; 201 with `{ entry }`, 200 with the same entry when sent again, 409 `id_taken` when the ID is another profile's | T0.8 |
 | `PATCH /api/v1/profiles/:profileId/water-entries/:id` | `{ version, localDate?, amountMl? }`; 409 `version_conflict` with the current `{ entry }` on a stale version | T0.8 |
 | `DELETE /api/v1/profiles/:profileId/water-entries/:id` | 204, also when already gone or not visible | T0.8 |
+| `POST /api/v1/profiles/:profileId/assets` | `{ id, kind, bytes, sha256 }`; 201 with a pending `{ asset }`, 200 with the same asset when sent again, 409 `id_taken` when the ID is another profile's. At most 100,000,000 bytes | T0.9 |
+| `PUT /api/v1/profiles/:profileId/assets/:id/content` | The file itself as the body, whatever its content type; 200 with the stored `{ asset }`, also when already stored (the body is then not read); 422 `content_mismatch` when the size or SHA-256 differs from what was declared, with nothing stored | T0.9 |
+| `GET /api/v1/profiles/:profileId/assets/:id/content` | The bytes, streamed from R2, with the headers of [§9](#9-large-records-in-r2); 409 `not_stored` while the asset is pending | T0.9 |
+| `DELETE /api/v1/profiles/:profileId/assets/:id` | 204, also when already gone or not visible; the object goes after the answer | T0.9 |
 | Any route under `/api/v1/profiles/:profileId/` | `:profileId` may be `me`. 404 for a profile the caller may not open; 403 `forbidden` for a table their grant or credential does not allow | T0.8 |
 
 **As planned.**
@@ -618,6 +627,15 @@ D1 rows stop at 2 MB, so GPS tracks, intraday heart-rate samples, photos, lab PD
 - **Series** (a GPS track, a day's heart rate) are stored as one compressed object each, in a format the Phase 3 plan chooses; D1 keeps only the summary a list needs.
 
 T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs the asset through the permission matrix as a private table.
+
+**As built (T0.9, 30 Nov 2026).** The design above, built. Where the build adds to it or reads it a particular way:
+
+- **The bucket is behind the data layer, like the database.** The plan put R2 in `src/blobs.ts`; a route holding `BLOBS` could read any member's object by key and skip the authorization layer, so the build holds the bucket to the same four guards as `DB` ([§4.6](#46-how-the-rule-is-enforced)). The `Database` token carries the bucket beside D1, and a scope reaches objects through three helpers in `data/core/scope.ts`: `putObject`, `getObject` and `removeObject`. Each checks the scope's right on the table, as the row helpers do, before touching R2. The key is `<table>/<profile ID>/<row ID>` (so `assets/<member id>/<asset id>`), made by the scope from its own profile, and a row ID that is not an ID is refused. A scope therefore cannot name another profile's object. `src/blobs.ts` keeps what needs no bucket: identifying a file and the headers it is served with.
+- **Uploading.** `PUT …/content` streams the request body through a `FixedLengthStream` of the declared size to `R2Bucket.put()`, which needs a stream of known length (R2 Workers API, checked 30 Nov 2026), and passes the declared SHA-256 for R2 to check. The documentation does not say what R2 does with a wrong digest, so the Worker also counts and hashes the bytes as they pass (`crypto.DigestStream`) and deletes an object that turns out wrong. The local simulator refuses a wrong digest itself and stores nothing; a test hands the scope a bucket that ignores the digest, to show the Worker's own check suffices. A `Content-Length` that differs from the declared size is refused before a byte is read. A refused upload leaves the row pending for another try. Nothing is held whole: the 5 MB test sends a stream made a chunk at a time, with no length. An upload is at most 100 MB, the request body limit on the Free and Pro plans.
+- **What a file is** is read from its first 16 bytes as they stream past: PNG, JPEG, GIF, WebP, AVIF, HEIC (iPhone photos), PDF, gzip, zip and FIT. Anything else is `application/octet-stream`. HTML and SVG are never recognised, so they are never served as themselves. Only the six image types are `inline`; everything else is an `attachment`. Every answer carries `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private, max-age=31536000, immutable` and the digest as its `ETag`.
+- **A pending asset's content** answers 409 `not_stored`, not 404: the caller can see the asset, and 404 stays the answer for what they may not.
+- **The permission matrix** has a case for `assets`, a private table, so `writer`, `reader` and `otherArea` get 403 and nobody but the owner opens anything. Its update is storing the content, the one change the row takes. The route matrix now fills `:id` with a row seeded in the owner's profile, so a caller who is let in always reaches a real row, and a 404 can only be a refusal. Routes that finish work after answering use `waitUntil`, so the matrix's requests carry an execution context.
+- **Not built:** the sweep of pending rows and unowned objects (Phase 2, with cron), a list route (nothing needs one yet; the repository has `listAssets` for the matrix), and range requests.
 
 ## 10. Web app
 

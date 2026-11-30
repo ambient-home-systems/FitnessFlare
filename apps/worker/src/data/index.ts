@@ -13,7 +13,7 @@
 export { authAdapter } from "./core/auth-adapter";
 export { type AppBindings, appBindings } from "./core/bindings";
 export type { Database } from "./core/database";
-export { Forbidden, IdempotencyKeyReused, NotFound } from "./core/errors";
+export { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./core/errors";
 export {
   createInvitation,
   deleteOpenInvitation,
@@ -41,6 +41,14 @@ export {
   type ScopeActor,
 } from "./core/scope";
 export { type AdminScope, adminScope, type SystemScope, systemScope } from "./core/system";
+export {
+  createAsset,
+  deleteAsset,
+  getAsset,
+  getAssetContent,
+  listAssets,
+  storeAssetContent,
+} from "./repos/assets";
 export {
   type CreateResult,
   createWaterEntry,

@@ -30,17 +30,19 @@ describe("the bindings a route sees", () => {
       keys: Object.keys(c.env).sort(),
       // Read without the type, as a careless route might: it is not there.
       hasDB: "DB" in c.env,
+      hasBLOBS: "BLOBS" in c.env,
       databaseKeys: Object.keys(c.env.database),
     }),
   );
 
-  it("do not include the D1 binding, only an opaque database token", async () => {
+  it("do not include the D1 binding or the bucket, only an opaque database token", async () => {
     const response = await probe.request("/", {}, appBindings(env));
     const body = await response.json();
 
     expect(body).toEqual({
-      keys: expect.arrayContaining(["BLOBS", "database"]),
+      keys: expect.arrayContaining(["database"]),
       hasDB: false,
+      hasBLOBS: false,
       databaseKeys: [],
     });
   });

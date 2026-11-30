@@ -17,8 +17,8 @@ import {
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
-import { type Database, type Orm, orm } from "./database";
-import { Forbidden, IdempotencyKeyReused, NotFound } from "./errors";
+import { bucket, type Database, type Orm, orm } from "./database";
+import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./errors";
 import { isProfilePolicy, type ProfileTable, type ProfileTablePolicy, policyFor } from "./policy";
 import { familyGrants, idempotencyKeys, members } from "./schema";
 
@@ -162,6 +162,7 @@ type Answers<W extends readonly Write[]> = { -readonly [K in keyof W]: W[K]["ans
 
 let makeScope: (
   db: Orm,
+  blobs: R2Bucket,
   actor: ScopeActor,
   profileId: string,
   permissions: ReadonlySet<Permission> | "all",
@@ -185,14 +186,17 @@ export class Scope {
   /** What the actor's grant allows, or `all` in their own profile. */
   readonly permissions: ReadonlySet<Permission> | "all";
   readonly #orm: Orm;
+  readonly #bucket: R2Bucket;
 
   private constructor(
     db: Orm,
+    blobs: R2Bucket,
     actor: ScopeActor,
     profileId: string,
     permissions: ReadonlySet<Permission> | "all",
   ) {
     this.#orm = db;
+    this.#bucket = blobs;
     this.profileId = profileId;
     this.actorMemberId = actor.member.id;
     this.own = profileId === actor.member.id;
@@ -201,7 +205,8 @@ export class Scope {
   }
 
   static {
-    makeScope = (db, actor, profileId, permissions) => new Scope(db, actor, profileId, permissions);
+    makeScope = (db, blobs, actor, profileId, permissions) =>
+      new Scope(db, blobs, actor, profileId, permissions);
   }
 
   /** Whether this scope may read the table's rows. A system table: never. */
@@ -326,6 +331,91 @@ export class Scope {
   }
 
   /**
+   * The key of the object kept beside a row of a profile table (§9):
+   * `<table>/<profile ID>/<row ID>`. Derived, never stored, and always inside
+   * this profile, so a scope can reach no other profile's objects.
+   */
+  #objectKey(info: ProfileTableInfo, id: string): string {
+    if (!Id.safeParse(id).success) throw new NotFound();
+    return `${info.name}/${this.profileId}/${id}`;
+  }
+
+  /**
+   * Streams `body` to R2 as the object beside a row of the profile, without
+   * holding it whole. It must be exactly `expected.bytes` long and have the
+   * SHA-256 `expected.sha256` (hex, lower case), or this throws
+   * `ContentMismatch` and leaves nothing under the key. Throws `Forbidden`
+   * before reading a byte if the scope may not write the table.
+   *
+   * The length is held by a `FixedLengthStream`, which R2 needs anyway to
+   * take a stream, and the digest is passed to R2 to check. The Worker also
+   * counts and hashes the bytes itself as they pass, because R2's documentation
+   * does not say what a wrong digest does: an object that turns out wrong is
+   * deleted before this throws.
+   */
+  async putObject<T extends SQLiteTable>(
+    table: T,
+    id: string,
+    body: ReadableStream<Uint8Array>,
+    expected: { readonly bytes: number; readonly sha256: string },
+  ): Promise<void> {
+    const info = this.#check(table, "write");
+    const key = this.#objectKey(info, id);
+
+    const digest = new crypto.DigestStream("SHA-256");
+    const hashing = digest.getWriter();
+    let seen = 0;
+    let ended = false;
+    const measure = new TransformStream<Uint8Array, Uint8Array>({
+      async transform(chunk, controller) {
+        seen += chunk.byteLength;
+        await hashing.write(chunk);
+        controller.enqueue(chunk);
+      },
+      async flush() {
+        ended = true;
+        await hashing.close();
+      },
+    });
+    const content = body.pipeThrough(measure).pipeThrough(new FixedLengthStream(expected.bytes));
+
+    const matches = async () =>
+      ended && seen === expected.bytes && hex(await digest.digest) === expected.sha256;
+
+    try {
+      await this.#bucket.put(key, content, { sha256: expected.sha256 });
+    } catch (error) {
+      // A wrong length errors the stream, and R2 may refuse a wrong digest.
+      // Anything else (R2 failing) is not the client's mistake.
+      if (!(await matches())) throw new ContentMismatch();
+      throw error;
+    }
+    if (!(await matches())) {
+      await this.#bucket.delete(key);
+      throw new ContentMismatch();
+    }
+  }
+
+  /**
+   * The object beside a row of the profile, as R2 gives it: its body is a
+   * stream, never read here. Null when there is none. Throws `Forbidden` if
+   * the scope may not read the table.
+   */
+  async getObject<T extends SQLiteTable>(table: T, id: string): Promise<R2ObjectBody | null> {
+    const info = this.#check(table, "read");
+    return await this.#bucket.get(this.#objectKey(info, id));
+  }
+
+  /**
+   * Deletes the object beside a row of the profile. Deleting one already gone
+   * changes nothing. Throws `Forbidden` if the scope may not write the table.
+   */
+  async removeObject<T extends SQLiteTable>(table: T, id: string): Promise<void> {
+    const info = this.#check(table, "write");
+    await this.#bucket.delete(this.#objectKey(info, id));
+  }
+
+  /**
    * The audit row for a write by someone other than the owner (§4.8), or
    * null for the owner's own. It goes into the batch straight after its
    * write and is added only if that write changed a row: SQLite's
@@ -433,6 +523,11 @@ export class Scope {
   }
 }
 
+/** Bytes as lower-case hex. */
+function hex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /** Today's date where the profile's owner lives: `YYYY-MM-DD`. UTC if the zone is unknown. */
 export function localDateIn(timeZone: string, now: Date): string {
   let parts: Intl.DateTimeFormatPart[];
@@ -490,7 +585,8 @@ export async function openProfile(
 ): Promise<Scope> {
   const db = orm(database);
   const id = profileId === OWN_PROFILE ? actor.member.id : profileId;
-  if (id === actor.member.id) return makeScope(db, actor, id, "all");
+  const blobs = bucket(database);
+  if (id === actor.member.id) return makeScope(db, blobs, actor, id, "all");
   if (!Id.safeParse(id).success) throw new NotFound();
 
   const grant = await db
@@ -508,5 +604,5 @@ export async function openProfile(
     .get();
   const permissions = grant === undefined ? null : grantInForce(grant, now);
   if (permissions === null) throw new NotFound();
-  return makeScope(db, actor, id, permissions);
+  return makeScope(db, blobs, actor, id, permissions);
 }

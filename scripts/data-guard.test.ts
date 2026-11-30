@@ -29,7 +29,8 @@ import { orm } from "../data/core/database";
 export const route = new Hono<AppEnv>()
   .get("/raw", async (c) => c.json(await c.env.DB.prepare("SELECT 1").first()))
   .get("/orm", async (c) => c.json(await drizzle(c.env.DB).run("SELECT 1")))
-  .get("/token", async (c) => c.json(await orm(c.env.database).run("SELECT 1")));
+  .get("/token", async (c) => c.json(await orm(c.env.database).run("SELECT 1")))
+  .get("/blob", async (c) => c.body((await c.env.BLOBS.get("assets/someone/file"))?.body ?? null));
 `;
 
 /** The same route, written as routes must be: it only carries the token. */
@@ -56,6 +57,7 @@ describe("pnpm check:data", () => {
     expect(found).toEqual(
       new Set([
         "the D1 binding",
+        "the R2 bucket",
         "drizzle-orm/d1",
         "an import from data/core",
         "drizzle(",
@@ -67,6 +69,8 @@ describe("pnpm check:data", () => {
   it.each([
     ["the D1 binding", "const { DB } = env;"],
     ["the D1 binding", 'const db = env["DB"];'],
+    ["the R2 bucket", "const { BLOBS } = env;"],
+    ["the R2 bucket", 'await env["BLOBS"].get(key);'],
     [".batch(", "await db.batch([a, b]);"],
     [".exec(", 'await db.exec("DELETE FROM members");'],
     ["systemScope(", 'const scope = systemScope("because");'],
@@ -200,13 +204,15 @@ describe("pnpm typecheck", () => {
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("refuses a route that reaches for the D1 binding", () => {
+  it("refuses a route that reaches for the D1 binding or the bucket", () => {
     const { status, output } = typecheck(BAD_ROUTE);
 
     expect(status).not.toBe(0);
     // c.env.DB on lines 7 and 8: routes are typed without the binding.
     expect(output).toMatch(/route\.ts\(7,\d+\): error TS2339: Property 'DB' does not exist/);
     expect(output).toMatch(/route\.ts\(8,\d+\): error TS2339: Property 'DB' does not exist/);
+    // c.env.BLOBS on line 10: nor with the bucket.
+    expect(output).toMatch(/route\.ts\(10,\d+\): error TS2339: Property 'BLOBS' does not exist/);
   });
 
   it("refuses a route that treats the database token as a query builder", () => {

@@ -16,6 +16,7 @@ import {
   POLICY,
   type PolicyTable,
   type ProfileTablePolicy,
+  type TablePolicy,
 } from "../../src/data/core/policy";
 import * as schema from "../../src/data/core/schema";
 import { CASES, SYSTEM, type TableCase } from "./cases";
@@ -71,7 +72,7 @@ describe("every table", () => {
   });
 
   it("with a profile policy names a real owner column, and family may read what they may write", async () => {
-    for (const [name, entry] of Object.entries(POLICY)) {
+    for (const [name, entry] of Object.entries(POLICY) as [string, TablePolicy][]) {
       if (!isProfilePolicy(entry)) continue;
       const { results } = await env.DB.prepare(`PRAGMA table_info("${name}")`).all<{
         name: string;

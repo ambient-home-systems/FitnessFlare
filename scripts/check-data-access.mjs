@@ -3,10 +3,11 @@
 //   node scripts/check-data-access.mjs        (pnpm check:data)
 //
 // One of the four guards on the rule "only apps/worker/src/data/core/ touches
-// the database" (implementation plan §4.6). The others are the lint rule in
-// biome.json, the route types (routes see no D1 binding) and the permission
-// matrix. This one looks for the calls themselves, so that a route which got
-// round the lint rule and the types still fails CI.
+// the database", and the R2 bucket beside it (implementation plan §4.6, §9).
+// The others are the lint rule in biome.json, the route types (routes see
+// neither binding) and the permission matrix. This one looks for the calls
+// themselves, so that a route which got round the lint rule and the types
+// still fails CI.
 //
 // It reads every source file under apps/worker/src and looks for each pattern
 // below outside the files allowed to use it. Repositories in data/repos/ write
@@ -32,6 +33,13 @@ export const RULES = [
   {
     name: "the D1 binding",
     pattern: /\.DB\b|\[\s*["'`]DB["'`]\s*\]|\{[^}]*\bDB\b[^}]*\}\s*=/,
+    allowed: [CORE],
+  },
+  // The R2 bucket: objects are reached through a scope, which keeps each
+  // profile to its own keys (implementation plan §9).
+  {
+    name: "the R2 bucket",
+    pattern: /\.BLOBS\b|\[\s*["'`]BLOBS["'`]\s*\]|\{[^}]*\bBLOBS\b[^}]*\}\s*=/,
     allowed: [CORE],
   },
   { name: "drizzle-orm/d1", pattern: /["'`]drizzle-orm\/d1["'`]/, allowed: [CORE] },
