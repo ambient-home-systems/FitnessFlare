@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Nothing is built yet.** The repository holds these documents and `CLAUDE.md`. Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Nothing is built yet.** The repository holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -31,7 +31,7 @@ Checked on 30 Nov 2026 against the live Cloudflare docs, the published packages 
 | --- | --- | --- |
 | better-auth 1.7.29 runs on D1 inside the Workers runtime. With the D1 binding passed straight in, sign-up, sign-in, reading a session, creating and verifying an API key, and enabling TOTP with backup codes all passed in workerd. A passkey was registered and then used to sign in, in headless Chromium with a virtual authenticator, against `wrangler dev` | [Local probe](spikes/sign-in-probe.md) written for this plan; better-auth docs at tag `v1.7.29` | Open decision 3 stands on evidence. The spike (T0.6) repeats it in this repository through the Drizzle adapter and on a deployed address with a real phone ([§5](#5-sign-in)) |
 | better-auth does not use transactions on D1: its steps run one after another. Its docs name the consequence: a failed password reset can spend the token without saving the password | better-auth docs, "Email and password"; adapter source | Accepted for sign-in tables only. Nothing of ours shares a write with the library's ([§5.3](#53-what-the-library-owns)) |
-| Its default password hash is scrypt. One sign-in took about 100 ms in local workerd, far over the 10 ms of CPU a Free-plan Worker gets | Local probe; [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) | Password sign-in needs the Workers Paid plan (30 s of CPU by default). Whether the account is on it could not be read from here ([§13](#13-open-questions), question 4) |
+| Its default password hash is scrypt. One sign-in took about 100 ms in local workerd, far over the 10 ms of CPU a Free-plan Worker gets | Local probe; [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) | Password sign-in needs the Workers Paid plan (30 s of CPU by default). The owner has confirmed the account is on it |
 | better-auth's plugins moved: passkeys are `@better-auth/passkey`, API keys `@better-auth/api-key`, the MCP authorization server `@better-auth/mcp`; the CLI is `npx auth@latest`, and `@better-auth/cli` is out of date | npm; better-auth 1.7 upgrade guide | [§5](#5-sign-in) names the current packages. The library is pinned exactly, because three releases in a row moved things |
 | D1: 10 GB per database; 2 MB per row, string or blob; 100 columns per table; 100 bound parameters per statement; 100 KB per statement; 30 s for a whole batch; 50 MB per result; 1,000 queries per invocation on Paid, 50 on Free | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | Wide records are JSON columns; multi-row inserts are chunked; large series go to R2 ([§9](#9-large-records-in-r2)) |
 | `db.batch()` is one transaction that rolls back whole if a statement fails, and counts as one query. No interactive transaction is documented | [D1 database API](https://developers.cloudflare.com/d1/worker-api/d1-database/) | The write rules in [§3.1](#31-writes-that-are-safe-to-repeat) |
@@ -48,19 +48,19 @@ Checked on 30 Nov 2026 against the live Cloudflare docs, the published packages 
 
 Checked for later phases and recorded in [later-phases.md](later-phases.md): queue and Workflow limits, the Durable Object config change, the Images binding, the Workers AI model list, AI Gateway, and the move from `McpAgent` to a stateless MCP handler.
 
-Not verified: the account's Workers plan; a passkey on a real phone against a deployed address; whether iOS Safari has a built-in barcode reader (T1.17 checks before choosing); Open Food Facts' and USDA's current rate limits and terms (T1.9 reads them first).
+Not verified: a passkey on a real iPhone against a deployed address; whether iOS Safari has a built-in barcode reader (T1.17 checks before choosing); Open Food Facts' and USDA's current rate limits and terms (T1.9 reads them first).
 
 ## Conflicts with the build plan
 
 None of these reopens a settled decision. Each is a fact found while planning, with the reading this plan takes so that the owner can object.
 
-1. **The repository is public.** Open decision 5 says "private household deployment first", and decision 1 says the license position matters once the work is distributed. A public repository is distribution of the source. **Reading:** the clean-room rules apply from the first commit, nothing that identifies the household is ever committed ([§11.4](#114-environments-and-deploys)), and no `LICENSE` file is added until the owner chooses one ([open question 1](#13-open-questions)). Without a license file the code is public to read and not licensed for reuse, which is the cautious state.
-2. **Name and repository (open decision 6).** The repository exists and is called FitnessFlare. **Reading:** the Worker is `fitnessflare`, with `fitnessflare-staging` beside it, following the household's Recipeflare app. What is still open is the name people see and the hostnames ([open question 2](#13-open-questions)). The household's current SparkyFitness instance keeps its address until the Phase 2 gate, so this app needs a different one until then.
+1. **The repository is public.** Open decision 5 says "private household deployment first", and decision 1 says the license position matters once the work is distributed. A public repository is distribution of the source. **Reading:** the clean-room rules apply from the first commit, and nothing that identifies the household is ever committed ([§11.4](#114-environments-and-deploys)). **Settled 30 Nov 2026:** the repository stays public, and its code is AGPL-3.0-only, as Recipeflare's is.
+2. **Name and repository (open decision 6).** The repository exists and is called FitnessFlare. **Reading:** the Worker is `fitnessflare`, with `fitnessflare-staging` beside it, following the household's Recipeflare app. **Settled 30 Nov 2026:** the app is called FitnessFlare. It runs on a temporary address until the Phase 2 gate, and then takes over the address of the household's current SparkyFitness instance.
 3. **"Vitest with the Workers pool."** `@cloudflare/vitest-pool-workers` has been renamed. The package is now `@cloudflare/vitest-plugin`, and its API is different. **Reading:** [§11.1](#111-tests) uses the new package.
 4. **"A lint rule that blocks direct D1 calls."** The household's linter is Biome, not ESLint. Biome's `noRestrictedImports` rule with a per-folder override does this, and was tried on Biome 2.6.9 while planning. **Reading:** the lint rule, a CI script and the types all enforce it ([§4.6](#46-how-the-rule-is-enforced)).
 5. **"Workflows for multi-step imports."** Recipeflare found that the Deploy to Cloudflare button does not provision Workflows, and built multi-step imports as stages on a job row, one queue message per stage. **Reading:** no job mechanism is needed before Phase 2. The Phase 2 plan decides, and its default is the Recipeflare pattern, because it is proven in the household's own code and keeps a Deploy button possible.
 6. **"Nightly export to R2."** `wrangler d1 export` does not work on a database that has virtual tables, and food search uses an FTS5 virtual table. **Reading:** backups are D1 Time Travel plus an export the app writes itself, table by table, in Phase 7. Nothing in Phases 0 and 1 depends on it.
-7. **Email.** The build plan lists "an HTTP email API" for sign-up verification and password reset. A household of a few people does not need one to start. **Reading:** Phase 0 ships invitation links and reset links that the owner hands over by any means, and no email. Email is added when a provider is chosen ([open question 6](#13-open-questions)).
+7. **Email.** The build plan lists "an HTTP email API" for sign-up verification and password reset. A household of a few people does not need one to start. **Reading:** Phase 0 ships invitation links and reset links that the owner hands over by any means, and no email. **Settled 30 Nov 2026:** the owner agreed; email is looked at again before Phase 4.
 8. **Sign-in "unverified".** It is now largely verified ([§5.1](#51-what-the-probe-showed)). The Phase 0 spike shrinks to confirming it inside this repository and on a deployed address with a real phone.
 9. **Adaptive TDEE and Phase 1.** The scope table puts adaptive TDEE under Goals. It needs weight history, and measurements arrive in Phase 2. **Reading:** Phase 1 builds the formula-based target (BMR, activity level, goal mode, safety floor, presets, weekly plans). Adaptive TDEE, calorie cycling and exercise earn-back are designed in the Phase 2 and Phase 3 plans, when their inputs exist.
 10. **The one-time importer from the existing instance (Phase 2).** Reading another product's database means writing code against its table and column names. **Reading:** the importer first uses the reference product's own documented exports (its full CSV export and per-table downloads). Only what those do not carry is read from a dump of the household's own data, by a script that runs on the owner's machine and writes a neutral file this app imports. The Phase 2 plan settles it, and the owner may want the legal view the build plan already asks for.
@@ -74,18 +74,34 @@ Places where this plan reads the build plan in a particular way:
 
 ## Decisions
 
-The build plan's six open decisions, with what this plan assumes. The owner has not confirmed any of them; the assumptions are the build plan's own recommendations unless a row says otherwise. New questions this plan raises are in [§13](#13-open-questions).
+Made by the owner on 30 Nov 2026 in answer to this plan's questions, with later ones dated as they are made. Where one amends the build plan, this table wins and the build plan's text is left as written.
 
-| # | Decision | Assumed | What changed since the build plan |
+The build plan's six open decisions:
+
+| # | Decision | Choice | What it changes |
 | --- | --- | --- | --- |
-| 1 | License position | Independent implementation; nothing copied from the reference product | The repository is public, so this is in force now. Which license this code carries is a separate question ([§13](#13-open-questions), question 1) |
-| 2 | Storage shape | One shared D1 database behind one authorization layer | Nothing. [§4](#4-the-authorization-layer) is its design |
-| 3 | Sign-in | better-auth on D1 with passkeys and TOTP; API keys in Phase 4 | A probe passed ([§5.1](#51-what-the-probe-showed)). The household's other apps all sit behind Cloudflare Access, which changes what "fallback" costs ([§13](#13-open-questions), question 3) |
-| 4 | Languages | English only, every string in one place | Nothing |
-| 5 | Distribution | Private household deployment first | The repository is public; the deployment is private. No Deploy button until decision 1 and the license are settled |
-| 6 | Name and repository | Repository and Worker names are set by the repository's name | Display name and hostnames remain ([§13](#13-open-questions), question 2) |
+| 1 | License position | Independent implementation; nothing copied from the reference product | The licensing rules in `CLAUDE.md` are in force from the first commit |
+| 2 | Storage shape | One shared D1 database behind one authorization layer | [§4](#4-the-authorization-layer) is its design |
+| 3 | Sign-in | The app's own sign-in only: better-auth on D1 with passkeys and TOTP, and API keys in Phase 4. No Cloudflare Access in front | [§5](#5-sign-in). The app faces the internet behind its own sign-in, so [§5.4](#54-keeping-strangers-out) matters. Access stays the fallback if the spike fails ([§5.6](#56-if-the-spike-fails)) |
+| 4 | Languages | English only, every string in one place | [§10](#10-web-app) |
+| 5 | Distribution | The repository is public and stays public; the deployment is the household's own | Nothing that identifies the household is committed ([§11.4](#114-environments-and-deploys)). A Deploy to Cloudflare button is not planned before Phase 7 |
+| 6 | Name and repository | FitnessFlare. The Worker is `fitnessflare`, with `fitnessflare-staging` beside it | The word Cloudflare and its flare shapes stay out of the name and the icon, as with Recipeflare |
 
-Decisions made after this date are added here with their date, as Recipeflare's plan does. Where one amends the build plan, this table wins and the build plan's text is left as written.
+Decisions this plan asked for:
+
+| Decision | Choice | What it changes |
+| --- | --- | --- |
+| License of this code | AGPL-3.0-only, as Recipeflare | `LICENSE` is in the repository; T0.1 sets the `license` field of every package; new dependencies must be compatible |
+| Workers plan | The account is on Workers Paid | Password sign-in fits the CPU limit. T0.6 still measures it on staging |
+| Address | A temporary address while building; at the Phase 2 gate the app takes over the address of the household's existing instance | Hostnames are GitHub environment secrets and change at cutover without a code change. Passkeys are tied to an address: see question 12 in [§13](#13-open-questions) |
+| Second factor | Encouraged, not required. A member may sign in with a password alone | [§5.4](#54-keeping-strangers-out): the app asks for a passkey or TOTP after sign-up and again from settings, and does not block. The owner was told a leaked password is then enough to get in; rate limits and invitation-only sign-up are what stand in front of that |
+| Email | None in Phases 0 and 1. Invitations and resets are links the owner hands over | Looked at again before Phase 4 |
+| Who sees a new custom food or meal | The whole household by default; its creator can mark it private. Only the creator edits it | A change from the reference product, which defaults to private. [§4.2](#42-the-policy-table) and [§6.2](#62-phase-1): `visibility` is `household` or `private` |
+| Offline in Phase 1 | Reading only. Logging needs a connection | [§10](#10-web-app). Writing offline arrives with workouts in Phase 3 |
+| Phones | iPhone only | Every phone check is on iOS Safari: the passkey (T0.6), scanning (T1.17), installing (T1.21). The end-to-end run adds WebKit ([§11.1](#111-tests)) |
+| Wearables and services | Apple Watch is the household's only wearable. The only service named for sync is Recipeflare, the household's own recipe app | None of the build plan's Phase 4 device providers is in use, which its Phase 4 gate depends on: see [later-phases.md](later-phases.md#phase-4--sharing-and-sync) |
+| The iOS app for Apple Health | Stays after Phase 7, and is decided again in the Phase 4 plan | Nothing in Phases 0 to 3 |
+| The `main` branch | Created from the planning commit; every task is a pull request into it | The owner still has to make it the repository's default branch in GitHub's settings, which cannot be done from a session |
 
 ## 1. How the work is run
 
@@ -220,7 +236,7 @@ The actor never changes during a request. Looking at someone else's profile chan
 | **Private** | The owner | The owner | `assets`; later: medications' private parts, cycle and pregnancy data, appointments, AI chat history, provider connections |
 | **Shared, owner writes** | The owner, and family holding one of the entry's read permissions | The owner | `profiles`, `member_settings`, `foods`, `food_portions`, `meals`, `meal_items`, `meal_types`, `water_containers`, `custom_nutrients`, `goal_presets`, `calculation_settings` |
 | **Shared, family writes** | The owner, and family holding a read permission | The owner, and family holding a write permission | `diary_entries`, `water_entries`, `favorites`, `goal_sets`, `weekly_goal_plans` |
-| **Public library** | As its shared kind, plus every member when the row is marked public | The owner | `foods` and `meals` rows with `visibility = 'public'` |
+| **Household library** | As its shared kind, plus every member unless the row is marked private | The owner | `foods` and `meals` rows with `visibility = 'household'`, which is the default |
 | **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `family_grants`, `audit_events`, `idempotency_keys`, the sign-in library's tables |
 
 The permissions a grant can carry match the reference product's seven in behaviour, under this project's own names:
@@ -232,14 +248,14 @@ The permissions a grant can carry match the reference product's seven in behavio
 | `medications` | (Phase 5) Write schedules and dose logs | Diary or check-in logs |
 | `symptoms` | (Phase 5) Write symptom logs | Cycle and pregnancy data |
 | `reports` | Read every log the other permissions cover, and write nothing | Any write |
-| `foodLibrary`, `exerciseLibrary` | Read the owner's custom foods and meals, or exercises and presets | Profile, settings, logs |
+| `foodLibrary`, `exerciseLibrary` | Read the owner's foods and meals, or exercises and presets, including the ones marked private | Profile, settings, logs |
 | `integrations` | (Phase 4) Use the owner's food and exercise search providers | See or edit their keys |
 
 A policy entry therefore reads like this, and the tests are generated from it:
 
 ```ts
 diary_entries: { owner: "member_id", read: ["diary", "reports"], write: ["diary"] },
-foods:         { owner: "owner_member_id", read: ["diary", "foodLibrary"], write: [], public: "visibility" },
+foods:         { owner: "owner_member_id", read: ["diary", "foodLibrary"], write: [], household: "visibility" },
 assets:        { owner: "member_id", read: [], write: [] },          // private
 members:       { system: true },
 ```
@@ -260,7 +276,7 @@ That is one indexed read per request for someone else's profile and none for you
 
 - Code outside `apps/worker/src/data/` never sees the database. It imports repository functions from `data/index.ts`, and each takes a scope first: `listDiaryEntries(scope, date)`, `createDiaryEntry(scope, input)`.
 - Inside a repository, rows are reached through four helpers on the scope, which add the owner filter and check the right before building anything:
-  - `scope.rows(table)` starts a select already filtered to the profile (and, for a public-library table, to the profile's rows or public ones, as the caller asks).
+  - `scope.rows(table)` starts a select already filtered to the profile (and, for a household-library table, to the profile's rows or the household's shared ones, as the caller asks).
   - `scope.insert(table, values)` sets the owner column itself; a caller cannot name another owner.
   - `scope.update(table, id, version, values)` and `scope.remove(table, id)` filter by owner and by ID.
   - Each returns Drizzle statements, so a repository can put several in one `db.batch()` through `scope.batch([...])`.
@@ -357,7 +373,7 @@ A new way in is a new provider file in `apps/worker/src/auth/`, never a branch i
 
 - **Its tables** (`user`, `session`, `account`, `verification`, `passkey`, `twoFactor`, `rateLimit`; `apikey` in Phase 4). They are generated into `apps/worker/src/auth/auth-schema.ts` by `npx auth@latest generate --adapter drizzle --dialect sqlite`, which needs no database connection, and migrated like every other table. The library reaches them through its Drizzle adapter, in `src/auth/` only. They keep the library's column names.
 - **Its writes are not atomic on D1.** That is accepted for these tables. No write of ours is ever tied to one of its writes: the `members` row is made by our own middleware on the first request that carries a valid session, not inside the library's sign-up.
-- **Setup.** One `createAuth(env, ctx)` builds the instance, per request, since bindings exist only then. `basePath` is `/api/v1/auth`. The base address and the secret are Worker secrets (`APP_ORIGIN`, `AUTH_SECRET`); the passkey's relying-party ID is that address's host. `advanced.ipAddress.ipAddressHeaders` is `["cf-connecting-ip"]`. Its rate limiter uses database storage; KV is documented as unsuitable. Work it wants done after the response goes through `ctx.waitUntil`.
+- **Setup.** One `createAuth(env, ctx)` builds the instance, per request, since bindings exist only then. `basePath` is `/api/v1/auth`. The base address and the secret are Worker secrets (`APP_ORIGIN`, `AUTH_SECRET`); the passkey's relying-party ID is a third (`PASSKEY_RP_ID`), which defaults to that address's host ([§13](#13-open-questions), question 12). `advanced.ipAddress.ipAddressHeaders` is `["cf-connecting-ip"]`. Its rate limiter uses database storage; KV is documented as unsuitable. Work it wants done after the response goes through `ctx.waitUntil`.
 - **Pinned exactly**, with the plugin packages at the same version. Moving it is its own pull request with the sign-in tests and the end-to-end passkey run.
 
 ### 5.4 Keeping strangers out
@@ -366,7 +382,7 @@ With its own sign-in the app faces the internet without Cloudflare Access in fro
 
 - **Nobody signs up uninvited.** The first person to sign up on an empty install becomes the owner. After that, sign-up needs an invitation: the owner creates one for an email address and is given a link to pass on. A `databaseHooks.user.create.before` hook refuses any other address.
 - **Passkey first.** The sign-in screen offers the passkey before the password, and a new member is asked to add one straight after signing up.
-- **A password alone is not enough.** A member who has a password and neither a passkey nor TOTP is taken to add one before anything else opens. (Default; [§13](#13-open-questions), question 5.)
+- **A second factor is asked for, not demanded.** A member who has a password and neither a passkey nor TOTP is asked to add one after signing up and reminded in settings, and can carry on without. This is the owner's decision of 30 Nov 2026; it leaves the rate limits and the invitation rule as what protects a weak password.
 - **Rate limits.** The Rate Limiting binding in front of `/api/v1/auth/*`, by address, beside the library's own limiter.
 - **Forgotten password.** Until email exists, the owner or an admin makes a one-time reset link for the member. The owner's own way back is a passkey or a backup code, and `docs/operations.md` says what to do if both are lost.
 - **Writes come from the app.** As in Recipeflare, a small middleware in front of the member lookup requires a same-origin `Sec-Fetch-Site` or a JSON or binary content type on every write, and the library is given the app's own origin as its only trusted origin.
@@ -406,9 +422,9 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 | --- | --- | --- |
 | `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`; versioned | O [`diary`, `reports`] |
 | `member_settings` | Primary key `member_id`; `settings` (JSON: display units, energy unit, date format, first day of week, which nutrients show and in what order, each nutrient's goal direction); versioned | O [`diary`] |
-| `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`private`, `public`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | O [`diary`, `foodLibrary`], public |
+| `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`household`, `private`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | O [`diary`, `foodLibrary`], household |
 | `food_portions` | `food_id` (cascade), `label`, `factor` (how many of the food's basis one portion is), `is_default`, `sort` | As `foods` |
-| `meals` | `owner_member_id`, `name`, `notes`, `visibility`; versioned | O [`diary`, `foodLibrary`], public |
+| `meals` | `owner_member_id`, `name`, `notes`, `visibility`; versioned | O [`diary`, `foodLibrary`], household |
 | `meal_items` | `meal_id` (cascade), `food_id` or `child_meal_id`, `portion_id` (nullable), `quantity`, `factor`, `sort` | As `meals` |
 | `meal_types` | `member_id`, `name`, `system_key` (`breakfast`, `lunch`, `dinner`, `snack`, or null), `default_time` (`HH:MM`), `sort`, `hidden`; versioned | O [`diary`, `reports`] |
 | `diary_entries` | `member_id`, `local_date`, `meal_type_id`, `sort`, `food_id` (nullable, set null on delete), `portion_id` (nullable), `meal_log_id` (groups the rows of one logged meal), `quantity`, `unit_label`, `factor`, `name`, `brand`, `basis` (JSON snapshot: amount, unit and every nutrient per basis), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g` (totals for this entry), `note`, `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
@@ -432,7 +448,7 @@ Rules the tables depend on:
 
 ### 6.3 Food search
 
-One FTS5 table over a food's name and brand, kept in step by triggers, in hand-written migrations (drizzle-kit cannot model them), as Recipeflare does for recipes. Search text from a person never reaches `MATCH` except through a query builder that quotes it. A search covers the profile's own foods and public ones, own first; recent and favourite foods are ordinary queries, not search.
+One FTS5 table over a food's name and brand, kept in step by triggers, in hand-written migrations (drizzle-kit cannot model them), as Recipeflare does for recipes. Search text from a person never reaches `MATCH` except through a query builder that quotes it. A search covers the profile's own foods and the household's shared ones, own first; recent and favourite foods are ordinary queries, not search.
 
 ### 6.4 The day
 
@@ -492,7 +508,7 @@ Adaptive TDEE in particular is to be designed in the Phase 2 plan as this projec
 Phase 1 has two: Open Food Facts (search and barcode, no key needed) and USDA FoodData Central (search, needs a free key). The rest come in Phase 4.
 
 - A provider is one file in `apps/worker/src/providers/` that exports `search(query)` and `byBarcode(code)`, takes `fetch` as a parameter, and returns foods in this app's shape: a basis, the nutrients it could map to our keys, and portions. What it could not map is left out, not guessed.
-- **Looking saves nothing.** Results are shown from the provider's answer. A food is created only when the member logs or saves one.
+- **Looking saves nothing.** Results are shown from the provider's answer. A food is created only when the member logs or saves one, and like any new food it is then visible to the household.
 - **Barcode order**: the profile's own foods with that barcode (custom first, then the most recently changed), then Open Food Facts. The screen can then show other providers' matches side by side, per 100 g or 100 ml where the serving is a known mass or volume.
 - **Each provider fails alone.** A provider that is down or has no match says so beside the others' results.
 - **Manners.** Requests carry an honest user agent naming the app, answers are cached in the Workers cache for a day by query, and T1.9 begins by reading each provider's current terms and rate limits and writing them into this section.
@@ -519,9 +535,10 @@ T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs
 - **Mock screens.** `/mock` lists every screen fed from fixtures, in each of its states (loading, empty, full, error, offline, someone else's profile read-only). Nothing in the app links to it. A phase's mockups are reviewed there, on a phone, on staging.
 - **Data.** Every request goes through `api()` in `src/api/client.ts` with a schema for the answer. Server state lives in TanStack Query. Query keys begin with the profile ID, so switching profile never shows one person's cached data as another's, and signing out clears the cache.
 - **The profile switcher** is part of the shell from Phase 0: it lists the profiles `/me` says the member may open, and the whole app below it works on the chosen one. Until Phase 4 builds the sharing screens it lists only the member's own, but every screen is built and mocked against "viewing someone else's, read-only" from the start.
+- **iPhone first.** The household uses iPhones only. Screens are checked in iOS Safari and as an installed app, at 390 px, with the safe areas and the on-screen keyboard in mind.
 - **Design.** T0.10 writes `PRODUCT.md` (who it is for, what it must not become) and offers three sketched visual directions; the owner picks one, and it is recorded in `apps/web/DESIGN.md` with tokens in `src/styles/tokens.css`. Components use tokens through Tailwind classes; no hex colour and no `dark:` variant appears in a component. Phone first at 390 px; every link and button at least 44 by 44 CSS pixels; WCAG AA contrast in light and dark, held by a token test.
-- **Installable, and readable offline.** A hand-written service worker keeps the app's own files; the query cache is persisted so that today and recent days open without a connection. Phase 1 does not write offline: logging with no connection says so and keeps what was typed. Writing offline arrives with workouts in Phase 3, on the idempotent writes of [§3.1](#31-writes-that-are-safe-to-repeat). (Default; [§13](#13-open-questions), question 7.)
-- **Barcode scanning** uses the browser's own detector where there is one and a WebAssembly reader elsewhere, with typing the number as the way that always works. The camera is asked for only when the member presses Scan.
+- **Installable, and readable offline.** A hand-written service worker keeps the app's own files; the query cache is persisted so that today and recent days open without a connection. Phase 1 does not write offline: logging with no connection says so and keeps what was typed. Writing offline arrives with workouts in Phase 3, on the idempotent writes of [§3.1](#31-writes-that-are-safe-to-repeat).
+- **Barcode scanning.** The household's phones are iPhones, so it has to work in iOS Safari, which most likely means a WebAssembly reader; T1.17 checks what Safari offers first. Typing the number is the way that always works. The camera is asked for only when the member presses Scan.
 
 Phase 1's screens, each mocked before it is built: Today (the diary, the calorie card, water); Add food (search, recent, favourites, providers, scan) with the sheet that sets amount and meal; Food editor with portions; Meals; Goals with presets and the weekly plan; Calculation settings with the live breakdown; Settings (units, meal types, nutrients). Phase 0's: sign in, accept an invitation, add a passkey, set up TOTP, and the shell.
 
@@ -540,7 +557,7 @@ Three Vitest projects run together from the root, as in Recipeflare:
 - Worker tests apply the real migration files before each test file, so a schema change needs its migration before its tests can pass. Storage is isolated per test file, not per test.
 - Test tooling is installed at the workspace root only.
 - New behaviour comes with a test. A bug fix comes with a test that fails without it.
-- The end-to-end run is Playwright against the built app served by a local Worker with its own empty database: from T0.12 the sign-in story with a virtual authenticator; from T1.22 a full day logged at a phone's size, an axe check of every screen in both themes, and a load-time guard.
+- The end-to-end run is Playwright against the built app served by a local Worker with its own empty database: from T0.12 the sign-in story with a virtual authenticator; from T1.22 a full day logged at a phone's size, an axe check of every screen in both themes, and a load-time guard. Because the household is on iPhones, the run uses WebKit as well as Chromium for everything but the passkey story, whose virtual authenticator exists only in Chromium. WebKit on a CI machine is not Safari on a phone; the phone checks in the tasks stay.
 
 ### 11.2 CI
 
@@ -574,18 +591,18 @@ Tasks that add a migration merge one at a time. drizzle-kit keeps a snapshot of 
 
 | ID | Task | Acceptance checks | Size | Who |
 | --- | --- | --- | --- | --- |
-| T0.1 | **Scaffold.** pnpm workspace, TypeScript and Biome config, root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`; layout as [§2](#2-stack-and-repository-layout), ported from Recipeflare | `pnpm dev` serves the app and `/api/v1/health` on one origin; lint, typecheck and build pass; `CLAUDE.md`'s command table matches reality; no license file is added | S | Opus |
+| T0.1 | **Scaffold.** pnpm workspace, TypeScript and Biome config, root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`; layout as [§2](#2-stack-and-repository-layout), ported from Recipeflare | `pnpm dev` serves the app and `/api/v1/health` on one origin; lint, typecheck and build pass; `CLAUDE.md`'s command table matches reality; every package states `AGPL-3.0-only` | S | Opus |
 | T0.2 | **CI.** The workflow in [§11.2](#112-ci), with a first test in each Vitest project | A pull request shows every check; a deliberately failing test blocks merge | S | Opus |
 | T0.3 | **Deploy pipeline and environments.** `scripts/deploy.mjs`, the deploy workflow, staging and production Workers with their databases and buckets, `docs/operations.md` | A merge to `main` deploys staging; production deploys by hand with approval; `workers_dev` and preview addresses are off; nothing that identifies the household is in the repository or the logs; the operations note lists each manual step and setting by name | M | Opus; needs owner (API token, GitHub environments and secrets, hostnames) |
 | T0.4 | **Shared package foundations.** `primitives`, `id`, `dates`, `units`, `nutrients`, `permissions`, the error body, first fixtures | Unit conversions round-trip within stated tolerance; a local date never shifts across time zones in tests; the nutrient list is exported with units and default directions; fixtures validate | M | Opus |
 | T0.5 | **Database foundations and the guard.** Drizzle setup, the migration layout, the test setup that applies migrations, `db:generate` and `db:check`, the `data/core` skeleton holding the only database handle, and the lint rule, types and CI script of [§4.6](#46-how-the-rule-is-enforced) | A first migration applies locally, in tests and on staging; a route file that imports the database handle fails lint, fails typecheck and fails `pnpm check:data`; `db:check` fails on a schema change with no migration | M | Opus |
-| T0.6 | **Sign-in spike.** better-auth through the Drizzle adapter in this repository: email and password, passkey, TOTP; API key in a test only. Written up as `docs/spikes/sign-in.md` | The probe's checks ([§5.1](#51-what-the-probe-showed)) pass as Worker tests and as an end-to-end run with a virtual authenticator; the same works on staging, and the owner signs in with a real phone's passkey; the report names every setting and anything that needed a workaround, and ends with go or no-go. Two sessions at most | M | Opus; needs owner (phone check, the go) |
-| T0.7 | **Sign-in and members.** The middleware and its providers ([§5.2](#52-one-middleware-several-ways-in)), `members`, first-member-is-owner, invitations, reset links, the second-factor rule, rate limits, the same-origin check, `GET /me`, the admin routes | An uninvited address cannot sign up; the first sign-up is the owner and a second at the same moment is not; a member with only a password is held at "add a passkey or TOTP"; the dev provider is refused off localhost; a bad session is 401 and never falls through; writes from another origin are refused; sign-in attempts are rate limited | L | Opus |
+| T0.6 | **Sign-in spike.** better-auth through the Drizzle adapter in this repository: email and password, passkey, TOTP; API key in a test only. Written up as `docs/spikes/sign-in.md` | The probe's checks ([§5.1](#51-what-the-probe-showed)) pass as Worker tests and as an end-to-end run with a virtual authenticator; the same works on staging, and the owner signs in with an iPhone's passkey in Safari; a password sign-in's CPU time is read from staging's logs; the report names every setting and anything that needed a workaround, and ends with go or no-go. Two sessions at most | M | Opus; needs owner (phone check, the go) |
+| T0.7 | **Sign-in and members.** The middleware and its providers ([§5.2](#52-one-middleware-several-ways-in)), `members`, first-member-is-owner, invitations, reset links, the second-factor prompt, rate limits, the same-origin check, `GET /me`, the admin routes | An uninvited address cannot sign up; the first sign-up is the owner and a second at the same moment is not; `/me` says whether a member has a second factor, so the app can ask for one; the dev provider is refused off localhost; a bad session is 401 and never falls through; writes from another origin are refused; sign-in attempts are rate limited | L | Opus |
 | T0.8 | **The authorization layer.** [§4](#4-the-authorization-layer) whole: policy table, actor, `openProfile`, scope helpers, route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the matrix harness with its three kinds of test | Every row of the cast table in [§4.7](#47-the-permission-matrix) behaves as the policy says for `water_entries`, by repository and by route; a table added to the schema without a policy entry fails a test, as does a route added without a guard; the policy snapshot exists; a family write leaves an audit row in the same batch; a create sent twice makes one row; a stale version answers 409 | L | Opus |
 | T0.9 | **Large records in R2.** `assets`, `blobs.ts`, the routes of [§9](#9-large-records-in-r2) | A 5 MB synthetic track uploads and reads back byte for byte without being buffered whole; a wrong size or hash is refused; `assets` passes the matrix as a private table (the `writer` and `reader` get nothing); HTML and SVG are never served inline | M | Opus |
 | T0.10 | **Product brief and visual direction.** `PRODUCT.md`; three sketched directions for the shell and one diary screen | The owner picks a direction; it is recorded in `apps/web/DESIGN.md` with tokens; contrast pairings pass the token test in both themes | M | Opus; needs owner |
 | T0.11 | **Shell and Phase 0 mock screens.** Navigation, page frame, profile switcher, the `/mock` harness, strings in one place; sign in, accept invitation, add passkey and TOTP setup as mock screens | The shell and each screen render at 390 px and tablet width, in both themes, in every state; the owner approves them on staging | M | Opus; needs owner |
-| T0.12 | **Sign-in screens on the real thing.** The approved screens connected; manifest and icons; the end-to-end sign-in story | A new member accepts an invitation, adds a passkey, signs out and back in, on staging from a phone; the end-to-end run does the same with a virtual authenticator; axe finds nothing serious on these screens | M | Opus |
+| T0.12 | **Sign-in screens on the real thing.** The approved screens connected; manifest and icons; the end-to-end sign-in story | A new member accepts an invitation, adds a passkey, signs out and back in, on staging from an iPhone; the end-to-end run does the same with a virtual authenticator; axe finds nothing serious on these screens | M | Opus |
 | T0.13 | **Authorization review.** A fresh reading of everything under `data/` and `auth/`, the policy and the route list, trying to reach one member's rows as another | Findings are filed as issues, each with a failing test where one can be written; none of severity "data crosses members" is open at the gate | M | Fable |
 | T0.14 | **Gate.** The owner signs in with a passkey on the deployed address; CI is green; open decisions 1, 2, 3 and 6 are answered and recorded in [Decisions](#decisions) | Recorded in the pull request that closes the phase | S | Needs owner |
 
@@ -598,11 +615,11 @@ T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs 
 | T1.1 | **Feature spec.** `docs/feature-spec.md`: how each Phase 1 screen behaves, from the build plan, the reference product's public feature pages and the owner's answers | Every screen in [§10](#10-web-app) has its states, its rules and its decisions; the questions in [§13](#13-open-questions) that touch Phase 1 are answered in it | M | Fable; needs owner |
 | T1.2 | **Mock: Today.** The diary by meal, the calorie card with its breakdown, macros, water | Everything the spec lists is visible at `/mock` on staging, in every state, including someone else's profile read-only | M | Opus |
 | T1.3 | **Mock: Add food.** Search, recent, favourites, provider results, scan, and the sheet that sets amount, portion and meal | As above; a provider that is down and a barcode with several matches are both drawn | M | Opus |
-| T1.4 | **Mock: Food editor and meals.** Basis and nutrients, portions, the public switch; a meal's items, a meal inside a meal | As above | M | Opus |
+| T1.4 | **Mock: Food editor and meals.** Basis and nutrients, portions, the private switch; a meal's items, a meal inside a meal | As above | M | Opus |
 | T1.5 | **Mock: Goals and settings.** Goals, presets, the weekly plan, calculation settings with the live breakdown, units, meal types, nutrients and their directions, first-run profile | As above; the safety floor moving a target is drawn | M | Opus |
 | T1.6 | **Design gate.** The owner reviews T1.2 to T1.5 on a phone on staging; changes go back into the spec and the screens | Approval is recorded in the pull request; no screen is connected to data before this | S | Needs owner |
 | T1.7 | **Profile and settings.** `profiles`, `member_settings`, their policy entries, matrix cases, repositories and routes | Settings validate against the shared schema on write and on read; the matrix passes for both tables | S | Opus |
-| T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before public, and hostile input never errors; a private food is invisible to a stranger and to `reports` alone, visible with `foodLibrary`; a public food is visible to every member and writable only by its owner; saving a provider product twice gives one food; the matrix passes | L | Opus |
+| T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before the household's, and hostile input never errors; a new food is visible to every member and writable only by its creator; a food marked private is invisible to every other member and to `reports` alone, and visible with `foodLibrary`; saving a provider product twice gives one food; the matrix passes | L | Opus |
 | T1.9 | **Providers.** Open Food Facts and USDA as [§8](#8-food-providers) | Synthetic answers map to our shape, including missing nutrients, odd units and a product with no serving size; one provider failing does not hide the other; nothing is saved by a search; each provider's terms and limits are written into [§8](#8-food-providers) | M | Opus; needs owner (USDA key) |
 | T1.10 | **Diary.** `meal_types`, `diary_entries`, the day view, copy a day, deleting a meal type that is in use | An entry keeps its totals when its food is edited or deleted; changing quantity recomputes from the entry's own snapshot; the day view is at most two batches; copy is one batch and safe to repeat; a meal type holding another member's entries cannot be deleted; the matrix passes, including `writer` creating an entry that records who made it | L | Opus |
 | T1.11 | **Meals.** `meals`, `meal_items`, logging a meal as grouped entries | A meal inside a meal logs every leaf once; a cycle and a fourth level are refused; logging is one batch with an idempotency key; editing a meal leaves logged entries alone; the matrix passes | M | Opus |
@@ -611,12 +628,12 @@ T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs 
 | T1.14 | **Goals.** `goal_sets`, `goal_presets`, `weekly_goal_plans`, `calculation_settings`, `custom_nutrients`; the day view gains the goal and the target | The goal for a day follows the order in [§6.2](#62-phase-1); a settings change today leaves yesterday's target as it was; a custom nutrient can be given a goal and appears in totals; the matrix passes | M | Opus |
 | T1.15 | **Web data layer and Today.** `api()`, query hooks keyed by profile, session handling, error states; the Today screen on real data | Today matches its mock with real data; a session that has ended shows "sign in again" and recovers; switching profile never shows the last profile's data | M | Opus |
 | T1.16 | **Add food and logging** on real data | A food is found and logged in a few taps on a phone; the suggested meal follows the time of day; recent and favourites work; a provider result is saved only when logged | L | Opus |
-| T1.17 | **Barcode scanning** | A real product scans on the household's phones and lands in the log sheet; other providers' matches can be compared; with no camera permission, typing the number works. The task first checks what each phone's browser offers and records the choice | M | Opus; needs owner (phone check) |
+| T1.17 | **Barcode scanning** | A real product scans on an iPhone, in Safari and in the installed app, and lands in the log sheet; other providers' matches can be compared; with no camera permission, typing the number works. The task first checks what iOS Safari offers and records the choice | M | Opus; needs owner (phone check) |
 | T1.18 | **Food editor and meals** on real data | A custom food with two portions is created and logged; validation shows on its field; a conflict is shown, not overwritten; leaving with unsaved changes asks | M | Opus |
 | T1.19 | **Goals and calculation settings** on real data, and the first-run profile | Changing a setting updates the breakdown at once and matches what the day view then returns; a preset applies; a weekly plan changes Tuesday's goal | M | Opus |
 | T1.20 | **Settings**: units, energy unit, meal types, nutrient display and directions, custom nutrients | Switching kilocalories to kilojoules changes every screen and no stored value; a nutrient set to "maximum" reads as a limit on Today | M | Opus |
-| T1.21 | **Install and read offline** | Installs on the household's phones; with no connection the shell, today and recent days open, and logging says it needs a connection and keeps what was typed; a signed-out page is never cached in place of the app | M | Opus |
-| T1.22 | **End-to-end run and polish** | The Playwright run logs a full day at a phone's size and is in CI; axe finds nothing serious or critical on any screen in either theme; the load-time guard passes | M | Opus |
+| T1.21 | **Install and read offline** | Installs on an iPhone from Safari; with no connection the shell, today and recent days open, and logging says it needs a connection and keeps what was typed; a signed-out page is never cached in place of the app | M | Opus |
+| T1.22 | **End-to-end run and polish** | The Playwright run logs a full day at a phone's size, in Chromium and WebKit, and is in CI; axe finds nothing serious or critical on any screen in either theme; the load-time guard passes | M | Opus |
 | T1.23 | **Authorization review** of everything since T0.13 | As T0.13; every Phase 1 route is in the route table and every table has a matrix case | M | Fable |
 | T1.24 | **Gate run.** A household member logs a full day of food and water on production, on a phone, against goals, without opening the old instance | Every workaround is written down as an issue; the gate passes when a day goes in with none | S | Needs owner |
 
@@ -624,16 +641,19 @@ T1.2 to T1.5 can run side by side after T1.1. The server tasks T1.7 to T1.14 hav
 
 ## 13. Open questions
 
-Each has the default this plan assumes, so that work can start. Questions 1 to 4 should be answered before T0.3; the rest by the task named.
+Questions 1 to 9 were answered by the owner on 30 Nov 2026 and are recorded in [Decisions](#decisions); they keep their numbers because the text above refers to them. What remains has the default this plan assumes, so that work can start.
 
-1. **Which license this code carries.** The repository is public and has no license file. Recipeflare is AGPL-3.0-only. The build plan says copying from the reference product "would rule out AGPL or any paid offering", which suggests both are still wanted as options. Default: no license file until the owner chooses; T0.1 adds none.
-2. **The name people see, and the hostnames.** Default: "FitnessFlare" in the app, and hostnames chosen by the owner and held as GitHub secrets. As with Recipeflare, the word Cloudflare and its flare shapes stay out of the name and the icon. The existing instance keeps its address until the Phase 2 gate.
-3. **Cloudflare Access in front, or not.** The household's other apps are all behind Access. Three ways: (a) the app's own sign-in only, as open decision 3 recommends and [§5.4](#54-keeping-strangers-out) hardens; (b) Access in front as well, which means signing in twice and carving out paths for API keys and MCP later; (c) Access only, the house standard, giving up passkeys and TOTP of our own. Default: (a) for production and staging.
-4. **The Workers plan.** Password sign-in needs more CPU than the Free plan allows ([what was checked](#what-was-checked-and-what-it-changed)). Default: the account is on Workers Paid. If it is not, sign-in is passkey-only or the plan changes; T0.6 measures before anything depends on it.
-5. **A second factor for password accounts.** Default: required, since the app is reachable from the internet and holds health data. Answer by T0.7.
-6. **Email.** Default: none in Phases 0 and 1; invitations and resets are links the owner hands over. Cloudflare's Email Sending is in public beta and needs a sending domain; decide before Phase 4, when family members who are not in the room get invited.
-7. **Writing offline in Phase 1.** Default: no. The diary reads offline and logging needs a connection, with offline writes arriving in Phase 3. If logging in a shop with no signal matters to the household, the outbox moves forward into Phase 1 as one more task. Answer in T1.1.
-8. **Whose foods a new custom food belongs to.** The reference product keeps each member's library private with a per-food public switch. In one household it may be more useful for a new custom food to be visible to everyone unless marked private. Default: private with the switch, as the reference does. Answer in T1.1.
-9. **The household's devices and services.** The build plan's first task for the owner. It orders Phase 4, and the phones in use decide how T0.6, T1.17 and T1.21 are checked.
+1. **Which license this code carries.** Settled: AGPL-3.0-only.
+2. **The name people see, and the hostnames.** Settled: FitnessFlare; a temporary address, then the existing instance's address at the Phase 2 gate.
+3. **Cloudflare Access in front, or not.** Settled: the app's own sign-in only.
+4. **The Workers plan.** Settled: Workers Paid.
+5. **A second factor for password accounts.** Settled: encouraged, not required.
+6. **Email.** Settled: none in Phases 0 and 1; looked at again before Phase 4.
+7. **Writing offline in Phase 1.** Settled: no; reading only.
+8. **Whose foods a new custom food belongs to.** Settled: visible to the household by default, private by choice.
+9. **The household's devices and services.** Settled: iPhones; Apple Watch; Recipeflare.
 10. **The Phase 2 importer's route** ([conflict 10](#conflicts-with-the-build-plan)). Default: the reference product's own exports first. Answer in the Phase 2 plan.
 11. **Drizzle 1.0** is still a release candidate, pinned as Recipeflare pins it. Move both repositories together when it is released.
+12. **Passkeys across the change of address.** A passkey belongs to a relying-party ID, which is the app's host unless set otherwise, so a passkey made on the temporary address stops working when the app moves. Two ways: (a) leave it, and each member adds a passkey again after the move, signing in once by password or a fresh invitation to do it; (b) set `PASSKEY_RP_ID` to the domain both addresses sit under, so passkeys carry over, at the price that any site on that domain could ask for them. All of those sites are the household's own. Default: (a), which is what the owner was told when choosing the address plan. Recommended: (b), if both addresses are under one domain. Answer by T0.6, because the ID cannot change once passkeys exist.
+13. **The Phase 4 gate.** It asks for two providers syncing unattended for a week, and the household uses none of the device providers on the build plan's list. The Phase 4 plan has to propose a gate that can be met with what the household uses. See [later-phases.md](later-phases.md#phase-4--sharing-and-sync).
+14. **The legal view.** The build plan says to get one before distributing. The repository is public and licensed, so that point has in effect arrived. It is the owner's to arrange, and nothing in Phases 0 and 1 waits for it.
