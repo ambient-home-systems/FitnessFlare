@@ -2,8 +2,8 @@ name: Deploy
 
 # Started by hand from the Actions tab. Staging can be deployed from any
 # branch, to try a change before it merges; a merge to main deploys staging by
-# itself (ci.yml). Production deploys from main only, and waits for approval
-# on the "production" environment.
+# itself (ci.yml). Production deploys from main only; starting the run is the
+# approval, and the "production" environment requires no reviewer.
 on:
   workflow_dispatch:
     inputs:
