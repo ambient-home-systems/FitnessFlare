@@ -14,6 +14,7 @@ import { adminOnly } from "../auth/middleware";
 import { invitationToken, tokenHash } from "../auth/tokens";
 import type { AppEnv } from "../auth/types";
 import {
+  adminScope,
   createInvitation,
   deleteOpenInvitation,
   getMember,
@@ -41,6 +42,9 @@ function outranks(actor: MemberRole, other: MemberRole): boolean {
 const forbidden = (c: Context<AppEnv>) =>
   c.json(errorBody("forbidden", "Your role cannot do this to this member"), 403);
 
+/** The admin scope for this request. `adminOnly` has already let only the owner and admins in. */
+const admin = (c: Context<AppEnv>) => adminScope(c.env.database, c.get("actor"));
+
 const notConfigured = (c: Context<AppEnv>) =>
   c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
 
@@ -52,13 +56,13 @@ const notConfigured = (c: Context<AppEnv>) =>
 export const adminRoutes = new Hono<AppEnv>()
   .use(adminOnly)
   .get("/members", async (c) => {
-    const body: MembersResponse = { members: await listMembers(c.env.database) };
+    const body: MembersResponse = { members: await listMembers(admin(c)) };
     return c.json(body);
   })
   .patch("/members/:id", jsonBody(UpdateMemberRequest), async (c) => {
     const actor = c.get("actor").member;
     const change = c.req.valid("json");
-    const target = await getMember(c.env.database, c.req.param("id"));
+    const target = await getMember(admin(c), c.req.param("id"));
     if (target === null) return notFound(c);
     if (target.member.version !== change.version) {
       const body: MemberResponse = { member: target.member };
@@ -71,7 +75,7 @@ export const adminRoutes = new Hono<AppEnv>()
       return forbidden(c);
     }
 
-    const result = await updateMember(c.env.database, target.member.id, change.version, {
+    const result = await updateMember(admin(c), target.member.id, change.version, {
       ...(change.role ? { role: change.role } : {}),
       ...(change.status ? { status: change.status } : {}),
     });
@@ -95,7 +99,7 @@ export const adminRoutes = new Hono<AppEnv>()
   })
   .post("/members/:id/reset-link", async (c) => {
     const actor = c.get("actor").member;
-    const target = await getMember(c.env.database, c.req.param("id"));
+    const target = await getMember(admin(c), c.req.param("id"));
     if (target === null) return notFound(c);
     if (!outranks(actor.role, target.member.role)) return forbidden(c);
     const authUserId = target.authUserId;
@@ -121,7 +125,7 @@ export const adminRoutes = new Hono<AppEnv>()
   })
   .get("/invitations", async (c) => {
     const body: InvitationsResponse = {
-      invitations: await listOpenInvitations(c.env.database),
+      invitations: await listOpenInvitations(admin(c)),
     };
     return c.json(body);
   })
@@ -135,14 +139,14 @@ export const adminRoutes = new Hono<AppEnv>()
     // Someone who signed up with this address and was never let in would
     // otherwise stop the invitee signing up. That sign-in can do nothing, so
     // it is removed.
-    const unenrolled = await unenrolledUserId(c.env.database, request.email);
+    const unenrolled = await unenrolledUserId(admin(c), request.email);
     if (unenrolled !== null) {
       const context = await library.auth.$context;
       await context.internalAdapter.deleteUser(unenrolled);
     }
 
     const token = await invitationToken(library.settings.secret, request.id);
-    const result = await createInvitation(c.env.database, {
+    const result = await createInvitation(admin(c), {
       id: request.id,
       email: request.email,
       role: request.role,
@@ -162,6 +166,6 @@ export const adminRoutes = new Hono<AppEnv>()
     return c.json(body, 201);
   })
   .delete("/invitations/:id", async (c) => {
-    await deleteOpenInvitation(c.env.database, c.req.param("id"));
+    await deleteOpenInvitation(admin(c), c.req.param("id"));
     return c.body(null, 204);
   });

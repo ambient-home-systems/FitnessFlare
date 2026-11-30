@@ -70,6 +70,8 @@ describe("pnpm check:data", () => {
     [".batch(", "await db.batch([a, b]);"],
     [".exec(", 'await db.exec("DELETE FROM members");'],
     ["systemScope(", 'const scope = systemScope("because");'],
+    ["adminScope(", "const scope = adminScope(c.env.database, actor);"],
+    ["openProfile(", "const scope = await openProfile(c.env.database, actor, id);"],
     ["an import from data/core", 'const core = await import("./data/core/database");'],
   ])("refuses %s outside data/core: %s", (rule, line) => {
     const violations = findViolations([{ path: "apps/worker/src/app.ts", text: line }]);
@@ -90,12 +92,33 @@ describe("pnpm check:data", () => {
     expect(findViolations([{ path: "apps/worker/src/app.ts", text }])).toEqual([]);
   });
 
-  it("allows each pattern only inside the data layer", () => {
-    for (const rule of RULES) {
+  const SCOPE_MAKERS = ["systemScope(", "adminScope(", "openProfile("];
+
+  it("allows each way to the database only inside the data layer", () => {
+    for (const rule of RULES.filter((r: { name: string }) => !SCOPE_MAKERS.includes(r.name))) {
       for (const entry of rule.allowed) {
         expect(entry.startsWith("apps/worker/src/data/")).toBe(true);
       }
     }
+  });
+
+  it("lets only these files make a scope", () => {
+    const allowed = Object.fromEntries(
+      RULES.filter((r: { name: string }) => SCOPE_MAKERS.includes(r.name)).map(
+        (r: { name: string; allowed: string[] }) => [r.name, r.allowed],
+      ),
+    );
+
+    expect(allowed).toEqual({
+      "systemScope(": [
+        "apps/worker/src/data/core/",
+        "apps/worker/src/auth/",
+        "apps/worker/src/routes/me.ts",
+        "apps/worker/src/routes/invitations.ts",
+      ],
+      "adminScope(": ["apps/worker/src/data/core/", "apps/worker/src/routes/admin.ts"],
+      "openProfile(": ["apps/worker/src/data/core/", "apps/worker/src/routes/profiles.ts"],
+    });
   });
 });
 

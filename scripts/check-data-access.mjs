@@ -9,7 +9,8 @@
 // round the lint rule and the types still fails CI.
 //
 // It reads every source file under apps/worker/src and looks for each pattern
-// below outside the files allowed to use it. It prints the allowed list every
+// below outside the files allowed to use it. Repositories in data/repos/ write
+// through `scope.write()`, never `.batch(`, so that rule stays at data/core/. It prints the allowed list every
 // time, so that a reviewer sees in a pull request when the list grows.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -43,7 +44,29 @@ export const RULES = [
   { name: ".prepare(", pattern: /\.prepare\s*\(/, allowed: [CORE] },
   { name: ".batch(", pattern: /\.batch\s*\(/, allowed: [CORE] },
   { name: ".exec(", pattern: /\.exec\s*\(/, allowed: [CORE] },
-  { name: "systemScope(", pattern: /\bsystemScope\s*\(/, allowed: [CORE] },
+  // Scopes for system tables (implementation plan §4.4): sign-in, and the
+  // two routes that read only rows about the actor or an invitation.
+  {
+    name: "systemScope(",
+    pattern: /\bsystemScope\s*\(/,
+    allowed: [
+      CORE,
+      "apps/worker/src/auth/",
+      "apps/worker/src/routes/me.ts",
+      "apps/worker/src/routes/invitations.ts",
+    ],
+  },
+  {
+    name: "adminScope(",
+    pattern: /\badminScope\s*\(/,
+    allowed: [CORE, "apps/worker/src/routes/admin.ts"],
+  },
+  // The one place a profile is opened: the middleware in front of /profiles/:profileId.
+  {
+    name: "openProfile(",
+    pattern: /\bopenProfile\s*\(/,
+    allowed: [CORE, "apps/worker/src/routes/profiles.ts"],
+  },
 ];
 
 /** A line that is only a comment, which may name what it describes. */

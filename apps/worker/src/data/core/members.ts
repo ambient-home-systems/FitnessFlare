@@ -5,16 +5,19 @@ import {
   MemberRole,
   MemberStatus,
   newId,
+  PERMISSIONS,
+  type ProfileSummary,
 } from "@fitnessflare/schema";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
-import { type Database, orm } from "./database";
-import { account, invitations, members, passkey, user } from "./schema";
+import type { Orm } from "./database";
+import { account, familyGrants, invitations, members, passkey, user } from "./schema";
+import { grantInForce } from "./scope";
+import { type AdminScope, type SystemScope, systemOrm } from "./system";
 
 // The members and invitations tables, and what sign-in needs to read from the
-// sign-in library's tables. These are system tables: only src/auth/ and the
-// admin routes call these functions. T0.8 puts them behind `systemScope()` and
-// `adminScope()` (implementation plan §4.4); until then they take the
-// database token, like `authAdapter`.
+// sign-in library's tables. These are system tables (implementation plan
+// §4.4): what sign-in needs takes a `SystemScope`, and what the admin routes
+// need takes an `AdminScope`, which only the owner and admins can open.
 
 type MemberRow = typeof members.$inferSelect;
 type InvitationRow = typeof invitations.$inferSelect;
@@ -54,8 +57,7 @@ export type SignInIdentity = {
   readonly userCreatedAt: string | null;
 };
 
-async function findMember(database: Database, identity: SignInIdentity) {
-  const db = orm(database);
+async function findMember(db: Orm, identity: SignInIdentity) {
   const where =
     identity.authUserId === null
       ? eq(members.email, identity.email.toLowerCase())
@@ -82,14 +84,14 @@ async function findMember(database: Database, identity: SignInIdentity) {
  * Usually one read. A first request adds one batch and a second read.
  */
 export async function memberForSignIn(
-  database: Database,
+  scope: SystemScope,
   identity: SignInIdentity,
   now: Date = new Date(),
 ): Promise<Member | null> {
-  const found = await findMember(database, identity);
+  const db = systemOrm(scope, "write");
+  const found = await findMember(db, identity);
   if (found) return toMember(found);
 
-  const db = orm(database);
   const id = newId(now.getTime());
   const at = now.toISOString();
   const email = identity.email.toLowerCase();
@@ -122,13 +124,13 @@ export async function memberForSignIn(
     `),
   ]);
 
-  const made = await findMember(database, identity);
+  const made = await findMember(db, identity);
   return made ? toMember(made) : null;
 }
 
 /** Whether nobody has signed up yet: no member and no user of the sign-in library. */
-export async function isEmptyInstall(database: Database): Promise<boolean> {
-  const db = orm(database);
+export async function isEmptyInstall(scope: SystemScope): Promise<boolean> {
+  const db = systemOrm(scope, "read");
   const [memberCount, userCount] = await db.batch([
     db.select({ n: count() }).from(members),
     db.select({ n: count() }).from(user),
@@ -137,8 +139,8 @@ export async function isEmptyInstall(database: Database): Promise<boolean> {
 }
 
 /** The status of the member a sign-in library user belongs to, or null when there is none yet. */
-export async function memberStatusForUser(database: Database, authUserId: string) {
-  const row = await orm(database)
+export async function memberStatusForUser(scope: SystemScope, authUserId: string) {
+  const row = await systemOrm(scope, "read")
     .select({ status: members.status })
     .from(members)
     .where(eq(members.authUserId, authUserId))
@@ -147,8 +149,8 @@ export async function memberStatusForUser(database: Database, authUserId: string
 }
 
 /** How a sign-in library user can prove who they are: password, passkeys, TOTP. */
-export async function signInFactors(database: Database, authUserId: string) {
-  const db = orm(database);
+export async function signInFactors(scope: SystemScope, authUserId: string) {
+  const db = systemOrm(scope, "read");
   const [passwords, passkeys, users] = await db.batch([
     db
       .select({ n: count() })
@@ -171,14 +173,17 @@ export async function signInFactors(database: Database, authUserId: string) {
 }
 
 /** Every member, oldest first. */
-export async function listMembers(database: Database): Promise<Member[]> {
-  const rows = await orm(database).select().from(members).orderBy(asc(members.createdAt));
+export async function listMembers(scope: AdminScope): Promise<Member[]> {
+  const rows = await systemOrm(scope, "read")
+    .select()
+    .from(members)
+    .orderBy(asc(members.createdAt));
   return rows.map(toMember);
 }
 
 /** One member by ID, with the sign-in library user behind it. */
-export async function getMember(database: Database, id: string) {
-  const row = await orm(database).select().from(members).where(eq(members.id, id)).get();
+export async function getMember(scope: AdminScope, id: string) {
+  const row = await systemOrm(scope, "read").select().from(members).where(eq(members.id, id)).get();
   return row ? { member: toMember(row), authUserId: row.authUserId } : null;
 }
 
@@ -190,13 +195,13 @@ export type MemberChanges = { role?: GrantableRole; status?: MemberStatus };
  * version, or null when there is no such member.
  */
 export async function updateMember(
-  database: Database,
+  scope: AdminScope,
   id: string,
   version: number,
   changes: MemberChanges,
   now: Date = new Date(),
 ): Promise<{ updated: Member } | { stale: Member } | null> {
-  const db = orm(database);
+  const db = systemOrm(scope, "write");
   const rows = await db
     .update(members)
     .set({
@@ -209,13 +214,13 @@ export async function updateMember(
     .returning();
   const updated = rows[0];
   if (updated) return { updated: toMember(updated) };
-  const current = await getMember(database, id);
+  const current = await getMember(scope, id);
   return current ? { stale: current.member } : null;
 }
 
 /** Invitations not yet accepted, newest first, expired ones included. */
-export async function listOpenInvitations(database: Database): Promise<Invitation[]> {
-  const rows = await orm(database)
+export async function listOpenInvitations(scope: AdminScope): Promise<Invitation[]> {
+  const rows = await systemOrm(scope, "read")
     .select()
     .from(invitations)
     .where(isNull(invitations.acceptedAt))
@@ -238,11 +243,11 @@ export type NewInvitation = {
  * same address and role answers the invitation already made.
  */
 export async function createInvitation(
-  database: Database,
+  scope: AdminScope,
   input: NewInvitation,
   now: Date = new Date(),
 ): Promise<{ invitation: Invitation } | { refused: "id_taken" } | { refused: "already_a_member" }> {
-  const db = orm(database);
+  const db = systemOrm(scope, "write");
   const existing = await db.select().from(invitations).where(eq(invitations.id, input.id)).get();
   if (existing) {
     return existing.email === input.email && existing.role === input.role
@@ -275,11 +280,11 @@ export async function createInvitation(
 
 /** An open, unexpired invitation by the hash of its token. */
 export async function openInvitationByTokenHash(
-  database: Database,
+  scope: SystemScope,
   tokenHash: string,
   now: Date = new Date(),
 ): Promise<Invitation | null> {
-  const row = await orm(database)
+  const row = await systemOrm(scope, "read")
     .select()
     .from(invitations)
     .where(and(eq(invitations.tokenHash, tokenHash), isNull(invitations.acceptedAt)))
@@ -289,8 +294,8 @@ export async function openInvitationByTokenHash(
 }
 
 /** Deletes an invitation that has not been accepted. Deleting one already gone is not an error. */
-export async function deleteOpenInvitation(database: Database, id: string): Promise<void> {
-  await orm(database)
+export async function deleteOpenInvitation(scope: AdminScope, id: string): Promise<void> {
+  await systemOrm(scope, "write")
     .delete(invitations)
     .where(and(eq(invitations.id, id), isNull(invitations.acceptedAt)));
 }
@@ -300,12 +305,54 @@ export async function deleteOpenInvitation(database: Database, id: string): Prom
  * up and was never let in, such as the second of two sign-ups on an empty
  * install. Inviting the address removes it, so the invitee can sign up.
  */
-export async function unenrolledUserId(database: Database, email: string): Promise<string | null> {
-  const row = await orm(database)
+export async function unenrolledUserId(scope: AdminScope, email: string): Promise<string | null> {
+  const row = await systemOrm(scope, "read")
     .select({ id: user.id })
     .from(user)
     .leftJoin(members, eq(members.authUserId, user.id))
     .where(and(eq(user.email, email.toLowerCase()), isNull(members.id)))
     .get();
   return row?.id ?? null;
+}
+
+/**
+ * The profiles a member may open (§4.3): their own, with every permission,
+ * then each one whose owner has given them a grant still in force, by the
+ * owner's name. The same rule as `openProfile()`, so the list never offers a
+ * profile that would answer 404.
+ */
+export async function profilesFor(
+  scope: SystemScope,
+  member: Pick<Member, "id" | "displayName">,
+  now: Date = new Date(),
+): Promise<ProfileSummary[]> {
+  const rows = await systemOrm(scope, "read")
+    .select({
+      ownerMemberId: familyGrants.ownerMemberId,
+      displayName: members.displayName,
+      permissions: familyGrants.permissions,
+      endsOn: familyGrants.endsOn,
+      revokedAt: familyGrants.revokedAt,
+      ownerTimeZone: members.timeZone,
+    })
+    .from(familyGrants)
+    .innerJoin(members, eq(members.id, familyGrants.ownerMemberId))
+    .where(and(eq(familyGrants.granteeMemberId, member.id), isNull(familyGrants.revokedAt)))
+    .orderBy(asc(members.displayName), asc(members.id));
+
+  const shared: ProfileSummary[] = [];
+  for (const row of rows) {
+    const permissions = grantInForce(row, now);
+    if (permissions === null) continue;
+    shared.push({
+      id: row.ownerMemberId,
+      displayName: row.displayName,
+      own: false,
+      permissions: PERMISSIONS.filter((permission) => permissions.has(permission)),
+    });
+  }
+  return [
+    { id: member.id, displayName: member.displayName, own: true, permissions: [...PERMISSIONS] },
+    ...shared,
+  ];
 }

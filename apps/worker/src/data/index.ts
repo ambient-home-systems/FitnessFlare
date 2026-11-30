@@ -2,17 +2,18 @@
 // imports from data/core/ directly: the lint rule, the types and
 // `pnpm check:data` all refuse it (implementation plan §4.6).
 //
-// Repositories and `openProfile()` are added here by T0.8. Every repository
-// function takes a scope.
+// Profile data is reached through repositories, and every repository function
+// takes a scope that only `openProfile()` makes. System tables are reached
+// through functions that take a `SystemScope` or an `AdminScope`;
+// `pnpm check:data` lists the files allowed to make each.
 //
-// `authAdapter` and the members functions reach system tables. Only src/auth/
-// and the admin routes may import them; a lint rule refuses `authAdapter`
-// anywhere else. T0.8 puts the members functions behind `systemScope()` and
-// `adminScope()`.
+// `authAdapter` is the sign-in library's way in: a lint rule refuses it
+// anywhere but src/auth/.
 
 export { authAdapter } from "./core/auth-adapter";
 export { type AppBindings, appBindings } from "./core/bindings";
 export type { Database } from "./core/database";
+export { Forbidden, IdempotencyKeyReused, NotFound } from "./core/errors";
 export {
   createInvitation,
   deleteOpenInvitation,
@@ -25,8 +26,27 @@ export {
   memberStatusForUser,
   type NewInvitation,
   openInvitationByTokenHash,
+  profilesFor,
   type SignInIdentity,
   signInFactors,
   unenrolledUserId,
   updateMember,
 } from "./core/members";
+export type { PolicyTable, ProfileTable } from "./core/policy";
+export {
+  type CredentialLimit,
+  OWN_PROFILE,
+  openProfile,
+  type Scope,
+  type ScopeActor,
+} from "./core/scope";
+export { type AdminScope, adminScope, type SystemScope, systemScope } from "./core/system";
+export {
+  type CreateResult,
+  createWaterEntry,
+  deleteWaterEntry,
+  getWaterEntry,
+  listWaterEntries,
+  type UpdateResult,
+  updateWaterEntry,
+} from "./repos/water";

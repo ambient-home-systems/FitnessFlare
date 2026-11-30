@@ -47,3 +47,25 @@ export function jsonBody<T extends z.ZodType, P extends string = string>(
     return parsed.data;
   }) as never;
 }
+
+/**
+ * Checks a request's query string against a shared schema before the handler
+ * runs; the handler reads it with `c.req.valid("query")`. Ported from
+ * Recipeflare.
+ */
+export function queryParams<T extends z.ZodType, P extends string = string>(
+  schema: T,
+): MiddlewareHandler<
+  AppEnv,
+  P,
+  { in: { query: { [K in keyof z.input<T>]?: string } }; out: { query: z.output<T> } }
+> {
+  // Cast: as for jsonBody, the declared type is the schema's, not Hono's.
+  return validator("query", (value, c) => {
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) {
+      return invalid(c, fieldIssues(parsed.error));
+    }
+    return parsed.data;
+  }) as never;
+}

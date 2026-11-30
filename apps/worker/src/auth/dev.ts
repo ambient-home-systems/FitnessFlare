@@ -24,7 +24,9 @@ export function displayNameFor(email: string): string {
 
 /**
  * Local development without signing in: signs in the person named by
- * `DEV_MEMBER_EMAIL` in `.dev.vars` (implementation plan §5.5).
+ * `DEV_MEMBER_EMAIL` in `.dev.vars` (implementation plan §5.5). With
+ * `DEV_CREDENTIAL=read-only` the credential is read-only, as an API key may be
+ * from Phase 4, so the read-only view can be tried locally and tested.
  *
  * It answers only when `AUTH_MODE` is `dev` and the request was made to this
  * machine, so a deploy that carries the variable by mistake still refuses.
@@ -45,6 +47,7 @@ export const devProvider: IdentityProvider = {
       email,
       displayName: displayNameFor(email),
       userCreatedAt: null,
+      limit: env.DEV_CREDENTIAL === "read-only" ? "readOnly" : "full",
     };
   },
 };

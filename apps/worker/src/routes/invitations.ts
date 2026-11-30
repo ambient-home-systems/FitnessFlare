@@ -2,7 +2,7 @@ import type { InvitationLookupResponse } from "@fitnessflare/schema";
 import { Hono } from "hono";
 import { isTokenShaped, tokenHash } from "../auth/tokens";
 import type { AppEnv } from "../auth/types";
-import { openInvitationByTokenHash } from "../data";
+import { openInvitationByTokenHash, systemScope } from "../data";
 import { notFound } from "../http";
 
 /**
@@ -13,7 +13,10 @@ import { notFound } from "../http";
 export const invitationLookupRoutes = new Hono<AppEnv>().get("/:token", async (c) => {
   const token = c.req.param("token");
   if (!isTokenShaped(token)) return notFound(c);
-  const invitation = await openInvitationByTokenHash(c.env.database, await tokenHash(token));
+  const invitation = await openInvitationByTokenHash(
+    systemScope(c.env.database, "invitation lookup, before sign-up"),
+    await tokenHash(token),
+  );
   if (invitation === null) return notFound(c);
   const body: InvitationLookupResponse = {
     email: invitation.email,
