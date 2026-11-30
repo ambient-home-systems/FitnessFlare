@@ -11,4 +11,4 @@ A household fitness tracker that runs on Cloudflare: food and water logging agai
 
 ## License
 
-Not yet chosen. Until a license file is added, the code is published to be read and is not licensed for reuse.
+[AGPL-3.0-only](LICENSE). Anyone who runs a modified copy as a network service must offer that copy's source to its users.

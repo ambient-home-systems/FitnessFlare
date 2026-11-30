@@ -11,12 +11,12 @@ FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker
 ## Read first
 
 - `docs/build-plan.md` is the owner's design doc: scope, architecture, the eight phases and their gates, risks and ground rules. If something in it conflicts with a fact you can verify, stop and say so; do not work around it quietly.
-- `docs/implementation-plan.md` covers Phases 0 and 1: what was checked, the authorization layer, sign-in, the data model, and the task list (T0.1 to T0.14, T1.1 to T1.24). Its "Decisions" table records what the owner has decided; where that amends the build plan, it wins. Its open questions each have a default to build on.
+- `docs/implementation-plan.md` covers Phases 0 and 1: what was checked, the authorization layer, sign-in, the data model, and the task list (T0.1 to T0.14, T1.1 to T1.24). Its "Decisions" tables record what the owner has decided. **Those decisions are made; do not reopen them.** Where one amends the build plan, it wins. Its open questions each have a default to build on.
 - `docs/later-phases.md` outlines Phases 2 to 7. It is not a task list. Do not build from it; each phase gets its own plan first.
 
 ## How to work
 
-- One task from the implementation plan per pull request. Put the task ID in the title, for example `T0.8 The authorization layer`.
+- One task from the implementation plan per pull request into `main`. Put the task ID in the title, for example `T0.8 The authorization layer`.
 - A task is done when its acceptance checks in the plan pass. Say which you ran and which you could not.
 - Stay inside the current task and phase. A missing Phase 2 feature is not a bug in Phase 1.
 - If a task changes the data model, the shared package, the API or a rule below, update `docs/implementation-plan.md` in the same pull request, under an "As built" note in the section it touches.
@@ -62,6 +62,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - IDs are UUIDv7 text. Timestamps are ISO 8601 UTC text. A day is a `local_date` string chosen by the client; the server never derives a diary's "today" from a UTC clock.
 - Values are stored in one unit each (grams, millilitres, centimetres, kilocalories) and converted only for display. Nothing is rounded before it is stored.
 - A diary entry is a snapshot of what was eaten. Editing or deleting a food never changes one.
+- A new food or meal is visible to the whole household unless its creator marks it private. Only its creator edits it.
 - Enumerations that will grow are validated in the shared schema, not with `CHECK`.
 
 ### Migrations
@@ -81,6 +82,8 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - The sign-in library's writes are not atomic on D1. Never tie a write of ours to one of its writes.
 - The sign-in library and its plugins are pinned to one exact version. Moving it is its own pull request.
 - Nobody signs up without an invitation, except the first person on an empty install.
+- A second factor is asked for and never forced: a member may sign in with a password alone. That is the owner's decision; do not add a block.
+- The passkey relying-party ID is the app's own host. Never set it to a parent domain: the owner uses that domain for other apps, some with passkeys of their own.
 
 ### Licensing and the reference product
 
@@ -89,7 +92,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - Two pages of its documentation list its schema (`developer/database` and `developer/advanced/chatbot-workflow`). Do not read them. The permission behaviour this project needs is already written down in the implementation plan, section 4.
 - Where its behaviour comes from its own design (coaching rules, running programs, adaptive estimates and their thresholds), design this project's own and say so in the phase plan.
 - Formulas from published papers (BMR, body fat, blood alcohol) are implemented from the publication and tested against hand-worked cases.
-- This repository has no license file yet. Do not add one; that is the owner's decision.
+- This project is AGPL-3.0-only. New dependencies must be compatible with it.
 - Do not use the word Cloudflare or its flare shapes in the app's name or icon.
 
 ### Secrets and privacy
@@ -107,6 +110,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - Every word shown to a person comes from `apps/web/src/strings/`. Do not assemble a sentence from fragments in a component.
 - Colours, sizes and radii come from design tokens. No hex colour and no `dark:` variant in a component.
 - Mobile first at 390 px. Every link and button is at least 44 by 44 CSS pixels.
+- The household uses iPhones only. A screen that works in desktop Chrome is not done until it works in iOS Safari and as an app installed to the home screen.
 
 ## Testing
 

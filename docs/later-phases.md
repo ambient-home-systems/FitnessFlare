@@ -1,6 +1,6 @@
 # FitnessFlare — Phases 2 to 7 in outline
 
-30 Nov 2026. Companion to the [build plan](build-plan.md) and the [implementation plan](implementation-plan.md) for Phases 0 and 1.
+30 Nov 2026. Companion to the [build plan](build-plan.md) and the [implementation plan](implementation-plan.md) for Phases 0 and 1. Updated the same day with the owner's answers, which are recorded in the implementation plan's [Decisions](implementation-plan.md#decisions).
 
 This is an outline, not a task list to build from. Each phase gets its own `docs/phase-N-plan.md`, written when the phase before it has passed its gate, because what is learned building one phase changes the next, and because the build plan requires mockups and the owner's approval before a phase's screens are built. The outline exists so that Phases 0 and 1 make no choice a later phase has to undo, and so the size of what is ahead can be seen.
 
@@ -36,7 +36,7 @@ The planner reads the reference product's public feature pages for the phase and
 | CSV importers | Diary and check-ins. Each is a job that ends in a review, never a silent write | — |
 | The one-time importer | From the household's existing instance ([conflict 10](implementation-plan.md#conflicts-with-the-build-plan)) | — |
 | Adaptive TDEE and measured BMR | Now that weight history exists | — |
-| Cutover | The old address moves to this app after the gate | Needs owner |
+| Cutover | The old address moves to this app after the gate. Passkeys belong to the old host, so each member signs in once on the new address by password or a fresh invitation and adds a passkey again; the plan writes those steps out | Needs owner |
 
 **The plan must settle:** the importer's route and its legal comfort; the chart library and a house chart style; the adaptive estimator, designed fresh and tested on the imported history before it steers anyone's target; whether a job mechanism beyond queue stages is needed; how the ten sample dates are compared, and what counts as a match when the two apps round differently.
 
@@ -48,7 +48,7 @@ The planner reads the reference product's public feature pages for the phase and
 
 | Work | Notes | Policy |
 | --- | --- | --- |
-| Exercise library | Free Exercise DB and wger, imported with instructions, muscle groups and images (images in R2). Each library's content license is confirmed and recorded before anything is imported, as the build plan says | Owner-written [`diary`, `exerciseLibrary`], public switch |
+| Exercise library | Free Exercise DB and wger, imported with instructions, muscle groups and images (images in R2). Each library's content license is confirmed and recorded before anything is imported, as the build plan says | Owner-written [`diary`, `exerciseLibrary`]; visible to the household by default, as foods are, unless the owner says otherwise in the phase plan |
 | Strength logging | Sessions, sets, supersets, rest timer, records, estimated one-rep maximum, warm-up sets, bodyweight exercises, plate calculator | Family-written [`diary`, `reports`] |
 | Presets, plans, progression, coaching | The coaching rules are this project's own design | Owner-written |
 | Offline workout logging | An outbox on the device replays creates by their client-made IDs; this is what [§3.1 of the implementation plan](implementation-plan.md#31-writes-that-are-safe-to-repeat) was built for | — |
@@ -67,13 +67,16 @@ The planner reads the reference product's public feature pages for the phase and
 
 **Gate:** a second user views a shared diary with read-only rights enforced by tests; two providers sync unattended for a week.
 
+**The second half of this gate cannot be met as written.** On 30 Nov 2026 the owner said the household's only wearable is Apple Watch and named no device service it uses. Apple Watch data reaches the app only through Apple Health, which the build plan defers to an iOS app after Phase 7. The one source the owner named is Recipeflare, the household's own recipe app, which is not on the build plan's list. The build plan's own rule is to register only for what the household owns. So the Phase 4 plan must put three things to the owner: which providers, if any, are built at all; a gate that what the household uses can meet; and whether the iOS app moves earlier, which the owner asked to decide again at this point.
+
 | Work | Notes | Policy |
 | --- | --- | --- |
 | Family sharing screens | Granting, end dates, revoking, the profile switcher for real, and the owner's view of who wrote what. The layer underneath has existed since T0.8 | `family_grants` is system; a member manages only grants they gave |
 | API keys | The API-key provider in the sign-in middleware; full or read-only; expiry; shown once | Private |
 | Sync engine | A connection per member and provider with its tokens encrypted; a cron that enqueues one message per member and provider; one sync at a time per member; upserts keyed by the provider's own record ID so a repeat changes nothing | Connections private, never shared |
-| Device and service providers | In the order the household owns them: Google Health (which now carries Fitbit), Withings, Oura, Polar, Strava, COROS, Hevy, Liftosaur, Intervals.icu, ZeppBridge | — |
-| Recipe sources and the remaining food providers | Mealie, Tandoor; FatSecret, Nutritionix and the others in the scope table | The `integrations` permission lets family use the owner's providers, never see their keys |
+| Sync engine's first source | Recipeflare: the household's recipes offered as meals. It is the owner's own app, so both ends can be shaped to fit | — |
+| Device and service providers | The build plan's list: Google Health (which now carries Fitbit), Withings, Oura, Polar, Strava, COROS, Hevy, Liftosaur, Intervals.icu, ZeppBridge. The household uses none today; each is built only if the owner says it is wanted | — |
+| Recipe sources and the remaining food providers | Mealie, Tandoor (Recipeflare is replacing Mealie in the household, so these two may be waived); FatSecret, Nutritionix and the others in the scope table | The `integrations` permission lets family use the owner's providers, never see their keys |
 | Email | If the owner has chosen a provider | — |
 
 **The plan must settle:** how tokens are encrypted and where the key lives; the per-member lock (the build plan names a Durable Object; a claimed row in D1 is the other candidate); polling against webhooks, per provider; each provider's developer registration, which the owner does, and which providers need approval; how history is back-filled without tripping rate limits.
@@ -94,7 +97,7 @@ The planner reads the reference product's public feature pages for the phase and
 | Blood alcohol and caffeine estimates | Published formulas, shown as estimates with the warning the reference product also gives | Derived from the diary |
 | Reminders | For doses and schedules | — |
 
-**The plan must settle:** how reminders reach a phone (Web Push works for an installed app on iOS and needs a subscription per device); what the app says about being an estimate and not medical advice; how the prediction methods are chosen and tested.
+**The plan must settle:** how reminders reach an iPhone (Web Push works there only for an app installed to the home screen, and needs a subscription per device); what the app says about being an estimate and not medical advice; how the prediction methods are chosen and tested.
 
 ## Phase 6 — AI and MCP
 
@@ -123,7 +126,7 @@ The planner reads the reference product's public feature pages for the phase and
 | Admin settings and OIDC sign-in | better-auth's generic OAuth plugin for a provider fixed in configuration |
 | Scheduled exports to R2 | Written by the app, table by table, because `wrangler d1 export` does not work with the search index; plus a practised Time Travel restore |
 | Dashboard layouts | |
-| NFC tags | Web NFC exists only in Chrome on Android. The portable design is a tag that holds an address the app opens to log something, which the plan must confirm on the household's phones |
+| NFC tags | Web NFC exists only in Chrome on Android, and the household uses iPhones. The design that can work is a tag holding an address that the phone opens in the app to log something, which the plan must confirm on an iPhone |
 | National catalog imports | Large files read from R2 in stages |
 | Open Food Facts contribution | With the member's own account there |
 | The scope walk | Every row of the scope table checked against the app |
