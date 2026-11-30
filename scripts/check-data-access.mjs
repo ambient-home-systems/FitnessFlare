@@ -1,0 +1,121 @@
+// Fails when Worker code outside the data layer reaches the database.
+//
+//   node scripts/check-data-access.mjs        (pnpm check:data)
+//
+// One of the four guards on the rule "only apps/worker/src/data/core/ touches
+// the database" (implementation plan §4.6). The others are the lint rule in
+// biome.json, the route types (routes see no D1 binding) and the permission
+// matrix. This one looks for the calls themselves, so that a route which got
+// round the lint rule and the types still fails CI.
+//
+// It reads every source file under apps/worker/src and looks for each pattern
+// below outside the files allowed to use it. It prints the allowed list every
+// time, so that a reviewer sees in a pull request when the list grows.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const sourceDir = "apps/worker/src";
+
+/** Only data/core/ holds the database. */
+const CORE = "apps/worker/src/data/core/";
+
+/**
+ * What is looked for, and where it is allowed. A path that ends in "/" allows
+ * the whole folder. Widening an entry changes who can reach the database:
+ * the pull request says why, and the printed list shows it in the CI log.
+ */
+export const RULES = [
+  {
+    name: "the D1 binding",
+    pattern: /\.DB\b|\[\s*["'`]DB["'`]\s*\]|\{[^}]*\bDB\b[^}]*\}\s*=/,
+    allowed: [CORE],
+  },
+  { name: "drizzle-orm/d1", pattern: /["'`]drizzle-orm\/d1["'`]/, allowed: [CORE] },
+  {
+    name: "an import from data/core",
+    pattern: /["'`][^"'`]*\bdata\/core\b/,
+    allowed: ["apps/worker/src/data/"],
+  },
+  { name: "drizzle(", pattern: /\bdrizzle\s*\(/, allowed: [CORE] },
+  { name: ".prepare(", pattern: /\.prepare\s*\(/, allowed: [CORE] },
+  { name: ".batch(", pattern: /\.batch\s*\(/, allowed: [CORE] },
+  { name: ".exec(", pattern: /\.exec\s*\(/, allowed: [CORE] },
+  { name: "systemScope(", pattern: /\bsystemScope\s*\(/, allowed: [CORE] },
+];
+
+/** A line that is only a comment, which may name what it describes. */
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
+
+const SOURCE_FILE = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/;
+
+function isAllowed(path, allowed) {
+  return allowed.some((entry) => (entry.endsWith("/") ? path.startsWith(entry) : path === entry));
+}
+
+/**
+ * Every use of a pattern outside its allowed files.
+ * @param {{ path: string, text: string }[]} files paths relative to the repository root, with "/"
+ */
+export function findViolations(files) {
+  const violations = [];
+  for (const { path, text } of files) {
+    const lines = text.split("\n");
+    for (const rule of RULES) {
+      if (isAllowed(path, rule.allowed)) continue;
+      lines.forEach((line, index) => {
+        if (COMMENT_LINE.test(line)) return;
+        if (rule.pattern.test(line)) {
+          violations.push({ path, line: index + 1, rule: rule.name, text: line.trim() });
+        }
+      });
+    }
+  }
+  return violations;
+}
+
+/** Every source file under apps/worker/src, as { path, text }. */
+export function readSources(base = root) {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (SOURCE_FILE.test(entry.name)) {
+        const path = relative(base, full).split(sep).join("/");
+        files.push({ path, text: readFileSync(full, "utf8") });
+      }
+    }
+  };
+  walk(join(base, sourceDir));
+  return files;
+}
+
+function main() {
+  const files = readSources();
+  const violations = findViolations(files);
+
+  console.log("check-data-access: where each is allowed");
+  for (const rule of RULES) {
+    console.log(`  ${rule.name}: ${rule.allowed.join(", ")}`);
+  }
+
+  if (violations.length > 0) {
+    console.error(`\ncheck-data-access: ${violations.length} use(s) outside the data layer:`);
+    for (const v of violations) {
+      console.error(`  ${v.path}:${v.line}  ${v.rule}  ${v.text}`);
+    }
+    console.error(
+      "\nCode outside apps/worker/src/data/ calls repository functions from data/index.ts, never the database.",
+    );
+    process.exit(1);
+  }
+  console.log(`\ncheck-data-access: ${files.length} files checked, none reaches the database.`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main();
+}

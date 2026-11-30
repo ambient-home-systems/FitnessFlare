@@ -60,6 +60,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Check that the schema and the migrations agree
+        run: pnpm db:check
+
+      - name: Check that only the data layer reaches the database
+        run: pnpm check:data
+
       - name: Test
         run: pnpm test
 

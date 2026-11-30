@@ -1,0 +1,251 @@
+// The guards on "only apps/worker/src/data/core/ touches the database"
+// (implementation plan §4.6), each tried against a route file that reaches for
+// the database. If one of these starts passing, a guard has been switched off.
+
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { findViolations, RULES, readSources } from "./check-data-access.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const worker = join(root, "apps", "worker");
+const bin = (name: string) => join(root, "node_modules", ".bin", name);
+
+function run(command: string, args: string[], cwd: string) {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
+  if (result.error) throw result.error;
+  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+/** A route that imports the database layer and queries D1 itself. */
+const BAD_ROUTE = `import { drizzle } from "drizzle-orm/d1";
+import { Hono } from "hono";
+import type { AppEnv } from "../app";
+import { orm } from "../data/core/database";
+
+export const route = new Hono<AppEnv>()
+  .get("/raw", async (c) => c.json(await c.env.DB.prepare("SELECT 1").first()))
+  .get("/orm", async (c) => c.json(await drizzle(c.env.DB).run("SELECT 1")))
+  .get("/token", async (c) => c.json(await orm(c.env.database).run("SELECT 1")));
+`;
+
+/** The same route, written as routes must be: it only carries the token. */
+const GOOD_ROUTE = `import { Hono } from "hono";
+import type { AppEnv } from "../app";
+import type { Database } from "../data";
+
+const describeDatabase = (database: Database) => typeof database;
+
+export const route = new Hono<AppEnv>().get("/", (c) =>
+  c.json({ database: describeDatabase(c.env.database) }),
+);
+`;
+
+describe("pnpm check:data", () => {
+  it("passes on the Worker as it is", () => {
+    expect(findViolations(readSources())).toEqual([]);
+  });
+
+  it("refuses a route that reaches the database, naming each line", () => {
+    const violations = findViolations([{ path: "apps/worker/src/routes/bad.ts", text: BAD_ROUTE }]);
+    const found = new Set(violations.map((v: { rule: string }) => v.rule));
+
+    expect(found).toEqual(
+      new Set([
+        "the D1 binding",
+        "drizzle-orm/d1",
+        "an import from data/core",
+        "drizzle(",
+        ".prepare(",
+      ]),
+    );
+  });
+
+  it.each([
+    ["the D1 binding", "const { DB } = env;"],
+    ["the D1 binding", 'const db = env["DB"];'],
+    [".batch(", "await db.batch([a, b]);"],
+    [".exec(", 'await db.exec("DELETE FROM members");'],
+    ["systemScope(", 'const scope = systemScope("because");'],
+    ["an import from data/core", 'const core = await import("./data/core/database");'],
+  ])("refuses %s outside data/core: %s", (rule, line) => {
+    const violations = findViolations([{ path: "apps/worker/src/app.ts", text: line }]);
+    expect(violations.map((v: { rule: string }) => v.rule)).toContain(rule);
+  });
+
+  it("allows the same code inside data/core, and imports of data/core from elsewhere in data/", () => {
+    expect(
+      findViolations([
+        { path: "apps/worker/src/data/core/database.ts", text: BAD_ROUTE },
+        { path: "apps/worker/src/data/index.ts", text: 'export * from "./core/bindings";' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("ignores lines that are only comments", () => {
+    const text = "// Routes never see c.env.DB.\n/* or db.prepare() */\n * nor .batch()\n";
+    expect(findViolations([{ path: "apps/worker/src/app.ts", text }])).toEqual([]);
+  });
+
+  it("allows each pattern only inside the data layer", () => {
+    for (const rule of RULES) {
+      for (const entry of rule.allowed) {
+        expect(entry.startsWith("apps/worker/src/data/")).toBe(true);
+      }
+    }
+  });
+});
+
+describe("pnpm lint", () => {
+  let dir: string;
+
+  // Biome reads overrides only for files on disk, and skips git-ignored ones,
+  // so the route is written into a copy of the repository's layout with the
+  // real biome.json beside it.
+  function lint(path: string, text: string) {
+    const file = join(dir, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return run(bin("biome"), ["lint", "--vcs-enabled=false", path], dir);
+  }
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "fitnessflare-lint-"));
+    copyFileSync(join(root, "biome.json"), join(dir, "biome.json"));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("refuses a route that imports the database layer", () => {
+    const { status, output } = lint("apps/worker/src/routes/bad.ts", BAD_ROUTE);
+
+    expect(status).not.toBe(0);
+    expect(output).toContain("bad.ts:1:25 lint/style/noRestrictedImports");
+    expect(output).toContain("bad.ts:4:21 lint/style/noRestrictedImports");
+  });
+
+  it("refuses the Worker's env from cloudflare:workers outside data/", () => {
+    const text = 'import { env } from "cloudflare:workers";\n\nexport const bindings = env;\n';
+    const { status, output } = lint("apps/worker/src/auth/bad.ts", text);
+
+    expect(status).not.toBe(0);
+    expect(output).toContain("lint/style/noRestrictedImports");
+  });
+
+  it("allows a route that only carries the token", () => {
+    const { status, output } = lint("apps/worker/src/routes/good.ts", GOOD_ROUTE);
+    expect(output).not.toContain("noRestrictedImports");
+    expect(status).toBe(0);
+  });
+
+  it("allows the data layer to import its own core", () => {
+    const text = 'import { orm } from "../core/database";\n\nexport const builder = orm;\n';
+    const { status } = lint("apps/worker/src/data/repos/fine.ts", text);
+    expect(status).toBe(0);
+  });
+});
+
+describe("pnpm typecheck", () => {
+  let dir: string;
+
+  // The route is checked with the Worker's own compiler settings and types,
+  // from a git-ignored folder inside apps/worker so that it resolves the
+  // Worker's dependencies. Its imports point at the real source.
+  function typecheck(text: string) {
+    mkdirSync(join(dir, "routes"), { recursive: true });
+    writeFileSync(join(dir, "routes", "route.ts"), text.replaceAll('"../', '"../../../src/'));
+    return run(bin("tsc"), ["--noEmit", "-p", dir], worker);
+  }
+
+  beforeAll(() => {
+    // `pnpm typecheck` generates the Worker's binding types; a bare `pnpm test` may not have.
+    if (!existsSync(join(worker, "worker-configuration.d.ts"))) {
+      const types = run("pnpm", ["run", "types"], root);
+      if (types.status !== 0) throw new Error(types.output);
+    }
+    mkdirSync(join(worker, ".probes"), { recursive: true });
+    dir = mkdtempSync(join(worker, ".probes", "typecheck-"));
+    writeFileSync(
+      join(dir, "tsconfig.json"),
+      JSON.stringify({
+        extends: "../../tsconfig.json",
+        include: ["routes", "../../worker-configuration.d.ts"],
+      }),
+    );
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("refuses a route that reaches for the D1 binding", () => {
+    const { status, output } = typecheck(BAD_ROUTE);
+
+    expect(status).not.toBe(0);
+    // c.env.DB on lines 7 and 8: routes are typed without the binding.
+    expect(output).toMatch(/route\.ts\(7,\d+\): error TS2339: Property 'DB' does not exist/);
+    expect(output).toMatch(/route\.ts\(8,\d+\): error TS2339: Property 'DB' does not exist/);
+  });
+
+  it("refuses a route that treats the database token as a query builder", () => {
+    const text = `${GOOD_ROUTE}
+export const query = (c: { env: import("../app").AppEnv["Bindings"] }) =>
+  c.env.database.select();
+`;
+    const { status, output } = typecheck(text);
+
+    expect(status).not.toBe(0);
+    expect(output).toMatch(/error TS2339: Property 'select' does not exist on type 'Database'/);
+  });
+
+  it("allows a route that only carries the token", () => {
+    const { status, output } = typecheck(GOOD_ROUTE);
+    expect(output).toBe("");
+    expect(status).toBe(0);
+  });
+});
+
+describe("pnpm db:check", () => {
+  let dir: string;
+
+  beforeAll(() => {
+    mkdirSync(join(worker, ".probes"), { recursive: true });
+    dir = mkdtempSync(join(worker, ".probes", "schema-"));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** Runs the check with the real migrations and the real schema plus `extra`. */
+  function check(extra: string) {
+    const name = dir.slice(worker.length + 1).replaceAll("\\", "/");
+    writeFileSync(
+      join(dir, "schema.ts"),
+      `import { sqliteTable, text } from "drizzle-orm/sqlite-core";\n` +
+        `export * from "../../src/data/core/schema";\n${extra}`,
+    );
+    writeFileSync(
+      join(dir, "drizzle.config.ts"),
+      `import { defineConfig } from "drizzle-kit";\n` +
+        `export default defineConfig({ dialect: "sqlite", schema: "./${name}/schema.ts", out: "./migrations" });\n`,
+    );
+    return run(
+      "node",
+      ["scripts/check-migrations.mjs", "--config", `${name}/drizzle.config.ts`],
+      root,
+    );
+  }
+
+  it("passes on the schema and migrations as they are", () => {
+    const { status, output } = run("node", ["scripts/check-migrations.mjs"], root);
+    expect(output).toContain("the schema and the migrations agree");
+    expect(status).toBe(0);
+  });
+
+  it("fails on a schema change that has no migration", () => {
+    const { status, output } = check(
+      `export const probe = sqliteTable("probe", { id: text("id").primaryKey() });\n`,
+    );
+
+    expect(status).not.toBe(0);
+    expect(output).toContain("the schema has changes with no migration");
+    expect(output).toContain("create_table probe");
+  });
+});

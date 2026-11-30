@@ -1,9 +1,15 @@
 import type { HealthResponse } from "@fitnessflare/schema";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import type { AppBindings } from "./data";
 import { errorBody } from "./http";
 
-export type AppEnv = { Bindings: Env };
+/**
+ * Routes see the Worker's bindings without the D1 binding: `c.env.DB` does not
+ * compile here. The database reaches routes only as `c.env.database`, a token
+ * that functions in data/ accept (implementation plan §4.6).
+ */
+export type AppEnv = { Bindings: AppBindings };
 
 /**
  * Builds the Worker's app. Every route is mounted here, under `/api/v1`, and

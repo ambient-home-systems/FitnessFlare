@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2 and T0.3 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the three Vitest projects with a first test each, the CI workflow, and the deploys to staging and production. T0.4, T0.5 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3 and T0.5 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, and the database foundations: Drizzle, a first migration that creates no table, the `data/core` skeleton and the four guards that keep the database inside it. T0.4 and T0.10 can run side by side; T0.6 can start.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -39,17 +39,21 @@ The full layout, as planned, is in the implementation plan's section 2. What exi
 
 ```text
 wrangler.jsonc          Worker config at the repo root; names resources (D1 `DB`, R2 `BLOBS`), never IDs or hostnames
-vitest.config.ts        Names the three test projects; each has its own vitest.config.ts
+vitest.config.ts        Names the four test projects; each has its own vitest.config.ts
 .github/workflows/      ci.yml: the checks, then a staging deploy on main; deploy.yml: deploys by hand
 apps/worker/            The Worker: Hono API under /api/v1
   src/index.ts          The Worker's default export
   src/app.ts            createApp(): middleware order and every route mount
   src/http.ts           errorBody(), the shared error body
-  test/                 Worker tests, run in workerd; their own tsconfig.json
+  src/data/index.ts     What the rest of the Worker may import from the data layer
+  src/data/core/        The only code that touches D1: schema.ts (Drizzle tables), database.ts, bindings.ts
+  migrations/           One folder per migration, as drizzle-kit writes them; applied by Wrangler
+  drizzle.config.ts     drizzle-kit's config, for `generate` and `check` only
+  test/                 Worker tests, run in workerd against the real migrations; their own tsconfig.json
 apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
   src/strings/          Every word the app shows, in one place
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
-scripts/                Small Node scripts used by the root package scripts; deploy.mjs deploys
+scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project)
 docs/                   Plans, spike reports, and operations.md (every deploy setting, by name)
 ```
 
@@ -61,16 +65,18 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed |
 | `pnpm build` | Build the web app into `apps/web/dist` |
 | `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
-| `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests included |
-| `pnpm test` | Run the three Vitest projects once: `schema` in Node, `worker` in workerd through `@cloudflare/vitest-plugin`, `web` in happy-dom. `pnpm test:watch` keeps them running. `pnpm vitest run --project worker` runs one |
+| `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests and `scripts/` included |
+| `pnpm test` | Run the four Vitest projects once: `schema` in Node, `worker` in workerd through `@cloudflare/vitest-plugin`, `web` in happy-dom, `scripts` in Node (the database guards, tried against a bad route). `pnpm test:watch` keeps them running. `pnpm vitest run --project worker` runs one |
+| `pnpm db:generate --name <what_changed>` | Generate a migration from a change to `apps/worker/src/data/core/schema.ts`. Add `--custom` for a hand-written one |
+| `pnpm db:check` | Fail if the schema has a change with no migration, or the migration folders disagree |
+| `pnpm db:migrate:local` | Apply the migrations to the local database that `pnpm dev` uses. Run it after pulling a new migration |
+| `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database; prints where each database call is allowed |
 | `pnpm run deploy` | Build, apply migrations and deploy production; `pnpm run deploy:staging` for staging. Add `--dry-run` to bundle without contacting Cloudflare. Normally run by GitHub Actions; see `docs/operations.md`. Not `pnpm deploy`, which is a different pnpm command |
 | `pnpm types` | Regenerate `apps/worker/worker-configuration.d.ts` from `wrangler.jsonc`. The file is git-ignored; run this after changing bindings |
 
 To see the built app served by the Worker alone, as in production: `pnpm build`, then `pnpm dev:worker`, then open `http://localhost:8787`.
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys only when the owner starts it from the Actions tab, from `main` only. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`).
-
-Migrations (T0.5) add their commands here when they are built.
+CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm db:check`, `pnpm check:data`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys only when the owner starts it from the Actions tab, from `main` only. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`, `scripts/` for `scripts`).
 
 ## Rules that are easy to break
 
@@ -79,6 +85,7 @@ Migrations (T0.5) add their commands here when they are built.
 This is the rule that matters most. A mistake here shows one family member's health data to another.
 
 - Only `apps/worker/src/data/core/` touches the database. Routes, jobs and tools call repository functions from `apps/worker/src/data/index.ts`, and every one takes a scope.
+- Routes are given the Worker's bindings without `DB`: they get `c.env.database`, a token with no methods that only `data/` can turn into queries. Four guards hold this, and none is loosened to make a change pass: Biome refuses an import of `drizzle-orm/d1`, `data/core` or the `env` of `cloudflare:workers` outside `src/data/`; the types refuse `c.env.DB`; `pnpm check:data` refuses database calls outside `data/core/`; and the permission matrix (T0.8).
 - A scope is made only by `openProfile()` (or `adminScope()` and `systemScope()` for system tables). Never build one by hand, and never pass a member ID to a repository in place of a scope.
 - Every table has an entry in `data/core/policy.ts`, and nothing else decides who may read or write a row. A new table ships with its policy entry and its permission-matrix case in the same pull request.
 - A changed policy entry changes the policy snapshot. A loosened one needs the owner's approval in that pull request.

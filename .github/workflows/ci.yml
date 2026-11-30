@@ -45,9 +45,14 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      # T0.5 adds two steps here: `pnpm db:check` (the schema and the
-      # migrations agree) and `pnpm check:data` (only data/core touches the
-      # database).
+      # A change to the Drizzle schema must come with its migration.
+      - name: Check that the schema and the migrations agree
+        run: pnpm db:check
+
+      # Only apps/worker/src/data/core touches the database. Prints where each
+      # database call is allowed, so a reviewer sees when that list grows.
+      - name: Check that only the data layer reaches the database
+        run: pnpm check:data
 
       - name: Test
         run: pnpm test
