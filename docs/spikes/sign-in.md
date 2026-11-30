@@ -75,10 +75,10 @@ Nothing else needed working round. The Drizzle adapter on D1 behaved as the prob
 
 | The probe's check ([§5.1](../implementation-plan.md#51-what-the-probe-showed)) | Worker tests | End-to-end run | Staging |
 | --- | --- | --- | --- |
-| The library's tables are made by the migrations | Pass | Pass (applied by Wrangler to an empty local database) | Not yet |
+| The library's tables are made by the migrations | Pass | Pass (applied by Wrangler to an empty local database) | Pass (applied by the deploy) |
 | Email and password sign-up, sign-in, reading the session | Pass | Pass | Not yet |
 | An API key created and verified (test only) | Pass | — | — |
-| Passkey registration options, for the app's own host | Pass | — | Not yet |
+| Passkey registration options, for the app's own host | Pass | — | Sign-in options checked; registration needs the owner's session |
 | TOTP enabled, with an `otpauth://` address and backup codes | Pass | — | Not yet |
 | A passkey registered, the session ended, and signed in with the passkey | — (needs a browser) | Pass | The owner, with an iPhone |
 
@@ -96,12 +96,25 @@ Checked beyond the probe, all as Worker tests:
 
 The end-to-end run (`pnpm build`, then `pnpm spike:sign-in`) applies the migrations to an empty local database, starts `wrangler dev` with invented settings, and drives the test page in headless Chromium with a virtual authenticator that holds discoverable credentials and verifies the user, as Face ID does. It signs up, adds a passkey, checks that the authenticator holds one credential for `localhost`, signs out, signs in with the passkey, checks that the credential was used, signs out, and signs in with the password. Each step passed. Wall times in local workerd: sign-up 115 ms, password sign-in 113 ms, adding a passkey 73 ms, passkey sign-in 49 ms. These are not CPU times on Cloudflare.
 
-The Worker bundle is 2.3 MB, 445 KB compressed, within the Workers Paid limit of 10 MB.
+The Worker bundle is 2.3 MB, 445 KB compressed, within the Workers Paid limit of 10 MB. Wrangler measured its startup time at 303 ms on the first staging deploy, within the 1 second limit; T0.7 should watch it as the Worker grows.
+
+## On staging so far
+
+The branch was deployed to staging on 30 Nov 2026 by the Deploy workflow, after its lint, typecheck, database checks and tests passed. The log showed the sign-in migration applied, both Worker secrets set (stored as secrets, not as plain variables), and the hostname and IDs redacted. Then, against the staging address:
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/v1/health` | 200, `{"status":"ok"}` |
+| `GET /api/v1/auth/ok` | 200, `{"ok":true}`: the library runs with its settings |
+| `GET /api/v1/auth/get-session`, no cookie | 200, `null` |
+| `GET /api/v1/auth/passkey/generate-authenticate-options` | 200; `rpId` is the staging hostname itself, not its parent domain |
+| `GET /spike/sign-in` | 200 |
+| `POST /api/v1/auth/sign-in/email` with another site's `Origin` | 403 |
 
 ## Still to do on staging
 
-1. The owner adds `AUTH_SECRET` to the `staging` and `production` GitHub environments ([operations note](../operations.md#3-github-environments)).
-2. This branch is deployed to staging: **Actions** > **Deploy** > **Run workflow**, this branch, target `staging`. The deploy applies the sign-in migration and sets both Worker secrets.
+1. ~~The owner adds `AUTH_SECRET` to the `staging` and `production` GitHub environments.~~ Done.
+2. ~~This branch is deployed to staging.~~ Done; see "On staging so far".
 3. On an iPhone, in Safari, the owner opens `https://<staging hostname>/spike/sign-in` and:
    - signs up with their email address, a password and a name (the first person to sign up is the only one who can);
    - presses **Add a passkey** and accepts with Face ID;
