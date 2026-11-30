@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys) **and T0.5** (the database foundations and the guard). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike) **and T0.7** (sign-in and members). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -162,6 +162,8 @@ Versions are what npm served on 30 Nov 2026. T0.1 installs the current ones and 
 
 **As built (T0.1, 30 Nov 2026).** Installed: pnpm 10.34.9 (pinned in `packageManager`), TypeScript 7.0.2, Biome 2.6.9, Wrangler 4.169.1, Hono 4.13.23, Zod 4.6.7, React 19.3.1, Vite 8.4.0 with `@vitejs/plugin-react` 6.3.0. The Wrangler file's compatibility date is 2026-11-30, and `workers_dev` and `preview_urls` are off at the top level and for staging. Each library is added by the task that first uses it rather than all at once: Vitest and the test plugin with T0.2, Drizzle with T0.5, better-auth with T0.6, Tailwind with T0.10, TanStack Router and Query with T0.11, vite-plugin-pwa with T1.21. The Wrangler file has no bindings yet; the D1 binding `DB` arrives with T0.5 and the R2 bucket with T0.9. (T0.3 brought both forward: see [§11.4](#114-environments-and-deploys).) `packages/schema` holds only `primitives.ts` (the error body) and `api.ts` (the health answer) until T0.4.
 
+**As built (T0.7, 30 Nov 2026).** `src/routes/` exists, with `me.ts`, `admin.ts` and `invitations.ts`. `src/http.ts` has Recipeflare's `jsonBody()`, `invalid()`, `fieldIssues()` and `notFound()`; `queryParams()` is ported when a route first needs it. The sign-in middleware's types (`AppEnv`, `Actor`, `AuthError`) are in `src/auth/types.ts`, and `app.ts` re-exports `AppEnv`.
+
 ```text
 wrangler.jsonc          Worker config at the repo root; names resources, never IDs or hostnames
 apps/worker/
@@ -318,6 +320,7 @@ That is one indexed read per request for someone else's profile and none for you
 - **Types.** Routes are typed with `AppBindings`, which is the Worker's `Env` without `DB` and with `database`, a `Database` token, in its place. The Worker's entry point calls `appBindings(env)` from `data/` once per request, so `DB` is not on `c.env` at run time either. The token is a class with a private field and no methods; only `orm()` in `data/core/database.ts` turns it into a query builder. So `c.env.DB` does not compile in a route, and neither does using the token as a query builder. The types alone do not refuse the import of a `data/core` file; the lint rule and the script do.
 - **Lint.** An override in `biome.json` applies `noRestrictedImports` to `apps/worker/src/**` except `src/data/**`. It refuses `drizzle-orm/d1`, any path through `data/core`, and also the `env` export of `cloudflare:workers`, which would hand any module the raw bindings. Worker tests are outside the rule: their setup applies migrations through `env.DB`. The exception for `src/auth/` arrives with T0.6, when there is an adapter to allow. (T0.6 put the adapter in `data/core/` instead, so no exception was needed: see [§5.3](#53-what-the-library-owns).)
 - **The script** looks for the five calls listed above, and also for the D1 binding (`.DB`, `["DB"]`, or `DB` taken out of an object), `drizzle-orm/d1`, and an import through `data/core`. Each is allowed in `src/data/core/` only, except the `data/core` import, which all of `src/data/` may make. Lines that are only a comment are skipped. `.exec(` also matches a regular expression's `exec`, so code outside the data layer uses `match` or `matchAll`. Repositories in `data/repos/` will call `scope.batch()` ([§4.4](#44-repositories)); T0.8 decides whether that widens `.batch(` or the helper takes another name, and the change shows in the printed list.
+- **`authAdapter`** (T0.7). The lint rule now has two overrides: one for `src/**` outside `src/data/` and `src/auth/`, which also refuses importing `authAdapter` from `data/`, and one for `src/auth/`, which refuses only what it did before. So only `src/auth/` can hand the sign-in library the database. The members and invitations functions that T0.7 added to `data/core/members.ts` take the database token, like `authAdapter`; they are called from `src/auth/` and the admin routes only, and T0.8 puts them behind `systemScope()` and `adminScope()` ([§4.4](#44-repositories)).
 - **Their test.** `scripts/data-guard.test.ts`, in a fourth Vitest project, `scripts`, writes a route file that imports `data/core`, imports `drizzle-orm/d1` and calls `c.env.DB.prepare()`, and checks that Biome, TypeScript and the script each refuse it, while a route that only carries the token passes all three. If someone switches a guard off, that test fails.
 
 ### 4.7 The permission matrix
@@ -380,6 +383,14 @@ As in Recipeflare, every route under `/api/v1` except health and the sign-in lib
 
 A new way in is a new provider file in `apps/worker/src/auth/`, never a branch in a route. This is also what makes the fallback cheap: Recipeflare's Access provider is a file that can be brought over.
 
+**As built (T0.7, 30 Nov 2026).** `requireActor` in `src/auth/middleware.ts`, ported from Recipeflare's `requireMember`, asks `sessionProvider` (`session.ts`) and then `devProvider` (`dev.ts`).
+
+- **Session.** A request is the session provider's if it carries the library's session cookie (`better-auth.session_token`, with or without `__Secure-`). It reads the session with the library's `getSession`; a cookie that names no valid session is refused with 401 `session_invalid` and no other provider is asked. With a cookie but no `APP_ORIGIN` or `AUTH_SECRET` it answers 503. When the library extends a session it sends a new cookie, and the middleware passes it on with the answer.
+- **Dev.** Recipeflare's: `AUTH_MODE=dev` and a loopback hostname (`localhost`, a name under it, `127.x.x.x`, `::1`), else it stays silent and the request is unauthenticated. It signs in `DEV_MEMBER_EMAIL` as a member with no sign-in library user.
+- **The member.** `memberForSignIn()` in `data/core/members.ts` finds the member by the library's user ID (by address for the dev provider), and on a first request makes one in a single batch: on an install with no members, the owner, but only for the first user the library made (oldest `created_at`, then ID); otherwise only with an open invitation for that address made before the user was, whose role it takes and which it marks accepted in the same batch. A sign-in with no member is refused 403 `not_a_member`, and a disabled member 403 `member_disabled`.
+- **The actor** on the context is `{ member, method, authUserId }`. T0.8 adds the limit a credential carries.
+- **Order.** In `createApp()`: health; the library's routes behind the rate limit and the same-origin check; the invitation lookup behind the rate limit; then `requireActor`, then `sameOriginWrites` for every route after them, as [§4.5](#45-routes-and-guards) says. A consequence: any unknown path under `/api/v1` answers 401 to someone not signed in, and 404 only once signed in. Paths under `/api` outside `/api/v1` still answer 404.
+
 ### 5.3 What the library owns
 
 - **Its tables** (`user`, `session`, `account`, `verification`, `passkey`, `twoFactor`, `rateLimit`; `apikey` in Phase 4). They are generated into `apps/worker/src/auth/auth-schema.ts` by `npx auth@latest generate --adapter drizzle --dialect sqlite`, which needs no database connection, and migrated like every other table. The library reaches them through its Drizzle adapter, in `src/auth/` only. They keep the library's column names.
@@ -389,11 +400,11 @@ A new way in is a new provider file in `apps/worker/src/auth/`, never a branch i
 
 **As built (T0.6, 30 Nov 2026).** The spike's report is [spikes/sign-in.md](spikes/sign-in.md); it names every setting. Every check passed, including the owner's passkey sign-in on an iPhone against staging, and a password sign-in took 103 ms of CPU time there. The owner's verdict is go. Where the build differs from the above:
 
-- **The adapter and the tables live in `src/data/core/`**, as `auth-adapter.ts` and the generated `auth-schema.ts`, not in `src/auth/`. `src/auth/` imports `authAdapter` from `data/index.ts`, so none of the four guards of [§4.6](#46-how-the-rule-is-enforced) widened and `src/auth/` needs no lint exception. Still open for T0.7: nothing yet stops a route calling `authAdapter`.
+- **The adapter and the tables live in `src/data/core/`**, as `auth-adapter.ts` and the generated `auth-schema.ts`, not in `src/auth/`. `src/auth/` imports `authAdapter` from `data/index.ts`, so none of the four guards of [§4.6](#46-how-the-rule-is-enforced) widened and `src/auth/` needs no lint exception. T0.7 closed what was left open here: a lint rule refuses `authAdapter` outside `src/auth/` ([§4.6](#46-how-the-rule-is-enforced)).
 - **The adapter is `@better-auth/drizzle-adapter/relations-v2`**, the entry written for Drizzle 1.0; the default entry makes the CLI write relations that Drizzle 1.0 does not export. `pnpm auth:generate` runs the CLI against `apps/worker/auth.config.ts`; then `pnpm db:generate` makes the migration as usual.
 - **The tables are `user`, `session`, `account`, `verification`, `passkey`, `two_factor` and `rate_limit`**, with snake_case columns, integer-millisecond timestamps and the library's own IDs. Their migration is `20261130170052_sign_in_tables`.
 - **`APP_ORIGIN` is made by the deploy** from `APP_HOSTNAME`; only `AUTH_SECRET` is a new GitHub secret. Both are declared under `secrets.required` in `wrangler.jsonc`. With either missing or malformed, the sign-in routes answer 503.
-- **Until invitations exist, only the first person on an empty install can sign up**, through a `databaseHooks.user.create.before` hook. T0.7 replaces it with the invitation check.
+- **Until invitations exist, only the first person on an empty install can sign up**, through a `databaseHooks.user.create.before` hook. T0.7 replaced it with the invitation check ([§5.4](#54-keeping-strangers-out)).
 - **The library's rate limiter is turned on explicitly**: it is otherwise on only when the library believes it is in production.
 
 ### 5.4 Keeping strangers out
@@ -407,6 +418,18 @@ With its own sign-in the app faces the internet without Cloudflare Access in fro
 - **Forgotten password.** Until email exists, the owner or an admin makes a one-time reset link for the member. The owner's own way back is a passkey or a backup code, and `docs/operations.md` says what to do if both are lost.
 - **Writes come from the app.** As in Recipeflare, a small middleware in front of the member lookup requires a same-origin `Sec-Fetch-Site` or a JSON or binary content type on every write, and the library is given the app's own origin as its only trusted origin.
 - **No side doors.** `workers_dev` and `preview_urls` are off for staging and production.
+
+**As built (T0.7, 30 Nov 2026).**
+
+- **Invitations.** `POST /api/v1/admin/invitations` takes the client's ID, an address and a role (`admin` or `member`, never `owner`). Its link is `<APP_ORIGIN>/invitation#<token>`: the token is after `#`, so it never reaches a server log when the page opens. The token is an HMAC of the invitation's ID under `AUTH_SECRET`, so a repeat with the same ID gives the same link and a copy of the database alone cannot make one; only its SHA-256 is stored. A new invitation replaces any open one for the address, and a partial unique index keeps it to one. It lasts 7 days and is spent on use. An address that is already a member is refused 409. If the address has a library user and no member (a sign-up that was never let in), inviting it removes that user, so the invitee can sign up. Changing `AUTH_SECRET` makes open invitations' links stop working, as it already signs everyone out.
+- **Signing up with one.** The library's own sign-up, `POST /api/v1/auth/sign-up/email`, with an extra field `invitation` holding the token. The `user.create.before` hook (`src/auth/gate.ts`) lets the sign-up through if the token names an open, unexpired invitation for that address, or if the install is empty (no member and no user). The hook only reads. Two sign-ups at once on an empty install can both pass it; the member batch above gives only the first an owner's row, and the other is refused 403 on every request.
+- **Looking one up.** `GET /api/v1/invitations/:token`, with no sign-in, answers the address and expiry of an open invitation, or 404, so the accept-invitation screen (T0.11, T0.12) can show who it is for. Not in [§6.5](#65-the-api-as-planned)'s planned routes; added for that screen.
+- **Who may manage whom.** The owner manages admins and members; an admin manages members only; nobody manages themself; nobody is made owner. "Manage" covers changing role or status, making a reset link, and inviting at a role. Being an admin reads nobody's data.
+- **Disabling.** `PATCH /api/v1/admin/members/:id` with `status: "disabled"` ends the member's sessions through the library. A `session.create.before` hook refuses a new session for a disabled member by any method, and the middleware refuses the member on every request.
+- **Reset links.** `POST /api/v1/admin/members/:id/reset-link` calls the library's `requestPasswordReset` on the server; the library's `sendResetPassword` option hands the token to the route instead of sending an email. The link is `<APP_ORIGIN>/reset-password#<token>`, lasts 24 hours, works once, and sets the password through the library's `POST /api/v1/auth/reset-password`, which then ends the member's sessions (`revokeSessionsOnPasswordReset`). The library's own `POST /request-password-reset` is in `disabledPaths`, so nobody can ask for a token over HTTP. Nobody can make a link for the owner; [operations](operations.md) says what the owner does if locked out.
+- **The second-factor prompt.** `GET /api/v1/me` answers `signIn: { method, password, passkeys, totp, askForSecondFactor }`. `askForSecondFactor` is true for a member with a password and neither a passkey nor TOTP. Nothing is blocked.
+- **Rate limits.** The Rate Limiting binding `AUTH_RATE_LIMIT` (namespaces `7301` production and `7302` staging, chosen here, not assigned by Cloudflare) counts every `POST` under `/api/v1/auth` and every invitation lookup, by `cf-connecting-ip`: 20 a minute, then 429 `rate_limited`. Cloudflare's documentation advises against keying by address, since many people can share one; nothing else identifies someone not yet signed in, and 20 a minute leaves room for a household behind one address. The count is per location and approximate. The library's own limiter, 3 sign-in attempts in 10 seconds per address and path, stays behind it.
+- **Same origin.** `sameOriginWrites` is Recipeflare's. It runs on the library's routes as well as ours, beside the library's own `trustedOrigins` check.
 
 ### 5.5 Local development and tests
 
@@ -435,6 +458,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 | `water_entries` | `member_id`, `local_date`, `amount_ml`, `container_id` (nullable), `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
 
 `water_entries` arrives in Phase 0 with its repository and API, and no screen, so that the matrix has a family-written table from the first day. `water_containers` and its foreign key follow in Phase 1.
+
+**As built (T0.7, 30 Nov 2026).** Migration `20261130194818_members_and_invitations`. `members` is as above, with `auth_user_id` a foreign key to the library's `user` that becomes null if the user is deleted, unique indexes on `email` and `auth_user_id`, `status` defaulting to `active`, `time_zone` to `UTC` (settings arrive in T1.7) and `version` to 1. `invitations` is as above, with `invited_by_member_id` cascading from `members`, a unique index on `token_hash`, a partial unique index on `email` where `accepted_at` is null (one open invitation per address), and an index on `invited_by_member_id`. Both tables get their policy entries (system) and matrix cases with T0.8, which builds the policy table.
 
 ### 6.2 Phase 1
 
@@ -483,7 +508,14 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | Route | Answers | Task |
 | --- | --- | --- |
 | `GET /api/v1/health` | `{ "status": "ok" }`, with no sign-in | T0.1 |
-| Any other path under `/api` | 404 with the shared error body | T0.1 |
+| Any other path under `/api` | 404 with the shared error body; under `/api/v1`, 401 first to someone not signed in | T0.1, T0.7 |
+| `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, and the profiles they may open (their own until T0.8) | T0.7 |
+| `GET /api/v1/invitations/:token` | The address and expiry of an open invitation, with no sign-in; else 404 | T0.7 |
+| `GET /api/v1/admin/members` | Every member. Owner and admins | T0.7 |
+| `PATCH /api/v1/admin/members/:id` | `{ version, role?, status? }`; 409 with the current row on a stale version | T0.7 |
+| `POST /api/v1/admin/members/:id/reset-link` | `{ link, expiresAt }`, 201 | T0.7 |
+| `GET, POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/:id` | Open invitations; a new one with its link (201); withdrawing one (204) | T0.7 |
+| `GET, POST /api/v1/auth/*` | The sign-in library; sign-up takes an extra `invitation` field | T0.6, T0.7 |
 
 **As planned.**
 
@@ -516,6 +548,9 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `energy.ts` | The energy target, as pure functions ([§7.2](#72-the-energy-target)) |
 | `api.ts` | Request and response schemas per route |
 | `fixtures/` | Invented members, foods, meals and days for tests and mock screens; a separate entry point so they stay out of production bundles |
+| `members.ts` | (T0.7) Roles, statuses, the member, `/me`, invitations and the admin routes' bodies |
+
+**As built (T0.7, 30 Nov 2026).** `id.ts` exists with `newId()` (UUIDv7, Recipeflare's) and the `Id` schema, because members needed IDs before T0.4 runs; T0.4 adds the rest of the module. `members.ts` holds the shapes of [§5.4](#54-keeping-strangers-out)'s routes and `INVITATION_FIELD`, the name of the sign-up's extra field.
 
 ### 7.2 The energy target
 

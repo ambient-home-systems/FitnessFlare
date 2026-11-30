@@ -3,6 +3,7 @@ import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth/minimal";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
+import { signInGate } from "../../src/auth/gate";
 import { authOptions } from "../../src/auth/options";
 import { readAuthSettings } from "../../src/auth/settings";
 import { appBindings, authAdapter } from "../../src/data";
@@ -54,7 +55,10 @@ describe("API keys (Phase 4), through the Drizzle adapter", () => {
     const settings = readAuthSettings(env);
     if (settings === null) throw new Error("The test settings are missing");
     const auth = betterAuth({
-      ...authOptions(settings, { plugins: [apiKey()] }),
+      ...authOptions(settings, {
+        plugins: [apiKey()],
+        gate: signInGate(appBindings(env).database),
+      }),
       database: authAdapter(appBindings(env).database, { apikey }),
     });
 

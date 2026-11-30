@@ -1,0 +1,167 @@
+import {
+  CreateInvitationRequest,
+  type CreateInvitationResponse,
+  type InvitationsResponse,
+  type MemberResponse,
+  type MemberRole,
+  type MembersResponse,
+  type ResetLinkResponse,
+  UpdateMemberRequest,
+} from "@fitnessflare/schema";
+import { type Context, Hono } from "hono";
+import { authFor, RESET_LINK_SECONDS } from "../auth";
+import { adminOnly } from "../auth/middleware";
+import { invitationToken, tokenHash } from "../auth/tokens";
+import type { AppEnv } from "../auth/types";
+import {
+  createInvitation,
+  deleteOpenInvitation,
+  getMember,
+  listMembers,
+  listOpenInvitations,
+  unenrolledUserId,
+  updateMember,
+} from "../data";
+import { errorBody, jsonBody, notFound } from "../http";
+
+/** How long an invitation link lasts. */
+export const INVITATION_DAYS = 7;
+
+const RANK: Record<MemberRole, number> = { owner: 3, admin: 2, member: 1 };
+
+/**
+ * Whether one role may act on another, or give it. The owner manages admins
+ * and members; an admin manages members only. Nobody manages themself or
+ * someone of their own rank here, and nobody is made owner.
+ */
+function outranks(actor: MemberRole, other: MemberRole): boolean {
+  return RANK[actor] > RANK[other];
+}
+
+const forbidden = (c: Context<AppEnv>) =>
+  c.json(errorBody("forbidden", "Your role cannot do this to this member"), 403);
+
+const notConfigured = (c: Context<AppEnv>) =>
+  c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
+
+/**
+ * `/api/v1/admin`: members, invitations and reset links. The owner and
+ * admins only. Managing the install gives no access to anyone's data: nothing
+ * here reads a profile.
+ */
+export const adminRoutes = new Hono<AppEnv>()
+  .use(adminOnly)
+  .get("/members", async (c) => {
+    const body: MembersResponse = { members: await listMembers(c.env.database) };
+    return c.json(body);
+  })
+  .patch("/members/:id", jsonBody(UpdateMemberRequest), async (c) => {
+    const actor = c.get("actor").member;
+    const change = c.req.valid("json");
+    const target = await getMember(c.env.database, c.req.param("id"));
+    if (target === null) return notFound(c);
+    if (target.member.version !== change.version) {
+      const body: MemberResponse = { member: target.member };
+      return c.json({ ...errorBody("version_conflict", "This member was changed"), ...body }, 409);
+    }
+    if (
+      !outranks(actor.role, target.member.role) ||
+      (change.role !== undefined && !outranks(actor.role, change.role))
+    ) {
+      return forbidden(c);
+    }
+
+    const result = await updateMember(c.env.database, target.member.id, change.version, {
+      ...(change.role ? { role: change.role } : {}),
+      ...(change.status ? { status: change.status } : {}),
+    });
+    if (result === null) return notFound(c);
+    if ("stale" in result) {
+      const body: MemberResponse = { member: result.stale };
+      return c.json({ ...errorBody("version_conflict", "This member was changed"), ...body }, 409);
+    }
+
+    // A disabled member's sessions end now. They are refused on every request
+    // anyway; this also stops them using the sign-in library's own routes.
+    if (result.updated.status === "disabled" && target.authUserId !== null) {
+      const library = authFor(c);
+      if (library !== null) {
+        const context = await library.auth.$context;
+        await context.internalAdapter.deleteUserSessions(target.authUserId);
+      }
+    }
+    const body: MemberResponse = { member: result.updated };
+    return c.json(body);
+  })
+  .post("/members/:id/reset-link", async (c) => {
+    const actor = c.get("actor").member;
+    const target = await getMember(c.env.database, c.req.param("id"));
+    if (target === null) return notFound(c);
+    if (!outranks(actor.role, target.member.role)) return forbidden(c);
+    const authUserId = target.authUserId;
+    if (authUserId === null) {
+      return c.json(errorBody("no_sign_in", "This member has no password to reset"), 409);
+    }
+
+    let token: string | null = null;
+    const library = authFor(c, {
+      onResetToken: (userId, made) => {
+        if (userId === authUserId) token = made;
+      },
+    });
+    if (library === null) return notConfigured(c);
+    await library.auth.api.requestPasswordReset({ body: { email: target.member.email } });
+    if (token === null) throw new Error("The sign-in library made no reset token");
+
+    const body: ResetLinkResponse = {
+      link: `${library.settings.origin}/reset-password#${token}`,
+      expiresAt: new Date(Date.now() + RESET_LINK_SECONDS * 1000).toISOString(),
+    };
+    return c.json(body, 201);
+  })
+  .get("/invitations", async (c) => {
+    const body: InvitationsResponse = {
+      invitations: await listOpenInvitations(c.env.database),
+    };
+    return c.json(body);
+  })
+  .post("/invitations", jsonBody(CreateInvitationRequest), async (c) => {
+    const actor = c.get("actor").member;
+    const request = c.req.valid("json");
+    if (!outranks(actor.role, request.role)) return forbidden(c);
+    const library = authFor(c);
+    if (library === null) return notConfigured(c);
+
+    // Someone who signed up with this address and was never let in would
+    // otherwise stop the invitee signing up. That sign-in can do nothing, so
+    // it is removed.
+    const unenrolled = await unenrolledUserId(c.env.database, request.email);
+    if (unenrolled !== null) {
+      const context = await library.auth.$context;
+      await context.internalAdapter.deleteUser(unenrolled);
+    }
+
+    const token = await invitationToken(library.settings.secret, request.id);
+    const result = await createInvitation(c.env.database, {
+      id: request.id,
+      email: request.email,
+      role: request.role,
+      invitedByMemberId: actor.id,
+      tokenHash: await tokenHash(token),
+      expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000).toISOString(),
+    });
+    if ("refused" in result) {
+      return result.refused === "id_taken"
+        ? c.json(errorBody("id_taken", "That ID is already in use"), 409)
+        : c.json(errorBody("already_a_member", "Someone with this address is a member"), 409);
+    }
+    const body: CreateInvitationResponse = {
+      invitation: result.invitation,
+      link: `${library.settings.origin}/invitation#${token}`,
+    };
+    return c.json(body, 201);
+  })
+  .delete("/invitations/:id", async (c) => {
+    await deleteOpenInvitation(c.env.database, c.req.param("id"));
+    return c.body(null, 204);
+  });

@@ -36,7 +36,39 @@
   },
   "overrides": [
     {
-      "includes": ["apps/worker/src/**", "!apps/worker/src/data/**"],
+      "includes": ["apps/worker/src/**", "!apps/worker/src/data/**", "!apps/worker/src/auth/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "drizzle-orm/d1": "Only apps/worker/src/data/ may import the database layer. Import repository functions from data/index.ts instead (implementation plan §4.6).",
+                  "cloudflare:workers": {
+                    "importNames": ["env"],
+                    "message": "The Worker's env holds the D1 binding. Routes read their bindings from the request context, where the database is a token (implementation plan §4.6)."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["**/data/core", "**/data/core/**"],
+                    "message": "Only apps/worker/src/data/ may import the database layer. Import repository functions from data/index.ts instead (implementation plan §4.6)."
+                  },
+                  {
+                    "group": ["**/data", "**/data/index", "**/data/index.ts"],
+                    "importNamePattern": "authAdapter",
+                    "message": "authAdapter is the sign-in library's way into the database, for src/auth/ only. Routes read the actor from the request context (implementation plan §5.3)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/worker/src/auth/**"],
       "linter": {
         "rules": {
           "style": {

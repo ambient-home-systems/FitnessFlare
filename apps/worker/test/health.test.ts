@@ -14,9 +14,16 @@ describe("GET /api/v1/health", () => {
 
 describe("an unknown path under /api", () => {
   it("answers 404 with the shared error body, not the web app's page", async () => {
-    const response = await exports.default.fetch("https://fitnessflare.test/api/v1/nope");
+    const response = await exports.default.fetch("https://fitnessflare.test/api/nope");
 
     expect(response.status).toBe(404);
     expect(ErrorBody.parse(await response.json()).error.code).toBe("not_found");
+  });
+
+  it("under /api/v1 asks for sign-in first, so nothing is learned about which paths exist", async () => {
+    const response = await exports.default.fetch("https://fitnessflare.test/api/v1/nope");
+
+    expect(response.status).toBe(401);
+    expect(ErrorBody.parse(await response.json()).error.code).toBe("unauthenticated");
   });
 });
