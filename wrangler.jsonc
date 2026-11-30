@@ -11,6 +11,10 @@
   // Declared so that tests and production run with the same flags.
   "compatibility_flags": ["nodejs_compat"],
   "upload_source_maps": true,
+  // Worker secrets, set by scripts/deploy.mjs from the deploy environment and
+  // named in docs/operations.md. Listed here so that their types exist
+  // without a .dev.vars file. Not inherited: repeated under env.staging.
+  "secrets": { "required": ["APP_ORIGIN", "AUTH_SECRET"] },
   "observability": { "enabled": true },
   // The app has its own sign-in and nothing else in front of it, so it is
   // reached only through its own hostname: no workers.dev address and no
@@ -47,6 +51,7 @@
   // level is repeated here with a staging name.
   "env": {
     "staging": {
+      "secrets": { "required": ["APP_ORIGIN", "AUTH_SECRET"] },
       "workers_dev": false,
       "preview_urls": false,
       "d1_databases": [

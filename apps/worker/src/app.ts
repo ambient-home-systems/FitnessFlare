@@ -1,6 +1,7 @@
 import type { HealthResponse } from "@fitnessflare/schema";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { createAuth, readAuthSettings } from "./auth";
 import type { AppBindings } from "./data";
 import { errorBody } from "./http";
 
@@ -15,14 +16,19 @@ export type AppEnv = { Bindings: AppBindings };
  * Builds the Worker's app. Every route is mounted here, under `/api/v1`, and
  * the order of the middleware in front of them is fixed here too.
  *
- * Only the health route exists so far. Sign-in (T0.7) and the authorization
- * layer (T0.8) go in front of everything registered after it.
+ * Health and the sign-in library's own routes need no session. The sign-in
+ * middleware (T0.7) and the authorization layer (T0.8) go in front of
+ * everything registered after them.
  */
 export function createApp() {
-  const v1 = new Hono<AppEnv>().get("/health", (c) => {
-    const body: HealthResponse = { status: "ok" };
-    return c.json(body);
-  });
+  const v1 = new Hono<AppEnv>()
+    .get("/health", (c) => {
+      const body: HealthResponse = { status: "ok" };
+      return c.json(body);
+    })
+    // The sign-in library answers everything under /api/v1/auth itself.
+    .get("/auth/*", signIn)
+    .post("/auth/*", signIn);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 
@@ -42,3 +48,23 @@ export function createApp() {
 }
 
 export type AppType = ReturnType<typeof createApp>;
+
+/** Hands a request to the sign-in library, built for this request. */
+async function signIn(c: Context<AppEnv>): Promise<Response> {
+  const settings = readAuthSettings(c.env);
+  if (settings === null) {
+    // Never run with a guessed address or secret. The deploy sets both.
+    return c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
+  }
+  return createAuth(settings, c.env.database, waitUntilOf(c)).handler(c.req.raw);
+}
+
+/** The request's `waitUntil`, when there is one: `app.request()` in a test has none. */
+function waitUntilOf(c: Context<AppEnv>) {
+  try {
+    const ctx = c.executionCtx;
+    return (promise: Promise<unknown>) => ctx.waitUntil(promise);
+  } catch {
+    return undefined;
+  }
+}

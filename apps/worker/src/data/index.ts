@@ -5,5 +5,6 @@
 // Repositories and `openProfile()` are added here by T0.8. Every repository
 // function takes a scope.
 
+export { authAdapter } from "./core/auth-adapter";
 export { type AppBindings, appBindings } from "./core/bindings";
 export type { Database } from "./core/database";

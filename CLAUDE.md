@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person and family sharing. It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3 and T0.5 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, and the database foundations: Drizzle, a first migration that creates no table, the `data/core` skeleton and the four guards that keep the database inside it. T0.4 and T0.10 can run side by side; T0.6 can start.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1, T0.2, T0.3, T0.5 and T0.6 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), and the sign-in spike: better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`, whose verdict the owner gave as go. T0.7 can start; T0.4 and T0.10 can run side by side.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -45,13 +45,17 @@ apps/worker/            The Worker: Hono API under /api/v1
   src/index.ts          The Worker's default export
   src/app.ts            createApp(): middleware order and every route mount
   src/http.ts           errorBody(), the shared error body
+  src/auth/             Sign-in: the library's options (options.ts), its settings (settings.ts), createAuth() (index.ts)
   src/data/index.ts     What the rest of the Worker may import from the data layer
-  src/data/core/        The only code that touches D1: schema.ts (Drizzle tables), database.ts, bindings.ts
+  src/data/core/        The only code that touches D1: schema.ts (Drizzle tables), database.ts, bindings.ts,
+                        auth-adapter.ts (the sign-in library's way in) and auth-schema.ts (its tables, generated)
   migrations/           One folder per migration, as drizzle-kit writes them; applied by Wrangler
   drizzle.config.ts     drizzle-kit's config, for `generate` and `check` only
+  auth.config.ts        The sign-in library's config for its CLI, for `pnpm auth:generate` only
   test/                 Worker tests, run in workerd against the real migrations; their own tsconfig.json
 apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
   src/strings/          Every word the app shows, in one place
+  spike/, src/spike/    The sign-in spike's test page (T0.6); T0.12 deletes it
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
 scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project)
 docs/                   Plans, spike reports, and operations.md (every deploy setting, by name)
@@ -62,7 +66,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | Command | Does |
 | --- | --- |
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed |
+| `pnpm dev` | Worker (`wrangler dev --local`, port 8787) and web app (Vite, port 5173) together. Open `http://localhost:5173`; Vite proxies `/api` to the Worker, so the app and the API share one origin. No Cloudflare account is needed. Sign-in needs `.dev.vars`: copy `.dev.vars.example` |
 | `pnpm build` | Build the web app into `apps/web/dist` |
 | `pnpm lint` | Biome lint and format check. `pnpm format` applies fixes. Markdown is not formatted |
 | `pnpm typecheck` | Regenerate the Worker's types, then run TypeScript in every package, the Worker's tests and `scripts/` included |
@@ -70,6 +74,8 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm db:generate --name <what_changed>` | Generate a migration from a change to `apps/worker/src/data/core/schema.ts`. Add `--custom` for a hand-written one |
 | `pnpm db:check` | Fail if the schema has a change with no migration, or the migration folders disagree |
 | `pnpm db:migrate:local` | Apply the migrations to the local database that `pnpm dev` uses. Run it after pulling a new migration |
+| `pnpm auth:generate` | Regenerate the sign-in library's tables into `apps/worker/src/data/core/auth-schema.ts` after changing its options or version; then `pnpm db:generate` |
+| `pnpm spike:sign-in` | The sign-in spike's end-to-end run: a local Worker with an empty database, Chromium with a virtual authenticator, the passkey story. Run `pnpm build` first. Needs Playwright's Chromium, so not in CI |
 | `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database; prints where each database call is allowed |
 | `pnpm run deploy` | Build, apply migrations and deploy production; `pnpm run deploy:staging` for staging. Add `--dry-run` to bundle without contacting Cloudflare. Normally run by GitHub Actions; see `docs/operations.md`. Not `pnpm deploy`, which is a different pnpm command |
 | `pnpm types` | Regenerate `apps/worker/worker-configuration.d.ts` from `wrangler.jsonc`. The file is git-ignored; run this after changing bindings |
@@ -123,6 +129,8 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - The dev provider must stay refused off localhost. A request a provider recognises but finds wrong is refused; it never falls through to another provider.
 - The sign-in library's writes are not atomic on D1. Never tie a write of ours to one of its writes.
 - The sign-in library and its plugins are pinned to one exact version. Moving it is its own pull request.
+- The library's tables are generated (`pnpm auth:generate`), never edited by hand, and reached only through `authAdapter` in `data/core/`. Its adapter is the `relations-v2` entry, the one for Drizzle 1.0.
+- `AUTH_SECRET` and `APP_ORIGIN` are Worker secrets. Without them the sign-in routes answer 503; never give them a fallback value in code.
 - Nobody signs up without an invitation, except the first person on an empty install.
 - A second factor is asked for and never forced: a member may sign in with a password alone. That is the owner's decision; do not add a block.
 - The passkey relying-party ID is the app's own host. Never set it to a parent domain: the owner uses that domain for other apps, some with passkeys of their own.

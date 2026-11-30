@@ -14,6 +14,10 @@
 //                      Worker has no address at all.
 //   REQUIRE_HOSTNAME   Set to "true" to fail when APP_HOSTNAME is missing. CI
 //                      sets it, so a deploy never leaves the app unreachable.
+//   AUTH_SECRET        The sign-in library's signing secret, at least 32
+//                      characters. Required by any deploy with a hostname, and
+//                      passed to the Worker as a secret. The Worker's other
+//                      sign-in setting, APP_ORIGIN, is made from APP_HOSTNAME.
 //
 // Wrangler reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID itself.
 //
@@ -32,11 +36,14 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const migrationsDir = join(root, "apps", "worker", "migrations");
 
 /**
- * Worker secrets taken from the environment when they are set. None yet: the
- * sign-in secret arrives with T0.6 and provider keys with T1.9. Each is named
- * in docs/operations.md, and passed to this script by the deploy jobs.
+ * Worker secrets taken from the environment when they are set: the sign-in
+ * secret (T0.6), and provider keys from T1.9. Each is named in
+ * docs/operations.md, and passed to this script by the deploy jobs.
  */
-const SECRET_NAMES = [];
+const SECRET_NAMES = ["AUTH_SECRET"];
+
+/** The shortest AUTH_SECRET accepted, as in apps/worker/src/auth/settings.ts. */
+const MIN_SECRET_LENGTH = 32;
 
 function fail(message) {
   console.error(`deploy: ${message}`);
@@ -143,6 +150,15 @@ if (hostname !== "" && !validHostname(hostname)) {
 }
 hiddenNames = hostname === "" ? [] : namesToHide(hostname);
 
+// A Worker that can be reached must be able to sign people in. Without the
+// secret its sign-in routes answer 503, so the deploy stops here instead.
+const authSecret = process.env.AUTH_SECRET?.trim() ?? "";
+if (!dryRun && hostname !== "" && authSecret.length < MIN_SECRET_LENGTH) {
+  fail(
+    `AUTH_SECRET is not set or is shorter than ${MIN_SECRET_LENGTH} characters. Add it as a secret of this deploy environment.`,
+  );
+}
+
 run("build the web app", "pnpm", ["run", "build"]);
 
 if (dryRun) {
@@ -166,6 +182,11 @@ if (dryRun) {
 const secrets = SECRET_NAMES.map((name) => [name, process.env[name]?.trim() ?? ""]).filter(
   ([, value]) => value !== "",
 );
+if (hostname !== "") {
+  // The sign-in library's address, and the passkey's relying party: always
+  // the app's own hostname, never a parent domain.
+  secrets.push(["APP_ORIGIN", `https://${hostname}`]);
+}
 
 const deployArgs = ["exec", "wrangler", "deploy", ...envArgs];
 if (hostname !== "") {

@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local sign-in (pnpm dev). Never commit .dev.vars.
+# The origin the browser uses: Vite's port with pnpm dev, 8787 with pnpm dev:worker alone.
+APP_ORIGIN=http://localhost:5173
+# Any string of 32 characters or more, for this computer only. For example: openssl rand -hex 32
+AUTH_SECRET=replace-with-a-local-secret-of-at-least-32-characters
