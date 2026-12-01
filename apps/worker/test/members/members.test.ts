@@ -144,11 +144,15 @@ describe("invitations", () => {
   });
 
   it("can be looked up by token, without signing in, by the accept-invitation screen", async () => {
-    const response = await new Browser().api("GET", `/invitations/${samInvitation.token}`);
+    const response = await new Browser().api("POST", "/invitations/lookup", {
+      token: samInvitation.token,
+    });
 
     expect(response.status).toBe(200);
     expect(InvitationLookupResponse.parse(await response.json()).email).toBe(sam.email);
-    expect((await new Browser().api("GET", `/invitations/${"b".repeat(43)}`)).status).toBe(404);
+    expect(
+      (await new Browser().api("POST", "/invitations/lookup", { token: "b".repeat(43) })).status,
+    ).toBe(404);
   });
 
   it("do not let another address sign up with the link", async () => {
@@ -180,9 +184,10 @@ describe("invitations", () => {
       await (await ownerBrowser.api("GET", "/admin/invitations")).json(),
     );
     expect(list.invitations).toEqual([]);
-    expect((await new Browser().api("GET", `/invitations/${samInvitation.token}`)).status).toBe(
-      404,
-    );
+    expect(
+      (await new Browser().api("POST", "/invitations/lookup", { token: samInvitation.token }))
+        .status,
+    ).toBe(404);
   });
 
   it("refuse an address that is already a member", async () => {
@@ -201,7 +206,9 @@ describe("invitations", () => {
       .bind(new Date(Date.now() - 1000).toISOString(), pending.invitation.id)
       .run();
 
-    expect((await new Browser().api("GET", `/invitations/${pending.token}`)).status).toBe(404);
+    expect(
+      (await new Browser().api("POST", "/invitations/lookup", { token: pending.token })).status,
+    ).toBe(404);
     const response = await new Browser().post("/sign-up/email", {
       email: "late@example.com",
       password: "a late password",
@@ -209,6 +216,48 @@ describe("invitations", () => {
       invitation: pending.token,
     });
     expect(response.status).toBe(403);
+  });
+
+  it("take the token in the body, never the path (issue #25)", async () => {
+    const response = await new Browser().api("GET", `/invitations/${samInvitation.token}`);
+
+    expect([401, 404]).toContain(response.status);
+    expect(await response.text()).not.toContain(sam.email);
+  });
+
+  it("give a new link when an ID is used again for another address, and the old one opens nothing (issue #25)", async () => {
+    const id = newId();
+    const first = await invite("first@example.com", "member", id);
+    expect((await ownerBrowser.api("DELETE", `/admin/invitations/${id}`)).status).toBe(204);
+    const second = await invite("second@example.com", "member", id);
+
+    expect(second.token).not.toBe(first.token);
+    expect(
+      (await new Browser().api("POST", "/invitations/lookup", { token: first.token })).status,
+    ).toBe(404);
+    const found = await new Browser().api("POST", "/invitations/lookup", { token: second.token });
+    expect(InvitationLookupResponse.parse(await found.json()).email).toBe("second@example.com");
+  });
+
+  it("let nobody in whose invitation expired between signing up and their first request (issue #25)", async () => {
+    const pending = await invite("slow@example.com");
+    const slow = new Browser();
+    const signUp = await slow.post("/sign-up/email", {
+      email: "slow@example.com",
+      password: "a slow long password",
+      name: "Slow",
+      invitation: pending.token,
+    });
+    expect(signUp.status).toBe(200);
+    await env.DB.prepare("UPDATE invitations SET expires_at = ? WHERE id = ?")
+      .bind(new Date(Date.now() - 1000).toISOString(), pending.invitation.id)
+      .run();
+
+    expect((await slow.api("GET", "/me")).status).toBe(403);
+    const member = await env.DB.prepare("SELECT id FROM members WHERE email = ?")
+      .bind("slow@example.com")
+      .first();
+    expect(member).toBeNull();
   });
 
   it("can be withdrawn, and withdrawing again is not an error", async () => {

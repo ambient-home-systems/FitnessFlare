@@ -107,7 +107,7 @@ describe("accepting an invitation", () => {
 
   it("looks the link's token up, signs up with it, and asks for a passkey", async () => {
     const calls = stubApi({
-      [`GET /invitations/${token}`]: { status: 200, body: jordanInvitation },
+      "POST /invitations/lookup": { status: 200, body: jordanInvitation },
       "GET /me": me,
     });
     vi.mocked(auth.signUp).mockResolvedValue(ok(undefined));
@@ -140,7 +140,7 @@ describe("accepting an invitation", () => {
   });
 
   it("says the link stopped working if the sign-up is refused", async () => {
-    stubApi({ [`GET /invitations/${token}`]: { status: 200, body: jordanInvitation } });
+    stubApi({ "POST /invitations/lookup": { status: 200, body: jordanInvitation } });
     vi.mocked(auth.signUp).mockResolvedValue(no("forbidden"));
     await renderAt(`/invitation#${token}`);
 

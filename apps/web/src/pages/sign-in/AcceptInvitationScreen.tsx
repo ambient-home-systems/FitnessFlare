@@ -13,7 +13,7 @@ import { Skeleton } from "../../ui/Skeleton";
 const t = strings.invitation;
 
 /**
- * The invitation the link names, as `GET /api/v1/invitations/:token` answered:
+ * The invitation the link names, as `POST /api/v1/invitations/lookup` answered:
  * still being checked, open (for whom, until when), unusable, or not checked
  * because the request failed. `first-run` is the first person on an empty
  * install, who needs no invitation and becomes the owner.
