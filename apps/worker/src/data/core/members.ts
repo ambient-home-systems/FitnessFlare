@@ -5,10 +5,12 @@ import {
   MemberRole,
   MemberStatus,
   newId,
+  type PasswordResetNotice,
 } from "@fitnessflare/schema";
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type { Orm } from "./database";
-import { account, invitations, members, passkey, user } from "./schema";
+import { account, invitations, members, passkey, passwordResets, user } from "./schema";
 import { type AdminScope, type SystemScope, systemOrm } from "./system";
 
 // The members and invitations tables, and what sign-in needs to read from the
@@ -310,4 +312,55 @@ export async function unenrolledUserId(scope: AdminScope, email: string): Promis
     .where(and(eq(user.email, email.toLowerCase()), isNull(members.id)))
     .get();
   return row?.id ?? null;
+}
+
+/**
+ * Records that the scope's owner or admin is making a reset link for a member
+ * (implementation plan §5.4, as built in T0.13). The admin route calls this
+ * before it asks the sign-in library for the link, so no link exists without
+ * its row; a read-only credential is refused here, before any link is made.
+ */
+export async function recordPasswordReset(
+  scope: AdminScope,
+  memberId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await systemOrm(scope, "write")
+    .insert(passwordResets)
+    .values({
+      id: newId(now.getTime()),
+      memberId,
+      madeByMemberId: scope.actorMemberId,
+      createdAt: now.toISOString(),
+    });
+}
+
+const maker = alias(members, "maker");
+
+/**
+ * The reset links made for a member since `since`, newest first. There is no
+ * way to dismiss one: anyone signed in as the member could, the person who
+ * used the link included.
+ */
+export async function recentPasswordResets(
+  scope: SystemScope,
+  memberId: string,
+  since: Date,
+): Promise<PasswordResetNotice[]> {
+  const rows = await systemOrm(scope, "read")
+    .select({
+      id: passwordResets.id,
+      madeBy: maker.displayName,
+      madeAt: passwordResets.createdAt,
+    })
+    .from(passwordResets)
+    .leftJoin(maker, eq(maker.id, passwordResets.madeByMemberId))
+    .where(
+      and(
+        eq(passwordResets.memberId, memberId),
+        gte(passwordResets.createdAt, since.toISOString()),
+      ),
+    )
+    .orderBy(desc(passwordResets.createdAt), desc(passwordResets.id));
+  return rows.map((row) => ({ id: row.id, madeBy: row.madeBy ?? null, madeAt: row.madeAt }));
 }

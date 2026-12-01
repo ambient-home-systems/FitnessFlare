@@ -151,7 +151,7 @@ Wrangler does not read these from `.dev.vars` itself: because `wrangler.jsonc` d
 There is no email (the plan's Decisions). The owner and admins hand links over themselves, by any means.
 
 - **Invite someone:** in the app, More, then Members and invitations, then Invite someone (T0.17), as the owner or an admin. It makes a link to send, with the iPhone's share sheet or by copying; opening it on a phone shows the invitation screen, which makes the account and then asks for a passkey. It lasts 7 days and works once, for that address only. Only the owner can invite an admin. Underneath it is `POST /api/v1/admin/invitations` with `{ id, email, role }`; asking again with the same `id` gives the same link.
-- **A forgotten password:** in the household, open the member and choose Make a reset link (`POST /api/v1/admin/members/<id>/reset-link`). The link opens a screen that sets a new password once, within a day, and signs the member out everywhere. The owner can make one for anyone; an admin for members only. Nobody can make one for the owner.
+- **A forgotten password:** in the household, open the member and choose Make a reset link (`POST /api/v1/admin/members/<id>/reset-link`). The link opens a screen that sets a new password once, within a day, signs the member out everywhere and removes their passkeys, so they add a new one after signing in. The owner can make one for anyone; an admin for members only. Nobody can make one for the owner. Whoever holds the link can sign in as the member, so every link is recorded with who made it, and the member is shown it for 30 days; nothing removes the record.
 - **Someone leaves:** in the household, open the member and choose Turn off sign-in (`PATCH /api/v1/admin/members/<id>` with `{ version, status: "disabled" }`). It ends their sessions and stops them signing in. Their data stays, and Turn sign-in back on undoes it.
 
 ### If the owner is locked out
@@ -164,7 +164,7 @@ Nobody outranks the owner, so nobody can make them a reset link. The owner's way
   pnpm exec wrangler d1 execute DB --remote --env staging --command "DELETE FROM two_factor WHERE user_id = (SELECT id FROM user WHERE email = '<owner address>'); UPDATE user SET two_factor_enabled = 0 WHERE email = '<owner address>';"
   ```
 
-- **The password is lost too:** make a reset token by hand, valid for an hour, then open `https://<hostname>/reset-password#<token>` (the screen that sets a new password). Make the token with `openssl rand -hex 24`.
+- **The password is lost too:** make a reset token by hand, valid for an hour, then open `https://<hostname>/reset-password#<token>` (the screen that sets a new password). Make the token with `openssl rand -hex 24`. Setting the password removes the owner's passkeys and ends their sessions; add a new passkey after signing in. A token made this way is not recorded in `password_resets`: the owner made it.
 
   ```bash
   pnpm exec wrangler d1 execute DB --remote --env staging --command "INSERT INTO verification (id, identifier, value, expires_at, created_at, updated_at) SELECT lower(hex(randomblob(16))), 'reset-password:<token>', id, (unixepoch() + 3600) * 1000, unixepoch() * 1000, unixepoch() * 1000 FROM user WHERE email = '<owner address>';"

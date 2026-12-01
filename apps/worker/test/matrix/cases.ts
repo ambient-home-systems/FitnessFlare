@@ -61,6 +61,7 @@ export const CASES = {
   rate_limit: SYSTEM,
   members: SYSTEM,
   invitations: SYSTEM,
+  password_resets: SYSTEM,
   family_grants: SYSTEM,
   audit_events: SYSTEM,
   idempotency_keys: SYSTEM,

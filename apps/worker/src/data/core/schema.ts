@@ -140,6 +140,35 @@ export const auditEvents = sqliteTable(
  * its client sent, so that sending it again returns the same answer (§3.1).
  * Keyed by the member who sent it. Written in the same batch as the command.
  */
+/**
+ * A password reset link made for a member by the owner or an admin (§5.4, as
+ * built in T0.13). Whoever holds a link can set the member's password, so a
+ * link is never made without a row here, and the member is shown their rows
+ * from the last `PASSWORD_RESET_NOTICE_DAYS` by `GET /api/v1/me`. Nothing
+ * dismisses or deletes one, so someone who used a link to sign in as the
+ * member cannot hide it either. A system table, written through an admin
+ * scope and read through a system scope, for the member's own rows only.
+ */
+export const passwordResets = sqliteTable(
+  "password_resets",
+  {
+    id: text("id").primaryKey(),
+    /** The member whose password the link sets. */
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** Who made the link. Null once that member is removed. */
+    madeByMemberId: text("made_by_member_id").references(() => members.id, {
+      onDelete: "set null",
+    }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("password_resets_member_idx").on(table.memberId, table.createdAt),
+    index("password_resets_made_by_idx").on(table.madeByMemberId),
+  ],
+);
+
 export const idempotencyKeys = sqliteTable(
   "idempotency_keys",
   {

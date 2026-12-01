@@ -22,14 +22,23 @@ export function createAuth(
     onResetToken?: (authUserId: string, token: string) => void;
   } = {},
 ) {
-  return betterAuth({
+  const auth = betterAuth({
     ...authOptions(settings, {
       ...(more.waitUntil ? { waitUntil: more.waitUntil } : {}),
       ...(more.onResetToken ? { onResetToken: more.onResetToken } : {}),
       gate: signInGate(database),
+      onPasswordReset: async (authUserId) => {
+        // The library's own tables, through its own adapter.
+        const { adapter } = await auth.$context;
+        await adapter.deleteMany({
+          model: "passkey",
+          where: [{ field: "userId", value: authUserId }],
+        });
+      },
     }),
     database: authAdapter(database),
   });
+  return auth;
 }
 
 export type Auth = ReturnType<typeof createAuth>;
