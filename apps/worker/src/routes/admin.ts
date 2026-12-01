@@ -20,6 +20,7 @@ import {
   getMember,
   listMembers,
   listOpenInvitations,
+  recordPasswordReset,
   unenrolledUserId,
   updateMember,
 } from "../data";
@@ -114,6 +115,9 @@ export const adminRoutes = new Hono<AppEnv>()
       },
     });
     if (library === null) return notConfigured(c);
+    // Recorded first, so no link exists that its member is not shown (T0.13).
+    // A read-only credential is refused here, before any link is made.
+    await recordPasswordReset(admin(c), target.member.id);
     await library.auth.api.requestPasswordReset({ body: { email: target.member.email } });
     if (token === null) throw new Error("The sign-in library made no reset token");
 

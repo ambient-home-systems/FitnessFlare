@@ -177,6 +177,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - The library's tables are generated (`pnpm auth:generate`), never edited by hand, and reached only through `authAdapter` in `data/core/`. Its adapter is the `relations-v2` entry, the one for Drizzle 1.0.
 - `AUTH_SECRET` and `APP_ORIGIN` are Worker secrets. Without them the sign-in routes answer 503; never give them a fallback value in code.
 - Nobody signs up without an invitation, except the first person on an empty install.
+- A reset link is recorded in `password_resets` before it is made, and `/me` shows it to its member for 30 days. Nothing dismisses, updates or deletes that record, and using the link removes the member's passkeys. A reset must never be silent (the owner's decision of 1 Dec 2026, after the T0.13 review).
 - A second factor is asked for and never forced: a member may sign in with a password alone. That is the owner's decision; do not add a block.
 - The passkey relying-party ID is the app's own host. Never set it to a parent domain: the owner uses that domain for other apps, some with passkeys of their own.
 

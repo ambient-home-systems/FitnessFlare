@@ -51,6 +51,8 @@ export const POLICY = {
   // Members (§6.1).
   members: system,
   invitations: system,
+  // Made by the admin route with each reset link; shown to its member by /me (T0.13).
+  password_resets: system,
   idempotency_keys: system,
   // Read and written by nothing since T0.15; T0.18 drops them, a release after
   // the code that stopped reading them (§6.1).

@@ -64,11 +64,30 @@ export const ProfileSummary = z.object({
 });
 export type ProfileSummary = z.infer<typeof ProfileSummary>;
 
+/**
+ * A password reset link the owner or an admin made for this member
+ * (implementation plan §5.4, as built in T0.13). Whoever holds a link can set
+ * the member's password, so `/me` lists every one made in the last
+ * `PASSWORD_RESET_NOTICE_DAYS`, and nothing dismisses one.
+ */
+export const PasswordResetNotice = z.object({
+  id: Id,
+  /** The display name of who made it; null once they are no longer a member. */
+  madeBy: z.string().nullable(),
+  madeAt: Timestamp,
+});
+export type PasswordResetNotice = z.infer<typeof PasswordResetNotice>;
+
+/** How long `/me` lists a reset link made for the member. */
+export const PASSWORD_RESET_NOTICE_DAYS = 30;
+
 /** `GET /api/v1/me` */
 export const MeResponse = z.object({
   member: Member,
   signIn: SignInFactors,
   profiles: z.array(ProfileSummary),
+  /** Reset links made for this member in the last `PASSWORD_RESET_NOTICE_DAYS`, newest first. */
+  passwordResets: z.array(PasswordResetNotice),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 

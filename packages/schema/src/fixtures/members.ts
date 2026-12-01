@@ -57,6 +57,7 @@ export const alexMe: MeResponse = {
     askForSecondFactor: false,
   },
   profiles: alexProfiles,
+  passwordResets: [],
 };
 
 /** `GET /api/v1/invitations/:token` for an open invitation, a week after it was made. */

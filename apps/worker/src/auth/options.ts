@@ -37,6 +37,8 @@ export function authOptions<Extra extends BetterAuthPlugin[] = []>(
     gate?: SignInGate;
     /** Given the token of a password reset link as it is made. The admin route uses it. */
     onResetToken?: (authUserId: string, token: string) => void;
+    /** Run once a reset link has set a user's password. `createAuth()` removes their passkeys. */
+    onPasswordReset?: (authUserId: string) => Promise<void>;
   } = {},
 ) {
   const host = new URL(settings.origin).hostname;
@@ -57,6 +59,10 @@ export function authOptions<Extra extends BetterAuthPlugin[] = []>(
       resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
       // A new password ends every session, so a reset also signs out whoever had the old one.
       revokeSessionsOnPasswordReset: true,
+      // And it removes the user's passkeys (T0.13): a member who lost theirs
+      // adds a new one, and one whose password was reset by someone else
+      // finds their passkey gone, so a reset is never silent.
+      onPasswordReset: async ({ user }) => more.onPasswordReset?.(user.id),
     },
     // Anyone could otherwise ask for a reset token for any address. Only the
     // admin route asks, through the library's server API, which this does not affect.

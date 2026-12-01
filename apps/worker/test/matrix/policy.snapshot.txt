@@ -6,6 +6,7 @@ idempotency_keys  system
 invitations       system
 members           system
 passkey           system
+password_resets   system
 rate_limit        system
 session           system
 two_factor        system
