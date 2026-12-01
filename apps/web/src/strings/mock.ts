@@ -146,7 +146,10 @@ export const mockStrings = {
     authenticator: {
       password: ["Password", "The library asks for the password before setting up."],
       "wrong-password": ["Wrong password", "The password did not match."],
-      setup: ["Setup key", "The link to Passwords, the QR code for another device, the setup key, and the first code."],
+      setup: [
+        "Setup key",
+        "The link to Passwords, the QR code for another device, the setup key, and the first code.",
+      ],
       "code-wrong": ["Wrong code", "The first code did not match."],
       backup: ["Backup codes", "The app is on: the ten backup codes, shown once."],
       on: ["On", "What the screen shows once the app is set up."],
