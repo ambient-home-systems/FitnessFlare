@@ -174,6 +174,15 @@ export function stopTotp(password: string): Promise<AuthResult<unknown>> {
   return call(() => authClient.twoFactor.disable({ password }), { needsSession: true });
 }
 
+/**
+ * Sets a new password with the token from a reset link. The library spends the
+ * token and signs the member out everywhere. `wrong` means the link is
+ * expired, used or replaced.
+ */
+export function resetPassword(token: string, newPassword: string): Promise<AuthResult<unknown>> {
+  return call(() => authClient.resetPassword({ token, newPassword }));
+}
+
 /** Ends the session. Whatever the server answers, the app forgets it was signed in. */
 export async function signOut(): Promise<void> {
   try {

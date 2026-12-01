@@ -139,6 +139,27 @@ const mockMemberRoute = createRoute({
   component: onDemand(() => import("./mock/MockHousehold"), "MockMember"),
 });
 
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-password",
+  component: onDemand(() => import("./pages/sign-in/ResetPasswordPage"), "ResetPasswordPage"),
+});
+const householdRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/household",
+  component: onDemand(() => import("./pages/household/HouseholdPage"), "HouseholdPage"),
+});
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/household/invite",
+  component: onDemand(() => import("./pages/household/InvitePage"), "InvitePage"),
+});
+const memberRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/household/$memberId",
+  component: onDemand(() => import("./pages/household/MemberPage"), "MemberPage"),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   signInRoute,
@@ -148,6 +169,10 @@ const routeTree = rootRoute.addChildren([
   moreRoute,
   passkeysRoute,
   authenticatorRoute,
+  resetPasswordRoute,
+  householdRoute,
+  inviteRoute,
+  memberRoute,
   mockIndexRoute,
   mockShellRoute,
   mockPasskeysRoute,

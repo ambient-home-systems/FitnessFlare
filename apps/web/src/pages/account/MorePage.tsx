@@ -28,7 +28,12 @@ export function MorePage() {
           email={me.member.email}
           passkeyCount={me.signIn.passkeys}
           totpOn={me.signIn.totp}
-          links={{ passkeys: { to: "/more/passkeys" }, twoFactor: { to: "/more/authenticator" } }}
+          links={{
+            passkeys: { to: "/more/passkeys" },
+            twoFactor: { to: "/more/authenticator" },
+            // The household is for the owner and admins (T0.17).
+            ...(me.member.role === "member" ? {} : { household: { to: "/more/household" } }),
+          }}
           signingOut={signingOut}
           onSignOut={() => void leave()}
         />

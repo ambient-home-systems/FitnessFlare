@@ -65,10 +65,11 @@ describe("the household screen", () => {
     expect(screen.getByText(strings.household.intro)).toBeTruthy();
     const members = screen.getByRole("list", { name: strings.household.membersTitle });
     const rows = within(members).getAllByRole("link");
-    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
-      "Alex, Owner",
-      "Robin, Admin",
-      "Casey, Member",
+    // Each row is named by what it shows, so voice control can say it.
+    expect(rows.map((row) => row.textContent)).toEqual([
+      `Alex ${strings.household.you}alex@example.comOwner`,
+      "Robinrobin@example.comAdmin",
+      `Caseysam@example.com${strings.household.turnedOff}Member`,
     ]);
     expect(within(rows[0] as HTMLElement).getByText(strings.household.you)).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText(strings.household.turnedOff)).toBeTruthy();
