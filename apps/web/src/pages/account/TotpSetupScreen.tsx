@@ -5,6 +5,7 @@ import { BUTTON_BASE, BUTTON_VARIANTS, Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
+import { QrCode } from "../../ui/QrCode";
 
 const t = strings.twoFactor;
 
@@ -55,10 +56,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 /**
- * Setting up an authenticator app (T0.11). A member on an iPhone sets it up on
- * the same phone, so the screen leads with a link that opens Passwords (or
- * another authenticator app) and gives the setup key to type, rather than a
- * QR code to scan with a second device. Shown under More, inside the shell.
+ * Setting up an authenticator app (T0.11). A member on an iPhone usually sets
+ * it up on the same phone, so the screen leads with a link that opens
+ * Passwords (or another authenticator app). Then a QR code, for an app on
+ * another device, and the setup key to type. Shown under More, inside the shell.
  */
 export function TotpSetupScreen({
   step,
@@ -152,6 +153,14 @@ export function TotpSetupScreen({
               <ExternalLink aria-hidden="true" size={20} />
               <span>{t.setup.open}</span>
             </a>
+          ) : null}
+          {totpUri ? (
+            <>
+              <p className="mt-4 text-subhead text-ink-secondary">{t.setup.scan}</p>
+              <div className="mt-2 flex justify-center">
+                <QrCode value={totpUri} label={t.setup.qrLabel} />
+              </div>
+            </>
           ) : null}
           <p className="mt-4 text-subhead text-ink-secondary">{t.setup.orKey}</p>
           <p className="mt-2 rounded-sm bg-surface-sunk px-3 py-3 text-center font-mono text-body break-all select-all">

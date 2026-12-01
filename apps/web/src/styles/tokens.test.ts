@@ -70,6 +70,7 @@ const GRAPHIC_PAIRS: [mark: string, background: string][] = [
   ["--ff-focus", "--ff-surface"],
   ["--ff-focus", "--ff-ground"],
   ["--ff-focus", "--ff-surface-sunk"],
+  ["--ff-qr-ink", "--ff-qr-ground"],
 ];
 
 describe.each([
@@ -120,6 +121,15 @@ describe("the two themes", () => {
     for (const theme of [light, dark]) {
       const hues = ["--ff-protein", "--ff-carbs", "--ff-fat"].map((t) => theme.get(t));
       expect(new Set(hues).size).toBe(3);
+    }
+  });
+});
+
+describe("a QR code", () => {
+  it("is black on white in both themes, so every scanner reads it", () => {
+    for (const theme of [light, dark]) {
+      expect(theme.get("--ff-qr-ink")).toBe("#000000");
+      expect(theme.get("--ff-qr-ground")).toBe("#ffffff");
     }
   });
 });

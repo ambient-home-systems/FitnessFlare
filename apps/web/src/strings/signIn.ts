@@ -123,6 +123,8 @@ export const twoFactorStrings = {
   setup: {
     title: "Add FitnessFlare to the app",
     open: "Open in your authenticator app",
+    scan: "On another device? Scan this code with its authenticator app.",
+    qrLabel: "QR code for adding FitnessFlare to an authenticator app",
     orKey: "Or type this setup key into the app:",
     keyLabel: "Setup key",
     copyKey: "Copy key",

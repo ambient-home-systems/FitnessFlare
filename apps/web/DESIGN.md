@@ -25,6 +25,8 @@ colors:
   on-notice: "#111827"
   skeleton: "#e5e5ea"
   scrim: "rgb(17 24 39 / 0.4)"
+  qr-ink: "#000000"
+  qr-ground: "#ffffff"
   ink-dark: "#f2f2f7"
   ink-secondary-dark: "#a1a1aa"
   ground-dark: "#000000"
@@ -48,6 +50,8 @@ colors:
   on-notice-dark: "#fff1cc"
   skeleton-dark: "#2c2c2e"
   scrim-dark: "rgb(0 0 0 / 0.6)"
+  qr-ink-dark: "#000000"
+  qr-ground-dark: "#ffffff"
 typography:
   large:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, \"Helvetica Neue\", sans-serif"
@@ -203,6 +207,7 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Viewing someone else's** (accent-tint, ink): the band under the header when another member's profile is open (T0.11).
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
+- **QR code** (qr-ink, qr-ground): black on white in both themes, on purpose, since not every scanner reads a code drawn the other way round. Used only for QR codes (T0.11).
 
 ### Named Rules
 **The One Accent Rule.** Teal is the only accent. There is no secondary brand colour; a second colour on screen is a macro, the coach's amber, danger, or focus, each with its own job.
@@ -305,6 +310,7 @@ T0.11 built the shell and the Phase 0 screens from the approved sketch, read thr
 - **Style:** the sunk fill, the control line around it (rule-strong) and control corners, at least 44 px tall, text at body size so iOS Safari does not zoom in. The label is above in subhead, semibold, and always shown; there are no placeholders standing in for labels. A hint is under it in footnote secondary ink (T0.11).
 - **A problem** (T0.11): the field's line doubles in width and the problem sits under it in the notice colours with the warning icon, tied to the field for assistive technology.
 - **A fixed value**, such as the address an invitation is for, is shown in a box with a hairline edge and no fill.
+- **A QR code** (T0.11) is 200 px square, black on white with the standard's quiet zone, centred in its card, and named for assistive technology. On the authenticator screen it sits under the link that opens the app on the same phone, for setting up an app on another device.
 - **Codes** (setup keys, backup codes) are set in the system's monospaced face, so 0 and O, 1 and l are told apart (T0.11).
 - **Focus:** one ring everywhere, a 3 px focus-blue outline 2 px outside the element, with 8 px corners. The caret is the accent.
 
