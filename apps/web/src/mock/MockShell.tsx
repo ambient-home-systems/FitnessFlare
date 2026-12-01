@@ -64,6 +64,8 @@ export function MockShell() {
         links={{
           passkeys: { to: "/mock/passkeys" },
           twoFactor: { to: "/mock/authenticator" },
+          // Alex is the owner, so More leads to the household (T0.16).
+          household: { to: "/mock/household" },
         }}
         onSignOut={() => navigate({ to: "/mock/sign-in", search: {} })}
       />

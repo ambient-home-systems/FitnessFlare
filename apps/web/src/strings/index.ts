@@ -1,4 +1,5 @@
 import { formatDay } from "./dates";
+import { householdStrings, inviteStrings, memberStrings, shareStrings } from "./household";
 import { nutrientNames, unitSymbols } from "./nutrients";
 import { shellStrings } from "./shell";
 import {
@@ -45,6 +46,10 @@ export const strings = {
   twoFactor: twoFactorStrings,
   more: moreStrings,
   resetPassword: resetPasswordStrings,
+  household: householdStrings,
+  invite: inviteStrings,
+  member: memberStrings,
+  share: shareStrings,
   nutrients: nutrientNames,
   units: unitSymbols,
 } as const;
