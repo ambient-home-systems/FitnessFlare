@@ -71,6 +71,11 @@ const authenticatorRoute = createRoute({
   path: "/more/authenticator",
   component: onDemand(() => import("./pages/account/AuthenticatorPage"), "AuthenticatorPage"),
 });
+const passwordResetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/password-resets",
+  component: onDemand(() => import("./pages/account/PasswordResetsPage"), "PasswordResetsPage"),
+});
 
 const mockIndexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -175,6 +180,7 @@ const routeTree = rootRoute.addChildren([
   moreRoute,
   passkeysRoute,
   authenticatorRoute,
+  passwordResetsRoute,
   resetPasswordRoute,
   householdRoute,
   inviteRoute,

@@ -1,6 +1,6 @@
 import type { MeResponse } from "@fitnessflare/schema";
-import { alexMe } from "@fitnessflare/schema/fixtures";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { alexMe, robin } from "@fitnessflare/schema/fixtures";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as auth from "../../api/auth";
 import { keys } from "../../api/queries";
@@ -34,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   markSignedIn();
+  window.localStorage.clear();
 });
 
 describe("More", () => {
@@ -154,5 +155,79 @@ describe("the authenticator app, under More", () => {
     fireEvent.click(screen.getByRole("button", { name: strings.twoFactor.turnOff.submit }));
     expect(await screen.findByText(strings.twoFactor.intro)).toBeTruthy();
     expect(auth.stopTotp).toHaveBeenCalledWith("the password");
+  });
+});
+
+describe("Password resets (T0.20)", () => {
+  const robinsLink = {
+    id: "00000000-0000-7000-8000-510000000002",
+    madeBy: robin.displayName,
+    madeAt: "2026-11-02T09:41:00.000Z",
+  };
+  const olderLink = {
+    id: "00000000-0000-7000-8000-510000000001",
+    madeBy: null,
+    madeAt: "2026-10-20T18:05:00.000Z",
+  };
+  const band = (maker: string | null) =>
+    strings.passwordResets.band(maker, maker === null ? "20 Oct 2026" : "2 Nov 2026");
+  const withResets = (passwordResets: MeResponse["passwordResets"]): MeResponse => ({
+    ...alexMe,
+    passwordResets,
+  });
+
+  it("shows no band and counts none when nobody has made a link", async () => {
+    stubApi({ "GET /me": { status: 200, body: withResets([]) } });
+    await renderAt("/more");
+
+    expect(await screen.findByText(strings.more.passwordResets)).toBeTruthy();
+    expect(screen.getByText(strings.more.resetCount(0))).toBeTruthy();
+    expect(screen.queryByRole("link", { name: strings.passwordResets.review })).toBeNull();
+  });
+
+  it("names the newest link on every screen until Got it, which hides it on this phone only", async () => {
+    stubApi({ "GET /me": { status: 200, body: withResets([robinsLink, olderLink]) } });
+    const { router } = await renderAt("/today");
+
+    expect(await screen.findByText(band(robin.displayName))).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: strings.passwordResets.review }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/more/password-resets"));
+    const list = await screen.findByRole("list", { name: strings.passwordResets.listTitle });
+    expect(list.textContent).toContain(strings.passwordResets.madeBy(robin.displayName));
+    expect(list.textContent).toContain(strings.passwordResets.madeBy(null));
+
+    fireEvent.click(screen.getByRole("button", { name: strings.passwordResets.seen }));
+    await waitFor(() => expect(screen.queryByText(band(robin.displayName))).toBeNull());
+    expect(screen.getByText(strings.passwordResets.seenDone)).toBeTruthy();
+    // The list stays.
+    expect(
+      within(screen.getByRole("list", { name: strings.passwordResets.listTitle })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(2);
+    expect(window.localStorage.getItem(`fitnessflare:reset-seen:${alexMe.member.id}`)).toBe(
+      robinsLink.id,
+    );
+  });
+
+  it("stays hidden once Got it was pressed, and comes back for a newer link", async () => {
+    window.localStorage.setItem(`fitnessflare:reset-seen:${alexMe.member.id}`, olderLink.id);
+    stubApi({ "GET /me": { status: 200, body: withResets([olderLink]) } });
+    await renderAt("/more");
+    expect(await screen.findByText(strings.more.resetCount(1))).toBeTruthy();
+    expect(screen.queryByText(band(null))).toBeNull();
+    cleanup();
+
+    stubApi({ "GET /me": { status: 200, body: withResets([robinsLink, olderLink]) } });
+    await renderAt("/more");
+    expect(await screen.findByText(band(robin.displayName))).toBeTruthy();
+  });
+
+  it("keeps Got it per member, so one member's never hides another's band", async () => {
+    window.localStorage.setItem("fitnessflare:reset-seen:someone-else", robinsLink.id);
+    stubApi({ "GET /me": { status: 200, body: withResets([robinsLink]) } });
+    await renderAt("/today");
+
+    expect(await screen.findByText(band(robin.displayName))).toBeTruthy();
   });
 });

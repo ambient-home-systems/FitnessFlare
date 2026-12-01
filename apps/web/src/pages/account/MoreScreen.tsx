@@ -40,8 +40,8 @@ function LinkRow({
  * for units, meal types and nutrients. What it shows is always the signed-in
  * member's own, whichever profile is open. The owner and admins also see the
  * way to the household's members and invitations (T0.16), when `links`
- * names it. Every member sees the reset links made for them (T0.19), when
- * `links` names the way there.
+ * names it. Every member sees how many reset links were made for them, and
+ * the way to the list (T0.19, connected in T0.20).
  */
 export function MoreScreen({
   name,

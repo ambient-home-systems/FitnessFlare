@@ -12,8 +12,9 @@ import {
 } from "./helpers";
 
 // The household (T0.17): the owner invites a new member and makes a reset
-// link through the app, the link sets a new password, and turning a
-// member's sign-in off keeps them out until it is back on. In Chromium and
+// link through the app, the link sets a new password, the member is told who
+// made it (T0.20), and turning a member's sign-in off keeps them out until it
+// is back on. In Chromium and
 // WebKit. Each screen is checked by axe in both themes on the way.
 
 /** The link a screen shows to hand over. */
@@ -92,6 +93,22 @@ test("the owner invites someone and makes them a reset link, and turning sign-in
   await phone.getByRole("link", { name: "Sign in" }).click();
   await expect(phone).toHaveURL(/\/sign-in$/);
   await signInWithPassword(phone, jordan, false);
+
+  // Jordan is told who made the link, on every screen until they say Got it
+  // (T0.20), and Got it is remembered on their phone.
+  const band = phone.getByText(`${OWNER.name} made a link to reset your password on`, {
+    exact: false,
+  });
+  await expect(band).toBeVisible();
+  await phone.getByRole("link", { name: "Review" }).click();
+  await accessible(phone, "Password resets");
+  await expect(phone.getByText(`Made by ${OWNER.name}`, { exact: true })).toBeVisible();
+  await phone.getByRole("button", { name: "Got it" }).click();
+  await expect(band).toHaveCount(0);
+  await expect(phone.getByText(`Made by ${OWNER.name}`, { exact: true })).toBeVisible();
+  await phone.reload();
+  await expect(phone.getByRole("heading", { level: 1, name: "Password resets" })).toBeVisible();
+  await expect(band).toHaveCount(0);
 
   // The owner turns their sign-in off: it asks first, and then they cannot sign in.
   await page.getByRole("button", { name: "Turn off sign-in" }).click();
