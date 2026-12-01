@@ -108,8 +108,15 @@ const EXTENSIONS: Record<string, string> = {
 /**
  * The headers a stored asset is served with. An image type from the list
  * above is inline; anything else is a download. The type is always one
- * `sniffContentType` gave, so never HTML or SVG. The content never changes
- * once stored, so it is cached as immutable, privately.
+ * `sniffContentType` gave, so never HTML or SVG.
+ *
+ * The phone may keep a copy, but asks again before each use (`no-cache`),
+ * with the ETag, and gets 304 with no body while the file is unchanged. It is
+ * not cached as immutable: the address is `/profiles/me/...`, the same for
+ * every member, so a copy used without asking could be shown to the next
+ * member on a shared phone, and a deleted file would stay readable (the T0.13
+ * review, issue #24). Asking means the session and the profile are checked
+ * every time.
  */
 export function contentHeaders(asset: {
   readonly id: string;
@@ -128,7 +135,23 @@ export function contentHeaders(asset: {
     "Content-Disposition": `${disposition}; filename="${asset.id}.${extension}"`,
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Cache-Control": "private, max-age=31536000, immutable",
-    ETag: `"${asset.sha256}"`,
+    ...cacheHeaders(asset),
   });
+}
+
+/** What a stored asset's answers carry for the phone's cache: a 304 sends these alone. */
+export function cacheHeaders(asset: { readonly sha256: string }): Record<string, string> {
+  return { "Cache-Control": "private, no-cache", ETag: `"${asset.sha256}"` };
+}
+
+/**
+ * Whether a request's `If-None-Match` names this asset's content: its ETag,
+ * strong or weak, in a list, or `*`.
+ */
+export function matchesETag(header: string | undefined, asset: { readonly sha256: string }) {
+  if (header === undefined) return false;
+  return header
+    .split(",")
+    .map((tag) => tag.trim().replace(/^W\//, ""))
+    .some((tag) => tag === "*" || tag === `"${asset.sha256}"`);
 }

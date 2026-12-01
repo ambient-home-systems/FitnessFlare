@@ -320,6 +320,11 @@ Being the owner of the install or an admin opens nothing but one's own profile: 
 - **The R2 bucket** (T0.9) is held to the same rule as `DB`: routes' bindings leave out `BLOBS` as well, the database token carries the bucket beside D1, and `pnpm check:data` refuses `BLOBS` outside `data/core/`. The lint rule needed nothing new, since it already refuses the `env` of `cloudflare:workers`. See [§9](#9-large-records-in-r2).
 - **Their test.** `scripts/data-guard.test.ts`, in a fourth Vitest project, `scripts`, writes a route file that imports `data/core`, imports `drizzle-orm/d1` and calls `c.env.DB.prepare()`, and checks that Biome, TypeScript and the script each refuse it, while a route that only carries the token passes all three. If someone switches a guard off, that test fails.
 
+**As built (T0.13, 1 Dec 2026).** The review found two ways past the script that the other guards did not close either:
+
+- **A repository without a scope** (issue #21). `data/repos/` may import from `data/core/`, and nothing refused `orm()` or `bucket()` there, so a repository could take the database token and a member ID and reach anyone's rows or objects. The script now refuses `orm`, `bucket` and `systemOrm` by name, imports included, anywhere outside `data/core/` (not after a hyphen, so `drizzle-orm` is not one). The route table also has to say `why` for any route outside `/profiles/` that takes an ID from its path, and a test fails on one that does not.
+- **A scope maker under another name** (issue #22). The rules for `openProfile`, `systemScope` and `adminScope` matched a call, so `import { openProfile as open }` passed anywhere. They now match the name, imports included; `data/index.ts` joins each list, since it names each once to export it. A new rule lets only `src/auth/middleware.ts` set the actor (`c.set("actor", …)`), since a route that set it could open anyone's profile. The actor stays a plain object rather than a class only the middleware can make: with every way to a scope and to the actor held by name, that would add little, and every test builds actors by hand.
+
 ### 4.7 The permission matrix
 
 `apps/worker/test/matrix/` is the regression guard the build plan asks for. It has a fixed cast, seeded afresh for each table and each route:
@@ -376,6 +381,11 @@ Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What
 - **`family_grants` and `audit_events` stay in the database and in `schema.ts`**, read and written by nothing. Dropping a table the deployed code reads would break that code for the minutes between the migration and the deploy, and production deploys by hand, so T0.18 drops both in a release after this one is on production. Until then `pnpm check:data` has a fifth rule: `familyGrants`, `family_grants`, `auditEvents` and `audit_events` are allowed only in `data/core/schema.ts` and `data/core/policy.ts`, so no code can start reading or writing them again; `scripts/data-guard.test.ts` tries it. A grant row left in either environment's database opens nothing; there should be none, since no route ever made one.
 - **The matrix** has the cast of [§4.7](#47-the-permission-matrix). `seedCast(tag)` takes no policy entry, and seeds the members and `grantHolder`'s grant in one batch. `expected()` is three lines: the owner, the owner read-only, and everyone else, who does not open the profile. The route table has a check that no registered route's path mentions a family, a grant or sharing. `scope.test.ts` opens every actor's profile by `me` and by ID, and every other actor's for each of them, and tries IDs that name nobody; `water.test.ts` calls every water route as every actor but the owner and checks each answers 404 and leaves the owner's entry and `audit_events` untouched, and that `/me` lists only the caller's own profile. With the check in `openProfile()` removed, 32 matrix tests fail; that was tried while building.
 - **Jobs** ([§4.9](#49-jobs)) are unchanged in design: a job's actor is the member it works for, and it opens that member's profile.
+
+### As built (T0.13, 1 Dec 2026)
+
+- **A read-only credential writes nothing, on any route.** The review found two admin routes that wrote through the sign-in library with a read-only credential, which the admin scope's own check never saw (issue #20): inviting an address deleted the library's user behind it before the route was refused. `readOnlyReads` (`src/auth/middleware.ts`) now refuses every method but GET, HEAD and OPTIONS from a read-only actor with 403, after `openProfileScope`, so a profile the caller may not open still answers 404 first, and before any route runs. The scopes' own refusals stay behind it.
+- **The matrix** gains `readOnlyAdmin` and `readOnlyInstallOwner`: the admin routes let them read and refuse every write with 403, and they open no profile but their own.
 
 ## 5. Sign-in
 
@@ -652,7 +662,7 @@ Phase 1 has two: Open Food Facts (search and barcode, no key needed) and USDA Fo
 D1 rows stop at 2 MB, so GPS tracks, intraday heart-rate samples, photos, lab PDFs and exports live in R2 with a row in `assets` saying whose they are. Phase 0 proves the pattern; later phases use it.
 
 - **Private bucket, no public address.** Every byte is served by the Worker, through the authorization layer, to someone holding a scope that may read the asset's row.
-- **Keys are derived, never stored**: `assets/<member id>/<asset id>`. A stored object never changes, so it is served as immutable to its owner.
+- **Keys are derived, never stored**: `assets/<member id>/<asset id>`. A stored object never changes, so it is served as immutable to its owner (since T0.13, asked about again before each use: see below).
 - **Upload in two steps.** `POST /assets` makes a `pending` row; `PUT /assets/:id/content` streams the body to R2 without buffering it (a Worker has 128 MB), checks the size and the SHA-256 against what was declared, and marks the row `stored`. A repeat of either step is harmless.
 - **What a file is** comes from sniffing its first bytes, never from the request's content type. Only known image types are served inline; nothing from R2 is ever served as HTML or SVG from the app's origin.
 - **Delete** removes the row first and the object after answering, with `waitUntil`. A sweep (from Phase 2, when cron exists) removes `pending` rows older than a day and objects with no row.
@@ -668,6 +678,8 @@ T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs
 - **A pending asset's content** answers 409 `not_stored`, not 404: the caller can see the asset, and 404 stays the answer for what they may not.
 - **The permission matrix** has a case for `assets`, a private table, so `writer`, `reader` and `otherArea` get 403 and nobody but the owner opens anything. Its update is storing the content, the one change the row takes. The route matrix now fills `:id` with a row seeded in the owner's profile, so a caller who is let in always reaches a real row, and a 404 can only be a refusal. Routes that finish work after answering use `waitUntil`, so the matrix's requests carry an execution context.
 - **Not built:** the sweep of pending rows and unowned objects (Phase 2, with cron), a list route (nothing needs one yet; the repository has `listAssets` for the matrix), and range requests.
+
+**As built (T0.13, 1 Dec 2026).** Content is no longer cached as immutable (issue #24). The address is `/profiles/me/assets/<id>/content`, the same for every member, so on a shared phone a copy used without asking could be shown to the next member, and a deleted file would stay readable. It is now served `Cache-Control: private, no-cache` with its ETag (the SHA-256): the phone may keep a copy but asks before each use, so the session and the profile are checked every time. A request whose `If-None-Match` names the content gets 304 with no body, and the object is not read from R2; another member, or a deleted asset, gets 404 as before.
 
 ## 10. Web app
 

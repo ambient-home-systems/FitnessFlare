@@ -61,6 +61,7 @@ describe("pnpm check:data", () => {
         "drizzle-orm/d1",
         "an import from data/core",
         "drizzle(",
+        "orm, bucket or systemOrm",
         ".prepare(",
       ]),
     );
@@ -76,6 +77,16 @@ describe("pnpm check:data", () => {
     ["systemScope(", 'const scope = systemScope("because");'],
     ["adminScope(", "const scope = adminScope(c.env.database, actor);"],
     ["openProfile(", "const scope = await openProfile(c.env.database, actor, id);"],
+    // By name, not only by a call (issue #22).
+    ["openProfile(", 'import { openProfile as open } from "../data";'],
+    ["systemScope(", "const system = systemScope;"],
+    ["adminScope(", "export const scopes = { adminScope };"],
+    ["setting the actor", 'c.set("actor", { member: someone, limit: "full" });'],
+    // What makes rows and objects reachable without a scope (issue #21).
+    ["orm, bucket or systemOrm", "return orm(database).select().from(waterEntries);"],
+    ["orm, bucket or systemOrm", "await bucket(database).get(key);"],
+    ["orm, bucket or systemOrm", 'import { type Database, bucket, orm } from "../core/database";'],
+    ["orm, bucket or systemOrm", 'const db = systemOrm(scope, "write");'],
     ["an import from data/core", 'const core = await import("./data/core/database");'],
     ["family_grants or audit_events", "const grants = await db.select().from(familyGrants);"],
     ["family_grants or audit_events", "db.run(sql`SELECT * FROM audit_events`);"],
@@ -115,15 +126,45 @@ describe("pnpm check:data", () => {
     ).toEqual([]);
   });
 
+  it("refuses a repository that reaches rows and objects without a scope (issue #21)", () => {
+    // As the T0.13 review wrote it: a repository taking the database token and
+    // a member ID, and a route handing it an ID from its path. Both passed
+    // every guard before.
+    const repository = `import { type Database, bucket, orm } from "../core/database";
+import { waterEntries } from "../core/schema";
+
+export async function everyWaterEntry(database: Database, memberId: string) {
+  await bucket(database).get(\`assets/\${memberId}/anything\`);
+  return orm(database).select().from(waterEntries);
+}
+`;
+    const violations = findViolations([
+      { path: "apps/worker/src/data/repos/reports.ts", text: repository },
+    ]);
+    expect(violations.map((v: { line: number }) => v.line)).toEqual([1, 5, 6]);
+  });
+
+  it("does not mistake drizzle-orm for orm", () => {
+    expect(
+      findViolations([
+        { path: "apps/worker/src/data/repos/water.ts", text: 'import { eq } from "drizzle-orm";' },
+      ]),
+    ).toEqual([]);
+  });
+
   it("ignores lines that are only comments", () => {
     const text = "// Routes never see c.env.DB.\n/* or db.prepare() */\n * nor .batch()\n";
     expect(findViolations([{ path: "apps/worker/src/app.ts", text }])).toEqual([]);
   });
 
   const SCOPE_MAKERS = ["systemScope(", "adminScope(", "openProfile("];
+  /** Not a way to the database: who is asking, set by the sign-in middleware only. */
+  const ACTOR = "setting the actor";
 
   it("allows each way to the database only inside the data layer", () => {
-    for (const rule of RULES.filter((r: { name: string }) => !SCOPE_MAKERS.includes(r.name))) {
+    for (const rule of RULES.filter(
+      (r: { name: string }) => !SCOPE_MAKERS.includes(r.name) && r.name !== ACTOR,
+    )) {
       for (const entry of rule.allowed) {
         expect(entry.startsWith("apps/worker/src/data/")).toBe(true);
       }
@@ -140,15 +181,28 @@ describe("pnpm check:data", () => {
     expect(allowed).toEqual({
       "systemScope(": [
         "apps/worker/src/data/core/",
+        // Each maker is named there once, to export it (issue #22).
+        "apps/worker/src/data/index.ts",
         "apps/worker/src/auth/",
         "apps/worker/src/routes/me.ts",
         "apps/worker/src/routes/invitations.ts",
         // T0.12: whether anyone has signed up yet, with no sign-in.
         "apps/worker/src/routes/install.ts",
       ],
-      "adminScope(": ["apps/worker/src/data/core/", "apps/worker/src/routes/admin.ts"],
-      "openProfile(": ["apps/worker/src/data/core/", "apps/worker/src/routes/profiles.ts"],
+      "adminScope(": [
+        "apps/worker/src/data/core/",
+        "apps/worker/src/data/index.ts",
+        "apps/worker/src/routes/admin.ts",
+      ],
+      "openProfile(": [
+        "apps/worker/src/data/core/",
+        "apps/worker/src/data/index.ts",
+        "apps/worker/src/routes/profiles.ts",
+      ],
     });
+    expect(RULES.find((r: { name: string }) => r.name === ACTOR)?.allowed).toEqual([
+      "apps/worker/src/auth/middleware.ts",
+    ]);
   });
 });
 

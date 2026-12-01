@@ -60,6 +60,13 @@ describe("the route table", () => {
     expect(routes.filter((route) => /family|grant|shar/i.test(route))).toEqual([]);
   });
 
+  it("says why each route outside /profiles/ takes an ID from its path (issue #21)", () => {
+    const unexplained = ROUTES.filter(
+      (row) => row.kind !== "profile" && row.path.includes("/:") && !row.why,
+    ).map(key);
+    expect(unexplained).toEqual([]);
+  });
+
   it("would catch a profile route without a guard", () => {
     const unguarded = createApp().get("/api/v1/profiles/:profileId/unguarded", (c) => c.text("x"));
     const route = unguarded.routes.find((r) => r.path.endsWith("/unguarded"));
@@ -96,7 +103,7 @@ async function call(row: RouteRow, actor: ActorName, cast: Cast): Promise<Respon
       : {
           AUTH_MODE: "dev",
           DEV_MEMBER_EMAIL: cast[actor].email,
-          ...(actor === "readOnlyOwner" ? { DEV_CREDENTIAL: "read-only" } : {}),
+          ...(cast[actor].actor.limit === "readOnly" ? { DEV_CREDENTIAL: "read-only" } : {}),
         };
   const hasBody = row.method === "POST" || row.method === "PATCH" || row.method === "PUT";
   const init: RequestInit = {
@@ -151,6 +158,10 @@ describe.each(ROUTES)("$method $path", (row) => {
       // invitation does not exist.
       if (actor === "admin" || actor === "installOwner") {
         expect([401, 403]).not.toContain(status);
+      } else if (actor === "readOnlyAdmin" || actor === "readOnlyInstallOwner") {
+        // Let in to read, and refused every write before the route runs (issue #20).
+        if (row.method === "GET") expect([401, 403]).not.toContain(status);
+        else expect(status).toBe(403);
       } else {
         expect(status).toBe(403);
       }

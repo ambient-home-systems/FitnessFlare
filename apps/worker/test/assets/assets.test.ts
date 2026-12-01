@@ -179,13 +179,13 @@ describe("a 5 MB track", () => {
     }
   });
 
-  it("is served as a private, immutable download", async () => {
+  it("is served as a private download that the phone asks about again before each use", async () => {
     const { response } = await request("GET", `/assets/${id}/content`);
     await response.body?.cancel();
 
     expect(response.headers.get("content-type")).toBe("application/octet-stream");
     expect(response.headers.get("content-disposition")).toBe(`attachment; filename="${id}.bin"`);
-    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
     expect(response.headers.get("etag")).toBe(`"${await trackDigest()}"`);
   });
 });
@@ -368,6 +368,65 @@ describe("serving", () => {
 
   it("answers 404 for an asset that does not exist", async () => {
     const { response } = await request("GET", `/assets/${newId()}/content`);
+    expect(response.status).toBe(404);
+  });
+});
+
+describe("a copy the phone kept (issue #24)", () => {
+  const content = new TextEncoder().encode("a progress photo, as far as this test cares");
+  let id = "";
+  let etag = "";
+
+  beforeAll(async () => {
+    id = await store(content);
+    etag = `"${await sha256(content)}"`;
+  });
+
+  it.each([
+    ["its ETag", () => etag],
+    ["its ETag, weak", () => `W/${etag}`],
+    ["a list holding it", () => `"something-else", ${etag}`],
+  ])("is still good for its owner, asked with %s: 304 and no body", async (_, header) => {
+    const { response } = await request("GET", `/assets/${id}/content`, {
+      headers: { "if-none-match": header() },
+    });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("etag")).toBe(etag);
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+  });
+
+  it("is sent again whole when it is not what the phone kept", async () => {
+    const { response } = await request("GET", `/assets/${id}/content`, {
+      headers: { "if-none-match": '"not-this-one"' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await textOf(response)).toBe(new TextDecoder().decode(content));
+  });
+
+  it("is never confirmed to another member at the same address", async () => {
+    // The address is /profiles/me/..., the same for every member: on a shared
+    // phone the next member's request carries the first member's ETag.
+    const { response } = await request(
+      "GET",
+      `/assets/${id}/content`,
+      { headers: { "if-none-match": etag } },
+      cast.otherMember.email,
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("is not confirmed once the asset is deleted", async () => {
+    const { ctx } = await request("DELETE", `/assets/${id}`);
+    await waitOnExecutionContext(ctx);
+
+    const { response } = await request("GET", `/assets/${id}/content`, {
+      headers: { "if-none-match": etag },
+    });
+
     expect(response.status).toBe(404);
   });
 });

@@ -3,6 +3,7 @@ import { type Context, Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { authFor } from "./auth";
 import {
+  readOnlyReads,
   requireActor,
   sameOriginWrites,
   signInRateLimit,
@@ -36,7 +37,9 @@ export type { AppEnv } from "./auth/types";
  * rate limit; and whether the install is empty. Everything registered after `requireActor` has an actor on its
  * context, and its writes then pass the same-origin check (§4.5). Under
  * `/profiles/:profileId/` the profile is then opened, before any body is
- * parsed, and every route there starts with `profileRoute()`.
+ * parsed, so a profile the caller may not open is 404 whatever else is wrong.
+ * Then a write with a read-only credential is refused, on every route, and
+ * every route under a profile starts with `profileRoute()`.
  */
 export function createApp() {
   const v1 = new Hono<AppEnv>()
@@ -56,9 +59,12 @@ export function createApp() {
     // Middleware covers the routes registered after it: everything below has an actor.
     .use(requireActor)
     .use(sameOriginWrites)
+    // A profile the caller may not open answers 404 before anything else.
+    .use("/profiles/:profileId/*", openProfileScope)
+    // A read-only credential writes nothing, whichever route it reaches.
+    .use(readOnlyReads)
     .route("/me", meRoutes)
     .route("/admin", adminRoutes)
-    .use("/profiles/:profileId/*", openProfileScope)
     .route("/profiles/:profileId/water-entries", waterRoutes)
     .route("/profiles/:profileId/assets", assetRoutes);
 

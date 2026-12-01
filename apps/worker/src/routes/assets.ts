@@ -1,7 +1,7 @@
 import { type AssetResponse, CreateAssetRequest, Id } from "@fitnessflare/schema";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/types";
-import { contentHeaders } from "../blobs";
+import { cacheHeaders, contentHeaders, matchesETag } from "../blobs";
 import { createAsset, deleteAsset, getAssetContent, storeAssetContent } from "../data";
 import { errorBody, jsonBody, notFound } from "../http";
 import { profileRoute } from "./profiles";
@@ -47,8 +47,14 @@ export const assetRoutes = new Hono<AppEnv>()
   .get("/:id/content", profileRoute("assets", "read"), async (c) => {
     const id = c.req.param("id");
     if (!Id.safeParse(id).success) return notFound(c);
-    const found = await getAssetContent(c.get("scope"), id);
+    const ifNoneMatch = c.req.header("If-None-Match");
+    const found = await getAssetContent(c.get("scope"), id, (asset) =>
+      matchesETag(ifNoneMatch, asset),
+    );
     if (found === null) return notFound(c);
+    // Asked again by a phone that kept a copy: the session and the profile
+    // were checked on the way here, and nothing is read from R2.
+    if (found.held) return new Response(null, { status: 304, headers: cacheHeaders(found.asset) });
     if (found.body === null) {
       return c.json(errorBody("not_stored", "This file has not been uploaded yet"), 409);
     }

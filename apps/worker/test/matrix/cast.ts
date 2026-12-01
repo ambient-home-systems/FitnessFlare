@@ -16,7 +16,9 @@ export const ACTORS = [
   "readOnlyOwner",
   "otherMember",
   "admin",
+  "readOnlyAdmin",
   "installOwner",
+  "readOnlyInstallOwner",
   "grantHolder",
   "anonymous",
 ] as const;
@@ -66,7 +68,7 @@ export function expected(name: ActorName, entry: TablePolicy): Expected {
 export type CastMember = { id: string; email: string; actor: ScopeActor };
 export type Cast = { [K in MemberActorName]: CastMember } & { ownerId: string };
 
-type Person = Exclude<MemberActorName, "readOnlyOwner">;
+type Person = Exclude<MemberActorName, "readOnlyOwner" | "readOnlyAdmin" | "readOnlyInstallOwner">;
 type Role = "owner" | "admin" | "member";
 
 /**
@@ -78,6 +80,8 @@ type Role = "owner" | "admin" | "member";
  * - `otherMember` is another member of the household.
  * - `admin` manages the install, and sees no one's data for it.
  * - `installOwner` owns the install, and sees no one's data for it either.
+ * - `readOnlyAdmin` and `readOnlyInstallOwner` are those two with a read-only
+ *   credential: they may read the admin routes and write nothing (issue #20).
  * - `grantHolder` holds a grant from the owner in `family_grants`, made before
  *   T0.15 with every permission there was, never revoked and never ending.
  */
@@ -123,7 +127,9 @@ export async function seedCast(tag: string): Promise<Cast> {
     readOnlyOwner: member("owner", "readOnly"),
     otherMember: member("otherMember"),
     admin: member("admin"),
+    readOnlyAdmin: member("admin", "readOnly"),
     installOwner: member("installOwner"),
+    readOnlyInstallOwner: member("installOwner", "readOnly"),
     grantHolder: member("grantHolder"),
   };
 }

@@ -10,9 +10,13 @@ import type { ProfileTable } from "../../src/data";
 // - `profile`: under /profiles/:profileId/, with the table and access its
 //   `profileRoute()` guard declares. The matrix works out every actor's
 //   answer from the table's policy entry.
+//
+// A route outside /profiles/ that takes an ID from its path says `why`: an
+// ID there names something other than the caller's own data, so a reviewer
+// reads what it is (the T0.13 review, issue #21).
 
 export type RouteRow = { readonly method: string; readonly path: string } & (
-  | { readonly kind: "public" | "signedIn" | "admin" }
+  | { readonly kind: "public" | "signedIn" | "admin"; readonly why?: string }
   | { readonly kind: "profile"; readonly table: ProfileTable; readonly access: "read" | "write" }
 );
 
@@ -30,11 +34,26 @@ export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/me", kind: "signedIn" },
 
   { method: "GET", path: "/api/v1/admin/members", kind: "admin" },
-  { method: "PATCH", path: "/api/v1/admin/members/:id", kind: "admin" },
-  { method: "POST", path: "/api/v1/admin/members/:id/reset-link", kind: "admin" },
+  {
+    method: "PATCH",
+    path: "/api/v1/admin/members/:id",
+    kind: "admin",
+    why: "A member's role or status, managed by the owner and admins; no profile data",
+  },
+  {
+    method: "POST",
+    path: "/api/v1/admin/members/:id/reset-link",
+    kind: "admin",
+    why: "A member's reset link, recorded and shown to the member (T0.13)",
+  },
   { method: "GET", path: "/api/v1/admin/invitations", kind: "admin" },
   { method: "POST", path: "/api/v1/admin/invitations", kind: "admin" },
-  { method: "DELETE", path: "/api/v1/admin/invitations/:id", kind: "admin" },
+  {
+    method: "DELETE",
+    path: "/api/v1/admin/invitations/:id",
+    kind: "admin",
+    why: "An invitation the owner or an admin made; no profile data",
+  },
 
   { method: "GET", path: water, kind: "profile", table: "water_entries", access: "read" },
   { method: "POST", path: water, kind: "profile", table: "water_entries", access: "write" },
