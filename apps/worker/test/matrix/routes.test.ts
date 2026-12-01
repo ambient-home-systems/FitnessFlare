@@ -3,9 +3,16 @@ import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
+import {
+  adminOnly,
+  readOnlyReads,
+  requireActor,
+  sameOriginWrites,
+  signInRateLimit,
+} from "../../src/auth/middleware";
 import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
-import { type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
+import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { CASES, type TableCase } from "./cases";
 import { ACTORS, type ActorName, type Cast, expected, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
@@ -18,12 +25,29 @@ import { ROUTES, type RouteRow } from "./routes";
 
 type Registered = { method: string; path: string; handlers: unknown[] };
 
+/**
+ * The middleware the app mounts with `.use()`, by name. Anything else the app
+ * registers is a route and must be in the route table, a handler mounted on
+ * ALL with a wildcard included: telling middleware by the shape of its path
+ * would let such a handler through unlisted (the T0.13 review, issue #23). New
+ * middleware is added here, where a reviewer sees it.
+ */
+const MIDDLEWARE = new Map<unknown, string>([
+  [signInRateLimit, "signInRateLimit"],
+  [sameOriginWrites, "sameOriginWrites"],
+  [requireActor, "requireActor"],
+  [openProfileScope, "openProfileScope"],
+  [readOnlyReads, "readOnlyReads"],
+  [adminOnly, "adminOnly"],
+]);
+
 /** The app's routes, one per method and path, with their handlers in order. Middleware is left out. */
-function registeredRoutes(): Registered[] {
+function registeredRoutes(
+  app: { routes: { method: string; path: string; handler: unknown }[] } = createApp(),
+): Registered[] {
   const byKey = new Map<string, Registered>();
-  for (const route of createApp().routes) {
-    // `.use()` registers ALL on a wildcard path: middleware, not a route.
-    if (route.method === "ALL" && route.path.endsWith("*")) continue;
+  for (const route of app.routes) {
+    if (MIDDLEWARE.has(route.handler)) continue;
     const key = `${route.method} ${route.path}`;
     const found = byKey.get(key) ?? { method: route.method, path: route.path, handlers: [] };
     found.handlers.push(route.handler);
@@ -65,6 +89,25 @@ describe("the route table", () => {
       (row) => row.kind !== "profile" && row.path.includes("/:") && !row.why,
     ).map(key);
     expect(unexplained).toEqual([]);
+  });
+
+  it("would catch a handler mounted on every method under a wildcard (issue #23)", () => {
+    const app = createApp();
+    app.all("/api/v1/reports/*", (c) => c.text("x"));
+    app.use("/api/v1/answers/*", async (c) => c.text("a .use() that answers"));
+
+    const keys = registeredRoutes(app).map(key);
+    expect(keys).toContain("ALL /api/v1/reports/*");
+    expect(keys).toContain("ALL /api/v1/answers/*");
+  });
+
+  it("knows each piece of middleware the app mounts, and only those", () => {
+    const mounted = new Set(
+      createApp()
+        .routes.filter((route) => MIDDLEWARE.has(route.handler))
+        .map((route) => MIDDLEWARE.get(route.handler)),
+    );
+    expect([...mounted].sort()).toEqual([...MIDDLEWARE.values()].sort());
   });
 
   it("would catch a profile route without a guard", () => {

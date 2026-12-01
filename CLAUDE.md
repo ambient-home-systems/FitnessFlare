@@ -140,7 +140,7 @@ This is the rule that matters most. A mistake here shows one family member's hea
 - Every table has an entry in `data/core/policy.ts`, and nothing else decides who may read or write a row. A new table ships with its policy entry and its permission-matrix case in the same pull request.
 - A changed policy entry changes the policy snapshot. A loosened one needs the owner's approval in that pull request.
 - A write with a read-only credential is refused on every route by `readOnlyReads`, before the route runs. Do not move a route above it, or write anything a read-only actor asks for.
-- Every route under `/api/v1/profiles/:profileId/` is declared with `profileRoute(table, "read" | "write")`. A new route gets its row in the route table the matrix reads.
+- Every route under `/api/v1/profiles/:profileId/` is declared with `profileRoute(table, "read" | "write")`. A new route gets its row in the route table the matrix reads. New middleware is named in `MIDDLEWARE` in `test/matrix/routes.test.ts`; anything else the app registers is a route.
 - A resource the caller may not see answers 404, not 403.
 - Each member sees only their own data (the owner's decision of 1 Dec 2026). `openProfile()` opens the actor's own profile, by `me` or their ID, and answers 404 for any other, whoever asks. Admins manage the install, and so does its owner; neither role opens another member's profile. Do not build anything that shows one member's data to another; the household food library (T1.8) is the one exception the owner decided, and a member reads it through their own scope.
 - `family_grants` and `audit_events` are read and written by nothing until T0.18 drops them; `pnpm check:data` refuses any code outside their definition and policy entry that names them.
