@@ -53,6 +53,10 @@
   --ff-overlay-shadow: 0 12px 32px rgb(17 24 39 / 0.18), 0 2px 6px rgb(17 24 39 / 0.1);
   /* What dims the page behind a sheet. */
   --ff-scrim: rgb(17 24 39 / 0.4);
+  /* A QR code: black on white in both themes, since not every scanner reads
+     one inverted. */
+  --ff-qr-ink: #000000;
+  --ff-qr-ground: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -89,6 +93,9 @@
   --ff-card-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   --ff-overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
   --ff-scrim: rgb(0 0 0 / 0.6);
+  /* The same as light, on purpose. */
+  --ff-qr-ink: #000000;
+  --ff-qr-ground: #ffffff;
 }
 
 :root {

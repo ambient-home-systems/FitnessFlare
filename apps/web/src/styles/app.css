@@ -29,6 +29,8 @@
   --color-notice: var(--ff-notice);
   --color-on-notice: var(--ff-on-notice);
   --color-skeleton: var(--ff-skeleton);
+  --color-qr-ink: var(--ff-qr-ink);
+  --color-qr-ground: var(--ff-qr-ground);
   --color-transparent: transparent;
 
   --font-sans: var(--ff-font);
@@ -52,6 +54,15 @@
 
   --shadow-card: var(--ff-card-shadow);
   --shadow-overlay: var(--ff-overlay-shadow);
+}
+
+/* The one motion token, for a control changing colour or a sheet's edge. */
+@utility transition-ff {
+  transition:
+    background-color var(--ff-motion),
+    color var(--ff-motion),
+    border-color var(--ff-motion),
+    opacity var(--ff-motion);
 }
 
 @layer base {

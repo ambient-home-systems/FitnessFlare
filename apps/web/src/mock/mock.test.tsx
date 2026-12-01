@@ -1,0 +1,115 @@
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { PLACES } from "../shell/nav";
+import { mockStrings } from "../strings/mock";
+import { renderAt } from "../test-utils";
+import { setThemeChoice } from "../theme/theme";
+import { type MockScreen, sceneNames } from "./scenes";
+
+afterEach(() => {
+  cleanup();
+  setThemeChoice("system");
+  window.localStorage.clear();
+});
+
+/** Every mock address and the screen whose states it shows. */
+const ADDRESSES: [path: string, screen: MockScreen][] = [
+  ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
+  ["/mock/sign-in", "signIn"],
+  ["/mock/invitation", "invitation"],
+  ["/mock/passkey-prompt", "passkeyPrompt"],
+  ["/mock/passkeys", "passkeys"],
+  ["/mock/authenticator", "authenticator"],
+];
+
+const EVERY_STATE = ADDRESSES.flatMap(([path, mockScreen]) =>
+  sceneNames(mockScreen).map((scene) => {
+    const labels = mockStrings.scenes[mockScreen] as Record<string, readonly [string, string]>;
+    return [`${path}?scene=${scene}`, labels[scene]?.[0] ?? ""] as const;
+  }),
+);
+
+/** Whether an element is one a finger is asked to hit. */
+function isTarget(element: Element): boolean {
+  if (element.closest("[hidden]") || element.classList.contains("sr-only")) {
+    return false;
+  }
+  return element.matches("a[href], button, input, select, textarea, label:has(input.sr-only)");
+}
+
+describe("the mock index", () => {
+  it("links to every Phase 0 screen and nothing in the app links to it", async () => {
+    await renderAt("/mock");
+    const hrefs = within(screen.getByRole("main"))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual([
+      "/mock/shell/today",
+      "/mock/shell/more",
+      "/mock/sign-in",
+      "/mock/invitation",
+      "/mock/passkey-prompt",
+      "/mock/passkeys",
+      "/mock/authenticator",
+    ]);
+  });
+
+  it("forces either theme for review, and goes back to the device's", async () => {
+    await renderAt("/mock");
+
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    fireEvent.click(screen.getByRole("radio", { name: "Device" }));
+    expect(window.localStorage.getItem("fitnessflare:theme")).toBeNull();
+  });
+});
+
+describe("every mock screen, in every state", () => {
+  it.each(EVERY_STATE)(
+    "%s draws one large title, its controls, and 44 px targets",
+    async (path, label) => {
+      await renderAt(path);
+
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      const controls = screen.getByRole("complementary", { name: "Mock controls" });
+      const current = within(controls)
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "page");
+      expect(current.map((link) => link.textContent)).toEqual([label]);
+
+      const small = [...document.body.querySelectorAll("*")]
+        .filter(isTarget)
+        .filter((element) => !/\bmin-h-touch\b|\bh-touch\b/.test(element.className))
+        .map((element) => element.outerHTML.slice(0, 120));
+      expect(small).toEqual([]);
+    },
+  );
+});
+
+describe("the shell mock", () => {
+  it("marks the current place and keeps the state when moving between places", async () => {
+    await renderAt("/mock/shell/foods?scene=offline");
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Foods" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Today" }).getAttribute("href")).toBe(
+      "/mock/shell/today?scene=offline",
+    );
+  });
+
+  it("switches to Sam's profile from the switcher, and shows it read only", async () => {
+    const { router } = await renderAt("/mock/shell/today?scene=switcher");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Sam/ }));
+    await router.load();
+
+    expect(await screen.findByText("You are viewing Sam's profile. It is read only.")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Log food. Not available: this profile is read only" }),
+    ).toHaveProperty("disabled", true);
+  });
+});
