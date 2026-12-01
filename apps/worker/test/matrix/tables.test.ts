@@ -189,7 +189,11 @@ describe.each(profileTables)("%s", (table) => {
       expect((await tableCase.list(scope)).map((row) => row.id)).not.toContain(id);
       expect(await tableCase.get(scope, id)).toBeNull();
       await tableCase.update(scope, id).catch(() => undefined);
-      await tableCase.remove(scope, id);
+      if (cast[name].actor.limit === "readOnly") {
+        await expect(tableCase.remove(scope, id)).rejects.toBeInstanceOf(Forbidden);
+      } else {
+        await tableCase.remove(scope, id);
+      }
       expect(await stored(table, id)).toEqual(before);
     });
   });
