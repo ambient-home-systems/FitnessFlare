@@ -320,6 +320,11 @@ Being the owner of the install or an admin opens nothing but one's own profile: 
 - **The R2 bucket** (T0.9) is held to the same rule as `DB`: routes' bindings leave out `BLOBS` as well, the database token carries the bucket beside D1, and `pnpm check:data` refuses `BLOBS` outside `data/core/`. The lint rule needed nothing new, since it already refuses the `env` of `cloudflare:workers`. See [§9](#9-large-records-in-r2).
 - **Their test.** `scripts/data-guard.test.ts`, in a fourth Vitest project, `scripts`, writes a route file that imports `data/core`, imports `drizzle-orm/d1` and calls `c.env.DB.prepare()`, and checks that Biome, TypeScript and the script each refuse it, while a route that only carries the token passes all three. If someone switches a guard off, that test fails.
 
+**As built (T0.13, 1 Dec 2026).** The review found two ways past the script that the other guards did not close either:
+
+- **A repository without a scope** (issue #21). `data/repos/` may import from `data/core/`, and nothing refused `orm()` or `bucket()` there, so a repository could take the database token and a member ID and reach anyone's rows or objects. The script now refuses `orm`, `bucket` and `systemOrm` by name, imports included, anywhere outside `data/core/` (not after a hyphen, so `drizzle-orm` is not one). The route table also has to say `why` for any route outside `/profiles/` that takes an ID from its path, and a test fails on one that does not.
+- **A scope maker under another name** (issue #22). The rules for `openProfile`, `systemScope` and `adminScope` matched a call, so `import { openProfile as open }` passed anywhere. They now match the name, imports included; `data/index.ts` joins each list, since it names each once to export it. A new rule lets only `src/auth/middleware.ts` set the actor (`c.set("actor", …)`), since a route that set it could open anyone's profile. The actor stays a plain object rather than a class only the middleware can make: with every way to a scope and to the actor held by name, that would add little, and every test builds actors by hand.
+
 ### 4.7 The permission matrix
 
 `apps/worker/test/matrix/` is the regression guard the build plan asks for. It has a fixed cast, seeded afresh for each table and each route:

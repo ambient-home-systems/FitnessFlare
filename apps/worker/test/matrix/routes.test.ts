@@ -60,6 +60,13 @@ describe("the route table", () => {
     expect(routes.filter((route) => /family|grant|shar/i.test(route))).toEqual([]);
   });
 
+  it("says why each route outside /profiles/ takes an ID from its path (issue #21)", () => {
+    const unexplained = ROUTES.filter(
+      (row) => row.kind !== "profile" && row.path.includes("/:") && !row.why,
+    ).map(key);
+    expect(unexplained).toEqual([]);
+  });
+
   it("would catch a profile route without a guard", () => {
     const unguarded = createApp().get("/api/v1/profiles/:profileId/unguarded", (c) => c.text("x"));
     const route = unguarded.routes.find((r) => r.path.endsWith("/unguarded"));

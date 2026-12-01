@@ -24,6 +24,9 @@ const sourceDir = "apps/worker/src";
 /** Only data/core/ holds the database. */
 const CORE = "apps/worker/src/data/core/";
 
+/** What the rest of the Worker may import from the data layer. */
+const DATA_INDEX = "apps/worker/src/data/index.ts";
+
 /**
  * What is looked for, and where it is allowed. A path that ends in "/" allows
  * the whole folder. Widening an entry changes who can reach the database:
@@ -49,17 +52,30 @@ export const RULES = [
     allowed: ["apps/worker/src/data/"],
   },
   { name: "drizzle(", pattern: /\bdrizzle\s*\(/, allowed: [CORE] },
+  // What turns the database token into a query builder or the bucket, by
+  // name, imports included, so that no file outside data/core (a repository
+  // included) can reach rows or objects without a scope (the T0.13 review,
+  // issue #21). Not after a hyphen, so that "drizzle-orm" is not one.
+  {
+    name: "orm, bucket or systemOrm",
+    pattern: /(?<![\w-])(?:orm|bucket|systemOrm)\b/,
+    allowed: [CORE],
+  },
   { name: ".prepare(", pattern: /\.prepare\s*\(/, allowed: [CORE] },
   { name: ".batch(", pattern: /\.batch\s*\(/, allowed: [CORE] },
   { name: ".exec(", pattern: /\.exec\s*\(/, allowed: [CORE] },
   // Scopes for system tables (implementation plan §4.4): sign-in, the two
   // routes that read only rows about the actor or an invitation, and the
-  // route that says only whether anyone has signed up.
+  // route that says only whether anyone has signed up. Each scope maker is
+  // matched by its name, not only by a call, so that importing it under
+  // another name, or handing it on, is caught too (the T0.13 review, issue
+  // #22). data/index.ts names each once, to export it.
   {
     name: "systemScope(",
-    pattern: /\bsystemScope\s*\(/,
+    pattern: /\bsystemScope\b/,
     allowed: [
       CORE,
+      DATA_INDEX,
       "apps/worker/src/auth/",
       "apps/worker/src/routes/me.ts",
       "apps/worker/src/routes/invitations.ts",
@@ -68,14 +84,21 @@ export const RULES = [
   },
   {
     name: "adminScope(",
-    pattern: /\badminScope\s*\(/,
-    allowed: [CORE, "apps/worker/src/routes/admin.ts"],
+    pattern: /\badminScope\b/,
+    allowed: [CORE, DATA_INDEX, "apps/worker/src/routes/admin.ts"],
   },
   // The one place a profile is opened: the middleware in front of /profiles/:profileId.
   {
     name: "openProfile(",
-    pattern: /\bopenProfile\s*\(/,
-    allowed: [CORE, "apps/worker/src/routes/profiles.ts"],
+    pattern: /\bopenProfile\b/,
+    allowed: [CORE, DATA_INDEX, "apps/worker/src/routes/profiles.ts"],
+  },
+  // Who is asking is decided in one place, the sign-in middleware: a route
+  // that set the actor itself could open anyone's profile (issue #22).
+  {
+    name: "setting the actor",
+    pattern: /\.set\(\s*["'`]actor["'`]/,
+    allowed: ["apps/worker/src/auth/middleware.ts"],
   },
   // Family grants and their audit rows went with family sharing (T0.15). The
   // tables stay until T0.18 drops them, and nothing may read or write them:
