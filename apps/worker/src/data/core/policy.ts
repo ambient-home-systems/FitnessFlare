@@ -1,5 +1,3 @@
-import type { Permission } from "@fitnessflare/schema";
-
 // WHO MAY READ AND WRITE EACH TABLE (implementation plan §4.2).
 //
 // A change to this file is a change to who can see a member's health data.
@@ -11,32 +9,28 @@ import type { Permission } from "@fitnessflare/schema";
 // may touch a row: the scope helpers (./scope.ts) read it before building any
 // SQL, and the permission matrix (apps/worker/test/matrix/) works out what
 // every actor should be allowed from it. A table with no entry fails a test.
+//
+// Each member sees only their own data (the owner's decision of 1 Dec 2026,
+// built in T0.15): a profile is opened only by its own member, so a profile
+// table's rows are read and written by that member and nobody else.
 
 /**
  * A table whose rows belong to one profile. `owner` is the column that names
- * the profile. The owner may always read and write their own rows (unless
- * their credential is read-only). Family may read with any permission in
- * `read`, and write with any in `write`; every permission in `write` is also
- * in `read`.
- *
- * - Private: `read` and `write` are both empty.
- * - Shared, owner writes: `read` lists permissions, `write` is empty.
- * - Shared, family writes: both list permissions.
+ * the profile. Its own member reads and writes its rows (reads only, with a
+ * read-only credential); nobody else reaches them, the owner of the install
+ * and admins included.
  *
  * The household library kind (foods and meals every member may read unless
  * marked private) arrives with its first table, in T1.8.
  */
 export type ProfileTablePolicy = {
   readonly owner: string;
-  readonly read: readonly Permission[];
-  readonly write: readonly Permission[];
 };
 
 /**
- * A table no profile scope may touch: members, invitations, grants, the
- * sign-in library's tables. Reached only through `systemScope()` and
- * `adminScope()`, and by the scope's own bookkeeping (audit rows, idempotency
- * keys, reading grants).
+ * A table no profile scope may touch: members, invitations, the sign-in
+ * library's tables. Reached only through `systemScope()` and `adminScope()`,
+ * and by the scope's own bookkeeping (idempotency keys).
  */
 export type SystemTablePolicy = { readonly system: true };
 
@@ -54,17 +48,18 @@ export const POLICY = {
   two_factor: system,
   rate_limit: system,
 
-  // Members and how they share (§6.1).
+  // Members (§6.1).
   members: system,
   invitations: system,
+  idempotency_keys: system,
+  // Read and written by nothing since T0.15; T0.18 drops them, a release after
+  // the code that stopped reading them (§6.1).
   family_grants: system,
   audit_events: system,
-  idempotency_keys: system,
 
-  // Profile data (§6.1).
-  // Private: the owner alone, whatever a grant holds (§9).
-  assets: { owner: "member_id", read: [], write: [] },
-  water_entries: { owner: "member_id", read: ["diary", "reports"], write: ["diary"] },
+  // Profile data (§6.1): each member's own.
+  assets: { owner: "member_id" },
+  water_entries: { owner: "member_id" },
 } as const satisfies Record<string, TablePolicy>;
 
 /** The name of a table with an entry in the policy. */
@@ -84,14 +79,11 @@ export function policyFor(tableName: string): TablePolicy | undefined {
   return Object.hasOwn(POLICY, tableName) ? POLICY[tableName as PolicyTable] : undefined;
 }
 
-export type PolicyKind = "system" | "private" | "shared, owner writes" | "shared, family writes";
+export type PolicyKind = "system" | "private";
 
 /** Which of the kinds in §4.2 an entry is. */
 export function kindOf(entry: TablePolicy): PolicyKind {
-  if (!isProfilePolicy(entry)) return "system";
-  if (entry.write.length > 0) return "shared, family writes";
-  if (entry.read.length > 0) return "shared, owner writes";
-  return "private";
+  return isProfilePolicy(entry) ? "private" : "system";
 }
 
 /**
@@ -104,13 +96,7 @@ export function describePolicy(): string {
   const lines = names.map((name) => {
     const entry: TablePolicy = POLICY[name];
     const parts = [name.padEnd(width), kindOf(entry)];
-    if (isProfilePolicy(entry)) {
-      parts.push(
-        `owner ${entry.owner}`,
-        `read [${entry.read.join(", ")}]`,
-        `write [${entry.write.join(", ")}]`,
-      );
-    }
+    if (isProfilePolicy(entry)) parts.push(`owner ${entry.owner}`);
     return parts.join("  ");
   });
   return `${lines.join("\n")}\n`;

@@ -55,6 +55,11 @@ describe("the route table", () => {
     }
   });
 
+  it("has no route that makes or reads a grant: family sharing is gone (T0.15)", () => {
+    const routes = registeredRoutes().map(key);
+    expect(routes.filter((route) => /family|grant|shar/i.test(route))).toEqual([]);
+  });
+
   it("would catch a profile route without a guard", () => {
     const unguarded = createApp().get("/api/v1/profiles/:profileId/unguarded", (c) => c.text("x"));
     const route = unguarded.routes.find((r) => r.path.endsWith("/unguarded"));
@@ -120,7 +125,7 @@ describe.each(ROUTES)("$method $path", (row) => {
 
   beforeAll(async () => {
     const tag = `${row.method}_${row.path}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-    cast = await seedCast(tag, row.kind === "profile" ? POLICY[row.table] : POLICY.water_entries);
+    cast = await seedCast(tag);
   });
 
   it.each(ACTORS)("as %s", async (actor) => {
@@ -141,9 +146,10 @@ describe.each(ROUTES)("$method $path", (row) => {
     }
     if (row.kind === "admin") {
       // The cast's owner owns the profile under test, not the install: to the
-      // admin routes they are a member like the rest. The admin is let in, and
-      // may still be told that a member or invitation does not exist.
-      if (actor === "admin") {
+      // admin routes they are a member like the rest. The admin and the
+      // install's owner are let in, and may still be told that a member or
+      // invitation does not exist.
+      if (actor === "admin" || actor === "installOwner") {
         expect([401, 403]).not.toContain(status);
       } else {
         expect(status).toBe(403);

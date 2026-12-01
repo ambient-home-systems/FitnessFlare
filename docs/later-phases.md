@@ -6,6 +6,8 @@ This is an outline, not a task list to build from. Each phase gets its own `docs
 
 What is firm here: the order, each gate (they are the build plan's), the policy kind of each group of tables, and the platform facts checked on 30 Nov 2026. What is not: the task split and everything under "the plan must settle".
 
+**Since T0.15 (1 Dec 2026) each member sees only their own data.** The owner dropped family sharing, and the server holds no grants and no permissions. Where a Policy column below says "family-written" or names permissions in brackets (`checkin`, `reports`, `medications` and so on), read it as **private**: the member's own, which every profile table now is ([§4.2 of the implementation plan](implementation-plan.md#42-the-policy-table)). The columns are left as the outline was written; each phase plan gives its tables the kinds that exist.
+
 ## How every phase runs
 
 | Step | Who | Produces |
@@ -73,12 +75,12 @@ The planner reads the reference product's public feature pages for the phase and
 
 | Work | Notes | Policy |
 | --- | --- | --- |
-| ~~Family sharing screens~~ | Dropped, 1 Dec 2026. T0.15 removes grants from the server | — |
+| ~~Family sharing screens~~ | Dropped, 1 Dec 2026. T0.15 removed grants from the server | — |
 | API keys | The API-key provider in the sign-in middleware; full or read-only; expiry; shown once | Private |
 | Sync engine | A connection per member and provider with its tokens encrypted; a cron that enqueues one message per member and provider; one sync at a time per member; upserts keyed by the provider's own record ID so a repeat changes nothing | Connections private, never shared |
 | Sync engine's first source | Recipeflare: the household's recipes offered as meals. It is the owner's own app, so both ends can be shaped to fit | — |
 | Device and service providers | The build plan's list: Google Health (which now carries Fitbit), Withings, Oura, Polar, Strava, COROS, Hevy, Liftosaur, Intervals.icu, ZeppBridge. The household uses none today; each is built only if the owner says it is wanted | — |
-| Recipe sources and the remaining food providers | Mealie, Tandoor (Recipeflare is replacing Mealie in the household, so these two may be waived); FatSecret, Nutritionix and the others in the scope table | Each member's own providers and keys; with no sharing, the `integrations` permission goes with T0.15 |
+| Recipe sources and the remaining food providers | Mealie, Tandoor (Recipeflare is replacing Mealie in the household, so these two may be waived); FatSecret, Nutritionix and the others in the scope table | Each member's own providers and keys; with no sharing there is no `integrations` permission (T0.15 removed them all) |
 | Email | If the owner has chosen a provider | — |
 
 **The plan must settle:** how tokens are encrypted and where the key lives; the per-member lock (the build plan names a Durable Object; a claimed row in D1 is the other candidate); polling against webhooks, per provider; each provider's developer registration, which the owner does, and which providers need approval; how history is back-filled without tripping rate limits.
@@ -146,4 +148,4 @@ After Phase 7, as the build plan says: the small iOS app for Apple Health and on
 | GPS tracks, photos, PDFs (Phases 2, 3, 5) | The R2 pattern from T0.9 |
 | Adaptive targets, earn-back, cycling (Phases 2 and 3) | An energy function with those inputs already optional, and dated settings, from T1.13 and T1.14 |
 | Translations (if ever) | Every string in one place from T0.11 |
-| Private-by-default health modules (Phase 5) | A policy table where sharing is something an entry has to state |
+| Private health modules (Phase 5) | A policy table in which every profile table is its own member's, from T0.15 |

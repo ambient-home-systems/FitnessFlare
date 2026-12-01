@@ -5,13 +5,10 @@ import {
   MemberRole,
   MemberStatus,
   newId,
-  PERMISSIONS,
-  type ProfileSummary,
 } from "@fitnessflare/schema";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import type { Orm } from "./database";
-import { account, familyGrants, invitations, members, passkey, user } from "./schema";
-import { grantInForce } from "./scope";
+import { account, invitations, members, passkey, user } from "./schema";
 import { type AdminScope, type SystemScope, systemOrm } from "./system";
 
 // The members and invitations tables, and what sign-in needs to read from the
@@ -313,46 +310,4 @@ export async function unenrolledUserId(scope: AdminScope, email: string): Promis
     .where(and(eq(user.email, email.toLowerCase()), isNull(members.id)))
     .get();
   return row?.id ?? null;
-}
-
-/**
- * The profiles a member may open (§4.3): their own, with every permission,
- * then each one whose owner has given them a grant still in force, by the
- * owner's name. The same rule as `openProfile()`, so the list never offers a
- * profile that would answer 404.
- */
-export async function profilesFor(
-  scope: SystemScope,
-  member: Pick<Member, "id" | "displayName">,
-  now: Date = new Date(),
-): Promise<ProfileSummary[]> {
-  const rows = await systemOrm(scope, "read")
-    .select({
-      ownerMemberId: familyGrants.ownerMemberId,
-      displayName: members.displayName,
-      permissions: familyGrants.permissions,
-      endsOn: familyGrants.endsOn,
-      revokedAt: familyGrants.revokedAt,
-      ownerTimeZone: members.timeZone,
-    })
-    .from(familyGrants)
-    .innerJoin(members, eq(members.id, familyGrants.ownerMemberId))
-    .where(and(eq(familyGrants.granteeMemberId, member.id), isNull(familyGrants.revokedAt)))
-    .orderBy(asc(members.displayName), asc(members.id));
-
-  const shared: ProfileSummary[] = [];
-  for (const row of rows) {
-    const permissions = grantInForce(row, now);
-    if (permissions === null) continue;
-    shared.push({
-      id: row.ownerMemberId,
-      displayName: row.displayName,
-      own: false,
-      permissions: PERMISSIONS.filter((permission) => permissions.has(permission)),
-    });
-  }
-  return [
-    { id: member.id, displayName: member.displayName, own: true, permissions: [...PERMISSIONS] },
-    ...shared,
-  ];
 }

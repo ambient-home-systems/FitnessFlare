@@ -80,12 +80,12 @@ export const invitations = sqliteTable(
 );
 
 /**
- * One member letting another into their profile (§4.1, §6.1): a JSON list of
- * permissions, checked by the shared schema on write and on read, an optional
- * last day (a local date in the owner's time zone) and a revocation time. One
- * grant per owner and grantee. A system table: only `openProfile()` and the
- * lists of profiles a member may open read it, and the sharing screens of
- * Phase 4 will write it.
+ * Family grants, as T0.8 made them: one member letting another into their
+ * profile. Read and written by nothing since T0.15, because each member sees
+ * only their own data (the owner's decision of 1 Dec 2026). The table stays
+ * until T0.18's migration drops it, a release after the code that stopped
+ * reading it (§6.1), so that the code deployed before never meets a missing
+ * table.
  */
 export const familyGrants = sqliteTable(
   "family_grants",
@@ -114,10 +114,9 @@ export const familyGrants = sqliteTable(
 );
 
 /**
- * A write made in someone's profile by a member who is not its owner (§4.8),
- * added in the same batch as the write. Reads are not recorded. `at` is the
- * row's creation time. The actor has no foreign key, so the record outlives a
- * member who is removed; the profile's rows go with the profile.
+ * Writes made in someone's profile by a member who was not its owner, as T0.8
+ * recorded them. Nobody writes in another's profile since T0.15, so nothing
+ * adds a row; T0.18 drops the table with `family_grants`.
  */
 export const auditEvents = sqliteTable(
   "audit_events",

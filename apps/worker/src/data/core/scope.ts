@@ -1,11 +1,4 @@
-import {
-  GrantPermissions,
-  Id,
-  localDateIn,
-  type MemberRole,
-  newId,
-  type Permission,
-} from "@fitnessflare/schema";
+import { Id, type MemberRole } from "@fitnessflare/schema";
 import {
   and,
   eq,
@@ -21,11 +14,13 @@ import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { bucket, type Database, type Orm, orm } from "./database";
 import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./errors";
 import { isProfilePolicy, type ProfileTable, type ProfileTablePolicy, policyFor } from "./policy";
-import { familyGrants, idempotencyKeys, members } from "./schema";
+import { idempotencyKeys } from "./schema";
 
-// SCOPES: an actor's opened view of one profile (implementation plan §4.3,
-// §4.4). Every repository function takes one, and reaches rows only through
-// its helpers, which read the policy table before building any SQL.
+// SCOPES: an actor's opened view of their own profile (implementation plan
+// §4.3, §4.4). Every repository function takes one, and reaches rows only
+// through its helpers, which read the policy table before building any SQL.
+// Each member sees only their own data (the owner's decision of 1 Dec 2026,
+// built in T0.15): no scope is ever made on someone else's profile.
 
 /** What a credential allows: everything, or reading only (an API key, from Phase 4). */
 export type CredentialLimit = "full" | "readOnly";
@@ -120,16 +115,8 @@ function checkValues(info: ProfileTableInfo, values: Record<string, unknown>) {
 
 type BatchStatement = BatchItem<"sqlite">;
 
-let statementOf: (write: Write) => {
-  scope: Scope;
-  statement: BatchStatement;
-  audit: BatchStatement | null;
-};
-let makeWrite: <R>(
-  scope: Scope,
-  statement: BatchStatement,
-  audit: BatchStatement | null,
-) => Write<R>;
+let statementOf: (write: Write) => { scope: Scope; statement: BatchStatement };
+let makeWrite: <R>(scope: Scope, statement: BatchStatement) => Write<R>;
 
 /**
  * One statement made by a scope's helper, to be run by that scope's
@@ -139,95 +126,56 @@ let makeWrite: <R>(
 export class Write<R = unknown> {
   readonly #scope: Scope;
   readonly #statement: BatchStatement;
-  readonly #audit: BatchStatement | null;
   /** Never set: carries the answer's type. */
   declare readonly answer: R;
 
-  private constructor(scope: Scope, statement: BatchStatement, audit: BatchStatement | null) {
+  private constructor(scope: Scope, statement: BatchStatement) {
     this.#scope = scope;
     this.#statement = statement;
-    this.#audit = audit;
   }
 
   static {
-    statementOf = (write) => ({
-      scope: write.#scope,
-      statement: write.#statement,
-      audit: write.#audit,
-    });
-    makeWrite = (scope, statement, audit) => new Write(scope, statement, audit);
+    statementOf = (write) => ({ scope: write.#scope, statement: write.#statement });
+    makeWrite = (scope, statement) => new Write(scope, statement);
   }
 }
 
 type Answers<W extends readonly Write[]> = { -readonly [K in keyof W]: W[K]["answer"] };
 
-let makeScope: (
-  db: Orm,
-  blobs: R2Bucket,
-  actor: ScopeActor,
-  profileId: string,
-  permissions: ReadonlySet<Permission> | "all",
-) => Scope;
+let makeScope: (db: Orm, blobs: R2Bucket, actor: ScopeActor) => Scope;
 
 /**
- * An actor's view of one profile, with its rights already worked out. Made
- * only by `openProfile()`. It never changes who the actor is: a write by
- * someone other than the owner records them, in an audit row and in the
- * row's `created_by_member_id`.
+ * An actor's view of their own profile. Made only by `openProfile()`, which
+ * opens no one else's.
  */
 export class Scope {
-  /** The profile's ID, which is its owner's member ID. */
+  /** The profile's ID: the actor's own member ID, always. */
   readonly profileId: string;
-  /** The member making the request. */
-  readonly actorMemberId: string;
-  /** Whether the profile is the actor's own. */
-  readonly own: boolean;
   /** Whether the actor's credential allows reading only. */
   readonly readOnly: boolean;
-  /** What the actor's grant allows, or `all` in their own profile. */
-  readonly permissions: ReadonlySet<Permission> | "all";
   readonly #orm: Orm;
   readonly #bucket: R2Bucket;
 
-  private constructor(
-    db: Orm,
-    blobs: R2Bucket,
-    actor: ScopeActor,
-    profileId: string,
-    permissions: ReadonlySet<Permission> | "all",
-  ) {
+  private constructor(db: Orm, blobs: R2Bucket, actor: ScopeActor) {
     this.#orm = db;
     this.#bucket = blobs;
-    this.profileId = profileId;
-    this.actorMemberId = actor.member.id;
-    this.own = profileId === actor.member.id;
+    this.profileId = actor.member.id;
     this.readOnly = actor.limit === "readOnly";
-    this.permissions = permissions;
   }
 
   static {
-    makeScope = (db, blobs, actor, profileId, permissions) =>
-      new Scope(db, blobs, actor, profileId, permissions);
+    makeScope = (db, blobs, actor) => new Scope(db, blobs, actor);
   }
 
   /** Whether this scope may read the table's rows. A system table: never. */
   canRead(table: ProfileTable | string): boolean {
     const policy = policyFor(table);
-    if (policy === undefined || !isProfilePolicy(policy)) return false;
-    return this.#holdsAny(policy.read);
+    return policy !== undefined && isProfilePolicy(policy);
   }
 
-  /** Whether this scope may write the table's rows. A system table: never. */
+  /** Whether this scope may write the table's rows: not with a read-only credential. */
   canWrite(table: ProfileTable | string): boolean {
-    const policy = policyFor(table);
-    if (policy === undefined || !isProfilePolicy(policy) || this.readOnly) return false;
-    return this.#holdsAny(policy.write);
-  }
-
-  #holdsAny(list: readonly Permission[]): boolean {
-    if (this.permissions === "all") return true;
-    const held = this.permissions;
-    return list.some((permission) => held.has(permission));
+    return this.canRead(table) && !this.readOnly;
   }
 
   /** The table's policy and columns, once the right has been checked. */
@@ -261,7 +209,8 @@ export class Scope {
 
   /**
    * Inserts a row into the profile, with the client's ID. The scope sets the
-   * owner, who made it and when; a caller cannot name another owner. Sending
+   * owner, who made it (the same member) and when; a caller cannot name
+   * another owner. Sending
    * it again does nothing (`ON CONFLICT DO NOTHING`); the answer is then
    * empty, and the repository reads the row back through the scope.
    */
@@ -277,7 +226,7 @@ export class Scope {
 
     const now = new Date().toISOString();
     const row: Record<string, unknown> = { ...given, [info.owner.key]: this.profileId };
-    if (info.createdBy) row[info.createdBy.key] = this.actorMemberId;
+    if (info.createdBy) row[info.createdBy.key] = this.profileId;
     if (info.createdAt) row[info.createdAt.key] = now;
     if (info.updatedAt) row[info.updatedAt.key] = now;
 
@@ -287,7 +236,7 @@ export class Scope {
       .values(row as never)
       .onConflictDoNothing({ target: info.id.column })
       .returning();
-    return makeWrite(this, statement, this.#audit(info, id, "create"));
+    return makeWrite(this, statement);
   }
 
   /**
@@ -319,7 +268,7 @@ export class Scope {
       } as never)
       .where(and(eq(info.id.column, id), this.#own(info), eq(info.version.column, version)))
       .returning();
-    return makeWrite(this, statement, this.#audit(info, id, "update"));
+    return makeWrite(this, statement);
   }
 
   /** Deletes a row of the profile. Deleting one already gone changes nothing. */
@@ -328,7 +277,7 @@ export class Scope {
     const statement = this.#orm
       .delete(table as SQLiteTable)
       .where(and(eq(info.id.column, id), this.#own(info)));
-    return makeWrite(this, statement, this.#audit(info, id, "delete"));
+    return makeWrite(this, statement);
   }
 
   /**
@@ -417,44 +366,17 @@ export class Scope {
   }
 
   /**
-   * The audit row for a write by someone other than the owner (§4.8), or
-   * null for the owner's own. It goes into the batch straight after its
-   * write and is added only if that write changed a row: SQLite's
-   * `changes()` reports the statement before it on the same connection, and
-   * a D1 batch runs on one connection as one transaction. So a create sent
-   * twice, or an update with a stale version, records nothing.
-   */
-  #audit(
-    info: ProfileTableInfo,
-    rowId: string,
-    action: "create" | "update" | "delete",
-  ): BatchStatement | null {
-    if (this.own) return null;
-    return this.#orm.run(sql`
-      INSERT INTO audit_events (id, at, actor_member_id, profile_member_id, table_name, row_id, action)
-      SELECT ${newId()}, ${new Date().toISOString()}, ${this.actorMemberId}, ${this.profileId},
-        ${info.name}, ${rowId}, ${action}
-      WHERE changes() > 0
-    `);
-  }
-
-  /**
    * Runs writes made by this scope's helpers as one batch: one transaction,
    * which rolls back whole if a statement fails (§3.1). Answers what each
    * write answered, in order.
    */
   async write<const W extends readonly [Write, ...Write[]]>(writes: W): Promise<Answers<W>> {
-    const items: BatchStatement[] = [];
-    const positions: number[] = [];
-    for (const write of writes) {
-      const { scope, statement, audit } = statementOf(write);
+    const items = writes.map((write) => {
+      const { scope, statement } = statementOf(write);
       if (scope !== this) throw new Error("A write belongs to the scope that made it");
-      positions.push(items.length);
-      items.push(statement);
-      if (audit !== null) items.push(audit);
-    }
-    const results = await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]]);
-    return positions.map((position) => results[position]) as Answers<W>;
+      return statement;
+    });
+    return (await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]])) as Answers<W>;
   }
 
   /**
@@ -487,7 +409,7 @@ export class Scope {
     const row = await this.#orm
       .select()
       .from(idempotencyKeys)
-      .where(and(eq(idempotencyKeys.memberId, this.actorMemberId), eq(idempotencyKeys.key, key)))
+      .where(and(eq(idempotencyKeys.memberId, this.profileId), eq(idempotencyKeys.key, key)))
       .get();
     if (row === undefined || row.createdAt <= cutoff) return null;
     if (row.route !== route) throw new IdempotencyKeyReused();
@@ -505,7 +427,7 @@ export class Scope {
     const now = new Date();
     const cutoff = new Date(now.getTime() - IDEMPOTENCY_KEY_MS).toISOString();
     const values = {
-      memberId: this.actorMemberId,
+      memberId: this.profileId,
       key,
       route,
       status,
@@ -520,7 +442,7 @@ export class Scope {
         set: { route, status, body: values.body, createdAt: values.createdAt },
         setWhere: sql`${idempotencyKeys.createdAt} <= ${cutoff}`,
       });
-    return makeWrite(this, statement, null);
+    return makeWrite(this, statement);
   }
 }
 
@@ -529,64 +451,19 @@ function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** A grant as stored, with its owner's time zone. */
-export type GrantRow = {
-  readonly permissions: string;
-  readonly endsOn: string | null;
-  readonly revokedAt: string | null;
-  readonly ownerTimeZone: string;
-};
-
 /**
- * The permissions a grant gives now, or null when it gives nothing: revoked,
- * past its last day in the owner's time zone, or with no permission in it.
- */
-export function grantInForce(grant: GrantRow, now: Date): ReadonlySet<Permission> | null {
-  if (grant.revokedAt !== null) return null;
-  if (grant.endsOn !== null && grant.endsOn < localDateIn(grant.ownerTimeZone, now)) return null;
-  // Checked on read as on write; a stored grant that does not parse is a bug, and answers 500.
-  const permissions = GrantPermissions.parse(JSON.parse(grant.permissions));
-  return permissions.length > 0 ? new Set(permissions) : null;
-}
-
-/**
- * Opens a profile for an actor (§4.3): the only way a scope is made.
- *
- * 1. Their own profile (or `me`): every right, cut down only by the actor's
- *    own limit. No read.
- * 2. Someone else's: the grant from that profile's owner to the actor, one
- *    indexed read. Missing, revoked, past its last day or empty, it gives
- *    nothing and this throws `NotFound`, which answers 404.
- * 3. Otherwise the grant's permissions, again cut down by the actor's limit.
- *
- * Being an admin opens nothing: it manages the install, not anyone's data.
+ * Opens a profile for an actor (§4.3): the only way a scope is made. Each
+ * member sees only their own data (the owner's decision of 1 Dec 2026), so it
+ * opens the actor's own profile, by `me` or by their ID, with every right cut
+ * down only by the actor's own limit, and reads nothing to do it. Any other
+ * profile ID throws `NotFound`, which answers 404, whoever the actor is: the
+ * owner of the install and admins open no one's profile but their own.
  */
 export async function openProfile(
   database: Database,
   actor: ScopeActor,
   profileId: string,
-  now: Date = new Date(),
 ): Promise<Scope> {
-  const db = orm(database);
-  const id = profileId === OWN_PROFILE ? actor.member.id : profileId;
-  const blobs = bucket(database);
-  if (id === actor.member.id) return makeScope(db, blobs, actor, id, "all");
-  if (!Id.safeParse(id).success) throw new NotFound();
-
-  const grant = await db
-    .select({
-      permissions: familyGrants.permissions,
-      endsOn: familyGrants.endsOn,
-      revokedAt: familyGrants.revokedAt,
-      ownerTimeZone: members.timeZone,
-    })
-    .from(familyGrants)
-    .innerJoin(members, eq(members.id, familyGrants.ownerMemberId))
-    .where(
-      and(eq(familyGrants.ownerMemberId, id), eq(familyGrants.granteeMemberId, actor.member.id)),
-    )
-    .get();
-  const permissions = grant === undefined ? null : grantInForce(grant, now);
-  if (permissions === null) throw new NotFound();
-  return makeScope(db, blobs, actor, id, permissions);
+  if (profileId !== OWN_PROFILE && profileId !== actor.member.id) throw new NotFound();
+  return makeScope(orm(database), bucket(database), actor);
 }

@@ -26,7 +26,6 @@ export {
   memberStatusForUser,
   type NewInvitation,
   openInvitationByTokenHash,
-  profilesFor,
   type SignInIdentity,
   signInFactors,
   unenrolledUserId,

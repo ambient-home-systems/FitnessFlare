@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.4** (the shared package's foundations), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members), **T0.8** (the authorization layer), **T0.9** (large records in R2), **T0.10** (the product brief and visual direction), **T0.11** (the shell and the Phase 0 mock screens, approved by the owner on staging on 1 Dec 2026 with one change), **T0.12** (the sign-in screens on the real thing), **T0.16** (the household screens, approved by the owner on 1 Dec 2026) **and T0.17** (the household and reset-password screens on the real thing). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.4** (the shared package's foundations), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members), **T0.8** (the authorization layer), **T0.9** (large records in R2), **T0.10** (the product brief and visual direction), **T0.11** (the shell and the Phase 0 mock screens, approved by the owner on staging on 1 Dec 2026 with one change), **T0.12** (the sign-in screens on the real thing), **T0.16** (the household screens, approved by the owner on 1 Dec 2026), **T0.17** (the household and reset-password screens on the real thing) **and T0.15** (family sharing taken out of the server). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -68,8 +68,8 @@ None of these reopens a settled decision. Each is a fact found while planning, w
 Places where this plan reads the build plan in a particular way:
 
 - **"The profile being viewed"** is a member's own body of data. In Phases 0 to 7 a profile and a member are the same thing: one person, one sign-in, one profile. The API puts the profile in the address (`/api/v1/profiles/<id>/…`), so a profile with no sign-in of its own (a child, say) could be added later without changing routes.
-- **"Owner-only, family-permission and admin tiers"** is implemented as a per-table policy that names who may read and who may write ([§4.2](#42-the-policy-table)). The reference product's seven sharing permissions are matched in behaviour.
-- **"One table has passing owner, family and stranger tests"** is met with two real tables, not a throwaway: `water_entries` (shared with family) and `assets` (never shared).
+- **"Owner-only, family-permission and admin tiers"** is implemented as a per-table policy that names who may read and who may write ([§4.2](#42-the-policy-table)). The reference product's seven sharing permissions were matched in behaviour until the owner dropped family sharing on 1 Dec 2026; since T0.15 the tiers are the member's own data, the household library and the system tables, and no table has a family tier.
+- **"One table has passing owner, family and stranger tests"** is met with two real tables, not a throwaway: `water_entries` and `assets`. Since T0.15 every member but the owner, family included, must get nothing from either.
 - **"Every phase starts with UI mockups"** follows Recipeflare: a mockup is the real screen component fed with invented data at `/mock`, reviewed on a phone on staging, with the reasons written beside it. Server work that has no screen does not wait for mockups.
 
 ## Decisions
@@ -105,7 +105,7 @@ Decisions this plan asked for:
 | The `main` branch | Created from the planning commit; every task is a pull request into it | The owner still has to make it the repository's default branch in GitHub's settings, which cannot be done from a session |
 | Visual direction | The category standard, played straight: grouped white cards on a grey ground, one teal accent, a ring for the energy left, one colour per macro, the iPhone's own type. Chosen on 30 Nov 2026 from three sketches (the others were a family wall calendar and a nutrition label); Apple Health and Fitness are the bar for finish | Recorded in `apps/web/DESIGN.md` with tokens in `apps/web/src/styles/tokens.css`; every screen is built from them. The sketches are in `docs/design/t0.10-directions/` |
 | Approving production deploys | No required reviewer on the `production` environment (30 Nov 2026): starting the deploy by hand from the Actions tab is the approval. Production still deploys from `main` only, and `main` takes only pull requests that passed CI | T0.3's check "production deploys by hand with approval" is met by the deploy being started by hand. A reviewer is added if anyone else is given write access to the repository ([operations](operations.md)) |
-| No family sharing | Each member sees their own data and only their own (1 Dec 2026, on reviewing T0.11's mock screens). Nobody, the owner and admins included, opens another member's profile. This amends the build plan's family sharing and its Phase 4 gate | The shell has no profile switcher (T0.11, as amended). T0.15 removes grants from the server; until it merges, §4's grants and the matrix's grant-holding cast describe code that is still there. Phase 1's mock tasks drop the "someone else's profile" state. The household-wide food library (the row on custom foods above) is a separate decision and stands |
+| No family sharing | Each member sees their own data and only their own (1 Dec 2026, on reviewing T0.11's mock screens). Nobody, the owner and admins included, opens another member's profile. This amends the build plan's family sharing and its Phase 4 gate | The shell has no profile switcher (T0.11, as amended). T0.15 took grants, their permissions and family audit rows out of the server: `openProfile()` opens only the actor's own profile, and [§4](#4-the-authorization-layer) describes the layer as it stays; T0.18 drops the two tables. Phase 1's mock tasks drop the "someone else's profile" state. The household-wide food library (the row on custom foods above) is a separate decision and stands |
 | Measurement system | US customary measures for cups, fluid ounces, teaspoons and tablespoons (30 Nov 2026) | `units.ts` in the shared package (T0.4): the cup is 236.5882365 ml. Imperial measures are not offered |
 
 ## 1. How the work is run
@@ -231,50 +231,36 @@ D1 has no interactive transactions, phones lose their connection mid-request, an
 
 The reference product keeps members' data apart inside the database, with row-level security. D1 has none, so this layer is the only thing between one family member's health data and another's.
 
-**Amended 1 Dec 2026.** The owner dropped family sharing ([Decisions](#decisions)): each member sees only their own data. What follows still describes the layer as T0.8 built it, grants included. T0.15 removes the grants and rewrites this section to match; the policy table, scopes and matrix stay. It is designed here in full and built in T0.8. The aim is that leaving a check out is hard to do and fails CI when done, not merely that the checks written are correct.
+**Each member sees only their own data** (the owner's decision of 1 Dec 2026, [Decisions](#decisions)). Nobody opens another member's profile: not another member, not an admin, not the owner of the install. T0.8 built this layer with family grants; T0.15 took them out, and this section describes the layer as it now stays. The policy table, the scopes and the matrix are T0.8's. The aim is that leaving a check out is hard to do and fails CI when done, not merely that the checks written are correct.
 
 ### 4.1 Words
 
 | Word | Meaning |
 | --- | --- |
 | Member | A person with a sign-in. A row in `members` |
-| Profile | The body of data that belongs to one member. Its ID is the member's ID |
+| Profile | The body of data that belongs to one member. Its ID is the member's ID, and only that member opens it |
 | Actor | Who is making this request: a member, how they proved it (session, dev sign-in; later an API key or an MCP token), and any limit that proof carries (a read-only key) |
-| Grant | One member letting another into their profile: a set of permissions and an optional end date. A row in `family_grants` |
-| Scope | An actor's opened view of one profile, with the rights already worked out. Every repository function takes one. It is the only way to reach profile data |
+| Scope | An actor's opened view of their own profile, with their rights already worked out: everything, or reading only with a read-only credential. Every repository function takes one. It is the only way to reach profile data |
 
-The actor never changes during a request. Looking at someone else's profile changes the scope, not who you are, so every write still records who made it.
+The actor never changes during a request, and a scope is always the actor's own profile, so whoever writes a row in a profile is its owner.
 
 ### 4.2 The policy table
 
-`apps/worker/src/data/core/policy.ts` holds one entry per table and nothing else decides who may touch a row. A table is one of five kinds:
+`apps/worker/src/data/core/policy.ts` holds one entry per table and nothing else decides who may touch a row. A table is one of three kinds:
 
 | Kind | Who reads | Who writes | Examples in Phases 0 and 1 |
 | --- | --- | --- | --- |
-| **Private** | The owner | The owner | `assets`; later: medications' private parts, cycle and pregnancy data, appointments, AI chat history, provider connections |
-| **Shared, owner writes** | The owner, and family holding one of the entry's read permissions | The owner | `profiles`, `member_settings`, `foods`, `food_portions`, `meals`, `meal_items`, `meal_types`, `water_containers`, `custom_nutrients`, `goal_presets`, `calculation_settings` |
-| **Shared, family writes** | The owner, and family holding a read permission | The owner, and family holding a write permission | `diary_entries`, `water_entries`, `favorites`, `goal_sets`, `weekly_goal_plans` |
-| **Household library** | As its shared kind, plus every member unless the row is marked private | The owner | `foods` and `meals` rows with `visibility = 'household'`, which is the default |
-| **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `family_grants`, `audit_events`, `idempotency_keys`, the sign-in library's tables |
+| **Private** | The profile's own member | The same, unless their credential is read-only | `assets`, `water_entries`; in Phase 1 `profiles`, `member_settings`, `meal_types`, `diary_entries`, `favorites`, `water_containers`, `custom_nutrients`, `goal_sets`, `goal_presets`, `weekly_goal_plans`, `calculation_settings`; later every health module |
+| **Household library** | Its creator, and every other member unless the row is marked private | Its creator | `foods` and `meals` rows with `visibility = 'household'`, which is the default ([Decisions](#decisions)), and their portions and items |
+| **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `idempotency_keys`, the sign-in library's tables; `family_grants` and `audit_events` until T0.18 drops them |
 
-The permissions a grant can carry match the reference product's seven in behaviour, under this project's own names:
+The household library is the one place a member reads a row another member made, and they read it through their own scope: a member's food search asks their own scope for their foods and the household's, and never opens the creator's profile. A diary entry copies what it logs ([§6.2](#62-phase-1)), so nothing in a member's own profile changes when another member edits or deletes a food.
 
-| Permission | Lets the family member | Never |
-| --- | --- | --- |
-| `diary` | Write food, water and (Phase 3) exercise entries, goals and weekly plans, favourites; read the owner's food library, meals, meal types and profile settings | Check-in, medication or symptom logs |
-| `checkin` | (Phase 2) Write weight, measurements, photos, mood, fasting status, sleep and vitals | Diary or medication logs |
-| `medications` | (Phase 5) Write schedules and dose logs | Diary or check-in logs |
-| `symptoms` | (Phase 5) Write symptom logs | Cycle and pregnancy data |
-| `reports` | Read every log the other permissions cover, and write nothing | Any write |
-| `foodLibrary`, `exerciseLibrary` | Read the owner's foods and meals, or exercises and presets, including the ones marked private | Profile, settings, logs |
-| `integrations` | (Phase 4) Use the owner's food and exercise search providers | See or edit their keys |
-
-A policy entry therefore reads like this, and the tests are generated from it:
+An entry names the column that says whose a row is. Family sharing's permissions went with it, and no entry names one:
 
 ```ts
-diary_entries: { owner: "member_id", read: ["diary", "reports"], write: ["diary"] },
-foods:         { owner: "owner_member_id", read: ["diary", "foodLibrary"], write: [], household: "visibility" },
-assets:        { owner: "member_id", read: [], write: [] },          // private
+water_entries: { owner: "member_id" },
+foods:         { owner: "owner_member_id", household: "visibility" },   // from T1.8
 members:       { system: true },
 ```
 
@@ -284,11 +270,10 @@ members:       { system: true },
 
 One function, `openProfile(db, actor, profileId)`, makes a scope:
 
-1. If the profile is the actor's own, the scope has every right, cut down only by the actor's own limit (a read-only key cannot write).
-2. Otherwise it reads the grant from that profile's owner to the actor. A grant that is missing, revoked or past its end date gives nothing: the function throws `NotFound`, and the route answers 404.
-3. Otherwise the scope holds exactly the grant's permissions, again cut down by the actor's limit.
+1. If `profileId` is `me` or the actor's own ID, the scope has every right in that profile, cut down only by the actor's own limit (a read-only key cannot write). Nothing is read to decide this.
+2. Any other `profileId`, whatever it names, throws `NotFound`, and the route answers 404. The answer is the same for another member's ID, an ID that names nobody, and a string that is not an ID, so a refusal says nothing about who is a member.
 
-That is one indexed read per request for someone else's profile and none for your own. Admins get no scope on another member's profile: being an admin is about managing the install, and gives no way to read anyone's data.
+Being the owner of the install or an admin opens nothing but one's own profile: both are about managing the install, and give no way to read anyone's data.
 
 ### 4.4 Repositories
 
@@ -307,16 +292,15 @@ That is one indexed read per request for someone else's profile and none for you
 ```text
 /api/v1/health                       no sign-in
 /api/v1/auth/*                       the sign-in library
-/api/v1/me                           the actor: member, settings, profiles they may open
+/api/v1/me                           the actor: member, how they signed in, their own profile
 /api/v1/profiles/:profileId/...      everything that belongs to a profile
 /api/v1/providers/...                food provider search (a member, no profile data)
-/api/v1/family/...                   grants given and received (Phase 4 screens; the table exists from T0.8)
 /api/v1/admin/...                    members and invitations; owner and admins only
 ```
 
-- Middleware order is fixed in `createApp()`: sign-in first, then the same-origin check for writes, then, for `/profiles/:profileId/*`, `openProfile`. All three run before a body is parsed, so someone with no right to a profile gets their 404 whatever they send.
-- Every route under `/profiles/:profileId/` is declared with the table it serves and whether it reads or writes: `profileRoute("diary_entries", "write")`. The guard refuses before the handler runs. The repository checks again; the guard exists so that refusals can be tested for every route without building a valid body for each.
-- `profileId` may be the word `me`.
+- Middleware order is fixed in `createApp()`: sign-in first, then the same-origin check for writes, then, for `/profiles/:profileId/*`, `openProfile`. All three run before a body is parsed, so someone naming a profile that is not theirs gets their 404 whatever they send.
+- Every route under `/profiles/:profileId/` is declared with the table it serves and whether it reads or writes: `profileRoute("diary_entries", "write")`. The guard refuses before the handler runs; in the actor's own profile, that is a write with a read-only credential. The repository checks again; the guard exists so that refusals can be tested for every route without building a valid body for each.
+- `profileId` may be the word `me`. The address keeps the profile, as T0.8 built it, so a profile with no sign-in of its own could still be added later without changing routes; the app always uses its own.
 
 ### 4.6 How the rule is enforced
 
@@ -338,32 +322,29 @@ That is one indexed read per request for someone else's profile and none for you
 
 ### 4.7 The permission matrix
 
-`apps/worker/test/matrix/` is the regression guard the build plan asks for. It has a fixed cast, seeded once per test file:
+`apps/worker/test/matrix/` is the regression guard the build plan asks for. It has a fixed cast, seeded afresh for each table and each route:
 
 | Actor | Relation to the profile under test |
 | --- | --- |
-| `owner` | It is theirs |
-| `writer` | Holds a grant with the table's write permission |
-| `reader` | Holds a grant with `reports` only |
-| `otherArea` | Holds a grant, but for an unrelated permission |
-| `expired` | Held the write permission until yesterday |
-| `revoked` | Held it; the owner took it back |
-| `stranger` | A member with no grant |
-| `admin` | An admin with no grant |
+| `owner` | It is theirs. To the install they are a member, so that the install's owner is someone else |
 | `readOnlyOwner` | The owner, through a read-only credential |
+| `otherMember` | Another member of the household |
+| `admin` | An admin of the install |
+| `installOwner` | The owner of the install |
+| `grantHolder` | Holds a grant from the owner left in `family_grants`, with every permission T0.8 knew, never revoked and never ending. Goes when T0.18 drops the table |
 | `anonymous` | Not signed in |
 
 Three kinds of test, and each fails when something is added without its checks:
 
-- **Per table.** A table's case gives a way to seed one row for the owner and the repository's list, get, create, update and delete. The harness runs every actor through every operation and works out what should happen from the policy entry: allowed means the call succeeds and a read returns the seeded row; refused means it throws, a list never contains the row, and the owner re-reading afterwards finds it unchanged. A meta-test lists the tables in the database and fails if one has no policy entry or no case.
-- **Per route.** A meta-test lists the routes registered on the app and fails if one is missing from the route table. For every profile route the harness then checks, with no valid body: `anonymous` gets 401; `stranger`, `admin`, `expired` and `revoked` get 404; `otherArea` gets 403; `reader` and `readOnlyOwner` get 403 on a write.
+- **Per table.** A table's case gives a way to seed one row for the owner and the repository's list, get, create, update and delete. The harness runs every actor through every operation and works out what should happen from the policy entry: the owner does everything, `readOnlyOwner` reads and every write throws, and every other actor's `openProfile()` throws `NotFound`. Each actor opening their own profile never sees the owner's row, and a write naming its ID changes nothing. A meta-test lists the tables in the database and fails if one has no policy entry or no case.
+- **Per route.** A meta-test lists the routes registered on the app and fails if one is missing from the route table. For every profile route the harness then checks, with no valid body: `anonymous` gets 401; every actor but the owner gets 404; `readOnlyOwner` gets 403 on a write.
 - **The policy snapshot.** The policy table printed as text, compared with a committed copy.
 
 The expectations come from the policy, so a wrong policy entry would pass its own tests. The snapshot is what catches that: a person reads the diff.
 
-### 4.8 A record of family writes
+### 4.8 Who wrote a row
 
-When a scope that is not the owner's writes, the same batch adds a row to `audit_events`: when, the actor, the profile, the table, the row and the action. Rows that family may write also carry `created_by_member_id`. The owner can then see who logged what, and a mistake in a grant leaves a trace. Reads are not recorded.
+Whoever writes a row in a profile is its owner, so a row needs no record of who made it. T0.8 recorded writes by family in `audit_events`, in the same batch as the write; T0.15 stopped writing it, and T0.18 drops it. `water_entries` keeps its `created_by_member_id`, which the scope fills with the owner, until a later migration needs to touch it; Phase 1 tables do not have the column. Reads are not recorded.
 
 ### 4.9 Jobs
 
@@ -371,19 +352,30 @@ Nothing in Phases 0 and 1 runs in the background. From Phase 2, a queue or cron 
 
 ### As built (T0.8, 30 Nov 2026)
 
-The design above, built. Where the build adds to it or reads it a particular way:
+The design as T0.8 had it, with family grants, built. T0.15 took the grants out ([its note](#as-built-t015-1-dec-2026) follows this one); what this note says about grants, permissions, the family cast and audit rows describes code that is gone. Where the build adds to it or reads it a particular way:
 
 - **The policy table** (`data/core/policy.ts`) has an entry for every table: the sign-in library's seven, `members`, `invitations`, `family_grants`, `audit_events` and `idempotency_keys` as system, and `water_entries` as `{ owner: "member_id", read: ["diary", "reports"], write: ["diary"] }`. The kind of an entry is worked out from its lists, not stated. Family may read whatever they may write; a test holds every entry to that. The household-library kind gets its field (`household`) with its first table, `foods`, in T1.8; until then the scope knows nothing of it.
 - **The policy snapshot** is `apps/worker/test/matrix/policy.snapshot.txt`, one line per table, written by `describePolicy()` and compared by Vitest's file snapshot. In CI a missing or changed snapshot fails; locally `-u` rewrites it, and the diff is what the owner reads.
 - **The actor** carries `limit`, `full` or `readOnly`. Sessions are `full`. The dev provider is `readOnly` when `.dev.vars` sets `DEV_CREDENTIAL=read-only`, so the read-only view can be tried locally and the matrix can call routes as `readOnlyOwner` before API keys exist (Phase 4).
 - **`openProfile(database, actor, profileId, now?)`** is as [§4.3](#43-opening-a-profile). A grant gives nothing if it is revoked, if it has no permission in it, or if its `ends_on` is before today **in the owner's time zone** (`members.time_zone`, UTC if it is not a zone): the last day is included. A grant whose permissions do not parse is an error (500), not a refusal. A profile ID that is not an ID answers 404.
 - **The scope's helpers** are `rows`, `insert`, `update`, `remove` and `query`, as [§4.4](#44-repositories). Each returns a `Write` that only the same scope's **`scope.write([...])`** runs, as one `db.batch()`. The plan's `scope.batch()` is named `write()` so that `pnpm check:data` can keep `.batch(` to `data/core/` alone: a repository never calls it. `insert` sets the owner, `created_by_member_id` (when the table has it) and the timestamps, and refuses values that name any of them; `update` adds `version + 1` and `updated_at`, and filters by ID, owner and version.
-- **Audit rows** ([§4.8](#48-a-record-of-family-writes)) go into the batch straight after each write by a scope that is not the owner's, as `INSERT … SELECT … WHERE changes() > 0`. SQLite's `changes()` reports the statement before it on the same connection, and a D1 batch runs on one connection as one transaction, so a create sent twice, an update with a stale version or a delete of a row already gone records nothing. A test renames `audit_events` and shows the write then fails whole. `audit_events.actor_member_id` has no foreign key, so the record outlives a removed member; `profile_member_id` cascades.
+- **Audit rows** ([§4.8](#48-who-wrote-a-row)) go into the batch straight after each write by a scope that is not the owner's, as `INSERT … SELECT … WHERE changes() > 0`. SQLite's `changes()` reports the statement before it on the same connection, and a D1 batch runs on one connection as one transaction, so a create sent twice, an update with a stale version or a delete of a row already gone records nothing. A test renames `audit_events` and shows the write then fails whole. `audit_events.actor_member_id` has no foreign key, so the record outlives a removed member; `profile_member_id` cascades.
 - **Idempotency keys** ([§3.1](#31-writes-that-are-safe-to-repeat)): `scope.recall(key, route)` gives back a stored answer from the same member within a day, and `scope.remember(key, route, status, body)` is a `Write` for the command's batch. A key reused within the day for another route throws `IdempotencyKeyReused`, answered 422 `idempotency_key_reused`. An older key is replaced. No route uses them yet; T1.10 and T1.11 are the first. Old rows are not swept until cron exists (Phase 2); they are ignored after a day.
 - **System and admin scopes** are in `data/core/system.ts`. The members and invitations functions take a `SystemScope` (sign-in, the library's hooks, the invitation lookup, `/me`) or an `AdminScope` (the admin routes), never the database token. `adminScope()` refuses anyone but the owner and admins, and a read-only credential cannot write through it. `pnpm check:data` lists who may call each: `systemScope(` in `data/core/`, `src/auth/`, `routes/me.ts` and `routes/invitations.ts`; `adminScope(` in `data/core/` and `routes/admin.ts`; `openProfile(` in `data/core/` and `routes/profiles.ts`. The plan named `auth/` and the admin routes; `/me` and the invitation lookup are added because each reads only rows about the actor or one invitation.
 - **Refusals** from the data layer are errors the app answers: `NotFound` 404, `Forbidden` 403 `forbidden`. A route never catches them.
 - **Routes.** `createApp()` adds `.use("/profiles/:profileId/*", openProfileScope)` after `requireActor` and `sameOriginWrites`; every route there starts with `profileRoute(table, access)`, before its body or query is validated.
 - **The matrix** ([§4.7](#47-the-permission-matrix)) is in `apps/worker/test/matrix/`. `cast.ts` seeds a fresh cast per table and works out each actor's grant from the table's entry: `writer`, `expired` and `revoked` hold its write permissions (every permission, for a table family cannot write); `reader` holds `reports`; `otherArea` one permission that touches the table not at all. `cases.ts` has a case for every policy entry, compelled by its type; a system table's case is `SYSTEM`, which checks that no profile scope, the owner's included, can reach it through any helper. `tables.test.ts` also checks that every table in the database has an entry and a case (with a table made on the spot to show it is caught), and that every actor opening their own profile never sees or changes the owner's row. `routes.ts` is the route table; `routes.test.ts` fails on a registered route missing from it or one listed that does not exist, and on a profile route whose first handler is not a guard matching its row, then calls every route as every actor through the dev provider with no valid body. Breaking the owner filter, the read-only limit or the revocation check, or dropping a guard, each turns it red; that was tried while building.
+
+### As built (T0.15, 1 Dec 2026)
+
+Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What changed from T0.8's note above:
+
+- **The policy table** has three kinds of entry, of which two exist so far: private (`{ owner: "member_id" }`, for `assets` and `water_entries`) and system. An entry names no permission. `describePolicy()` prints a private entry as `private  owner member_id`; the snapshot's diff in T0.15's pull request is `water_entries` going from `shared, family writes … read [diary, reports] write [diary]` to `private`, and `assets` losing its empty lists. That is a tightening, and the owner approves it in that pull request. `family_grants` and `audit_events` keep their system entries while the tables exist, because the matrix fails on a table with no entry.
+- **`openProfile(database, actor, profileId)`** takes no clock and reads nothing: `me` or the actor's own ID opens their profile, and anything else throws `NotFound`. The scope has `profileId` (the actor's own ID) and `readOnly`, and no longer `actorMemberId`, `own` or `permissions`; `canRead()` is true for every profile table and `canWrite()` the same unless the credential is read-only. `insert` sets `created_by_member_id`, where a table has it, to the profile's member, and idempotency keys belong to the same member. `grantInForce()` and the audit statement are gone, and a `Write` carries one statement.
+- **`/me`** lists one profile, the member's own, as `{ id, displayName }`; `profilesFor()` is gone and the route builds the list from the actor. The shared package's `permissions.ts` (`Permission`, `PERMISSIONS`, `GrantPermissions`, `FamilyGrant`) is gone, and `ProfileSummary` lost `own` and `permissions` ([§7.1](#71-modules)).
+- **`family_grants` and `audit_events` stay in the database and in `schema.ts`**, read and written by nothing. Dropping a table the deployed code reads would break that code for the minutes between the migration and the deploy, and production deploys by hand, so T0.18 drops both in a release after this one is on production. Until then `pnpm check:data` has a fifth rule: `familyGrants`, `family_grants`, `auditEvents` and `audit_events` are allowed only in `data/core/schema.ts` and `data/core/policy.ts`, so no code can start reading or writing them again; `scripts/data-guard.test.ts` tries it. A grant row left in either environment's database opens nothing; there should be none, since no route ever made one.
+- **The matrix** has the cast of [§4.7](#47-the-permission-matrix). `seedCast(tag)` takes no policy entry, and seeds the members and `grantHolder`'s grant in one batch. `expected()` is three lines: the owner, the owner read-only, and everyone else, who does not open the profile. The route table has a check that no registered route's path mentions a family, a grant or sharing. `scope.test.ts` opens every actor's profile by `me` and by ID, and every other actor's for each of them, and tries IDs that name nobody; `water.test.ts` calls every water route as every actor but the owner and checks each answers 404 and leaves the owner's entry and `audit_events` untouched, and that `/me` lists only the caller's own profile. With the check in `openProfile()` removed, 32 matrix tests fail; that was tried while building.
+- **Jobs** ([§4.9](#49-jobs)) are unchanged in design: a job's actor is the member it works for, and it opens that member's profile.
 
 ## 5. Sign-in
 
@@ -477,7 +469,7 @@ If T0.6 finds a blocker on a deployed address, the fallback is the build plan's:
 
 These are this project's own tables, designed from what the app must do. They are not taken from the reference product's schema, which nobody working on this project should open.
 
-Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it says otherwise. "Versioned" means it also has `version` and `updated_at` ([§3.1](#31-writes-that-are-safe-to-repeat)). The policy column is the entry it gets in [§4.2](#42-the-policy-table): **P** private, **O** shared and owner-written, **F** shared and family-written, **S** system; the permissions that may read follow in brackets.
+Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it says otherwise. "Versioned" means it also has `version` and `updated_at` ([§3.1](#31-writes-that-are-safe-to-repeat)). The policy column is the entry it gets in [§4.2](#42-the-policy-table): **P** private, **H** household library, **S** system. (Until T0.15 this column also had shared kinds with the family permissions that could read them; they went with family sharing.)
 
 ### 6.1 Phase 0
 
@@ -485,13 +477,13 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 | --- | --- | --- |
 | `members` | `auth_user_id` (unique, the sign-in library's user; null under the Access fallback), `email` (unique, lowercased), `display_name`, `role` (`owner`, `admin`, `member`), `status` (`active`, `disabled`), `time_zone`; versioned | S |
 | `invitations` | `email`, `role`, `invited_by_member_id`, `token_hash`, `expires_at`, `accepted_at` | S |
-| `family_grants` | `owner_member_id`, `grantee_member_id`, `permissions` (JSON list), `ends_on` (a local date, nullable), `revoked_at`; unique on owner and grantee; versioned | S |
-| `audit_events` | `at`, `actor_member_id`, `profile_member_id`, `table_name`, `row_id`, `action` | S |
+| `family_grants` | `owner_member_id`, `grantee_member_id`, `permissions` (JSON list), `ends_on` (a local date, nullable), `revoked_at`; unique on owner and grantee; versioned. Read and written by nothing since T0.15; dropped by T0.18 | S |
+| `audit_events` | `at`, `actor_member_id`, `profile_member_id`, `table_name`, `row_id`, `action`. Written by nothing since T0.15; dropped by T0.18 | S |
 | `idempotency_keys` | Primary key (`member_id`, `key`); `route`, `status`, `body` (JSON), `created_at` | S |
 | `assets` | `member_id`, `kind`, `content_type`, `bytes`, `sha256`, `status` (`pending`, `stored`) | P |
-| `water_entries` | `member_id`, `local_date`, `amount_ml`, `container_id` (nullable), `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
+| `water_entries` | `member_id`, `local_date`, `amount_ml`, `container_id` (nullable), `logged_at`, `created_by_member_id` (always the owner since T0.15); index on (`member_id`, `local_date`); versioned | P |
 
-`water_entries` arrives in Phase 0 with its repository and API, and no screen, so that the matrix has a family-written table from the first day. `water_containers` and its foreign key follow in Phase 1.
+`water_entries` arrives in Phase 0 with its repository and API, and no screen, so that the matrix has a table with routes from the first day (a family-written one, until T0.15). `water_containers` and its foreign key follow in Phase 1.
 
 **As built (T0.7, 30 Nov 2026).** Migration `20261130194818_members_and_invitations`. `members` is as above, with `auth_user_id` a foreign key to the library's `user` that becomes null if the user is deleted, unique indexes on `email` and `auth_user_id`, `status` defaulting to `active`, `time_zone` to `UTC` (settings arrive in T1.7) and `version` to 1. `invitations` is as above, with `invited_by_member_id` cascading from `members`, a unique index on `token_hash`, a partial unique index on `email` where `accepted_at` is null (one open invitation per address), and an index on `invited_by_member_id`. Both tables get their policy entries (system) and matrix cases with T0.8, which builds the policy table.
 
@@ -503,21 +495,21 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 
 | Table | Columns | Policy |
 | --- | --- | --- |
-| `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`; versioned | O [`diary`, `reports`] |
-| `member_settings` | Primary key `member_id`; `settings` (JSON: display units, energy unit, date format, first day of week, which nutrients show and in what order, each nutrient's goal direction); versioned | O [`diary`] |
-| `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`household`, `private`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | O [`diary`, `foodLibrary`], household |
+| `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`; versioned | P |
+| `member_settings` | Primary key `member_id`; `settings` (JSON: display units, energy unit, date format, first day of week, which nutrients show and in what order, each nutrient's goal direction); versioned | P |
+| `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`household`, `private`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | H |
 | `food_portions` | `food_id` (cascade), `label`, `factor` (how many of the food's basis one portion is), `is_default`, `sort` | As `foods` |
-| `meals` | `owner_member_id`, `name`, `notes`, `visibility`; versioned | O [`diary`, `foodLibrary`], household |
+| `meals` | `owner_member_id`, `name`, `notes`, `visibility`; versioned | H |
 | `meal_items` | `meal_id` (cascade), `food_id` or `child_meal_id`, `portion_id` (nullable), `quantity`, `factor`, `sort` | As `meals` |
-| `meal_types` | `member_id`, `name`, `system_key` (`breakfast`, `lunch`, `dinner`, `snack`, or null), `default_time` (`HH:MM`), `sort`, `hidden`; versioned | O [`diary`, `reports`] |
-| `diary_entries` | `member_id`, `local_date`, `meal_type_id`, `sort`, `food_id` (nullable, set null on delete), `portion_id` (nullable), `meal_log_id` (groups the rows of one logged meal), `quantity`, `unit_label`, `factor`, `name`, `brand`, `basis` (JSON snapshot: amount, unit and every nutrient per basis), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g` (totals for this entry), `note`, `logged_at`, `created_by_member_id`; index on (`member_id`, `local_date`); versioned | F [`diary`, `reports`] |
-| `favorites` | `member_id`, `food_id` or `meal_id`; unique per member and item | F [`diary`] |
-| `water_containers` | `member_id`, `name`, `volume_ml`, `hydration_factor` (default 1), `sort`; versioned | O [`diary`] |
-| `custom_nutrients` | `member_id`, `name`, `unit`, `sort`; versioned | O [`diary`, `foodLibrary`] |
-| `goal_sets` | `member_id`, `effective_from` (a local date), `for_date` (nullable: an override for one day), `energy_kcal`, `macro_mode` (`grams`, `percent`), `protein`, `carbs`, `fat`, `nutrients` (JSON: other nutrient goals), `water_ml`, `preset_id` (nullable); versioned | F [`diary`, `reports`] |
-| `goal_presets` | `member_id`, `name`, and the same goal fields; versioned | O [`diary`] |
-| `weekly_goal_plans` | `member_id`, `start_date`, `days` (JSON: seven preset IDs or nulls, Monday first), `active`; versioned | F [`diary`] |
-| `calculation_settings` | `member_id`, `effective_from`, `settings` (JSON: BMR formula, activity level, goal mode and its value, safety floor mode and value, body-fat method) | O [`diary`, `reports`] |
+| `meal_types` | `member_id`, `name`, `system_key` (`breakfast`, `lunch`, `dinner`, `snack`, or null), `default_time` (`HH:MM`), `sort`, `hidden`; versioned | P |
+| `diary_entries` | `member_id`, `local_date`, `meal_type_id`, `sort`, `food_id` (nullable, set null on delete), `portion_id` (nullable), `meal_log_id` (groups the rows of one logged meal), `quantity`, `unit_label`, `factor`, `name`, `brand`, `basis` (JSON snapshot: amount, unit and every nutrient per basis), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g` (totals for this entry), `note`, `logged_at`; index on (`member_id`, `local_date`); versioned | P |
+| `favorites` | `member_id`, `food_id` or `meal_id`; unique per member and item | P |
+| `water_containers` | `member_id`, `name`, `volume_ml`, `hydration_factor` (default 1), `sort`; versioned | P |
+| `custom_nutrients` | `member_id`, `name`, `unit`, `sort`; versioned | P |
+| `goal_sets` | `member_id`, `effective_from` (a local date), `for_date` (nullable: an override for one day), `energy_kcal`, `macro_mode` (`grams`, `percent`), `protein`, `carbs`, `fat`, `nutrients` (JSON: other nutrient goals), `water_ml`, `preset_id` (nullable); versioned | P |
+| `goal_presets` | `member_id`, `name`, and the same goal fields; versioned | P |
+| `weekly_goal_plans` | `member_id`, `start_date`, `days` (JSON: seven preset IDs or nulls, Monday first), `active`; versioned | P |
+| `calculation_settings` | `member_id`, `effective_from`, `settings` (JSON: BMR formula, activity level, goal mode and its value, safety floor mode and value, body-fat method) | P |
 
 Rules the tables depend on:
 
@@ -525,7 +517,7 @@ Rules the tables depend on:
 - **A diary entry is a snapshot.** It copies the food's name, brand and basis nutrients when it is logged, and stores the four totals as columns so reports can sum them in SQL. Editing or deleting a food never changes what was eaten. Changing an entry's quantity recomputes its totals from its own snapshot.
 - **The four macros are columns; every other nutrient is in the JSON.** Nutrient keys come from one list in the shared package ([§7.1](#71-modules)); a custom nutrient's key is `custom:<id>`.
 - **A goal is dated.** The goal for a day is the override for that day if there is one, else the active weekly plan's preset for that weekday, else the latest `goal_sets` row whose `effective_from` is on or before it. Calculation settings are dated the same way: a change applies from today, and earlier days keep what they had.
-- **Meal types.** Four are made for each new member and can be hidden but not deleted. Deleting a custom one that entries use asks first and offers to move them; it is refused while another member's entries are in it.
+- **Meal types.** Four are made for each new member and can be hidden but not deleted. Deleting a custom one that entries use asks first and offers to move them.
 - **A meal may contain another meal**, to a depth of three, and never itself.
 - **Provider foods.** Saving a product from a provider makes a food with that `source` and `source_id`; saving the same product again finds the existing one. Looking at provider results saves nothing ([§8](#8-food-providers)).
 
@@ -547,7 +539,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | --- | --- | --- |
 | `GET /api/v1/health` | `{ "status": "ok" }`, with no sign-in | T0.1 |
 | Any other path under `/api` | 404 with the shared error body; under `/api/v1`, 401 first to someone not signed in | T0.1, T0.7 |
-| `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, and the profiles they may open: their own, then each shared by a grant in force, each with its `permissions` (every permission for their own) | T0.7, T0.8 |
+| `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, and the profiles they may open: their own and no other, as `{ id, displayName }` | T0.7, T0.8, T0.15 |
 | `GET /api/v1/invitations/:token` | The address and expiry of an open invitation, with no sign-in; else 404 | T0.7 |
 | `GET /api/v1/install` | `{ firstRun }`: whether nobody has signed up yet, with no sign-in | T0.12 |
 | `GET /api/v1/admin/members` | Every member. Owner and admins | T0.7 |
@@ -563,7 +555,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `PUT /api/v1/profiles/:profileId/assets/:id/content` | The file itself as the body, whatever its content type; 200 with the stored `{ asset }`, also when already stored (the body is then not read); 422 `content_mismatch` when the size or SHA-256 differs from what was declared, with nothing stored | T0.9 |
 | `GET /api/v1/profiles/:profileId/assets/:id/content` | The bytes, streamed from R2, with the headers of [§9](#9-large-records-in-r2); 409 `not_stored` while the asset is pending | T0.9 |
 | `DELETE /api/v1/profiles/:profileId/assets/:id` | 204, also when already gone or not visible; the object goes after the answer | T0.9 |
-| Any route under `/api/v1/profiles/:profileId/` | `:profileId` may be `me`. 404 for a profile the caller may not open; 403 `forbidden` for a table their grant or credential does not allow | T0.8 |
+| Any route under `/api/v1/profiles/:profileId/` | `:profileId` may be `me` or the caller's own ID. 404 for any other profile, whoever the caller is; 403 `forbidden` for a write with a read-only credential | T0.8, T0.15 |
 
 **As planned.**
 
@@ -592,7 +584,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `units.ts` | Conversions within a kind, display formatting, rounding rules |
 | `nutrients.ts` | The list of nutrient keys with unit, display name key, default goal direction, and the kcal-per-gram factors |
 | `food.ts`, `diary.ts`, `meal.ts`, `water.ts`, `goals.ts`, `profile.ts`, `settings.ts` | The shapes the API takes and gives |
-| `permissions.ts` | The permission names of [§4.2](#42-the-policy-table) and the grant shape |
+| ~~`permissions.ts`~~ | The permission names and the grant shape, until T0.15 removed them with family sharing |
 | `energy.ts` | The energy target, as pure functions ([§7.2](#72-the-energy-target)) |
 | `api.ts` | Request and response schemas per route |
 | `fixtures/` | Invented members, foods, meals and days for tests and mock screens; a separate entry point so they stay out of production bundles |
@@ -611,6 +603,8 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 - **`nutrients.ts`** lists 28 built-in nutrients in label order, each with its unit (`kcal`, `g`, `mg` or `ug`), default goal direction (`minimum`, `maximum` or `target`) and a group for the settings screen. The list is this project's own, from the common vocabulary of nutrition labels. **A nutrient's key is its display name key**: `apps/web/src/strings/nutrients.ts` names each one, typed so a missing name fails the typecheck; unit symbols are there too. `COLUMN_NUTRIENTS` are the four kept in columns (energy, protein, carbs, fat); `DEFAULT_SHOWN_NUTRIENTS` adds fibre, sugars and sodium. `NutrientKey` takes a built-in key or `custom:<id>`, and `NutrientAmounts` is the JSON object of amounts, none negative. `KCAL_PER_GRAM` holds the Atwater general factors (protein 4, carbohydrate 4, fat 9, alcohol 7; FAO 2003). Fibre has none, because labels differ on whether it counts within carbohydrate; a food's stated energy is taken as given.
 - **`permissions.ts`** was already whole at T0.8: the permission names and the grant shape. T0.4 added nothing to it.
 - **Fixtures** are at `@fitnessflare/schema/fixtures` (`src/fixtures/`), an entry point of their own, so the built app holds none; T0.4's check found no fixture in `apps/web/dist`. The first are three invented members (Alex the owner, Robin an admin, Sam in another time zone, all at `example.com`), two family grants, Alex's profiles and `/me`, a day of Alex's water with one glass logged by Robin, and a stored photo. IDs come from `fixtureId(group, n)`, Recipeflare's, and times are fixed. Foods, meals and whole days arrive with the tasks that make their schemas; each validates its fixtures in the `schema` project as T0.4's do.
+
+**As built (T0.15, 1 Dec 2026).** `permissions.ts` and its test are gone: `Permission`, `PERMISSIONS`, `GrantPermissions` and `FamilyGrant`. `ProfileSummary` is `{ id, displayName }`. The fixtures lose the two family grants, `alexProfiles` lists only Alex's own, and the glass of water Robin logged for Alex is Alex's own; fixture ID group 2 (grants) is retired, not reused, so no other fixture's ID moves. `localDateIn()` stays in `dates.ts` for the jobs of Phase 2.
 
 ### 7.2 The energy target
 
@@ -801,9 +795,10 @@ Tasks that add a migration merge one at a time. drizzle-kit keeps a snapshot of 
 | T0.14 | **Gate.** The owner signs in with a passkey on the deployed address; CI is green; open decisions 1, 2, 3 and 6 are answered and recorded in [Decisions](#decisions) | Recorded in the pull request that closes the phase | S | Needs owner |
 | T0.16 | **Mock: Household** (added 1 Dec 2026, at the owner's request after T0.12). For the owner and admins, under More: the members, the invitations waiting, inviting someone with the link to send, and one member's sign-in (a reset link, their role, turning sign-in off). Mock screens only; the admin routes exist since T0.7 | Every state is at `/mock` on staging; the screens offer only what the admin routes allow each role; the owner approves them on a phone | S | Opus; needs owner |
 | T0.17 | **Household and reset-password screens on the real thing.** T0.16's screens and T0.12's reset-password screen connected, once approved | An owner invites a new member and makes a reset link from an iPhone; the link sets a new password; the end-to-end run does both | M | Opus |
-| T0.15 | **Remove family sharing from the server** (the owner's decision of 1 Dec 2026). `openProfile()` opens only the actor's own profile; `/me` lists only it; grants, their permissions and the family audit rows go, and `family_grants` is dropped by a forward migration in a later release than the code that stops reading it. The matrix keeps every other member, admin included, as an actor who must get nothing. Rewrites §4 and the Phase 1 checks that name grants (T1.8, T1.10). Runs before T0.13, so the review reads the layer as it will stay | Every other member, admins included, gets 404 on every profile route and nothing from every repository, for every table; no route makes a grant; the policy snapshot shows the change and the owner approves it in the pull request | M | Opus; needs owner (the snapshot) |
+| T0.15 | **Remove family sharing from the server** (the owner's decision of 1 Dec 2026; built, [as built](#as-built-t015-1-dec-2026)). `openProfile()` opens only the actor's own profile; `/me` lists only it; grants, their permissions and the family audit rows go, and `family_grants` is dropped by a forward migration in a later release than the code that stops reading it. The matrix keeps every other member, admin included, as an actor who must get nothing. Rewrites §4 and the Phase 1 checks that name grants (T1.8, T1.10). Runs before T0.13, so the review reads the layer as it will stay | Every other member, admins included, gets 404 on every profile route and nothing from every repository, for every table; no route makes a grant; the policy snapshot shows the change and the owner approves it in the pull request | M | Opus; needs owner (the snapshot) |
 
-T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs T0.3 and T0.5. T0.7, T0.8 and T0.9 follow in that order. T0.11 needs T0.10; T0.12 needs T0.7 and T0.11. T0.15 can run beside T0.12, and T0.13 follows T0.15. T0.16 needs T0.12; T0.17 needs the owner's approval of T0.16's screens and of the reset-password screen.
+| T0.18 | **Drop `family_grants` and `audit_events`** (added 1 Dec 2026 by T0.15). A forward migration dropping both tables, generated by removing them from `schema.ts`; with them go their policy entries, their matrix cases, the matrix's `grantHolder` and the `family_grants or audit_events` rule in `pnpm check:data` | T0.15 is on production before this merges, so the code deployed when the migration runs never reads either table; `pnpm db:check` passes; the migration applies on staging and production; the policy snapshot's diff is the two lines going | S | Opus; needs owner (says T0.15 is on production) |
+T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs T0.3 and T0.5. T0.7, T0.8 and T0.9 follow in that order. T0.11 needs T0.10; T0.12 needs T0.7 and T0.11. T0.15 can run beside T0.12, and T0.13 follows T0.15. T0.18 follows T0.15's production deploy, and can run beside T0.13. T0.16 needs T0.12; T0.17 needs the owner's approval of T0.16's screens and of the reset-password screen.
 
 ### Phase 1 — gate: a household member logs a full day of food and water on a phone, against goals
 
@@ -816,14 +811,14 @@ T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs 
 | T1.5 | **Mock: Goals and settings.** Goals, presets, the weekly plan, calculation settings with the live breakdown, units, meal types, nutrients and their directions, first-run profile | As above; the safety floor moving a target is drawn | M | Opus |
 | T1.6 | **Design gate.** The owner reviews T1.2 to T1.5 on a phone on staging; changes go back into the spec and the screens | Approval is recorded in the pull request; no screen is connected to data before this | S | Needs owner |
 | T1.7 | **Profile and settings.** `profiles`, `member_settings`, their policy entries, matrix cases, repositories and routes | Settings validate against the shared schema on write and on read; the matrix passes for both tables | S | Opus |
-| T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before the household's, and hostile input never errors; a new food is visible to every member and writable only by its creator; a food marked private is invisible to every other member and to `reports` alone, and visible with `foodLibrary`; saving a provider product twice gives one food; the matrix passes | L | Opus |
+| T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before the household's, and hostile input never errors; a new food is visible to every member and writable only by its creator; a food marked private is invisible to every other member, the owner of the install and admins included; saving a provider product twice gives one food; the matrix passes | L | Opus |
 | T1.9 | **Providers.** Open Food Facts and USDA as [§8](#8-food-providers) | Synthetic answers map to our shape, including missing nutrients, odd units and a product with no serving size; one provider failing does not hide the other; nothing is saved by a search; each provider's terms and limits are written into [§8](#8-food-providers) | M | Opus; needs owner (USDA key) |
-| T1.10 | **Diary.** `meal_types`, `diary_entries`, the day view, copy a day, deleting a meal type that is in use | An entry keeps its totals when its food is edited or deleted; changing quantity recomputes from the entry's own snapshot; the day view is at most two batches; copy is one batch and safe to repeat; a meal type holding another member's entries cannot be deleted; the matrix passes, including `writer` creating an entry that records who made it | L | Opus |
+| T1.10 | **Diary.** `meal_types`, `diary_entries`, the day view, copy a day, deleting a meal type that is in use | An entry keeps its totals when its food is edited or deleted; changing quantity recomputes from the entry's own snapshot; the day view is at most two batches; copy is one batch and safe to repeat; the matrix passes | L | Opus |
 | T1.11 | **Meals.** `meals`, `meal_items`, logging a meal as grouped entries | A meal inside a meal logs every leaf once; a cycle and a fourth level are refused; logging is one batch with an idempotency key; editing a meal leaves logged entries alone; the matrix passes | M | Opus |
 | T1.12 | **Water.** `water_containers`; entries finished against containers and the daily goal | A container's hydration factor is applied once, at logging; the matrix passes for containers | S | Opus |
 | T1.13 | **The energy target.** `energy.ts` as [§7.2](#72-the-energy-target) | Each formula matches hand-worked cases from its publication, at the edges of every age band; each goal mode, the floor in all three settings and both macro modes are covered; the breakdown names the step that set the final number; the function is pure and runs in the browser | M | Opus |
 | T1.14 | **Goals.** `goal_sets`, `goal_presets`, `weekly_goal_plans`, `calculation_settings`, `custom_nutrients`; the day view gains the goal and the target | The goal for a day follows the order in [§6.2](#62-phase-1); a settings change today leaves yesterday's target as it was; a custom nutrient can be given a goal and appears in totals; the matrix passes | M | Opus |
-| T1.15 | **Web data layer and Today.** `api()`, query hooks keyed by profile, session handling, error states; the Today screen on real data | Today matches its mock with real data; a session that has ended shows "sign in again" and recovers; switching profile never shows the last profile's data | M | Opus |
+| T1.15 | **Web data layer and Today.** `api()`, query hooks keyed by profile, session handling, error states; the Today screen on real data | Today matches its mock with real data; a session that has ended shows "sign in again" and recovers; signing out and in as another member never shows the last member's data | M | Opus |
 | T1.16 | **Add food and logging** on real data | A food is found and logged in a few taps on a phone; the suggested meal follows the time of day; recent and favourites work; a provider result is saved only when logged | L | Opus |
 | T1.17 | **Barcode scanning** | A real product scans on an iPhone, in Safari and in the installed app, and lands in the log sheet; other providers' matches can be compared; with no camera permission, typing the number works. The task first checks what iOS Safari offers and records the choice | M | Opus; needs owner (phone check) |
 | T1.18 | **Food editor and meals** on real data | A custom food with two portions is created and logged; validation shows on its field; a conflict is shown, not overwritten; leaving with unsaved changes asks | M | Opus |
@@ -854,3 +849,4 @@ Questions 1 to 9 and 12 were answered by the owner on 30 Nov 2026 and are record
 12. **Passkeys across the change of address.** Settled 30 Nov 2026: a passkey belongs to the app's own host, and members add a passkey again after the move. The owner uses the domain for many things, some with passkeys of their own, so the relying-party ID is never widened to the parent domain.
 13. **The Phase 4 gate.** It asks for two providers syncing unattended for a week, and the household uses none of the device providers on the build plan's list. The Phase 4 plan has to propose a gate that can be met with what the household uses; the owner agreed on 30 Nov 2026 to settle it there. See [later-phases.md](later-phases.md#phase-4--sharing-and-sync).
 14. **The legal view.** The build plan says to get one before distributing. The repository is public and licensed, so that point has in effect arrived. It is the owner's to arrange, and nothing in Phases 0 and 1 waits for it.
+15. **`audit_events` after T0.15.** Nothing writes it once family sharing is gone. Default: T0.18 drops it with `family_grants`. A record of what admins do to members, if the owner wants one, would be a table designed for that, not this one.

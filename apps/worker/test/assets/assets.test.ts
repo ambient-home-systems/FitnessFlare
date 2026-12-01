@@ -6,7 +6,6 @@ import { createApp } from "../../src/app";
 import { sniffContentType } from "../../src/blobs";
 import { appBindings, ContentMismatch, openProfile } from "../../src/data";
 import { Database } from "../../src/data/core/database";
-import { POLICY } from "../../src/data/core/policy";
 import { assets } from "../../src/data/core/schema";
 import { type Cast, seedCast } from "../matrix/cast";
 
@@ -19,7 +18,7 @@ import { type Cast, seedCast } from "../matrix/cast";
 let cast: Cast;
 
 beforeAll(async () => {
-  cast = await seedCast("assets", POLICY.assets);
+  cast = await seedCast("assets");
 });
 
 /** A request to the API as the cast's owner, signed in through the dev provider. */
@@ -220,7 +219,7 @@ describe("each step, repeated", () => {
   it("answers 409 for an ID another profile holds, and says nothing of it", async () => {
     const id = newId();
     const content = new TextEncoder().encode("theirs");
-    expect((await declare(id, 6, await sha256(content), cast.stranger.email)).status).toBe(201);
+    expect((await declare(id, 6, await sha256(content), cast.otherMember.email)).status).toBe(201);
 
     const response = await declare(id, 6, await sha256(content));
 
@@ -391,12 +390,12 @@ describe("deleting", () => {
 
   it("cannot reach another profile's object", async () => {
     const id = newId();
-    const content = new TextEncoder().encode("the stranger's");
+    const content = new TextEncoder().encode("another member's");
     expect((await declare(id, content.length, await sha256(content))).status).toBe(201);
     expect((await upload(id, content)).status).toBe(200);
 
-    // The stranger deletes the same ID in their own profile: nothing of the owner's goes.
-    const { ctx } = await request("DELETE", `/assets/${id}`, {}, cast.stranger.email);
+    // Another member deletes the same ID in their own profile: nothing of the owner's goes.
+    const { ctx } = await request("DELETE", `/assets/${id}`, {}, cast.otherMember.email);
     await waitOnExecutionContext(ctx);
 
     expect(await row(id)).not.toBeNull();

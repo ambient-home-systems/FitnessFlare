@@ -1,5 +1,4 @@
 import type { InvitationLookupResponse, Member, MeResponse, ProfileSummary } from "../members";
-import { type FamilyGrant, PERMISSIONS } from "../permissions";
 import { FIXTURE_GROUP, FIXTURE_TIME, fixtureId } from "./ids";
 
 export { FIXTURE_DATE, FIXTURE_GROUP, FIXTURE_TIME, fixtureId } from "./ids";
@@ -44,41 +43,8 @@ export const sam = member(3, {
 
 export const fixtureMembers: Member[] = [alex, robin, sam];
 
-function grant(
-  n: number,
-  owner: Member,
-  grantee: Member,
-  fields: Pick<FamilyGrant, "permissions" | "endsOn">,
-): FamilyGrant {
-  return {
-    id: fixtureId(FIXTURE_GROUP.grant, n),
-    ownerMemberId: owner.id,
-    granteeMemberId: grantee.id,
-    revokedAt: null,
-    version: 1,
-    createdAt: FIXTURE_TIME,
-    updatedAt: FIXTURE_TIME,
-    ...fields,
-  };
-}
-
-/** Robin lets Alex log in Robin's diary. */
-export const robinLetsAlexLog = grant(1, robin, alex, { permissions: ["diary"], endsOn: null });
-
-/** Sam lets Alex read their logs until the end of the year. */
-export const samLetsAlexRead = grant(2, sam, alex, {
-  permissions: ["reports"],
-  endsOn: "2026-12-31",
-});
-
-export const fixtureGrants: FamilyGrant[] = [robinLetsAlexLog, samLetsAlexRead];
-
-/** The profiles Alex may open: their own, Robin's to log in, Sam's to read. */
-export const alexProfiles: ProfileSummary[] = [
-  { id: alex.id, displayName: alex.displayName, own: true, permissions: [...PERMISSIONS] },
-  { id: robin.id, displayName: robin.displayName, own: false, permissions: ["diary"] },
-  { id: sam.id, displayName: sam.displayName, own: false, permissions: ["reports"] },
-];
+/** The profiles Alex may open: their own, the only one anyone sees. */
+export const alexProfiles: ProfileSummary[] = [{ id: alex.id, displayName: alex.displayName }];
 
 /** `GET /api/v1/me` for Alex, signed in with a password and a passkey. */
 export const alexMe: MeResponse = {
