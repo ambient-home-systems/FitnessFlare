@@ -65,18 +65,20 @@ The planner reads the reference product's public feature pages for the phase and
 
 ## Phase 4 — Sharing and sync
 
+**Family sharing is dropped** (the owner's decision of 1 Dec 2026): each member sees only their own data. The sharing screens below are not built, and the first half of this gate goes with them; the Phase 4 plan proposes the gate that replaces it.
+
 **Gate:** a second user views a shared diary with read-only rights enforced by tests; two providers sync unattended for a week.
 
 **The second half of this gate cannot be met as written.** On 30 Nov 2026 the owner said the household's only wearable is Apple Watch and named no device service it uses. Apple Watch data reaches the app only through Apple Health, which the build plan defers to an iOS app after Phase 7. The one source the owner named is Recipeflare, the household's own recipe app, which is not on the build plan's list. The build plan's own rule is to register only for what the household owns. So the Phase 4 plan must put three things to the owner: which providers, if any, are built at all; a gate that what the household uses can meet; and whether the iOS app moves earlier, which the owner asked to decide again at this point.
 
 | Work | Notes | Policy |
 | --- | --- | --- |
-| Family sharing screens | Granting, end dates, revoking, the profile switcher for real, and the owner's view of who wrote what. The layer underneath has existed since T0.8 | `family_grants` is system; a member manages only grants they gave |
+| ~~Family sharing screens~~ | Dropped, 1 Dec 2026. T0.15 removes grants from the server | — |
 | API keys | The API-key provider in the sign-in middleware; full or read-only; expiry; shown once | Private |
 | Sync engine | A connection per member and provider with its tokens encrypted; a cron that enqueues one message per member and provider; one sync at a time per member; upserts keyed by the provider's own record ID so a repeat changes nothing | Connections private, never shared |
 | Sync engine's first source | Recipeflare: the household's recipes offered as meals. It is the owner's own app, so both ends can be shaped to fit | — |
 | Device and service providers | The build plan's list: Google Health (which now carries Fitbit), Withings, Oura, Polar, Strava, COROS, Hevy, Liftosaur, Intervals.icu, ZeppBridge. The household uses none today; each is built only if the owner says it is wanted | — |
-| Recipe sources and the remaining food providers | Mealie, Tandoor (Recipeflare is replacing Mealie in the household, so these two may be waived); FatSecret, Nutritionix and the others in the scope table | The `integrations` permission lets family use the owner's providers, never see their keys |
+| Recipe sources and the remaining food providers | Mealie, Tandoor (Recipeflare is replacing Mealie in the household, so these two may be waived); FatSecret, Nutritionix and the others in the scope table | Each member's own providers and keys; with no sharing, the `integrations` permission goes with T0.15 |
 | Email | If the owner has chosen a provider | — |
 
 **The plan must settle:** how tokens are encrypted and where the key lives; the per-member lock (the build plan names a Durable Object; a claimed row in D1 is the other candidate); polling against webhooks, per provider; each provider's developer registration, which the owner does, and which providers need approval; how history is back-filled without tripping rate limits.
@@ -138,7 +140,7 @@ After Phase 7, as the build plan says: the small iOS app for Apple Health and on
 | Later need | Provided by |
 | --- | --- |
 | Offline workout logging without duplicates (Phase 3) | Client-made IDs and repeatable writes from T0.8 |
-| Family sharing (Phase 4) | Grants, scopes, the audit record and the matrix cast from T0.8; every screen mocked in "someone else's, read-only" from Phase 1 |
+| ~~Family sharing (Phase 4)~~ | Dropped, 1 Dec 2026: each member sees only their own data |
 | API keys and MCP tokens (Phases 4 and 6) | Identity providers in one middleware, and an actor that can carry a limit, from T0.7 |
 | Jobs that cannot bypass permissions (Phase 2 on) | Repositories that only take a scope |
 | GPS tracks, photos, PDFs (Phases 2, 3, 5) | The R2 pattern from T0.9 |

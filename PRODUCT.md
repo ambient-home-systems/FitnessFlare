@@ -12,7 +12,7 @@ One household: adults and teenagers, each with their own sign-in and their own p
 
 Everyone uses an iPhone. The app is used in iOS Safari and, mostly, installed to the home screen. Desktop use is possible but is not what the app is designed around.
 
-Family sharing lets one member see, and with the right permission log in, another member's profile: a parent checking or filling in a teenager's day, or two adults sharing a diary. Looking at someone else's profile never changes who is signed in, and is often read-only.
+Each member sees their own data and only their own data. Nobody, the owner and admins included, can open another member's diary, goals or logs; there is no family sharing. The owner decided this on 1 Dec 2026.
 
 ## Product Purpose
 
@@ -24,13 +24,12 @@ Success for Phase 1: every member logs their day on their phone in place of the 
 
 ## Positioning
 
-It belongs to the household and runs on the household's own account; it is not a service with someone else's servers or accounts. One sign-in per person, with family sharing built in from the first table, so a household can look after each other's days without sharing a login.
+It belongs to the household and runs on the household's own account; it is not a service with someone else's servers or accounts. One sign-in per person, and each person's data is theirs alone.
 
 ## Operating Context
 
 - Logging happens at or around meals, on a phone, often one-handed and in a hurry: searching a food, scanning a barcode, picking a recent or favourite item, setting an amount.
 - Before eating, a member glances at what is left of the day's energy and macros.
-- A member switches to another member's profile to check or fill in their day, with whatever permission the grant carries.
 - The connection can drop. In Phase 1 the app reads offline (today and recent days) but logging needs a connection, and says so while keeping what was typed. Logging offline arrives with workouts in Phase 3.
 - Later: logging sets in a gym, often offline; weighing in in the morning; checking a run on the phone after it syncs.
 
@@ -38,10 +37,10 @@ It belongs to the household and runs on the household's own account; it is not a
 
 - Phase 1: foods with portions, provider search (Open Food Facts, USDA) and barcode scanning; custom foods and meals, shared with the household unless marked private; meal types; favourites and recent foods; the diary for a day with its nutrition totals; water with containers; goals with presets, weekly plans, and a formula-based energy target (BMR, activity level, goal mode, safety floor); display units and energy units; custom nutrients.
 - Every screen works at 390 px first. Two columns are not a Phase 1 goal.
-- Every screen handles loading, empty, error, offline, and someone else's profile read-only.
+- Every screen handles loading, empty, error and offline.
 - English only, with every string in one place so a translation could be added later.
 - Values are stored in one unit each and converted only for display; a member chooses their units, including kilocalories or kilojoules.
-- Terms the app uses: member, profile, family sharing, Today, diary, entry, meal type, food, portion, meal, favourite, recent, water, container, goal, preset, weekly plan, energy target, macros, nutrients.
+- Terms the app uses: member, profile, Today, diary, entry, meal type, food, portion, meal, favourite, recent, water, container, goal, preset, weekly plan, energy target, macros, nutrients.
 - One household per install. Sign-up is by invitation only; the first person on an empty install is the owner.
 - Undecided: whether teenage members get different defaults (for example, no weight-loss goal modes, or weight hidden by default). The safety floor on the energy target applies to everyone.
 
@@ -68,7 +67,7 @@ It belongs to the household and runs on the household's own account; it is not a
 1. The phone at a meal comes first. If a choice makes logging faster one-handed on an iPhone, it wins over one that only looks good on a desk.
 2. Today at a glance. What is left of the day, and what has been logged, reads without scrolling or decoding.
 3. Plain numbers, coach's voice. The app tells a member where they stand and what would help, directly and without judgement.
-4. Each person's data is theirs. Whose profile is on screen is always obvious, and someone else's is visibly read-only when it is.
+4. Each person's data is theirs, and only theirs. Nothing on screen ever belongs to another member.
 5. One family, many goals. Nothing assumes everyone is losing weight, or is an adult.
 
 ## Accessibility & Inclusion

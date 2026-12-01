@@ -29,7 +29,6 @@ export const mockBackupCodes = [
 ];
 
 export const me = alexMe;
-export const ownProfile = alexMe.profiles[0] as (typeof alexMe.profiles)[number];
 
 /** Where the tab bar leads in the harness: the same place in the shell mock, keeping the state. */
 export function shellLinks(search: Record<string, string>): Record<Place, Target> {

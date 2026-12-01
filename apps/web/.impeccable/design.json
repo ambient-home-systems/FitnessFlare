@@ -273,7 +273,7 @@
       "name": "Profile Initial",
       "kind": "custom",
       "refersTo": "profile-initial",
-      "description": "Whose profile is open; opens the profile switcher.",
+      "description": "The signed-in member's initial; leads to their account under More.",
       "html": "<button class=\"ds-who\" aria-label=\"Viewing Alex. Switch profile\"><i>A</i></button>",
       "css": ".ds-who { width: var(--ff-touch); height: var(--ff-touch); display: grid; place-items: center; background: none; border: 0; padding: 0; } .ds-who i { width: 34px; height: 34px; border-radius: var(--ff-radius-pill); background: var(--ff-accent); color: var(--ff-on-accent); display: grid; place-items: center; font: normal 700 var(--ff-text-body) var(--ff-font); } .ds-who:focus-visible { outline: 3px solid var(--ff-focus); outline-offset: 2px; border-radius: var(--ff-radius-sm); }"
     }

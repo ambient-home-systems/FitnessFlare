@@ -204,7 +204,6 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Control Line** (rule-strong): the line around a control, which carries meaning and passes 3 to 1.
 - **Focus Blue** (focus): the focus ring, and nothing else.
 - **Notice** (notice, on-notice): tells the member something about the app's state or a problem. As built in T0.11: a band across the top of the page for a standing condition (offline, signed out), an inline notice in the column for a problem with what was just tried (a wrong password), and a box under a field for that field's problem. A problem always carries the warning icon and is announced at once. Problems are never red text: red is for destructive actions only.
-- **Viewing someone else's** (accent-tint, ink): the band under the header when another member's profile is open (T0.11).
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
 - **QR code** (qr-ink, qr-ground): black on white in both themes, on purpose, since not every scanner reads a code drawn the other way round. Used only for QR codes (T0.11).
@@ -318,9 +317,8 @@ T0.11 built the shell and the Phase 0 screens from the approved sketch, read thr
 - **Tab bar:** five places, Today, Foods, Log, Goals, More, along the bottom on the surface colour with a hairline above. Each place is a 24 px line icon over a caption label.
 - **States:** the current place in accent; the others in secondary ink.
 - **Log:** the middle place is a round accent button, 48 px across in the sketch, with an on-accent "+" and no visible label; its accessible name is "Log food".
-- **Top of a screen:** the large title; on Today, the date stepper and the profile initial (a 34 px accent circle with the initial of the profile on screen, in a 44 px target, named "Viewing Alex. Switch profile"). A screen inside a place, such as Passkeys inside More, has a back link above the title: a chevron and the place's name, in the accent.
-- **Someone else's profile** (T0.11): the initial is theirs, and a band in accent-tint under the header says so in words, with "Back to mine": "You are viewing Sam's profile. It is read only." or "…What you log goes in their diary." On a read-only profile the Log button is shown unavailable, in the sunk fill and secondary ink. Each screen still checks the permission its own writes need.
-- **The profile switcher** (T0.11): pressing the initial opens a sheet listing the member's own profile first, then each shared one, with a line saying what they may do there ("Your profile", "You can log here", "Read only") and a tick on the one showing.
+- **Top of a screen:** the large title; on Today, the date stepper and the member's initial (a 34 px accent circle in a 44 px target, named "Signed in as Alex. Account"), which leads to More. Each member sees only their own data (the owner's decision of 1 Dec 2026), so the initial is always the signed-in member's and switches nothing. A screen inside a place, such as Passkeys inside More, has a back link above the title: a chevron and the place's name, in the accent.
+- **No profile switcher.** T0.11 first drew one, with a band for viewing someone else's profile and the Log button unavailable on a read-only one. The owner removed them on 1 Dec 2026, when family sharing was dropped.
 - **Signed-in screens with no navigation** (signing in, accepting an invitation, the passkey prompt after signing up): the app's name in accent subhead over the large title, then the cards.
 
 ### The energy ring (signature)
@@ -333,13 +331,12 @@ Three equal columns, protein, carbs, fat. Each has its name in footnote ink, sem
 One short sentence at the foot of the energy card in subhead. The finding is in warn and bold ("Protein is 48 g behind."); the suggestion that follows is in secondary ink. It is a coach, not a judge: plain about the number, never shaming.
 
 ### Screen states
-Every screen handles loading, empty, error, offline, and someone else's profile read-only. As built in T0.11:
+Every screen handles loading, empty, error and offline. As built in T0.11:
 - **Loading:** skeleton shapes in the skeleton colour where the content will be, pulsing gently, still when the device asks for reduced motion; "Loading…" for assistive technology.
 - **Empty:** a plain sentence in the card where the rows would be ("You have no passkey yet.").
 - **Error:** a card in place of the content, with the warning icon in the coach's amber, a bold title saying what did not arrive, a line saying what to do, and "Try again".
 - **Offline:** the notice band at the top. A screen whose action needs a connection says so beside the action and disables it.
 - **Signed out:** the notice band at the top with "Sign in again"; what is on screen stays.
-- **Someone else's, read only:** the accent-tint band under the header, and the Log button unavailable.
 
 ## Do's and Don'ts
 
@@ -348,7 +345,7 @@ Every screen handles loading, empty, error, offline, and someone else's profile 
 - **Do** take every word a person sees from `apps/web/src/strings/`, and never assemble a sentence from fragments in a component.
 - **Do** design each screen at 390 px first, and check it in iOS Safari and as an app installed to the home screen before calling it done.
 - **Do** give every link and button a 44 by 44 px target.
-- **Do** handle loading, empty, error, offline, and someone else's profile read-only on every screen.
+- **Do** handle loading, empty, error and offline on every screen.
 - **Do** say over and under a goal in words or shape as well as colour.
 - **Do** add a new text or graphic pairing to `tokens.test.ts` before using it, and check it in both themes.
 - **Do** let motion use the one motion token (the `transition-ff` class) (200 ms, `cubic-bezier(0.16, 1, 0.3, 1)`), and let it fall away when the device asks for reduced motion.
