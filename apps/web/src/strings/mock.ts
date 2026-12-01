@@ -45,7 +45,13 @@ export const mockStrings = {
     },
     authenticator: {
       name: "Authenticator app",
-      detail: "Setting up TOTP: the password, the setup key and a first code, the backup codes.",
+      detail:
+        "Setting up TOTP: the password, the setup key and a first code, the backup codes; and turning it off.",
+    },
+    resetPassword: {
+      name: "Choose a new password",
+      detail:
+        "What a reset link opens. New in T0.12, for review: not connected until it is approved.",
     },
   },
   controls: {
@@ -141,7 +147,20 @@ export const mockStrings = {
       "code-wrong": ["Wrong code", "The first code did not match."],
       backup: ["Backup codes", "The app is on: the ten backup codes, shown once."],
       on: ["On", "What the screen shows once the app is set up."],
+      "turn-off": [
+        "Turning off",
+        "Turn off was pressed: the password again, before the app is turned off (T0.12).",
+      ],
       offline: ["Offline", "No connection."],
+    },
+    resetPassword: {
+      ready: ["Ready", "A reset link has just been opened."],
+      problems: ["Problems", "Save pressed with a password that is too short."],
+      saving: ["Saving", "The new password is being saved."],
+      failed: ["Failed", "The library did not save it, for a reason that is not the link."],
+      saved: ["Saved", "The password is changed; every other device is signed out."],
+      invalid: ["Unusable", "The link is expired, used, or replaced."],
+      offline: ["Offline", "No connection: nothing can be saved until it is back."],
     },
   },
 } as const;

@@ -22,7 +22,7 @@ jobs:
     # Branch protection on main requires this check by this name.
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out the repository
         uses: actions/checkout@v5
@@ -68,7 +68,24 @@ jobs:
       - name: Check the staging bundle
         run: pnpm run deploy:staging --dry-run
 
-      # T0.12 adds the end-to-end run here.
+      # The end-to-end run (T0.12): the built app on a local Worker with an
+      # empty database and the app's own sign-in, at a phone's size, in
+      # Chromium and WebKit. The passkey story runs in Chromium only, whose
+      # virtual authenticator stands in for Face ID.
+      - name: Install the browsers for the end-to-end run
+        run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: End-to-end run
+        run: pnpm e2e
+
+      - name: Keep what the end-to-end run saw when it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: end-to-end
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy-staging:
     name: Deploy to staging

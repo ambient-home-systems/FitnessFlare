@@ -5,72 +5,130 @@ import {
   lazyRouteComponent,
   Outlet,
   type RouterHistory,
+  redirect,
 } from "@tanstack/react-router";
 import { validateScene } from "./mock/scenes";
-import { HoldingPage, NotFoundPage } from "./pages/HoldingPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { PlacePage } from "./pages/PlacePage";
 
 const rootRoute = createRootRoute({
   component: Outlet,
   notFoundComponent: NotFoundPage,
 });
 
-// Until T0.12 connects the approved screens, the app's address shows only its
-// name. No screen is connected to data before the owner approves its mock.
+// A page that loads on demand. The mock screens do, so the fixtures they draw
+// from stay out of the bundle everyone downloads; so do the pages that use the
+// sign-in library's client, which only they need.
+const onDemand = (file: () => Promise<Record<string, unknown>>, name: string) =>
+  lazyRouteComponent(file as () => Promise<Record<string, never>>, name as never);
+
+// The app (T0.12). The address itself leads to Today; a signed-in page sends
+// someone who is not signed in to the sign-in screen.
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: HoldingPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/today", replace: true });
+  },
 });
-
-// The mock screens load on demand, so the fixtures they draw from stay out of
-// the bundle everyone downloads.
-const mock = (file: () => Promise<Record<string, unknown>>, name: string) =>
-  lazyRouteComponent(file as () => Promise<Record<string, never>>, name as never);
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in",
+  // Set when a sign-in was refused because no member is behind it.
+  validateSearch: (raw: Record<string, unknown>): { problem?: "not-allowed" } =>
+    raw.problem === "not-allowed" ? { problem: "not-allowed" } : {},
+  component: onDemand(() => import("./pages/sign-in/SignInPage"), "SignInPage"),
+});
+const invitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invitation",
+  component: onDemand(() => import("./pages/sign-in/AcceptInvitationPage"), "AcceptInvitationPage"),
+});
+const passkeyPromptRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/welcome/passkey",
+  component: onDemand(() => import("./pages/sign-in/PasskeyPromptPage"), "PasskeyPromptPage"),
+});
+const placeRoutes = (["today", "foods", "log", "goals"] as const).map((place) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `/${place}`,
+    component: () => <PlacePage place={place} />,
+  }),
+);
+const moreRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more",
+  component: onDemand(() => import("./pages/account/MorePage"), "MorePage"),
+});
+const passkeysRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/passkeys",
+  component: onDemand(() => import("./pages/account/PasskeysPage"), "PasskeysPage"),
+});
+const authenticatorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/authenticator",
+  component: onDemand(() => import("./pages/account/AuthenticatorPage"), "AuthenticatorPage"),
+});
 
 const mockIndexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock",
-  component: mock(() => import("./mock/MockIndex"), "MockIndex"),
+  component: onDemand(() => import("./mock/MockIndex"), "MockIndex"),
 });
 const mockShellRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/shell/$place",
   validateSearch: validateScene("shell"),
-  component: mock(() => import("./mock/MockShell"), "MockShell"),
+  component: onDemand(() => import("./mock/MockShell"), "MockShell"),
 });
 const mockPasskeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/passkeys",
   validateSearch: validateScene("passkeys"),
-  component: mock(() => import("./mock/MockShell"), "MockPasskeys"),
+  component: onDemand(() => import("./mock/MockShell"), "MockPasskeys"),
 });
 const mockAuthenticatorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/authenticator",
   validateSearch: validateScene("authenticator"),
-  component: mock(() => import("./mock/MockShell"), "MockAuthenticator"),
+  component: onDemand(() => import("./mock/MockShell"), "MockAuthenticator"),
 });
 const mockSignInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/sign-in",
   validateSearch: validateScene("signIn"),
-  component: mock(() => import("./mock/MockSignIn"), "MockSignIn"),
+  component: onDemand(() => import("./mock/MockSignIn"), "MockSignIn"),
 });
 const mockInvitationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/invitation",
   validateSearch: validateScene("invitation"),
-  component: mock(() => import("./mock/MockSignIn"), "MockInvitation"),
+  component: onDemand(() => import("./mock/MockSignIn"), "MockInvitation"),
 });
 const mockPasskeyPromptRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/passkey-prompt",
   validateSearch: validateScene("passkeyPrompt"),
-  component: mock(() => import("./mock/MockSignIn"), "MockPasskeyPrompt"),
+  component: onDemand(() => import("./mock/MockSignIn"), "MockPasskeyPrompt"),
+});
+const mockResetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/reset-password",
+  validateSearch: validateScene("resetPassword"),
+  component: onDemand(() => import("./mock/MockSignIn"), "MockResetPassword"),
 });
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
+  signInRoute,
+  invitationRoute,
+  passkeyPromptRoute,
+  ...placeRoutes,
+  moreRoute,
+  passkeysRoute,
+  authenticatorRoute,
   mockIndexRoute,
   mockShellRoute,
   mockPasskeysRoute,
@@ -78,6 +136,7 @@ const routeTree = rootRoute.addChildren([
   mockSignInRoute,
   mockInvitationRoute,
   mockPasskeyPromptRoute,
+  mockResetPasswordRoute,
 ]);
 
 /** Builds the router. Tests pass a memory history to start at a chosen address. */

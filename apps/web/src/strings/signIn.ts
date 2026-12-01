@@ -53,7 +53,7 @@ export const invitationStrings = {
   firstRunIntro:
     "Nobody has signed up yet. The first account runs FitnessFlare for the household and invites everyone else.",
   name: "Your name",
-  nameHint: "Shown to the people in your household you share with.",
+  nameHint: "Shown on your account, and to whoever runs FitnessFlare in your household.",
   email: "Email",
   password: "Password",
   passwordHint: `At least ${MIN_PASSWORD_LENGTH} characters. You can add a passkey next, to sign in without it.`,
@@ -99,6 +99,8 @@ export const passkeyStrings = {
   reminder:
     "You sign in with only a password. A passkey or an authenticator app keeps your account safer if the password ever leaks.",
   unnamed: "Passkey",
+  /** The name a new passkey is given, from the device it was made on, so the list can tell them apart. */
+  deviceNames: { iPhone: "iPhone", iPad: "iPad", mac: "Mac" },
   addedOn: (day: string) => `Added ${day}`,
   problems: {
     cancelled: "No passkey was added. Try again when you are ready.",
@@ -119,6 +121,14 @@ export const twoFactorStrings = {
     hint: "To check it is you before changing how you sign in.",
     submit: "Continue",
     submitBusy: "Checking…",
+  },
+  /** The password step again, when turning the app off (T0.12). */
+  turnOff: {
+    intro:
+      "Enter your password to turn off the authenticator app. Signing in with your password will then not ask for a code.",
+    submit: "Turn off",
+    submitBusy: "Turning off…",
+    cancel: "Keep it on",
   },
   setup: {
     title: "Add FitnessFlare to the app",
@@ -152,6 +162,30 @@ export const twoFactorStrings = {
     wrongCode: "That code did not work. Codes change every 30 seconds: try the one showing now.",
     failed: "That did not work. Try again in a few minutes.",
     offline: "You are offline. Setting up an authenticator app needs a connection.",
+  },
+} as const;
+
+export const resetPasswordStrings = {
+  title: "Choose a new password",
+  intro:
+    "Your reset link works once. After you save, you sign in with the new password, and every other device is signed out.",
+  password: "New password",
+  passwordHint: `At least ${MIN_PASSWORD_LENGTH} characters.`,
+  save: "Save password",
+  saveBusy: "Saving…",
+  saved: {
+    title: "Your password is changed",
+    body: "Sign in with your new password. Your passkeys still work.",
+    signIn: "Sign in",
+  },
+  invalid: {
+    title: "This reset link cannot be used",
+    body: "It may have expired, been used already, or been replaced by a newer one. Ask whoever runs FitnessFlare in your household for a new link.",
+  },
+  problems: {
+    passwordShort: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+    failed: "Your password could not be changed. Try again in a few minutes.",
+    offline: "You are offline. Changing your password needs a connection.",
   },
 } as const;
 

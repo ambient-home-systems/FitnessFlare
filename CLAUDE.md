@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 FitnessFlare is a household fitness tracker on Cloudflare: one TypeScript Worker serving a React PWA and a JSON API, with D1 and R2, and in later phases Queues, Workers AI and Durable Objects. One household per install, with a sign-in per person; each member sees only their own data (the owner's decision of 1 Dec 2026: no family sharing). It aims at near feature parity with SparkyFitness as an independent implementation, not a port.
 
-**Status: T0.1, T0.2, T0.3, T0.4, T0.5, T0.6, T0.7, T0.8, T0.9, T0.10 and T0.11 are built: the workspace, the root Wrangler file, a Worker with a health route, an empty React app, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the shared package's foundations (`LIMITS`, local dates and time zones, units and their display rounding, the nutrient list, and the first fixtures), the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike (better-auth through the Drizzle adapter, its tables, its routes under `/api/v1/auth`, a test page at `/spike/sign-in`, and the report `docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope; and the product brief and visual direction: `PRODUCT.md`, the owner's choice of the category standard with Apple Health and Fitness as the bar, `apps/web/DESIGN.md`, the tokens and their contrast test; and the shell and the Phase 0 mock screens: TanStack Router, the frame with its tab bar and bands, sign in, accept an invitation, add a passkey, set up an authenticator app and More, all at `/mock` from fixtures and connected to nothing. On reviewing them on staging (1 Dec 2026) the owner's one change was to drop family sharing: each member sees only their own data, so the shell has no profile switcher. T0.12 can start; T0.15 removes grants from the server, and T0.13 reviews the authorization layer after it.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
+**Status: T0.1 to T0.12 are built: the workspace, the root Wrangler file, a Worker with a health route, `pnpm dev`, the Vitest projects, the CI workflow, the deploys to staging and production, the shared package's foundations (`LIMITS`, local dates and time zones, units and their display rounding, the nutrient list, and the first fixtures), the database foundations (Drizzle, the `data/core` skeleton and the four guards that keep the database inside it), the sign-in spike's report (`docs/spikes/sign-in.md`), and sign-in and members: the sign-in middleware with its session and dev providers, `members` and `invitations`, invitation-only sign-up, reset links, the rate limit, the same-origin check, `GET /api/v1/me` and the admin routes; and the authorization layer: the policy table, `openProfile()` and its scopes, `systemScope()` and `adminScope()`, the route guard, `family_grants`, `audit_events`, `idempotency_keys`, `water_entries` with its repository and routes, and the permission matrix; and large records in R2: `assets`, uploaded in two steps and checked against a declared size and SHA-256, served with headers that never show HTML or SVG inline, the bucket reached only through a scope; and the product brief and visual direction: `PRODUCT.md`, the owner's choice of the category standard with Apple Health and Fitness as the bar, `apps/web/DESIGN.md`, the tokens and their contrast test; and the shell and the Phase 0 mock screens at `/mock`; and the sign-in screens on the real thing (T0.12): the approved screens connected through `api()`, TanStack Query and the sign-in library's client, the owner's sign-up on an empty install (`GET /api/v1/install`), the manifest and icons, and the end-to-end run in Chromium and WebKit with an axe check. Today, Foods, Log and Goals show the shell with a line saying what comes next. The reset-password screen and turning the authenticator app off are drawn for the owner's review; the first is not connected until approved. Each member sees only their own data (the owner's decision of 1 Dec 2026), so the shell has no profile switcher. T0.15 removes grants from the server, and T0.13 reviews the authorization layer after it.** When a pull request changes a command, a path or a rule below, it updates this file in the same pull request, and this paragraph says which tasks are built.
 
 ## Read first
 
@@ -49,8 +49,8 @@ apps/worker/            The Worker: Hono API under /api/v1
   src/auth/             Sign-in: the library's options (options.ts), its settings (settings.ts), createAuth() and
                         authFor() (index.ts), the middleware (middleware.ts), the providers (session.ts, dev.ts),
                         the sign-up and session checks (gate.ts), invitation tokens (tokens.ts), AppEnv (types.ts)
-  src/routes/           One file per resource: me.ts, admin.ts, invitations.ts, water.ts, assets.ts; profiles.ts holds
-                        openProfileScope (the middleware) and profileRoute() (the guard)
+  src/routes/           One file per resource: me.ts, admin.ts, invitations.ts, install.ts, water.ts, assets.ts;
+                        profiles.ts holds openProfileScope (the middleware) and profileRoute() (the guard)
   src/data/index.ts     What the rest of the Worker may import from the data layer
   src/data/core/        The only code that touches D1 and R2: schema.ts (Drizzle tables), database.ts, bindings.ts,
                         policy.ts (who may read and write each table), scope.ts (openProfile(), the scope and
@@ -66,25 +66,35 @@ apps/worker/            The Worker: Hono API under /api/v1
 PRODUCT.md              The product brief: who the app is for, its voice, what it must not become
 apps/web/               Vite React app; builds to apps/web/dist, served by the Worker as static assets
   DESIGN.md             The design system the owner chose (T0.10): read it before building any screen
-  src/router.tsx        The route table: the holding page at `/`, and the mock screens under `/mock`
+  index.html, public/   The page's head (theme colours, the manifest, the home screen icon) and the icons; the
+                        PNGs are drawn from public/icon.svg by scripts/make-icons.mjs
+  src/router.tsx        The route table: the app's pages (sign-in, invitation, the places, More), the mock screens
+                        under `/mock`; pages that use the sign-in library load on demand
+  src/api/              client.ts (`api()`, the one fetch to our API), auth.ts (the sign-in library's client and
+                        every call the app makes to it), queries.ts (TanStack Query: the cache, keys, hooks),
+                        session.ts (whether a request found the session ended), useOnline.ts
   src/theme/            Light or dark from the phone's setting, set before the first render
   src/shell/            The frame: AppShell (bands, large title, the member's initial, tab bar), TabBar,
-                        PlainFrame (screens with no navigation)
+                        PlainFrame (screens with no navigation), SignedInFrame (the shell fed from `/me`, which
+                        sends someone not signed in to the sign-in screen)
   src/ui/               Shared components: Button, AppLink (a link to a `Target`), Card, Field, Notice,
                         Sheet, Skeleton, ScreenProblem
-  src/pages/            Screens, given everything as props: sign-in/ and account/
+  src/pages/            Screens, given everything as props, and the pages that feed them (`*Page.tsx`): sign-in/
+                        and account/
   src/mock/             The /mock harness: each screen fed fixtures, in each of its states (`?scene=`)
   src/styles/           tokens.css (every colour, size and radius, light and dark), app.css (Tailwind theme from
                         the tokens), and their tests: contrast in both themes, and no stray colour in a component
   src/strings/          Every word the app shows, in one place; nutrients.ts names each nutrient and unit
-  spike/, src/spike/    The sign-in spike's test page (T0.6); T0.12 deletes it
 packages/schema/        @fitnessflare/schema: Zod schemas and types shared by the API and the web app
   src/primitives.ts     LIMITS (every size cap), Timestamp, Name, Note, the error body
   src/dates.ts          LocalDate, LocalTime, TimeZone, day arithmetic, localDateIn() and localDateOf()
   src/units.ts          Units of mass, volume, length and energy; convert(), display rounding, formatAmount()
   src/nutrients.ts      The nutrient list: keys, units, default goal directions; kcal per gram
   src/fixtures/         Invented data for tests and mock screens, at @fitnessflare/schema/fixtures only
-scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project)
+scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project);
+                        e2e-server.mjs serves the end-to-end run, make-icons.mjs draws the icons
+e2e/                    The end-to-end run (Playwright): the owner's set-up, the passkey story, password and
+                        authenticator app, the axe check; playwright.config.ts is at the root
 docs/                   Plans, spike reports, operations.md (every deploy setting, by name), and design/ (the
                         T0.10 sketches)
 ```
@@ -104,7 +114,8 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm db:check` | Fail if the schema has a change with no migration, or the migration folders disagree |
 | `pnpm db:migrate:local` | Apply the migrations to the local database that `pnpm dev` uses. Run it after pulling a new migration |
 | `pnpm auth:generate` | Regenerate the sign-in library's tables into `apps/worker/src/data/core/auth-schema.ts` after changing its options or version; then `pnpm db:generate` |
-| `pnpm spike:sign-in` | The sign-in spike's end-to-end run: a local Worker with an empty database, Chromium with a virtual authenticator, the passkey story. Run `pnpm build` first. Needs Playwright's Chromium, so not in CI |
+| `pnpm e2e` | The end-to-end run: builds the app, serves it from a local Worker with an empty database and the app's own sign-in (`scripts/e2e-server.mjs`, port 8799), and drives it at a phone's size in Chromium and WebKit. `pnpm e2e --project=setup --project=chromium` runs Chromium alone. Needs Playwright's browsers (`pnpm exec playwright install chromium webkit` on a machine without them) |
+| `node scripts/make-icons.mjs` | Draw the PNG icons from `apps/web/public/icon.svg` after changing it; commit what it writes |
 | `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database or the bucket, or a file not on its list makes a scope (`systemScope`, `adminScope`, `openProfile`); prints where each is allowed |
 | `pnpm vitest run --project worker test/matrix/policy.test.ts -u` | Rewrite the policy snapshot after an intended change to `policy.ts`. The diff is what the owner reads |
 | `pnpm run deploy` | Build, apply migrations and deploy production; `pnpm run deploy:staging` for staging. Add `--dry-run` to bundle without contacting Cloudflare. Normally run by GitHub Actions; see `docs/operations.md`. Not `pnpm deploy`, which is a different pnpm command |
@@ -112,7 +123,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 
 To see the built app served by the Worker alone, as in production: `pnpm build`, then `pnpm dev:worker`, then open `http://localhost:8787`.
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm db:check`, `pnpm check:data`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare. On a push to `main` it then deploys staging. Production deploys only when the owner starts it from the Actions tab, from `main` only. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`, `scripts/` for `scripts`).
+CI (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: install with a frozen lockfile, `pnpm lint`, `pnpm typecheck`, `pnpm db:check`, `pnpm check:data`, `pnpm test`, `pnpm build`, then `pnpm run deploy --dry-run` for production and for staging, which bundles the Worker without contacting Cloudflare, then `pnpm e2e`. On a push to `main` it then deploys staging. Production deploys only when the owner starts it from the Actions tab, from `main` only. Run the same commands locally before pushing. A test file goes beside what it tests (`*.test.ts` in `src/` for `schema` and `web`, `apps/worker/test/` for `worker`, `scripts/` for `scripts`); the end-to-end run's specs are in `e2e/`.
 
 ## Rules that are easy to break
 
@@ -190,10 +201,11 @@ This is the rule that matters most. A mistake here shows one family member's hea
 
 - A screen is given its data as props and fetches nothing; its page calls the hooks. A mock screen renders the real screen from fixtures; do not draw a second copy.
 - A screen is also given its state (the step, what is busy, what went wrong) and its links, as `Target`s drawn with `AppLink`, so its page and the mock harness can each point it where they need. A new screen gets a mock address with every state as a `?scene=` in `src/mock/`, and `mock.test.tsx` opens each one.
-- Every request goes through `api()`. Query keys begin with the profile ID, and signing out clears the cache, so one person's data is never shown as another's.
+- Every request to our API goes through `api()` in `src/api/client.ts`; the sign-in library's routes are reached only through its client, in `src/api/auth.ts`, and no screen reads its error codes. Query keys for a member's data begin with the profile ID, and signing in and signing out clear the cache, so one person's data is never shown as another's.
 - Every screen handles loading, empty, error and offline. Each member sees only their own data: no screen shows another member's, and there is no profile switcher (the owner's decision of 1 Dec 2026). The server still holds `family_grants` until T0.15 removes them; build nothing new on them.
 - Every word shown to a person comes from `apps/web/src/strings/`. Do not assemble a sentence from fragments in a component.
 - Colours, sizes and radii come from design tokens (`apps/web/src/styles/tokens.css`) through Tailwind classes. No hex colour and no `dark:` variant in a component; `theme-classes.test.ts` refuses both. A new colour is a token in both themes with its contrast pairing in `tokens.test.ts`.
+- The end-to-end run sends each test's own client address in `CF-Connecting-IP` (`e2e/fixtures.ts`), because both sign-in rate limits count per address and every request of the run comes from one machine. Do not raise or turn off a rate limit to make the run pass.
 - The look is the category standard, played straight, at Apple Health and Fitness's finish (`apps/web/DESIGN.md`). Do not add a world, motif or quirk of your own to it.
 - Mobile first at 390 px. Every link and button is at least 44 by 44 CSS pixels.
 - The household uses iPhones only. A screen that works in desktop Chrome is not done until it works in iOS Safari and as an app installed to the home screen.

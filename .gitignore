@@ -17,3 +17,7 @@ worker-configuration.d.ts
 
 # The design hook's cache (Impeccable); its design.json is committed
 **/.impeccable/hook.cache.json
+
+# What the end-to-end run leaves behind
+test-results/
+playwright-report/

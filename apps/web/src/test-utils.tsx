@@ -1,6 +1,8 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
+import { vi } from "vitest";
 import { App } from "./App";
+import { createQueryClient } from "./api/queries";
 import { createAppRouter } from "./router";
 
 /**
@@ -10,6 +12,40 @@ import { createAppRouter } from "./router";
  */
 export async function renderAt(path: string) {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+  const queryClient = createQueryClient();
   await router.load();
-  return { router, ...render(<App router={router} />) };
+  return { router, queryClient, ...render(<App router={router} queryClient={queryClient} />) };
+}
+
+/** What the stubbed API answers: a status and a JSON body, by method and path under `/api/v1`. */
+export type StubAnswer = { status: number; body?: unknown };
+
+/**
+ * Replaces `fetch` for the app's own API with answers chosen by the test, so a
+ * page can be drawn as it is with no server. Each answer is keyed by
+ * `"<METHOD> <path>"`, the path under `/api/v1` without its query; anything
+ * not listed answers 404. Returns the requests made, in order.
+ */
+export function stubApi(answers: Record<string, StubAnswer | (() => StubAnswer)>) {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      "http://localhost",
+    );
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+    const key = `${method} ${url.pathname.replace(/^\/api\/v1/, "")}`;
+    calls.push(key);
+    const found = answers[key];
+    const answer = typeof found === "function" ? found() : found;
+    if (!answer) {
+      return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
+    }
+    return answer.body === undefined
+      ? new Response(null, { status: answer.status })
+      : Response.json(answer.body, { status: answer.status });
+  });
+  return calls;
 }

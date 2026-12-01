@@ -15,6 +15,7 @@ const SCREENS: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "passkeyPrompt", target: { to: "/mock/passkey-prompt" } },
   { key: "passkeys", target: { to: "/mock/passkeys" } },
   { key: "authenticator", target: { to: "/mock/authenticator" } },
+  { key: "resetPassword", target: { to: "/mock/reset-password" } },
 ];
 
 /**

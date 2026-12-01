@@ -119,6 +119,8 @@ describe("pnpm check:data", () => {
         "apps/worker/src/auth/",
         "apps/worker/src/routes/me.ts",
         "apps/worker/src/routes/invitations.ts",
+        // T0.12: whether anyone has signed up yet, with no sign-in.
+        "apps/worker/src/routes/install.ts",
       ],
       "adminScope(": ["apps/worker/src/data/core/", "apps/worker/src/routes/admin.ts"],
       "openProfile(": ["apps/worker/src/data/core/", "apps/worker/src/routes/profiles.ts"],

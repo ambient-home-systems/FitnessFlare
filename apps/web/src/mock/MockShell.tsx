@@ -4,11 +4,11 @@ import { PasskeysScreen } from "../pages/account/PasskeysScreen";
 import { TotpSetupScreen } from "../pages/account/TotpSetupScreen";
 import { AppShell, type ShellMember } from "../shell/AppShell";
 import { PLACES, type Place } from "../shell/nav";
+import { ShellLoading } from "../shell/ShellLoading";
 import { strings } from "../strings";
 import { mockStrings } from "../strings/mock";
 import { Card } from "../ui/Card";
 import { ScreenProblem } from "../ui/ScreenProblem";
-import { Skeleton } from "../ui/Skeleton";
 import { me, mockBackupCodes, mockPasskeys, mockTotpUri, shellLinks } from "./data";
 import { MockControls } from "./MockControls";
 import { parseScene, type SceneOf, sceneSearch } from "./scenes";
@@ -33,24 +33,6 @@ function shellMember(scene: ShellScene): ShellMember {
   return { name: me.member.displayName };
 }
 
-function LoadingPage() {
-  return (
-    <>
-      <Card>
-        <span role="status" className="sr-only">
-          {strings.common.loading}
-        </span>
-        <Skeleton className="h-[132px]" />
-      </Card>
-      <Card>
-        <Skeleton className="h-[20px] w-1/3" />
-        <Skeleton className="mt-4 h-[16px]" />
-        <Skeleton className="mt-3 h-[16px] w-2/3" />
-      </Card>
-    </>
-  );
-}
-
 /** The shell around a placeholder page, or around More, in each of its states. */
 export function MockShell() {
   const { place: rawPlace } = useParams({ strict: false }) as { place?: string };
@@ -66,7 +48,7 @@ export function MockShell() {
 
   const page =
     scene === "loading" ? (
-      <LoadingPage />
+      <ShellLoading />
     ) : scene === "error" ? (
       <ScreenProblem
         title={strings.shell.loadFailed.title}
@@ -165,6 +147,7 @@ export function MockAuthenticator() {
         : scene === "on"
           ? "on"
           : "password";
+  const purpose = scene === "turn-off" ? "turn-off" : "turn-on";
   return (
     <AppShell
       place="more"
@@ -177,6 +160,7 @@ export function MockAuthenticator() {
       <TotpSetupScreen
         key={scene}
         step={step}
+        purpose={purpose}
         problem={
           scene === "wrong-password"
             ? "wrongPassword"
@@ -187,10 +171,11 @@ export function MockAuthenticator() {
         offline={scene === "offline"}
         totpUri={mockTotpUri}
         backupCodes={mockBackupCodes}
-        onPassword={() => go("setup")}
+        onPassword={() => go(purpose === "turn-off" ? "password" : "setup")}
         onCode={() => go("backup")}
         onSaved={() => go("on")}
-        onTurnOff={() => go("password")}
+        onTurnOff={() => go("turn-off")}
+        onCancel={() => go("on")}
       />
       <MockControls screen="authenticator" scene={scene} path={path} />
     </AppShell>

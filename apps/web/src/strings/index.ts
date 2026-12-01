@@ -5,6 +5,7 @@ import {
   invitationStrings,
   moreStrings,
   passkeyStrings,
+  resetPasswordStrings,
   signInStrings,
   twoFactorStrings,
 } from "./signIn";
@@ -21,11 +22,12 @@ export { MIN_PASSWORD_LENGTH } from "./signIn";
 export const strings = {
   app: {
     name: "FitnessFlare",
-    /** What the app's address shows until the signed-in screens are connected (T0.12). */
-    holding: "FitnessFlare is being built. There is nothing to sign in to yet.",
+    /** What the home screen icon and the installed app are called. */
+    shortName: "FitnessFlare",
     notFound: {
       title: "There is no page here",
       body: "The address may be mistyped.",
+      home: "Go to Today",
     },
   },
   common: {
@@ -42,6 +44,7 @@ export const strings = {
   passkeys: passkeyStrings,
   twoFactor: twoFactorStrings,
   more: moreStrings,
+  resetPassword: resetPasswordStrings,
   nutrients: nutrientNames,
   units: unitSymbols,
 } as const;

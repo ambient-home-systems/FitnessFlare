@@ -8,6 +8,7 @@ import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./da
 import { errorBody } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
+import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
 import { openProfileScope } from "./routes/profiles";
@@ -26,8 +27,8 @@ export type { AppEnv } from "./auth/types";
  * the order of the middleware in front of them is fixed here too.
  *
  * Without a session: health; the sign-in library's own routes, behind the
- * rate limit and the same-origin check; and the invitation lookup, behind the
- * rate limit. Everything registered after `requireActor` has an actor on its
+ * rate limit and the same-origin check; the invitation lookup, behind the
+ * rate limit; and whether the install is empty. Everything registered after `requireActor` has an actor on its
  * context, and its writes then pass the same-origin check (§4.5). Under
  * `/profiles/:profileId/` the profile is then opened, before any body is
  * parsed, and every route there starts with `profileRoute()`.
@@ -44,6 +45,7 @@ export function createApp() {
     .post("/auth/*", signIn)
     .use("/invitations/*", signInRateLimit)
     .route("/invitations", invitationLookupRoutes)
+    .route("/install", installRoutes)
     // Middleware covers the routes registered after it: everything below has an actor.
     .use(requireActor)
     .use(sameOriginWrites)

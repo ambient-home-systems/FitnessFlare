@@ -5,6 +5,7 @@ import {
   AcceptInvitationScreen,
   type InvitationState,
 } from "../pages/sign-in/AcceptInvitationScreen";
+import { ResetPasswordScreen } from "../pages/sign-in/ResetPasswordScreen";
 import { type SignInProblem, SignInScreen, type SignInStep } from "../pages/sign-in/SignInScreen";
 import { PlainFrame } from "../shell/PlainFrame";
 import { strings } from "../strings";
@@ -127,5 +128,30 @@ export function MockPasskeyPrompt() {
         onRetry={() => go("ask")}
       />
     </PlainFrame>
+  );
+}
+
+/** Choosing a new password from a reset link, in each of its states. Not connected yet (T0.12). */
+export function MockResetPassword() {
+  const path = "/mock/reset-password";
+  const { scene, go } = useScene("resetPassword", path);
+  return (
+    <ResetPasswordScreen
+      key={scene}
+      step={scene === "saved" ? "saved" : scene === "invalid" ? "invalid" : "ready"}
+      busy={scene === "saving"}
+      problem={scene === "failed" ? "failed" : undefined}
+      offline={scene === "offline"}
+      initial={
+        scene === "problems"
+          ? { password: "short", check: true }
+          : scene === "saving" || scene === "failed"
+            ? { password: "a long enough password" }
+            : undefined
+      }
+      onSave={() => go("saved")}
+      signIn={{ to: "/mock/sign-in" }}
+      after={<MockControls screen="resetPassword" scene={scene} path={path} />}
+    />
   );
 }

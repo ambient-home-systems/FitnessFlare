@@ -52,8 +52,9 @@ export const RULES = [
   { name: ".prepare(", pattern: /\.prepare\s*\(/, allowed: [CORE] },
   { name: ".batch(", pattern: /\.batch\s*\(/, allowed: [CORE] },
   { name: ".exec(", pattern: /\.exec\s*\(/, allowed: [CORE] },
-  // Scopes for system tables (implementation plan §4.4): sign-in, and the
-  // two routes that read only rows about the actor or an invitation.
+  // Scopes for system tables (implementation plan §4.4): sign-in, the two
+  // routes that read only rows about the actor or an invitation, and the
+  // route that says only whether anyone has signed up.
   {
     name: "systemScope(",
     pattern: /\bsystemScope\s*\(/,
@@ -62,6 +63,7 @@ export const RULES = [
       "apps/worker/src/auth/",
       "apps/worker/src/routes/me.ts",
       "apps/worker/src/routes/invitations.ts",
+      "apps/worker/src/routes/install.ts",
     ],
   },
   {
