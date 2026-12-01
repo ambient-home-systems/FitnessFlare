@@ -648,7 +648,7 @@ Phase 1 has two: Open Food Facts (search and barcode, no key needed) and USDA Fo
 D1 rows stop at 2 MB, so GPS tracks, intraday heart-rate samples, photos, lab PDFs and exports live in R2 with a row in `assets` saying whose they are. Phase 0 proves the pattern; later phases use it.
 
 - **Private bucket, no public address.** Every byte is served by the Worker, through the authorization layer, to someone holding a scope that may read the asset's row.
-- **Keys are derived, never stored**: `assets/<member id>/<asset id>`. A stored object never changes, so it is served as immutable to its owner.
+- **Keys are derived, never stored**: `assets/<member id>/<asset id>`. A stored object never changes, so it is served as immutable to its owner (since T0.13, asked about again before each use: see below).
 - **Upload in two steps.** `POST /assets` makes a `pending` row; `PUT /assets/:id/content` streams the body to R2 without buffering it (a Worker has 128 MB), checks the size and the SHA-256 against what was declared, and marks the row `stored`. A repeat of either step is harmless.
 - **What a file is** comes from sniffing its first bytes, never from the request's content type. Only known image types are served inline; nothing from R2 is ever served as HTML or SVG from the app's origin.
 - **Delete** removes the row first and the object after answering, with `waitUntil`. A sweep (from Phase 2, when cron exists) removes `pending` rows older than a day and objects with no row.
@@ -664,6 +664,8 @@ T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs
 - **A pending asset's content** answers 409 `not_stored`, not 404: the caller can see the asset, and 404 stays the answer for what they may not.
 - **The permission matrix** has a case for `assets`, a private table, so `writer`, `reader` and `otherArea` get 403 and nobody but the owner opens anything. Its update is storing the content, the one change the row takes. The route matrix now fills `:id` with a row seeded in the owner's profile, so a caller who is let in always reaches a real row, and a 404 can only be a refusal. Routes that finish work after answering use `waitUntil`, so the matrix's requests carry an execution context.
 - **Not built:** the sweep of pending rows and unowned objects (Phase 2, with cron), a list route (nothing needs one yet; the repository has `listAssets` for the matrix), and range requests.
+
+**As built (T0.13, 1 Dec 2026).** Content is no longer cached as immutable (issue #24). The address is `/profiles/me/assets/<id>/content`, the same for every member, so on a shared phone a copy used without asking could be shown to the next member, and a deleted file would stay readable. It is now served `Cache-Control: private, no-cache` with its ETag (the SHA-256): the phone may keep a copy but asks before each use, so the session and the profile are checked every time. A request whose `If-None-Match` names the content gets 304 with no body, and the object is not read from R2; another member, or a deleted asset, gets 404 as before.
 
 ## 10. Web app
 
