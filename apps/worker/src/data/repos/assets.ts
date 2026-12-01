@@ -125,10 +125,13 @@ export async function storeAssetContent(
 export async function getAssetContent(
   scope: Scope,
   id: string,
-): Promise<{ asset: Asset; body: ReadableStream | null } | null> {
+  /** Whether the caller already holds this content: then the object is not read. */
+  held: (asset: Asset) => boolean = () => false,
+): Promise<{ asset: Asset; body: ReadableStream | null; held?: true } | null> {
   const asset = await getAsset(scope, id);
   if (asset === null) return null;
   if (asset.status !== "stored") return { asset, body: null };
+  if (held(asset)) return { asset, body: null, held: true };
   const object = await scope.getObject(assets, id);
   return object === null ? null : { asset, body: object.body };
 }
