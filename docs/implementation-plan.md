@@ -464,6 +464,10 @@ With its own sign-in the app faces the internet without Cloudflare Access in fro
   - **Recorded first.** `POST /api/v1/admin/members/:id/reset-link` writes a `password_resets` row (who it is for, who made it, when) through the admin scope before it asks the library for the token. A link is never made without its row, and a read-only credential is refused there, before any token exists.
   - **Shown to the member, with nothing to dismiss it.** `GET /api/v1/me` answers `passwordResets: [{ id, madeBy, madeAt }]`, the links made for the member in the last `PASSWORD_RESET_NOTICE_DAYS` (30), newest first; `madeBy` is the maker's display name, or null once they are no longer a member. No route dismisses or deletes one, since whoever used the link to sign in as the member could dismiss it too. The screen that shows it is drawn as a mock for the owner's approval before it is connected.
   - **Loud when used.** The library's `onPasswordReset` hook removes the user's passkeys, through the library's own adapter (`createAuth()`), as the reset already ends every session. A member whose password someone else reset is signed out and finds their passkey gone; a member who lost their passkey adds a new one after signing in with the new password. A member with an authenticator app keeps it, and still needs it to sign in.
+- **Invitation links, from the review's notes** (issue #25):
+  - **The token stays out of request paths.** The link keeps it after `#`, but the screen then looked it up with `GET /api/v1/invitations/<token>`, which put it in the path, where request logs keep it. The lookup is now `POST /api/v1/invitations/lookup` with `{ token }` in the body; the GET is gone.
+  - **The token covers the address and role.** It was an HMAC of the invitation's ID alone, so an ID used again for another address, after its invitation was withdrawn, gave the old link's holder a working token. It is now an HMAC of the ID, the address and the role. Only the hash is stored and looked up, so links made before keep working; asking again with the ID of an invitation made before this change gives a link that does not.
+  - **Enrolment checks expiry.** `memberForSignIn()` now lets an invitation in only while it is unexpired, as sign-up already did, so someone who signed up in time and makes their first request after the invitation's last day gets no member.
 
 ### 5.5 Local development and tests
 
@@ -550,7 +554,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `GET /api/v1/health` | `{ "status": "ok" }`, with no sign-in | T0.1 |
 | Any other path under `/api` | 404 with the shared error body; under `/api/v1`, 401 first to someone not signed in | T0.1, T0.7 |
 | `GET /api/v1/me` | The member, how they signed in and whether to ask for a second factor, the profiles they may open (their own and no other, as `{ id, displayName }`), and the reset links made for them in the last 30 days | T0.7, T0.8, T0.15, T0.13 |
-| `GET /api/v1/invitations/:token` | The address and expiry of an open invitation, with no sign-in; else 404 | T0.7 |
+| `POST /api/v1/invitations/lookup` | The address and expiry of the open invitation whose token is in the body (`{ token }`), with no sign-in; else 404. `GET /api/v1/invitations/:token` until T0.13 | T0.7, T0.13 |
 | `GET /api/v1/install` | `{ firstRun }`: whether nobody has signed up yet, with no sign-in | T0.12 |
 | `GET /api/v1/admin/members` | Every member. Owner and admins | T0.7 |
 | `PATCH /api/v1/admin/members/:id` | `{ version, role?, status? }`; 409 with the current row on a stale version | T0.7 |

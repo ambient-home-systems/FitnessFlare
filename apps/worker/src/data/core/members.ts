@@ -75,10 +75,11 @@ async function findMember(db: Orm, identity: SignInIdentity) {
  * - On an install with no members, the first user the sign-in library made
  *   becomes the owner. Another user made at the same moment is not the first,
  *   and gets nothing.
- * - Otherwise the address needs an open invitation, older than the user, which
- *   gives the role and is marked accepted in the same batch. An older user
- *   cannot claim a newer invitation: the invitation was meant for whoever
- *   signs up with its link.
+ * - Otherwise the address needs an open, unexpired invitation, older than the
+ *   user, which gives the role and is marked accepted in the same batch. An
+ *   older user cannot claim a newer invitation: the invitation was meant for
+ *   whoever signs up with its link. One that expired between sign-up and the
+ *   first request lets nobody in (the T0.13 review, issue #25).
  *
  * Usually one read. A first request adds one batch and a second read.
  */
@@ -102,7 +103,8 @@ export async function memberForSignIn(
         (id, auth_user_id, email, display_name, role, status, time_zone, version, created_at, updated_at)
       SELECT ${id}, ${identity.authUserId}, ${email}, ${identity.displayName},
         CASE WHEN NOT EXISTS (SELECT 1 FROM members) THEN 'owner'
-             ELSE (SELECT role FROM invitations WHERE email = ${email} AND accepted_at IS NULL)
+             ELSE (SELECT role FROM invitations
+                   WHERE email = ${email} AND accepted_at IS NULL AND expires_at > ${at})
         END,
         'active', 'UTC', 1, ${at}, ${at}
       WHERE (
@@ -113,6 +115,7 @@ export async function memberForSignIn(
         OR EXISTS (
           SELECT 1 FROM invitations
           WHERE email = ${email} AND accepted_at IS NULL AND created_at <= ${signedUpAt}
+            AND expires_at > ${at}
         )
       ON CONFLICT DO NOTHING
     `),

@@ -1,10 +1,16 @@
 /**
- * The token in an invitation link. It is worked out from the invitation's ID
- * and the sign-in secret, so asking for the same invitation twice gives the
- * same link, and a copy of the database alone cannot make one. Only its hash
- * is stored.
+ * The token in an invitation link. It is worked out from the invitation (its
+ * ID, address and role) and the sign-in secret, so asking for the same
+ * invitation twice gives the same link, and a copy of the database alone
+ * cannot make one. Only its hash is stored. The address and role are in it so
+ * that an ID used again, after its invitation was withdrawn, for another
+ * address or role, never gives the old link's holder a working token (the
+ * T0.13 review, issue #25).
  */
-export async function invitationToken(secret: string, invitationId: string): Promise<string> {
+export async function invitationToken(
+  secret: string,
+  invitation: { id: string; email: string; role: string },
+): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -15,7 +21,9 @@ export async function invitationToken(secret: string, invitationId: string): Pro
   const mac = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(`fitnessflare invitation ${invitationId}`),
+    new TextEncoder().encode(
+      `fitnessflare invitation ${invitation.id} ${invitation.email} ${invitation.role}`,
+    ),
   );
   return base64url(new Uint8Array(mac));
 }

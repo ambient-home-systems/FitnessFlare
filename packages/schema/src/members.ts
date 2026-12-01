@@ -149,7 +149,16 @@ export const CreateInvitationResponse = z.object({
 });
 export type CreateInvitationResponse = z.infer<typeof CreateInvitationResponse>;
 
-/** `GET /api/v1/invitations/:token`: what the accept-invitation screen shows. No sign-in. */
+/**
+ * `POST /api/v1/invitations/lookup`, with no sign-in: the token from an
+ * invitation link. It goes in the body, not the path, so that it stays out of
+ * request logs, as the `#` keeps it out of the page's own address (the T0.13
+ * review, issue #25).
+ */
+export const InvitationLookupRequest = z.object({ token: z.string().max(200) });
+export type InvitationLookupRequest = z.infer<typeof InvitationLookupRequest>;
+
+/** `POST /api/v1/invitations/lookup`: what the accept-invitation screen shows. */
 export const InvitationLookupResponse = z.object({
   email: z.string(),
   expiresAt: Timestamp,

@@ -149,7 +149,7 @@ export const adminRoutes = new Hono<AppEnv>()
       await context.internalAdapter.deleteUser(unenrolled);
     }
 
-    const token = await invitationToken(library.settings.secret, request.id);
+    const token = await invitationToken(library.settings.secret, request);
     const result = await createInvitation(admin(c), {
       id: request.id,
       email: request.email,
