@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { createAppRouter } from "./router";
+import { startTheme } from "./theme/theme";
 import "./styles/app.css";
 
 const root = document.getElementById("root");
@@ -8,8 +10,11 @@ if (!root) {
   throw new Error("Missing #root element");
 }
 
+// Before the first render, so the page never shows the wrong theme.
+startTheme();
+
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App router={createAppRouter()} />
   </StrictMode>,
 );

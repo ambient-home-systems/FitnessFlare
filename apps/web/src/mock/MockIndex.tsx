@@ -1,0 +1,56 @@
+import { ChevronRight } from "lucide-react";
+import { PlainFrame } from "../shell/PlainFrame";
+import { mockStrings } from "../strings/mock";
+import { AppLink, type Target } from "../ui/AppLink";
+import { Card, Rows, SectionTitle } from "../ui/Card";
+import { ThemeSwitch } from "./ThemeSwitch";
+
+const t = mockStrings;
+
+const SCREENS: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "shell", target: { to: "/mock/shell/today" } },
+  { key: "more", target: { to: "/mock/shell/more" } },
+  { key: "signIn", target: { to: "/mock/sign-in" } },
+  { key: "invitation", target: { to: "/mock/invitation" } },
+  { key: "passkeyPrompt", target: { to: "/mock/passkey-prompt" } },
+  { key: "passkeys", target: { to: "/mock/passkeys" } },
+  { key: "authenticator", target: { to: "/mock/authenticator" } },
+];
+
+/**
+ * The mock harness: the real screens fed fixtures, for the owner to review on
+ * a phone on staging before they are connected (implementation plan §10).
+ * Nothing in the app links here.
+ */
+export function MockIndex() {
+  return (
+    <PlainFrame title={t.index.title} intro={<p>{t.index.intro}</p>}>
+      <ThemeSwitch />
+      <SectionTitle>{t.index.phase0}</SectionTitle>
+      <Card flush>
+        <Rows>
+          {SCREENS.map(({ key, target }) => (
+            <li key={key}>
+              <AppLink
+                link={target}
+                className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body font-semibold">{t.screens[key].name}</span>
+                  <span className="block text-footnote text-ink-secondary">
+                    {t.screens[key].detail}
+                  </span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  size={20}
+                  className="flex-none text-ink-secondary"
+                />
+              </AppLink>
+            </li>
+          ))}
+        </Rows>
+      </Card>
+    </PlainFrame>
+  );
+}

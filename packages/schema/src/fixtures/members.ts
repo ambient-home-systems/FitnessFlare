@@ -1,4 +1,4 @@
-import type { Member, MeResponse, ProfileSummary } from "../members";
+import type { InvitationLookupResponse, Member, MeResponse, ProfileSummary } from "../members";
 import { type FamilyGrant, PERMISSIONS } from "../permissions";
 import { FIXTURE_GROUP, FIXTURE_TIME, fixtureId } from "./ids";
 
@@ -91,4 +91,10 @@ export const alexMe: MeResponse = {
     askForSecondFactor: false,
   },
   profiles: alexProfiles,
+};
+
+/** `GET /api/v1/invitations/:token` for an open invitation, a week after it was made. */
+export const jordanInvitation: InvitationLookupResponse = {
+  email: "jordan@example.com",
+  expiresAt: "2026-11-09T12:00:00.000Z",
 };

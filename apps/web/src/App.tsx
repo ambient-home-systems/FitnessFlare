@@ -1,10 +1,7 @@
-import { strings } from "./strings";
+import { RouterProvider } from "@tanstack/react-router";
+import type { createAppRouter } from "./router";
 
-/** An empty app, until the shell arrives in T0.11. */
-export function App() {
-  return (
-    <main>
-      <h1>{strings.app.name}</h1>
-    </main>
-  );
+/** The whole app: the router. The cache of what the API has said joins it when the first screen is connected (T0.12). */
+export function App({ router }: { router: ReturnType<typeof createAppRouter> }) {
+  return <RouterProvider router={router} />;
 }

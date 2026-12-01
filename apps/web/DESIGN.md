@@ -199,7 +199,8 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Hairline** (rule): the line between rows and above the tab bar; decorative, so it may be faint. Also the macro bar track.
 - **Control Line** (rule-strong): the line around a control, which carries meaning and passes 3 to 1.
 - **Focus Blue** (focus): the focus ring, and nothing else.
-- **Notice** (notice, on-notice): a band that tells the member something about the app's state. Where it is used first is open for T0.11.
+- **Notice** (notice, on-notice): tells the member something about the app's state or a problem. As built in T0.11: a band across the top of the page for a standing condition (offline, signed out), an inline notice in the column for a problem with what was just tried (a wrong password), and a box under a field for that field's problem. A problem always carries the warning icon and is announced at once. Problems are never red text: red is for destructive actions only.
+- **Viewing someone else's** (accent-tint, ink): the band under the header when another member's profile is open (T0.11).
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
 
@@ -232,7 +233,7 @@ Sizes are from the tokens, given at the default 17 px body. Weights come from th
 - **Footnote** (13 px): units and small print, a row's portion ("60 g"), macro labels and amounts, "kcal left".
 - **Caption** (600, 12 px): tab labels.
 
-The sketch set meal card headings at 17 px bold, while the tokens name title 3 for section titles. Which one a meal card heading uses is open for T0.11.
+The sketch set meal card headings at 17 px bold, while the tokens name title 3 for section titles. Which one a meal card heading uses is left to Today's mock (T1.2), which draws the first meal card.
 
 ### Named Rules
 **The Dynamic Type Rule.** Text is sized in rem from the type tokens, so it follows the member's text-size setting. No font size in pixels in a component.
@@ -245,7 +246,9 @@ Mobile first, at 390 CSS pixels. Two columns are not a Phase 1 goal, and no brea
 
 A screen is a column of cards on the grouped ground. At the top, the large title on the left; on Today, the date with a previous and next chevron, and the profile initial, on the right. Below it, the cards, one after another. The tab bar is fixed along the bottom; a screen's own bottom action sits the tab bar's height up (`tab-bar`: 56 px plus the home indicator's safe area), so the two never overlap. Safe areas and the on-screen keyboard are respected in Safari and as an installed app.
 
-Space is a 4 px step (4, 8, 12, 16, 20, 24, 32, 40), in pixels. In the sketch the cards sit 12 px in from the screen's edges and content sits 16 px inside a card. The sketch's 10 px gap between cards and 14 px vertical card padding are off the step; the values T0.11 uses for them are open.
+Space is a 4 px step (4, 8, 12, 16, 20, 24, 32, 40), in pixels. In the sketch the cards sit 12 px in from the screen's edges and content sits 16 px inside a card. The sketch's 10 px gap between cards and 14 px vertical card padding were off the step; T0.11 puts 12 px between cards and 16 px inside a card on every side, and 24 px above a section title.
+
+At tablet width the layout stays a phone's: the signed-in column is at most 640 px wide and centred, with the tab bar's places centred under it; the screens with no navigation (signing in, accepting an invitation) are at most 480 px. A sheet keeps the column's width.
 
 ### Named Rules
 **The Pixel Floor Rule.** Space, radii and touch targets are in pixels, not rem: a small text setting must never shrink a button below what a finger can hit.
@@ -270,11 +273,11 @@ Soft, rounded rectangles in the manner of iOS grouped lists. Three radii:
 - **Card** (14 px, `md`): every card, which is a grouped section.
 - **Pill** (999 px): round and capsule shapes, such as the Log button, the profile initial and the ends of a macro bar.
 
-Rows inside a card are divided by a 1 px hairline, not by gaps or separate cards. Icons in the sketch are drawn as 24 px line icons with a 2 px stroke and round ends; which icon set the app uses is open for T0.11.
+Rows inside a card are divided by a 1 px hairline that starts 16 px in, as in iOS, not by gaps or separate cards. Icons are 24 px line icons with a 2 px stroke and round ends, as in the sketch: T0.11 takes them from Lucide (`lucide-react`, ISC licence), the set Recipeflare uses. Tab icons: Today a calendar, Foods an apple, Log a plus, Goals a target, More three dots.
 
 ## Components
 
-No component has been built yet: the shell and the mock screens are T0.11. What follows is the approved sketch of the shell and Today, read through the tokens. Where the sketch and `tokens.css` differ, the tokens win.
+T0.11 built the shell and the Phase 0 screens from the approved sketch, read through the tokens; their components are in `src/ui/` and `src/shell/`. Where the sketch and `tokens.css` differ, the tokens win. The choices T0.11 made where this file left a question open are marked "T0.11" below, and stand once the owner approves the mock screens.
 
 ### Buttons
 - **Shape:** control corners (8 px), at least 44 px tall.
@@ -282,31 +285,40 @@ No component has been built yet: the shell and the mock screens are T0.11. What 
 - **Destructive:** danger fill with on-danger text; danger-press while pressed. Only for actions that delete or remove.
 - **Icon buttons:** a 24 px icon in a 44 by 44 target, coloured accent when it adds something (the "+" on a meal card) and secondary ink when it moves (the date chevrons).
 - **Focus:** the one focus ring, described under Inputs.
-- **Secondary, plain-text and disabled buttons:** open for T0.11.
+- **Secondary** (T0.11): the control line around it, accent text, no fill; a sunk fill while pressed. The alternative to a primary button, such as signing in with a password under the passkey.
+- **Plain** (T0.11): accent text with no edge, for a lesser action such as "Not now".
+- **Disabled** (T0.11): the same button at 40% opacity. A button that is working shows a turning icon and says what it is waiting for ("Signing in…").
+- **Long labels** wrap inside the button, centred, so the largest text sizes never cut a word off.
 
 ### Cards / Containers
 - **Corner Style:** 14 px (`md`).
 - **Background:** surface.
 - **Shadow Strategy:** the card shadow (see Elevation & Depth).
 - **Border:** none.
-- **Internal Padding:** 16 px across; the vertical padding is open (see Layout).
+- **Internal Padding:** 16 px on every side (T0.11; see Layout). A card of rows has none of its own: each row brings its own.
 
 ### Diary rows (inside a meal card)
 - A meal card's header holds the meal's name in ink and bold, its energy beside it in secondary ink, and the "+" button on the right.
 - Each entry is a row below a hairline: the food's name in body ink, its portion under it in footnote secondary ink, and its energy on the right in secondary ink, tabular.
 
 ### Inputs / Fields
-- **Style:** the tokens give a field the sunk fill, the control line around it (rule-strong) and control corners. No field has been drawn yet; the rest is open for T0.11.
+- **Style:** the sunk fill, the control line around it (rule-strong) and control corners, at least 44 px tall, text at body size so iOS Safari does not zoom in. The label is above in subhead, semibold, and always shown; there are no placeholders standing in for labels. A hint is under it in footnote secondary ink (T0.11).
+- **A problem** (T0.11): the field's line doubles in width and the problem sits under it in the notice colours with the warning icon, tied to the field for assistive technology.
+- **A fixed value**, such as the address an invitation is for, is shown in a box with a hairline edge and no fill.
+- **Codes** (setup keys, backup codes) are set in the system's monospaced face, so 0 and O, 1 and l are told apart (T0.11).
 - **Focus:** one ring everywhere, a 3 px focus-blue outline 2 px outside the element, with 8 px corners. The caret is the accent.
 
 ### Navigation
 - **Tab bar:** five places, Today, Foods, Log, Goals, More, along the bottom on the surface colour with a hairline above. Each place is a 24 px line icon over a caption label.
 - **States:** the current place in accent; the others in secondary ink.
 - **Log:** the middle place is a round accent button, 48 px across in the sketch, with an on-accent "+" and no visible label; its accessible name is "Log food".
-- **Top of a screen:** the large title; on Today, the date stepper and the profile initial (a 34 px accent circle with the member's initial, in a 44 px target, named "Viewing Alex. Switch profile" in the sketch). How the header shows that someone else's profile is open, and that it is read-only, is open for T0.11.
+- **Top of a screen:** the large title; on Today, the date stepper and the profile initial (a 34 px accent circle with the initial of the profile on screen, in a 44 px target, named "Viewing Alex. Switch profile"). A screen inside a place, such as Passkeys inside More, has a back link above the title: a chevron and the place's name, in the accent.
+- **Someone else's profile** (T0.11): the initial is theirs, and a band in accent-tint under the header says so in words, with "Back to mine": "You are viewing Sam's profile. It is read only." or "…What you log goes in their diary." On a read-only profile the Log button is shown unavailable, in the sunk fill and secondary ink. Each screen still checks the permission its own writes need.
+- **The profile switcher** (T0.11): pressing the initial opens a sheet listing the member's own profile first, then each shared one, with a line saying what they may do there ("Your profile", "You can log here", "Read only") and a tick on the one showing.
+- **Signed-in screens with no navigation** (signing in, accepting an invitation, the passkey prompt after signing up): the app's name in accent subhead over the large title, then the cards.
 
 ### The energy ring (signature)
-The first card on Today. A ring 132 px across with a 12 px stroke, starting at the top and running clockwise: the track in accent-tint, the arc in accent. Inside it, the energy left in title 1 ink, with "kcal left" under it in footnote secondary ink. Beside it, three rows (Goal, Food, Water) with the label in secondary ink on the left and the number in ink on the right. Below it, the macro bars and the coach's line. What the ring shows when the member is over the target is open for T0.11; it must say so in words as well as in shape.
+The first card on Today. A ring 132 px across with a 12 px stroke, starting at the top and running clockwise: the track in accent-tint, the arc in accent. Inside it, the energy left in title 1 ink, with "kcal left" under it in footnote secondary ink. Beside it, three rows (Goal, Food, Water) with the label in secondary ink on the left and the number in ink on the right. Below it, the macro bars and the coach's line. What the ring shows when the member is over the target is left to Today's mock (T1.2); it must say so in words as well as in shape.
 
 ### Macro bars
 Three equal columns, protein, carbs, fat. Each has its name in footnote ink, semibold; a 6 px bar with pill ends, the track in rule and the fill in the macro's colour; and "eaten / goal g" under it in footnote secondary ink.
@@ -315,7 +327,13 @@ Three equal columns, protein, carbs, fat. Each has its name in footnote ink, sem
 One short sentence at the foot of the energy card in subhead. The finding is in warn and bold ("Protein is 48 g behind."); the suggestion that follows is in secondary ink. It is a coach, not a judge: plain about the number, never shaming.
 
 ### Screen states
-Every screen handles loading, empty, error, offline, and someone else's profile read-only. Loading uses skeleton shapes in the skeleton colour. The notice colours exist for telling the member about the app's state. How each state looks beyond that is open for T0.11.
+Every screen handles loading, empty, error, offline, and someone else's profile read-only. As built in T0.11:
+- **Loading:** skeleton shapes in the skeleton colour where the content will be, pulsing gently, still when the device asks for reduced motion; "Loading…" for assistive technology.
+- **Empty:** a plain sentence in the card where the rows would be ("You have no passkey yet.").
+- **Error:** a card in place of the content, with the warning icon in the coach's amber, a bold title saying what did not arrive, a line saying what to do, and "Try again".
+- **Offline:** the notice band at the top. A screen whose action needs a connection says so beside the action and disables it.
+- **Signed out:** the notice band at the top with "Sign in again"; what is on screen stays.
+- **Someone else's, read only:** the accent-tint band under the header, and the Log button unavailable.
 
 ## Do's and Don'ts
 
@@ -327,7 +345,7 @@ Every screen handles loading, empty, error, offline, and someone else's profile 
 - **Do** handle loading, empty, error, offline, and someone else's profile read-only on every screen.
 - **Do** say over and under a goal in words or shape as well as colour.
 - **Do** add a new text or graphic pairing to `tokens.test.ts` before using it, and check it in both themes.
-- **Do** let motion use the one motion token (200 ms, `cubic-bezier(0.16, 1, 0.3, 1)`), and let it fall away when the device asks for reduced motion.
+- **Do** let motion use the one motion token (the `transition-ff` class) (200 ms, `cubic-bezier(0.16, 1, 0.3, 1)`), and let it fall away when the device asks for reduced motion.
 
 ### Don't:
 - **Don't** write a hex colour or a `dark:` variant in a component; `theme-classes.test.ts` fails on either.

@@ -54,6 +54,15 @@
   --shadow-overlay: var(--ff-overlay-shadow);
 }
 
+/* The one motion token, for a control changing colour or a sheet's edge. */
+@utility transition-ff {
+  transition:
+    background-color var(--ff-motion),
+    color var(--ff-motion),
+    border-color var(--ff-motion),
+    opacity var(--ff-motion);
+}
+
 @layer base {
   html {
     /* 17 px, the iPhone's body size, where the text-size setting is not offered. */

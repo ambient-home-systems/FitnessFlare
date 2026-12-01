@@ -1,14 +1,25 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { App } from "./App";
 import { strings } from "./strings";
+import { renderAt } from "./test-utils";
 
 afterEach(cleanup);
 
-describe("App", () => {
-  it("shows the app's name from the strings module", () => {
-    render(<App />);
+describe("the app", () => {
+  it("shows its name and says it is being built, until T0.12 connects the screens", async () => {
+    await renderAt("/");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(strings.app.name);
+    expect(screen.getByText(strings.app.holding)).toBeTruthy();
+    // Nothing in the app links to the mock harness.
+    expect(document.querySelector('a[href^="/mock"]')).toBeNull();
+  });
+
+  it("says so at an address it does not know", async () => {
+    await renderAt("/nowhere");
+
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
+      strings.app.notFound.title,
+    );
   });
 });

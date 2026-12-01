@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Asset } from "../assets";
-import { Member, MeResponse } from "../members";
+import { InvitationLookupResponse, Member, MeResponse } from "../members";
 import { FamilyGrant } from "../permissions";
 import { WaterEntry } from "../water";
 import {
@@ -12,6 +12,7 @@ import {
   fixtureGrants,
   fixtureId,
   fixtureMembers,
+  jordanInvitation,
 } from ".";
 
 describe("fixtures", () => {
@@ -21,6 +22,7 @@ describe("fixtures", () => {
     for (const entry of alexWater) expect(WaterEntry.parse(entry)).toEqual(entry);
     expect(MeResponse.parse(alexMe)).toEqual(alexMe);
     expect(Asset.parse(alexPhoto)).toEqual(alexPhoto);
+    expect(InvitationLookupResponse.parse(jordanInvitation)).toEqual(jordanInvitation);
   });
 
   it("use each ID once", () => {
@@ -34,6 +36,7 @@ describe("fixtures", () => {
 
   it("invent their people: every address is at example.com", () => {
     for (const member of fixtureMembers) expect(member.email).toMatch(/@example\.com$/);
+    expect(jordanInvitation.email).toMatch(/@example\.com$/);
   });
 
   it("put entries on the fixture day and grants' owners among the members", () => {
