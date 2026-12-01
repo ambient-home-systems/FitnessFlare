@@ -120,6 +120,25 @@ const mockResetPasswordRoute = createRoute({
   component: onDemand(() => import("./mock/MockSignIn"), "MockResetPassword"),
 });
 
+const mockHouseholdRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/household",
+  validateSearch: validateScene("household"),
+  component: onDemand(() => import("./mock/MockHousehold"), "MockHousehold"),
+});
+const mockInviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/invite",
+  validateSearch: validateScene("invite"),
+  component: onDemand(() => import("./mock/MockHousehold"), "MockInvite"),
+});
+const mockMemberRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/member",
+  validateSearch: validateScene("member"),
+  component: onDemand(() => import("./mock/MockHousehold"), "MockMember"),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   signInRoute,
@@ -137,6 +156,9 @@ const routeTree = rootRoute.addChildren([
   mockInvitationRoute,
   mockPasskeyPromptRoute,
   mockResetPasswordRoute,
+  mockHouseholdRoute,
+  mockInviteRoute,
+  mockMemberRoute,
 ]);
 
 /** Builds the router. Tests pass a memory history to start at a chosen address. */

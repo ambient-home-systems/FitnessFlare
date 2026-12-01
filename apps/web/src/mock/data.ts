@@ -1,4 +1,13 @@
-import { alexMe, FIXTURE_TIME } from "@fitnessflare/schema/fixtures";
+import type { Invitation, Member } from "@fitnessflare/schema";
+import {
+  alex,
+  alexMe,
+  FIXTURE_GROUP,
+  FIXTURE_TIME,
+  fixtureId,
+  robin,
+  sam,
+} from "@fitnessflare/schema/fixtures";
 import type { PasskeySummary } from "../pages/account/PasskeysScreen";
 import type { Place } from "../shell/nav";
 import type { Target } from "../ui/AppLink";
@@ -30,6 +39,9 @@ export const mockBackupCodes = [
 
 export const me = alexMe;
 
+/** An ID group for the mock invitations, past the shared fixtures' own groups. */
+const MOCK_INVITATION_GROUP = 0x50;
+
 /** Where the tab bar leads in the harness: the same place in the shell mock, keeping the state. */
 export function shellLinks(search: Record<string, string>): Record<Place, Target> {
   const at = (place: Place): Target => ({ to: `/mock/shell/${place}`, search });
@@ -41,3 +53,45 @@ export function shellLinks(search: Record<string, string>): Record<Place, Target
     more: at("more"),
   };
 }
+
+/**
+ * The household as the owner and admins see it (T0.16): the shared fixtures'
+ * three members, one more whose sign-in is off, and two invitations, one past
+ * its day. The links are at example.com and their tokens are typed by hand.
+ */
+export const mockCasey: Member = {
+  ...sam,
+  id: fixtureId(FIXTURE_GROUP.member, 4),
+  email: "casey@example.com",
+  displayName: "Casey",
+  status: "disabled",
+  version: 3,
+};
+
+export const mockHousehold: { members: Member[]; invitations: Invitation[] } = {
+  members: [alex, robin, sam, mockCasey],
+  invitations: [
+    {
+      id: fixtureId(MOCK_INVITATION_GROUP, 1),
+      email: "jordan@example.com",
+      role: "member",
+      invitedByMemberId: alex.id,
+      expiresAt: "2026-11-09T12:00:00.000Z",
+      createdAt: FIXTURE_TIME,
+    },
+    {
+      id: fixtureId(MOCK_INVITATION_GROUP, 2),
+      email: "taylor@example.com",
+      role: "admin",
+      invitedByMemberId: alex.id,
+      expiresAt: "2026-11-01T09:00:00.000Z",
+      createdAt: "2026-10-25T09:00:00.000Z",
+    },
+  ],
+};
+
+export const mockInvitationLink =
+  "https://app.example.com/invitation#mockInvitationTokenTypedByHandForReview0001";
+
+export const mockResetLink =
+  "https://app.example.com/reset-password#mockResetTokenTypedByHandForReview000001";

@@ -200,4 +200,6 @@ export const moreStrings = {
   on: "On",
   off: "Off",
   signOut: "Sign out",
+  /** Shown to the owner and admins (T0.16). */
+  household: "Household",
 } as const;

@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
@@ -17,7 +17,7 @@ function LinkRow({
   target: Target;
   icon: ReactNode;
   label: string;
-  value: string;
+  value?: string;
 }) {
   return (
     <li>
@@ -27,7 +27,7 @@ function LinkRow({
       >
         <span className="flex-none text-accent">{icon}</span>
         <span className="min-w-0 flex-1 text-body">{label}</span>
-        <span className="text-body text-ink-secondary">{value}</span>
+        {value ? <span className="text-body text-ink-secondary">{value}</span> : null}
         <ChevronRight aria-hidden="true" size={20} className="flex-none text-ink-secondary" />
       </AppLink>
     </li>
@@ -38,7 +38,9 @@ function LinkRow({
  * More (T0.11), as far as Phase 0 needs it: who is signed in, the way to
  * passkeys and the authenticator app, and signing out. Phase 1 adds settings
  * for units, meal types and nutrients. What it shows is always the signed-in
- * member's own, whichever profile is open.
+ * member's own, whichever profile is open. The owner and admins also see the
+ * way to the household's members and invitations (T0.16), when `links`
+ * names it.
  */
 export function MoreScreen({
   name,
@@ -53,7 +55,7 @@ export function MoreScreen({
   email: string;
   passkeyCount: number;
   totpOn: boolean;
-  links: { passkeys: Target; twoFactor: Target };
+  links: { passkeys: Target; twoFactor: Target; household?: Target };
   signingOut?: boolean;
   onSignOut: () => void;
 }) {
@@ -85,6 +87,20 @@ export function MoreScreen({
           />
         </Rows>
       </Card>
+      {links.household ? (
+        <>
+          <SectionTitle>{t.household}</SectionTitle>
+          <Card flush>
+            <Rows>
+              <LinkRow
+                target={links.household}
+                icon={<Users aria-hidden="true" size={22} />}
+                label={strings.household.moreRow}
+              />
+            </Rows>
+          </Card>
+        </>
+      ) : null}
       <div className="pt-3">
         <Button
           variant="secondary"

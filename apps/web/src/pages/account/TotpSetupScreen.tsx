@@ -1,8 +1,9 @@
-import { Check, Copy, ExternalLink } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { strings } from "../../strings";
 import { BUTTON_BASE, BUTTON_VARIANTS, Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { CopyButton } from "../../ui/CopyButton";
 import { TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { QrCode } from "../../ui/QrCode";
@@ -28,32 +29,6 @@ export function setupKey(totpUri: string): string {
     return "";
   }
   return secret.replace(/(.{4})(?=.)/g, "$1 ");
-}
-
-/** A button that copies words to the clipboard and says so for a moment. */
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <Button
-      variant="secondary"
-      icon={copied ? <Check aria-hidden="true" size={20} /> : <Copy aria-hidden="true" size={20} />}
-      onClick={() => {
-        navigator.clipboard?.writeText(text).then(
-          () => setCopied(true),
-          () => {},
-        );
-      }}
-    >
-      <span aria-live="polite">{copied ? t.copied : label}</span>
-    </Button>
-  );
 }
 
 /**

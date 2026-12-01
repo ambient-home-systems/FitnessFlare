@@ -22,7 +22,8 @@ export const mockStrings = {
     },
     more: {
       name: "More",
-      detail: "Who is signed in, the way to passkeys and the authenticator app, and signing out.",
+      detail:
+        "Who is signed in, the way to passkeys and the authenticator app, the household for the owner and admins, and signing out.",
     },
     signIn: {
       name: "Sign in",
@@ -47,6 +48,19 @@ export const mockStrings = {
       name: "Authenticator app",
       detail:
         "Setting up TOTP: the password, the setup key and a first code, the backup codes; and turning it off.",
+    },
+    household: {
+      name: "Household",
+      detail:
+        "For the owner and admins, under More: the members, the invitations waiting, and the way to invite someone. New in T0.16, for review.",
+    },
+    invite: {
+      name: "Invite someone",
+      detail: "An address and a role, then the link to send, with the share sheet. New in T0.16.",
+    },
+    member: {
+      name: "A member's sign-in",
+      detail: "A reset link, their role, and turning their sign-in off or on. New in T0.16.",
     },
     resetPassword: {
       name: "Choose a new password",
@@ -151,6 +165,50 @@ export const mockStrings = {
         "Turning off",
         "Turn off was pressed: the password again, before the app is turned off (T0.12).",
       ],
+      offline: ["Offline", "No connection."],
+    },
+    household: {
+      owner: ["Owner", "Alex, the owner: three members, one turned off, and two invitations."],
+      admin: ["Admin", "Robin, an admin, sees the same list."],
+      loading: ["Loading", "While the members and invitations are listed."],
+      "no-invitations": ["No invitations", "Nobody is waiting to join."],
+      withdrawing: ["Withdrawing", "Withdraw was pressed on Jordan's invitation."],
+      "withdraw-failed": ["Withdraw failed", "The invitation could not be withdrawn."],
+      failed: ["Error", "The list did not load."],
+      offline: [
+        "Offline",
+        "No connection: the list is what the phone saved, and nothing can change.",
+      ],
+    },
+    invite: {
+      owner: ["Owner", "The owner chooses member or admin."],
+      admin: ["Admin", "An admin can invite members only."],
+      problems: ["Problems", "Make pressed with an address that is not one."],
+      creating: ["Making", "The invitation is being made."],
+      "already-member": ["Already a member", "The address belongs to a member (409)."],
+      failed: ["Failed", "The invitation could not be made."],
+      made: ["Made", "The link to send, with Share and Copy."],
+      offline: ["Offline", "No connection."],
+    },
+    member: {
+      ready: ["A member", "Sam, seen by the owner: a reset link, make an admin, turn off."],
+      "by-admin": [
+        "Seen by an admin",
+        "Robin looks at Sam: no role change, since only the owner can.",
+      ],
+      "making-link": ["Making a link", "Make a reset link was pressed."],
+      "link-made": ["Link made", "The reset link to send, with Share and Copy."],
+      "confirm-off": ["Turn off?", "Turn off sign-in was pressed: the screen asks first."],
+      "turning-off": ["Turning off", "Confirmed, and waiting."],
+      "turned-off": ["Turned off", "Casey's sign-in is off; it can be turned back on."],
+      conflict: ["Changed meanwhile", "Someone else changed this member first (409)."],
+      "no-password": ["No password", "A reset link for a member with no password (409)."],
+      admin: ["An admin, by the owner", "Robin, seen by Alex: make a member, or turn off."],
+      peer: ["An admin, by an admin", "Nothing to offer, and the screen says why."],
+      self: ["Yourself", "Alex looks at their own row."],
+      loading: ["Loading", "While the member is fetched."],
+      failed: ["Error", "The member did not load."],
+      gone: ["Gone", "The member is no longer in the household."],
       offline: ["Offline", "No connection."],
     },
     resetPassword: {
