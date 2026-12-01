@@ -1,78 +1,41 @@
-import type { ProfileSummary } from "@fitnessflare/schema";
 import { ChevronLeft, LogIn, WifiOff } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
 import { Notice } from "../ui/Notice";
 import { ProfileInitial } from "../ui/ProfileInitial";
 import { Skeleton } from "../ui/Skeleton";
 import type { Place } from "./nav";
-import { ProfileSwitcher } from "./ProfileSwitcher";
-import { type ProfileAccess, profileAccess } from "./profileAccess";
 import { TabBar } from "./TabBar";
 
 const t = strings.shell;
 
 /**
- * Who is signed in and whose profile is open, as the shell needs it: the
- * profiles `/me` lists and the one on screen. Still on its way, or failed.
+ * Who is signed in, as the shell needs it: their name, from `/me`. Still on
+ * its way, or failed. Each member sees only their own data (the owner's
+ * decision of 1 Dec 2026), so there is no other profile to show.
  */
-export type ShellProfiles =
-  | { profiles: ProfileSummary[]; currentId: string }
-  | "loading"
-  | "failed";
+export type ShellMember = { name: string } | "loading" | "failed";
 
 /** The column every screen sits in: 640 px at most, centred, so a tablet shows a phone's layout. */
 export const COLUMN = "mx-auto w-full max-w-[640px]";
 
-function ProfileButton({ profile, onClick }: { profile: ProfileSummary; onClick: () => void }) {
+/** The signed-in member's initial, at the top right: it leads to their account, under More. */
+function AccountLink({ name, link }: { name: string; link: Target }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={t.switchProfile(profile.displayName)}
-      aria-haspopup="dialog"
+    <AppLink
+      link={link}
+      aria-label={t.account(name)}
       className="grid min-h-touch min-w-touch place-items-center rounded-pill"
     >
-      <ProfileInitial name={profile.displayName} />
-    </button>
-  );
-}
-
-/** The band under the header when someone else's profile is open. */
-function ViewingBand({
-  profile,
-  access,
-  onBack,
-}: {
-  profile: ProfileSummary;
-  access: Exclude<ProfileAccess, "own">;
-  onBack: () => void;
-}) {
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 bg-accent-tint px-4 text-subhead text-ink"
-    >
-      <p className="min-w-0 flex-1 basis-56 py-2 font-semibold">
-        {access === "read-only"
-          ? t.viewing.readOnly(profile.displayName)
-          : t.viewing.canLog(profile.displayName)}
-      </p>
-      <button
-        type="button"
-        onClick={onBack}
-        className="min-h-touch flex-none font-semibold text-ink underline underline-offset-2"
-      >
-        {t.viewing.backToMine}
-      </button>
-    </div>
+      <ProfileInitial name={name} />
+    </AppLink>
   );
 }
 
 /**
  * The frame every signed-in screen sits in (T0.11): the bands that say
- * something about the app's state, the large title with the profile initial,
+ * something about the app's state, the large title with the member's initial,
  * the page, and the tab bar fixed along the bottom.
  *
  * It is given everything as props and fetches nothing, so the mock harness
@@ -84,11 +47,9 @@ export function AppShell({
   back,
   headerExtra,
   me,
-  onSwitchProfile,
   links,
   signInAgain,
   offline = false,
-  initialSwitcherOpen = false,
   children,
 }: {
   place: Place;
@@ -96,25 +57,16 @@ export function AppShell({
   title: string;
   /** For a screen inside a place, such as Passkeys inside More: where back leads. */
   back?: { label: string; target: Target };
-  /** Sits before the profile initial, such as Today's date stepper. */
+  /** Sits before the member's initial, such as Today's date stepper. */
   headerExtra?: ReactNode;
-  me: ShellProfiles;
-  onSwitchProfile: (profileId: string) => void;
-  /** Where each place along the bottom leads. */
+  me: ShellMember;
+  /** Where each place along the bottom leads; the initial leads to More. */
   links: Record<Place, Target>;
   /** Set once a request has found the session ended: where signing in again starts. */
   signInAgain?: string;
   offline?: boolean;
-  /** Opens the profile switcher from the start. For the mock harness. */
-  initialSwitcherOpen?: boolean;
   children: ReactNode;
 }) {
-  const [switcherOpen, setSwitcherOpen] = useState(initialSwitcherOpen);
-  const ready = typeof me === "object" ? me : null;
-  const current = ready?.profiles.find((profile) => profile.id === ready.currentId);
-  const own = ready?.profiles.find((profile) => profile.own);
-  const access = current ? profileAccess(current) : "own";
-
   return (
     <div className="min-h-dvh pt-[env(safe-area-inset-top)]">
       <a
@@ -164,8 +116,8 @@ export function AppShell({
           </h1>
           <div className="-mr-1 flex flex-none items-center">
             {headerExtra}
-            {current ? (
-              <ProfileButton profile={current} onClick={() => setSwitcherOpen(true)} />
+            {typeof me === "object" ? (
+              <AccountLink name={me.name} link={links.more} />
             ) : me === "loading" ? (
               <span className="grid min-h-touch min-w-touch place-items-center">
                 <Skeleton className="size-[34px] rounded-pill" />
@@ -176,10 +128,6 @@ export function AppShell({
         </div>
       </header>
 
-      {current && own && access !== "own" ? (
-        <ViewingBand profile={current} access={access} onBack={() => onSwitchProfile(own.id)} />
-      ) : null}
-
       <main
         id="page"
         tabIndex={-1}
@@ -188,17 +136,7 @@ export function AppShell({
         {children}
       </main>
 
-      <TabBar place={place} links={links} logDisabled={access === "read-only"} />
-
-      {ready ? (
-        <ProfileSwitcher
-          open={switcherOpen}
-          onClose={() => setSwitcherOpen(false)}
-          profiles={ready.profiles}
-          currentId={ready.currentId}
-          onChoose={onSwitchProfile}
-        />
-      ) : null}
+      <TabBar place={place} links={links} />
     </div>
   );
 }

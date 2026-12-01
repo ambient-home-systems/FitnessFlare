@@ -2,14 +2,14 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { MoreScreen } from "../pages/account/MoreScreen";
 import { PasskeysScreen } from "../pages/account/PasskeysScreen";
 import { TotpSetupScreen } from "../pages/account/TotpSetupScreen";
-import { AppShell, type ShellProfiles } from "../shell/AppShell";
+import { AppShell, type ShellMember } from "../shell/AppShell";
 import { PLACES, type Place } from "../shell/nav";
 import { strings } from "../strings";
 import { mockStrings } from "../strings/mock";
 import { Card } from "../ui/Card";
 import { ScreenProblem } from "../ui/ScreenProblem";
 import { Skeleton } from "../ui/Skeleton";
-import { me, mockBackupCodes, mockPasskeys, mockTotpUri, ownProfile, shellLinks } from "./data";
+import { me, mockBackupCodes, mockPasskeys, mockTotpUri, shellLinks } from "./data";
 import { MockControls } from "./MockControls";
 import { parseScene, type SceneOf, sceneSearch } from "./scenes";
 
@@ -23,32 +23,14 @@ const TITLES: Record<Place, string> = {
   more: strings.more.title,
 };
 
-/** Whose profile each scene has open: Robin lets Alex log, Sam lets Alex read. */
-function currentId(scene: ShellScene): string {
-  const [own, robin, sam] = me.profiles;
-  if (scene === "other-can-log") {
-    return robin?.id ?? "";
-  }
-  if (scene === "other-read-only") {
-    return sam?.id ?? "";
-  }
-  return own?.id ?? "";
-}
-
-function shellProfiles(scene: ShellScene): ShellProfiles {
+function shellMember(scene: ShellScene): ShellMember {
   if (scene === "loading") {
     return "loading";
   }
   if (scene === "error") {
     return "failed";
   }
-  return { profiles: me.profiles, currentId: currentId(scene) };
-}
-
-/** The scene that shows a profile once it is chosen in the switcher. */
-function sceneFor(profileId: string): ShellScene {
-  const index = me.profiles.findIndex((profile) => profile.id === profileId);
-  return index === 1 ? "other-can-log" : index === 2 ? "other-read-only" : "own";
+  return { name: me.member.displayName };
 }
 
 function LoadingPage() {
@@ -79,8 +61,8 @@ export function MockShell() {
   const scene = parseScene("shell", search.scene);
   const navigate = useNavigate();
   const path = `/mock/shell/${place}`;
-  // The tab bar keeps the state, except an open switcher, which belongs to one page.
-  const kept = sceneSearch("shell", scene === "switcher" ? "own" : scene);
+  // The tab bar keeps the state.
+  const kept = sceneSearch("shell", scene);
 
   const page =
     scene === "loading" ? (
@@ -114,14 +96,10 @@ export function MockShell() {
       key={scene}
       place={place}
       title={TITLES[place]}
-      me={shellProfiles(scene)}
-      onSwitchProfile={(id) =>
-        navigate({ to: path, search: sceneSearch("shell", sceneFor(id)), replace: true })
-      }
+      me={shellMember(scene)}
       links={shellLinks(kept)}
       signInAgain={scene === "signed-out" ? "/mock/sign-in" : undefined}
       offline={scene === "offline"}
-      initialSwitcherOpen={scene === "switcher"}
     >
       {page}
       <MockControls screen="shell" scene={scene} path={path} />
@@ -142,8 +120,7 @@ export function MockPasskeys() {
       place="more"
       title={strings.passkeys.title}
       back={{ label: strings.more.title, target: { to: "/mock/shell/more" } }}
-      me={{ profiles: me.profiles, currentId: ownProfile.id }}
-      onSwitchProfile={() => {}}
+      me={{ name: me.member.displayName }}
       links={shellLinks({})}
       offline={scene === "offline"}
     >
@@ -193,8 +170,7 @@ export function MockAuthenticator() {
       place="more"
       title={strings.twoFactor.title}
       back={{ label: strings.more.title, target: { to: "/mock/shell/more" } }}
-      me={{ profiles: me.profiles, currentId: ownProfile.id }}
-      onSwitchProfile={() => {}}
+      me={{ name: me.member.displayName }}
       links={shellLinks({})}
       offline={scene === "offline"}
     >

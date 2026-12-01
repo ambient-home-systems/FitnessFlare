@@ -10,18 +10,9 @@ const LOG_DOT = "transition-ff grid size-[48px] place-items-center rounded-pill 
 /**
  * The five places along the bottom, on the card colour with a hairline above
  * (apps/web/DESIGN.md, Navigation). The current place is in the accent; the
- * others in secondary ink. Log is the round accent button, and is shown
- * unavailable on a profile that is read only.
+ * others in secondary ink. Log is the round accent button.
  */
-export function TabBar({
-  place,
-  links,
-  logDisabled = false,
-}: {
-  place: Place;
-  links: Record<Place, Target>;
-  logDisabled?: boolean;
-}) {
+export function TabBar({ place, links }: { place: Place; links: Record<Place, Target> }) {
   return (
     <nav
       aria-label={t.mainNavigation}
@@ -34,29 +25,16 @@ export function TabBar({
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">
-                {logDisabled ? (
-                  <button
-                    type="button"
-                    disabled
-                    aria-label={t.logReadOnly}
-                    className="grid min-h-touch min-w-touch place-items-center"
-                  >
-                    <span className="grid size-[48px] place-items-center rounded-pill bg-surface-sunk text-ink-secondary">
-                      <Icon aria-hidden="true" size={26} strokeWidth={2.25} />
-                    </span>
-                  </button>
-                ) : (
-                  <AppLink
-                    link={links[item]}
-                    aria-label={t.places.log}
-                    aria-current={current ? "page" : undefined}
-                    className="grid min-h-touch min-w-touch place-items-center"
-                  >
-                    <span className={`${LOG_DOT} ${current ? "bg-accent-press" : "bg-accent"}`}>
-                      <Icon aria-hidden="true" size={26} strokeWidth={2.25} />
-                    </span>
-                  </AppLink>
-                )}
+                <AppLink
+                  link={links[item]}
+                  aria-label={t.places.log}
+                  aria-current={current ? "page" : undefined}
+                  className="grid min-h-touch min-w-touch place-items-center"
+                >
+                  <span className={`${LOG_DOT} ${current ? "bg-accent-press" : "bg-accent"}`}>
+                    <Icon aria-hidden="true" size={26} strokeWidth={2.25} />
+                  </span>
+                </AppLink>
               </li>
             );
           }

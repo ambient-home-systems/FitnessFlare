@@ -18,7 +18,7 @@ export const mockStrings = {
     shell: {
       name: "The shell",
       detail:
-        "The frame every signed-in screen sits in: the large title, the profile initial and its switcher, the bands, and the tab bar.",
+        "The frame every signed-in screen sits in: the large title, the member's initial, the bands, and the tab bar.",
     },
     more: {
       name: "More",
@@ -62,19 +62,7 @@ export const mockStrings = {
   },
   scenes: {
     shell: {
-      own: ["Own profile", "Alex, signed in, on their own profile."],
-      switcher: [
-        "Switcher open",
-        "The profile initial pressed: Alex may open Robin's profile to log in it, and Sam's to read.",
-      ],
-      "other-can-log": [
-        "Someone else's, can log",
-        "Alex viewing Robin's profile, with Robin's permission to log in their diary.",
-      ],
-      "other-read-only": [
-        "Someone else's, read only",
-        "Alex viewing Sam's profile, which Sam shares to read only. Log is not available.",
-      ],
+      own: ["Signed in", "Alex, signed in, on their own data: the only data anyone sees."],
       loading: [
         "Loading",
         "Before /me has answered: the profile initial and the page are placeholders.",

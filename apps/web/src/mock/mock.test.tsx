@@ -100,16 +100,4 @@ describe("the shell mock", () => {
       "/mock/shell/today?scene=offline",
     );
   });
-
-  it("switches to Sam's profile from the switcher, and shows it read only", async () => {
-    const { router } = await renderAt("/mock/shell/today?scene=switcher");
-
-    fireEvent.click(screen.getByRole("button", { name: /^Sam/ }));
-    await router.load();
-
-    expect(await screen.findByText("You are viewing Sam's profile. It is read only.")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Log food. Not available: this profile is read only" }),
-    ).toHaveProperty("disabled", true);
-  });
 });
