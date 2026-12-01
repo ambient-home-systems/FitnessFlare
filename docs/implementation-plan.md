@@ -386,6 +386,7 @@ Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What
 
 - **A read-only credential writes nothing, on any route.** The review found two admin routes that wrote through the sign-in library with a read-only credential, which the admin scope's own check never saw (issue #20): inviting an address deleted the library's user behind it before the route was refused. `readOnlyReads` (`src/auth/middleware.ts`) now refuses every method but GET, HEAD and OPTIONS from a read-only actor with 403, after `openProfileScope`, so a profile the caller may not open still answers 404 first, and before any route runs. The scopes' own refusals stay behind it.
 - **The matrix** gains `readOnlyAdmin` and `readOnlyInstallOwner`: the admin routes let them read and refuse every write with 403, and they open no profile but their own.
+- **The route table's middleware is named** (issue #23). `routes.test.ts` left out every ALL route on a wildcard path as middleware, so a handler mounted that way, or a `.use()` that answers, was in no route table. It now leaves out only the six middleware it names (`signInRateLimit`, `sameOriginWrites`, `requireActor`, `openProfileScope`, `readOnlyReads`, `adminOnly`); anything else the app registers must have a row, and new middleware is added to that list where a reviewer sees it.
 
 ## 5. Sign-in
 
