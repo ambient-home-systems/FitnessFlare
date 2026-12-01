@@ -64,7 +64,10 @@ export function useInvitation(token: string | null) {
     enabled: token !== null,
     queryFn: async () => {
       try {
-        return await api(`/invitations/${encodeURIComponent(token ?? "")}`, {
+        // In the body, never the path, so the token stays out of request logs.
+        return await api("/invitations/lookup", {
+          method: "POST",
+          body: { token: token ?? "" },
           schema: InvitationLookupResponse,
         });
       } catch (error) {

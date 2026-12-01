@@ -169,7 +169,8 @@ describe("the sign-in rate limit", () => {
     const guesser = new Browser();
     let status = 0;
     for (let i = 0; i < 21; i++) {
-      status = (await guesser.api("GET", `/invitations/${"c".repeat(40)}${i}`)).status;
+      const token = `${"c".repeat(40)}${i}`;
+      status = (await guesser.api("POST", "/invitations/lookup", { token })).status;
     }
 
     expect(status).toBe(429);
