@@ -1,0 +1,95 @@
+import type { MeResponse } from "@fitnessflare/schema";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useEffect } from "react";
+import { ApiError, SignedOutError } from "../api/client";
+import { useMe } from "../api/queries";
+import { useSignedOut } from "../api/session";
+import { useOnline } from "../api/useOnline";
+import { strings } from "../strings";
+import type { Target } from "../ui/AppLink";
+import { ScreenProblem } from "../ui/ScreenProblem";
+import { AppShell } from "./AppShell";
+import type { Place } from "./nav";
+import { ShellLoading } from "./ShellLoading";
+
+/** Where each place along the bottom leads in the app. The mock harness has its own. */
+export const PLACE_LINKS: Record<Place, Target> = {
+  today: { to: "/today" },
+  foods: { to: "/foods" },
+  log: { to: "/log" },
+  goals: { to: "/goals" },
+  more: { to: "/more" },
+};
+
+/** Signs out a sign-in that has no member behind it, then shows the sign-in screen saying why. */
+function Refused() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    // The sign-in library's client loads only when it is needed.
+    void import("../api/auth")
+      .then(({ signOut }) => signOut())
+      .then(() => {
+        queryClient.clear();
+        void navigate({ to: "/sign-in", search: { problem: "not-allowed" }, replace: true });
+      });
+  }, [navigate, queryClient]);
+  return null;
+}
+
+/**
+ * A signed-in page: the shell around it, fed from `/me` (T0.12). The page is
+ * drawn once `/me` has answered and is handed it. Until then the shell shows
+ * its loading state; if `/me` fails, a problem with "Try again". Someone not
+ * signed in is sent to the sign-in screen. A request that later finds the
+ * session ended keeps what is on screen and shows the band that offers to
+ * sign in again.
+ */
+export function SignedInFrame({
+  place,
+  title,
+  back,
+  children,
+}: {
+  place: Place;
+  title: string;
+  back?: { label: string; target: Target };
+  children: (me: MeResponse) => ReactNode;
+}) {
+  const me = useMe();
+  const signedOut = useSignedOut();
+  const online = useOnline();
+
+  if (!me.data && me.error instanceof SignedOutError) {
+    return <Navigate to="/sign-in" replace />;
+  }
+  // A sign-in the library knows with no member behind it, or one turned off.
+  if (!me.data && me.error instanceof ApiError && me.error.status === 403) {
+    return <Refused />;
+  }
+
+  return (
+    <AppShell
+      place={place}
+      title={title}
+      back={back}
+      me={me.data ? { name: me.data.member.displayName } : me.isError ? "failed" : "loading"}
+      links={PLACE_LINKS}
+      signInAgain={me.data && signedOut ? "/sign-in" : undefined}
+      offline={!online}
+    >
+      {me.data ? (
+        children(me.data)
+      ) : me.isError ? (
+        <ScreenProblem
+          title={strings.shell.loadFailed.title}
+          body={strings.shell.loadFailed.body}
+          onRetry={() => void me.refetch()}
+        />
+      ) : (
+        <ShellLoading />
+      )}
+    </AppShell>
+  );
+}

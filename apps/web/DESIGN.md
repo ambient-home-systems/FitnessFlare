@@ -338,6 +338,10 @@ Every screen handles loading, empty, error and offline. As built in T0.11:
 - **Offline:** the notice band at the top. A screen whose action needs a connection says so beside the action and disables it.
 - **Signed out:** the notice band at the top with "Sign in again"; what is on screen stays.
 
+### The app icon
+
+As built in T0.12: the energy ring, three quarters full, white on the accent teal, with a faint track for the quarter left (`apps/web/public/icon.svg`). The home screen icon and the manifest's icons are drawn from it by `scripts/make-icons.mjs`, square to the edges where iOS and Android cut their own shape. The bars around the installed app take each theme's ground colour. The owner reviews it on a phone with the screens.
+
 ## Do's and Don'ts
 
 ### Do:

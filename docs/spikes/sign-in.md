@@ -4,6 +4,8 @@ The spike asked whether better-auth, through its Drizzle adapter in this reposit
 
 **Status (30 Nov 2026):** every check passes: as Worker tests, as an end-to-end run with a virtual authenticator, and on staging, where the owner signed up, added a passkey and signed in with it on an iPhone in Safari. A password sign-in took 103 ms of CPU time on staging. The spike took one session of the two allowed. The owner's verdict is go.
 
+**Since (T0.12, 1 Dec 2026):** the test page and `pnpm spike:sign-in` are gone. The app's own screens do what the page did, and the end-to-end run (`pnpm e2e`) drives the passkey story through them with the same virtual authenticator.
+
 ## What was built
 
 Kept, because T0.7 builds on it:

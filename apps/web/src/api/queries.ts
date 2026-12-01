@@ -1,0 +1,76 @@
+import {
+  InstallResponse,
+  InvitationLookupResponse,
+  type MeResponse,
+  MeResponse as MeSchema,
+} from "@fitnessflare/schema";
+import { QueryClient, useQuery } from "@tanstack/react-query";
+import { ApiError, api, SignedOutError } from "./client";
+
+/**
+ * The cache of what the API has said (TanStack Query). One per app; signing in
+ * and signing out clear it, so one person's data is never shown to the next
+ * (implementation plan §10).
+ */
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Asking again is for a dropped connection, never for a refusal.
+        retry: (failures, error) =>
+          failures < 2 && !(error instanceof SignedOutError) && !(error instanceof ApiError),
+        staleTime: 30_000,
+        refetchOnWindowFocus: true,
+      },
+    },
+  });
+}
+
+/**
+ * Query keys. Anything about a member's own data begins with their profile ID
+ * (their member ID), so data could never be read back under another person's
+ * key. `me` is who is signed in, and the two before sign-in belong to nobody.
+ */
+export const keys = {
+  me: ["me"] as const,
+  install: ["install"] as const,
+  invitation: (token: string) => ["invitation", token] as const,
+  passkeys: (profileId: string) => [profileId, "passkeys"] as const,
+};
+
+export function fetchMe(): Promise<MeResponse> {
+  return api("/me", { schema: MeSchema });
+}
+
+/** Who is signed in: `GET /api/v1/me`. The first request after signing up also makes the member. */
+export function useMe() {
+  return useQuery({ queryKey: keys.me, queryFn: fetchMe });
+}
+
+/** Whether nobody has signed up yet: `GET /api/v1/install`. */
+export function useInstall(enabled = true) {
+  return useQuery({
+    queryKey: keys.install,
+    enabled,
+    queryFn: () => api("/install", { schema: InstallResponse }),
+    staleTime: 0,
+  });
+}
+
+/** The open invitation a link's token names, or null when it names none (404). */
+export function useInvitation(token: string | null) {
+  return useQuery({
+    queryKey: keys.invitation(token ?? ""),
+    enabled: token !== null,
+    queryFn: async () => {
+      try {
+        return await api(`/invitations/${encodeURIComponent(token ?? "")}`, {
+          schema: InvitationLookupResponse,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}

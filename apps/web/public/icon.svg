@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FitnessFlare">
+  <!-- The app's icon (T0.12): the ring for the energy left, three quarters full, on the accent teal.
+       scripts/make-icons.mjs draws the PNGs from this file. -->
+  <rect width="512" height="512" rx="112" fill="#0a7570"/>
+  <circle cx="256" cy="256" r="136" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="56"/>
+  <path d="M256 120A136 136 0 1 1 120 256" fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="round"/>
+</svg>

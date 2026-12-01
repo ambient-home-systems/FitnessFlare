@@ -12,7 +12,8 @@ const t = strings.twoFactor;
 /**
  * Where setting up the authenticator app has got to: the password, which the
  * sign-in library asks for first; the app's setup key and a first code; the
- * backup codes; and, when it is already on, a way to turn it off.
+ * backup codes; and, when it is already on, a way to turn it off. Turning it
+ * off asks for the password again (`purpose: "turn-off"`, T0.12).
  */
 export type TotpStep = "password" | "setup" | "backup" | "on";
 
@@ -63,6 +64,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
  */
 export function TotpSetupScreen({
   step,
+  purpose = "turn-on",
   busy = false,
   problem,
   offline = false,
@@ -72,8 +74,11 @@ export function TotpSetupScreen({
   onCode,
   onSaved,
   onTurnOff,
+  onCancel,
 }: {
   step: TotpStep;
+  /** What the password step is for: turning the app on, or off. */
+  purpose?: "turn-on" | "turn-off";
   busy?: boolean;
   problem?: TotpProblem;
   offline?: boolean;
@@ -84,6 +89,8 @@ export function TotpSetupScreen({
   onCode: (code: string) => void;
   onSaved: () => void;
   onTurnOff: () => void;
+  /** Leaves the password step for turning off, with the app still on. */
+  onCancel?: () => void;
 }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -197,12 +204,13 @@ export function TotpSetupScreen({
     event.preventDefault();
     onPassword(password);
   };
+  const turningOff = purpose === "turn-off";
   return (
     <>
       {offlineNotice}
       {problemNotice}
       <Card>
-        <p className="text-body">{t.intro}</p>
+        <p className="text-body">{turningOff ? t.turnOff.intro : t.intro}</p>
         <form onSubmit={submitPassword} className="mt-5 flex flex-col gap-4">
           <TextField
             label={t.password.label}
@@ -213,11 +221,24 @@ export function TotpSetupScreen({
             autoComplete="current-password"
             required
           />
-          <Button type="submit" full disabled={offline} busy={busy && t.password.submitBusy}>
-            {t.password.submit}
+          <Button
+            type="submit"
+            variant={turningOff ? "danger" : "primary"}
+            full
+            disabled={offline}
+            busy={busy && (turningOff ? t.turnOff.submitBusy : t.password.submitBusy)}
+          >
+            {turningOff ? t.turnOff.submit : t.password.submit}
           </Button>
         </form>
       </Card>
+      {turningOff && onCancel ? (
+        <div className="flex justify-center">
+          <Button variant="plain" disabled={busy} onClick={onCancel}>
+            {t.turnOff.cancel}
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }

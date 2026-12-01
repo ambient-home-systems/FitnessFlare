@@ -20,6 +20,7 @@ const ADDRESSES: [path: string, screen: MockScreen][] = [
   ["/mock/passkey-prompt", "passkeyPrompt"],
   ["/mock/passkeys", "passkeys"],
   ["/mock/authenticator", "authenticator"],
+  ["/mock/reset-password", "resetPassword"],
 ];
 
 const EVERY_STATE = ADDRESSES.flatMap(([path, mockScreen]) =>
@@ -51,6 +52,7 @@ describe("the mock index", () => {
       "/mock/passkey-prompt",
       "/mock/passkeys",
       "/mock/authenticator",
+      "/mock/reset-password",
     ]);
   });
 

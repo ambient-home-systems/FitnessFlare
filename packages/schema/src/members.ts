@@ -143,6 +143,14 @@ export const InvitationLookupResponse = z.object({
 export type InvitationLookupResponse = z.infer<typeof InvitationLookupResponse>;
 
 /**
+ * `GET /api/v1/install`, with no sign-in: whether nobody has signed up yet.
+ * On an empty install the first person signs up without an invitation and
+ * becomes the owner, and the app shows them that form (T0.12).
+ */
+export const InstallResponse = z.object({ firstRun: z.boolean() });
+export type InstallResponse = z.infer<typeof InstallResponse>;
+
+/**
  * The extra field the sign-in library's sign-up takes: the token from the
  * invitation link. `POST /api/v1/auth/sign-up/email` with
  * `{ name, email, password, invitation }`.
