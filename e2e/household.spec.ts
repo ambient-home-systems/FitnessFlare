@@ -90,7 +90,8 @@ test("the owner invites someone and makes them a reset link, and turning sign-in
   await phone.getByRole("button", { name: "Save password" }).click();
   await expect(phone.getByText("Your password is changed")).toBeVisible();
   await phone.getByRole("link", { name: "Sign in" }).click();
-  await signInWithPassword(phone, jordan);
+  await expect(phone).toHaveURL(/\/sign-in$/);
+  await signInWithPassword(phone, jordan, false);
 
   // The owner turns their sign-in off: it asks first, and then they cannot sign in.
   await page.getByRole("button", { name: "Turn off sign-in" }).click();

@@ -161,12 +161,17 @@ export async function blocking(page: Page) {
     }));
 }
 
-/** Signs in with an email and password through the sign-in screen, ending on Today. */
+/**
+ * Signs in with an email and password through the sign-in screen, ending on
+ * Today. Opens the screen unless the page is already on its way there.
+ */
 export async function signInWithPassword(
   page: Page,
   who: { email: string; password: string },
+  open = true,
 ): Promise<void> {
-  await page.goto("/sign-in");
+  if (open) await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
