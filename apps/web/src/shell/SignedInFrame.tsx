@@ -11,6 +11,7 @@ import type { Target } from "../ui/AppLink";
 import { ScreenProblem } from "../ui/ScreenProblem";
 import { AppShell } from "./AppShell";
 import type { Place } from "./nav";
+import { unseenReset, useResetSeen } from "./resetSeen";
 import { ShellLoading } from "./ShellLoading";
 
 /** Where each place along the bottom leads in the app. The mock harness has its own. */
@@ -44,7 +45,9 @@ function Refused() {
  * its loading state; if `/me` fails, a problem with "Try again". Someone not
  * signed in is sent to the sign-in screen. A request that later finds the
  * session ended keeps what is on screen and shows the band that offers to
- * sign in again.
+ * sign in again. While a reset link made for the member is one they have
+ * not said "Got it" to on this phone, every screen carries the band that
+ * names it (T0.20).
  */
 export function SignedInFrame({
   place,
@@ -60,6 +63,8 @@ export function SignedInFrame({
   const me = useMe();
   const signedOut = useSignedOut();
   const online = useOnline();
+  const seenId = useResetSeen(me.data?.member.id ?? "");
+  const reset = me.data ? unseenReset(me.data.passwordResets, seenId) : undefined;
 
   if (!me.data && me.error instanceof SignedOutError) {
     return <Navigate to="/sign-in" replace />;
@@ -78,6 +83,16 @@ export function SignedInFrame({
       links={PLACE_LINKS}
       signInAgain={me.data && signedOut ? "/sign-in" : undefined}
       offline={!online}
+      resetNotice={
+        reset && me.data
+          ? {
+              madeBy: reset.madeBy,
+              madeAt: reset.madeAt,
+              timeZone: me.data.member.timeZone,
+              link: { to: "/more/password-resets" },
+            }
+          : undefined
+      }
     >
       {me.data ? (
         children(me.data)

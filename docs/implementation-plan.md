@@ -725,6 +725,13 @@ T0.9's test stores a 5 MB synthetic track, reads it back byte for byte, and runs
 - **More** gains a row, "Password resets", with the count from the last 30 days, under Sign-in and security, when `links.passwordResets` names the way there; the connected More page does not pass it yet.
 - **Copy that changed on connected screens.** The reset-password screen's "Your passkeys still work" was no longer true after T0.13, which removes them: it now says they were removed and to add a new one. A member's reset link, for the owner and admins, now says it removes the member's passkeys and that the member is shown who made it.
 
+**As built (T0.20, 1 Dec 2026).** The owner approved T0.19's screens on 1 Dec 2026, unchanged, with the band staying until "Got it" is pressed. They are connected:
+
+- **The band.** `SignedInFrame` hands the shell the newest of `/me`'s `passwordResets` unless the member has said "Got it" to it on this phone, so every signed-in screen carries it. "Review" leads to `/more/password-resets`.
+- **"Got it"** (`src/shell/resetSeen.ts`) keeps the ID of the newest link in `localStorage`, under a key per member (`fitnessflare:reset-seen:<member ID>`), so one member's "Got it" never hides another's band on a shared phone. A newer link has another ID and brings the band back. Signing out does not clear it. Where storage is unavailable, as in a private window, nothing is kept and the band comes back on the next visit. Nothing is sent to the server: the record is never dismissed.
+- **Pages.** `/more/password-resets` (`PasswordResetsPage`), and More's row with the count from `/me`, for every member.
+- **The end-to-end run.** `household.spec.ts` now follows the reset link on: the member signs in with the new password, sees the band naming the owner, opens the list (axe in both themes), presses "Got it", and the band stays gone after a reload.
+
 Phase 1's screens, each mocked before it is built: Today (the diary, the calorie card, water); Add food (search, recent, favourites, providers, scan) with the sheet that sets amount and meal; Food editor with portions; Meals; Goals with presets and the weekly plan; Calculation settings with the live breakdown; Settings (units, meal types, nutrients). Phase 0's: sign in, accept an invitation, add a passkey, set up TOTP, and the shell.
 
 ## 11. Testing, CI, migrations and deploys
