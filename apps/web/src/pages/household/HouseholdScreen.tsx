@@ -18,13 +18,17 @@ function MemberRow({ member, you, link }: { member: Member; you: boolean; link: 
     <li>
       <AppLink
         link={link}
-        aria-label={t.memberLabel(member.displayName, role)}
         className="transition-ff flex min-h-touch items-center gap-3 py-2 text-ink no-underline"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-body">
             {member.displayName}
-            {you ? <span className="ml-2 text-footnote text-ink-secondary">{t.you}</span> : null}
+            {you ? (
+              <>
+                {" "}
+                <span className="ml-1 text-footnote text-ink-secondary">{t.you}</span>
+              </>
+            ) : null}
           </span>
           <span className="block text-footnote break-all text-ink-secondary">{member.email}</span>
           {member.status === "disabled" ? (

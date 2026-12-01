@@ -19,8 +19,6 @@ export const householdStrings = {
   you: "You",
   turnedOff: "Sign-in turned off",
   roles: { owner: "Owner", admin: "Admin", member: "Member" } satisfies Record<MemberRole, string>,
-  /** A member's row: their role, and whether their sign-in is off. Read by a screen reader as one line. */
-  memberLabel: (name: string, role: string) => `${name}, ${role}`,
   worksUntil: (day: string) => `Works until ${day}`,
   expired: (day: string) => `Expired ${day}`,
   withdraw: "Withdraw",
