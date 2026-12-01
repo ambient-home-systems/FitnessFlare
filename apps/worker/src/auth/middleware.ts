@@ -89,6 +89,17 @@ export const sameOriginWrites = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 /**
+ * Refuses every write made with a read-only credential, before any route
+ * runs (the T0.13 review, issue #20). The scopes refuse such writes too, but
+ * some routes write through the sign-in library, which knows nothing of the
+ * limit; refusing here means no route has to remember. Reads go through.
+ */
+export const readOnlyReads = createMiddleware<AppEnv>(async (c, next) => {
+  if (READS.has(c.req.method) || c.get("actor").limit !== "readOnly") return next();
+  return c.json(errorBody("forbidden", "A read-only credential cannot write"), 403);
+});
+
+/**
  * Counts sign-in attempts by client address with the Rate Limiting binding,
  * in front of the sign-in library's own limiter (§5.4). Every write under
  * `/api/v1/auth` counts, and every invitation lookup. Cloudflare sets

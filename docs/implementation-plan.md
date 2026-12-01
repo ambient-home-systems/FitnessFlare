@@ -377,6 +377,11 @@ Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What
 - **The matrix** has the cast of [§4.7](#47-the-permission-matrix). `seedCast(tag)` takes no policy entry, and seeds the members and `grantHolder`'s grant in one batch. `expected()` is three lines: the owner, the owner read-only, and everyone else, who does not open the profile. The route table has a check that no registered route's path mentions a family, a grant or sharing. `scope.test.ts` opens every actor's profile by `me` and by ID, and every other actor's for each of them, and tries IDs that name nobody; `water.test.ts` calls every water route as every actor but the owner and checks each answers 404 and leaves the owner's entry and `audit_events` untouched, and that `/me` lists only the caller's own profile. With the check in `openProfile()` removed, 32 matrix tests fail; that was tried while building.
 - **Jobs** ([§4.9](#49-jobs)) are unchanged in design: a job's actor is the member it works for, and it opens that member's profile.
 
+### As built (T0.13, 1 Dec 2026)
+
+- **A read-only credential writes nothing, on any route.** The review found two admin routes that wrote through the sign-in library with a read-only credential, which the admin scope's own check never saw (issue #20): inviting an address deleted the library's user behind it before the route was refused. `readOnlyReads` (`src/auth/middleware.ts`) now refuses every method but GET, HEAD and OPTIONS from a read-only actor with 403, after `openProfileScope`, so a profile the caller may not open still answers 404 first, and before any route runs. The scopes' own refusals stay behind it.
+- **The matrix** gains `readOnlyAdmin` and `readOnlyInstallOwner`: the admin routes let them read and refuse every write with 403, and they open no profile but their own.
+
 ## 5. Sign-in
 
 ### 5.1 What the probe showed
