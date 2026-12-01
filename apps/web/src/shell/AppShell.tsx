@@ -1,4 +1,4 @@
-import { ChevronLeft, LogIn, WifiOff } from "lucide-react";
+import { ChevronLeft, LogIn, ShieldAlert, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
@@ -16,6 +16,18 @@ const t = strings.shell;
  * decision of 1 Dec 2026), so there is no other profile to show.
  */
 export type ShellMember = { name: string } | "loading" | "failed";
+
+/**
+ * The newest reset link made for the member that they have not acknowledged
+ * on this phone (T0.19): who made it, when, and where "Review" leads.
+ */
+export type ResetNotice = {
+  madeBy: string | null;
+  madeAt: string;
+  /** The member's time zone, for the day the band names. */
+  timeZone: string;
+  link: Target;
+};
 
 /** The column every screen sits in: 640 px at most, centred, so a tablet shows a phone's layout. */
 export const COLUMN = "mx-auto w-full max-w-[640px]";
@@ -50,6 +62,7 @@ export function AppShell({
   links,
   signInAgain,
   offline = false,
+  resetNotice,
   children,
 }: {
   place: Place;
@@ -65,6 +78,8 @@ export function AppShell({
   /** Set once a request has found the session ended: where signing in again starts. */
   signInAgain?: string;
   offline?: boolean;
+  /** A reset link made for the member: the band stays until they acknowledge it on this phone. */
+  resetNotice?: ResetNotice;
   children: ReactNode;
 }) {
   return (
@@ -96,6 +111,25 @@ export function AppShell({
       {offline ? (
         <Notice band icon={<WifiOff aria-hidden="true" size={20} />}>
           {t.offline}
+        </Notice>
+      ) : null}
+      {resetNotice ? (
+        <Notice
+          band
+          icon={<ShieldAlert aria-hidden="true" size={20} />}
+          action={
+            <AppLink
+              link={resetNotice.link}
+              className="inline-flex min-h-touch flex-none items-center font-semibold text-on-notice underline underline-offset-2"
+            >
+              {strings.passwordResets.review}
+            </AppLink>
+          }
+        >
+          {strings.passwordResets.band(
+            resetNotice.madeBy,
+            strings.formatDayIn(resetNotice.madeAt, resetNotice.timeZone),
+          )}
         </Notice>
       ) : null}
 

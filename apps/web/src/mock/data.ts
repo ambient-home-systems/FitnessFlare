@@ -1,4 +1,4 @@
-import type { Invitation, Member } from "@fitnessflare/schema";
+import type { Invitation, Member, PasswordResetNotice } from "@fitnessflare/schema";
 import {
   alex,
   alexMe,
@@ -95,3 +95,19 @@ export const mockInvitationLink =
 
 export const mockResetLink =
   "https://app.example.com/reset-password#mockResetTokenTypedByHandForReview000001";
+
+/** An ID group for the mock reset links, past the shared fixtures' own groups. */
+const MOCK_RESET_GROUP = 0x51;
+
+/**
+ * The reset links made for Sam (T0.19), newest first: one by Robin, an admin,
+ * on the fixtures' day, and an older one by someone no longer in the household.
+ */
+export const mockResets: PasswordResetNotice[] = [
+  {
+    id: fixtureId(MOCK_RESET_GROUP, 2),
+    madeBy: robin.displayName,
+    madeAt: "2026-11-02T09:41:00.000Z",
+  },
+  { id: fixtureId(MOCK_RESET_GROUP, 1), madeBy: null, madeAt: "2026-10-20T18:05:00.000Z" },
+];

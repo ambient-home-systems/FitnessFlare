@@ -16,3 +16,28 @@ export function formatDay(value: string): string {
   const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
   return DAY.format(date);
 }
+
+/**
+ * A timestamp as a day in a time zone, such as "2 Nov 2026": for something
+ * that happened at a moment, shown on the day it was where the member is.
+ */
+export function formatDayIn(value: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(new Date(value));
+}
+
+/** A timestamp as a day and a time in a time zone, such as "2 Nov 2026, 09:41". */
+export function formatDayTime(value: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(value));
+}

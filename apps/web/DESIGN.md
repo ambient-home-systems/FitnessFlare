@@ -203,7 +203,7 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Hairline** (rule): the line between rows and above the tab bar; decorative, so it may be faint. Also the macro bar track.
 - **Control Line** (rule-strong): the line around a control, which carries meaning and passes 3 to 1.
 - **Focus Blue** (focus): the focus ring, and nothing else.
-- **Notice** (notice, on-notice): tells the member something about the app's state or a problem. As built in T0.11: a band across the top of the page for a standing condition (offline, signed out), an inline notice in the column for a problem with what was just tried (a wrong password), and a box under a field for that field's problem. A problem always carries the warning icon and is announced at once. Problems are never red text: red is for destructive actions only.
+- **Notice** (notice, on-notice): tells the member something about the app's state or a problem. As built in T0.11: a band across the top of the page for a standing condition (offline, signed out, and from T0.19 a reset link someone made for the member), an inline notice in the column for a problem with what was just tried (a wrong password), and a box under a field for that field's problem. A problem always carries the warning icon and is announced at once. Problems are never red text: red is for destructive actions only.
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
 - **QR code** (qr-ink, qr-ground): black on white in both themes, on purpose, since not every scanner reads a code drawn the other way round. Used only for QR codes (T0.11).

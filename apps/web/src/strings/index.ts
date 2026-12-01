@@ -1,4 +1,4 @@
-import { formatDay } from "./dates";
+import { formatDay, formatDayIn, formatDayTime } from "./dates";
 import { householdStrings, inviteStrings, memberStrings, shareStrings } from "./household";
 import { nutrientNames, unitSymbols } from "./nutrients";
 import { shellStrings } from "./shell";
@@ -6,12 +6,13 @@ import {
   invitationStrings,
   moreStrings,
   passkeyStrings,
+  passwordResetStrings,
   resetPasswordStrings,
   signInStrings,
   twoFactorStrings,
 } from "./signIn";
 
-export { formatDay } from "./dates";
+export { formatDay, formatDayIn, formatDayTime } from "./dates";
 export { MIN_PASSWORD_LENGTH } from "./signIn";
 
 /**
@@ -39,6 +40,8 @@ export const strings = {
     problem: "Problem",
   },
   formatDay,
+  formatDayIn,
+  formatDayTime,
   shell: shellStrings,
   signIn: signInStrings,
   invitation: invitationStrings,
@@ -46,6 +49,7 @@ export const strings = {
   twoFactor: twoFactorStrings,
   more: moreStrings,
   resetPassword: resetPasswordStrings,
+  passwordResets: passwordResetStrings,
   household: householdStrings,
   invite: inviteStrings,
   member: memberStrings,

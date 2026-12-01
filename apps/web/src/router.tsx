@@ -120,6 +120,12 @@ const mockResetPasswordRoute = createRoute({
   component: onDemand(() => import("./mock/MockSignIn"), "MockResetPassword"),
 });
 
+const mockPasswordResetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/password-resets",
+  validateSearch: validateScene("passwordResets"),
+  component: onDemand(() => import("./mock/MockShell"), "MockPasswordResets"),
+});
 const mockHouseholdRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/household",
@@ -181,6 +187,7 @@ const routeTree = rootRoute.addChildren([
   mockInvitationRoute,
   mockPasskeyPromptRoute,
   mockResetPasswordRoute,
+  mockPasswordResetsRoute,
   mockHouseholdRoute,
   mockInviteRoute,
   mockMemberRoute,

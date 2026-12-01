@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, LogOut, ShieldCheck, Users } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, RotateCcwKey, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
@@ -40,13 +40,15 @@ function LinkRow({
  * for units, meal types and nutrients. What it shows is always the signed-in
  * member's own, whichever profile is open. The owner and admins also see the
  * way to the household's members and invitations (T0.16), when `links`
- * names it.
+ * names it. Every member sees the reset links made for them (T0.19), when
+ * `links` names the way there.
  */
 export function MoreScreen({
   name,
   email,
   passkeyCount,
   totpOn,
+  resetCount = 0,
   links,
   signingOut = false,
   onSignOut,
@@ -55,7 +57,9 @@ export function MoreScreen({
   email: string;
   passkeyCount: number;
   totpOn: boolean;
-  links: { passkeys: Target; twoFactor: Target; household?: Target };
+  /** Reset links made for the member in the last 30 days, from `/me`. */
+  resetCount?: number;
+  links: { passkeys: Target; twoFactor: Target; passwordResets?: Target; household?: Target };
   signingOut?: boolean;
   onSignOut: () => void;
 }) {
@@ -85,6 +89,14 @@ export function MoreScreen({
             label={t.authenticator}
             value={totpOn ? t.on : t.off}
           />
+          {links.passwordResets ? (
+            <LinkRow
+              target={links.passwordResets}
+              icon={<RotateCcwKey aria-hidden="true" size={22} />}
+              label={t.passwordResets}
+              value={t.resetCount(resetCount)}
+            />
+          ) : null}
         </Rows>
       </Card>
       {links.household ? (
