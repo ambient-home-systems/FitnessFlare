@@ -68,11 +68,12 @@ export const memberStrings = {
   signInTitle: "Signing in",
   resetLink: "Make a reset link",
   resetLinkBusy: "Making the link…",
-  resetHint: "For a forgotten password. Making a link does not change anything until it is used.",
+  resetHint:
+    "For a forgotten password. Making a link changes nothing until it is used, and the member is shown that you made it.",
   reset: {
     title: "Reset link ready",
     body: (name: string, day: string) =>
-      `Send this link to ${name}. It sets a new password once, until ${day}, and signs them out everywhere else. Anyone with the link can use it, so send it only to them.`,
+      `Send this link to ${name}. It sets a new password once, until ${day}, signs them out everywhere else and removes their passkeys. Anyone with the link can use it, so send it only to them. ${name} is shown that you made it.`,
     linkLabel: "Reset link",
   },
   makeAdmin: "Make an admin",

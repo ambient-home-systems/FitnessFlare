@@ -15,6 +15,7 @@ const SCREENS: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "passkeyPrompt", target: { to: "/mock/passkey-prompt" } },
   { key: "passkeys", target: { to: "/mock/passkeys" } },
   { key: "authenticator", target: { to: "/mock/authenticator" } },
+  { key: "passwordResets", target: { to: "/mock/password-resets" } },
   { key: "resetPassword", target: { to: "/mock/reset-password" } },
   { key: "household", target: { to: "/mock/household" } },
   { key: "invite", target: { to: "/mock/invite" } },

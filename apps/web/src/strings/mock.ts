@@ -62,6 +62,11 @@ export const mockStrings = {
       name: "A member's sign-in",
       detail: "A reset link, their role, and turning their sign-in off or on. New in T0.16.",
     },
+    passwordResets: {
+      name: "Password resets, under More",
+      detail:
+        "The reset links someone made for the member, and the band that tells them. New in T0.19, for review.",
+    },
     resetPassword: {
       name: "Choose a new password",
       detail:
@@ -92,6 +97,10 @@ export const mockStrings = {
       "signed-out": [
         "Signed out",
         "A request found the session had ended. What is on screen stays, and the band offers to sign in again.",
+      ],
+      reset: [
+        "Reset link made",
+        "Sam, signed in: Robin made a reset link for them. The band stays on every screen until Sam presses Got it on this phone. New in T0.19.",
       ],
     },
     signIn: {
@@ -211,12 +220,28 @@ export const mockStrings = {
       gone: ["Gone", "The member is no longer in the household."],
       offline: ["Offline", "No connection."],
     },
+    passwordResets: {
+      one: [
+        "One link",
+        "Robin made a reset link for Sam, and Sam has not yet pressed Got it on this phone.",
+      ],
+      several: ["Two links", "Robin's, and an older one by someone no longer in the household."],
+      seen: ["Got it pressed", "The band is hidden on this phone; the list stays for 30 days."],
+      none: ["None", "Nobody has made a reset link for Sam in the last 30 days."],
+      offline: [
+        "Offline",
+        "No connection: the list is what the phone saved, and Got it still works.",
+      ],
+    },
     resetPassword: {
       ready: ["Ready", "A reset link has just been opened."],
       problems: ["Problems", "Save pressed with a password that is too short."],
       saving: ["Saving", "The new password is being saved."],
       failed: ["Failed", "The library did not save it, for a reason that is not the link."],
-      saved: ["Saved", "The password is changed; every other device is signed out."],
+      saved: [
+        "Saved",
+        "The password is changed; every other device is signed out and the passkeys are gone.",
+      ],
       invalid: ["Unusable", "The link is expired, used, or replaced."],
       offline: ["Offline", "No connection: nothing can be saved until it is back."],
     },

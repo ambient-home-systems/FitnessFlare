@@ -175,7 +175,7 @@ export const resetPasswordStrings = {
   saveBusy: "Saving…",
   saved: {
     title: "Your password is changed",
-    body: "Sign in with your new password. Your passkeys still work.",
+    body: "Sign in with your new password. Your passkeys were removed with the old password: add a new one under More once you are in.",
     signIn: "Sign in",
   },
   invalid: {
@@ -202,4 +202,38 @@ export const moreStrings = {
   signOut: "Sign out",
   /** Shown to the owner and admins (T0.16). */
   household: "Household",
+  /** Reset links made for the member in the last 30 days (T0.19). */
+  passwordResets: "Password resets",
+  resetCount: (count: number) =>
+    count === 0 ? "None" : count === 1 ? "1 in 30 days" : `${count} in 30 days`,
+} as const;
+
+/**
+ * The reset links someone made for the member (T0.19). Whoever holds a link
+ * can set the member's password and sign in as them, so the member is told of
+ * every one, and nobody can take one off the list (the owner's decision of
+ * 1 Dec 2026, after the T0.13 review).
+ */
+export const passwordResetStrings = {
+  title: "Password resets",
+  /** The band across the top of every screen, until "Got it" on this phone. */
+  band: (maker: string | null, day: string) =>
+    maker === null
+      ? `Someone no longer in the household made a link to reset your password on ${day}.`
+      : `${maker} made a link to reset your password on ${day}.`,
+  review: "Review",
+  intro:
+    "Whoever holds a reset link can set your password and sign in as you. Every link made for you in the last 30 days is listed here, and nobody can take one off the list.",
+  listTitle: "Links made for you",
+  madeBy: (maker: string | null) =>
+    maker === null ? "Made by someone no longer in the household" : `Made by ${maker}`,
+  none: "Nobody has made a reset link for you in the last 30 days.",
+  notYou: {
+    title: "If you did not ask for one",
+    body: "Using a link signs you out on every device and removes your passkeys. If that happened and you did not choose a new password yourself, someone else did. Tell the owner of the household, and ask for a new link to set a password only you know.",
+  },
+  seen: "Got it",
+  seenHint:
+    "Hides the notice at the top of the screen on this iPhone. The list stays here for 30 days.",
+  seenDone: "The notice is hidden on this iPhone. The list stays here for 30 days.",
 } as const;

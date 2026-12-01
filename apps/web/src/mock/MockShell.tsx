@@ -1,15 +1,17 @@
+import { sam } from "@fitnessflare/schema/fixtures";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { MoreScreen } from "../pages/account/MoreScreen";
 import { PasskeysScreen } from "../pages/account/PasskeysScreen";
+import { PasswordResetsScreen } from "../pages/account/PasswordResetsScreen";
 import { TotpSetupScreen } from "../pages/account/TotpSetupScreen";
-import { AppShell, type ShellMember } from "../shell/AppShell";
+import { AppShell, type ResetNotice, type ShellMember } from "../shell/AppShell";
 import { PLACES, type Place } from "../shell/nav";
 import { ShellLoading } from "../shell/ShellLoading";
 import { strings } from "../strings";
 import { mockStrings } from "../strings/mock";
 import { Card } from "../ui/Card";
 import { ScreenProblem } from "../ui/ScreenProblem";
-import { me, mockBackupCodes, mockPasskeys, mockTotpUri, shellLinks } from "./data";
+import { me, mockBackupCodes, mockPasskeys, mockResets, mockTotpUri, shellLinks } from "./data";
 import { MockControls } from "./MockControls";
 import { parseScene, type SceneOf, sceneSearch } from "./scenes";
 
@@ -30,8 +32,16 @@ function shellMember(scene: ShellScene): ShellMember {
   if (scene === "error") {
     return "failed";
   }
-  return { name: me.member.displayName };
+  return { name: (scene === "reset" ? sam : me.member).displayName };
 }
+
+/** The band for the newest of Sam's reset links (T0.19), leading to the list. */
+const samsResetNotice = (search: Record<string, string>): ResetNotice => ({
+  madeBy: mockResets[0]?.madeBy ?? null,
+  madeAt: mockResets[0]?.madeAt ?? "",
+  timeZone: sam.timeZone,
+  link: { to: "/mock/password-resets", search },
+});
 
 /** The shell around a placeholder page, or around More, in each of its states. */
 export function MockShell() {
@@ -55,6 +65,20 @@ export function MockShell() {
         body={strings.shell.loadFailed.body}
         onRetry={() => navigate({ to: path, search: {} })}
       />
+    ) : place === "more" && scene === "reset" ? (
+      <MoreScreen
+        name={sam.displayName}
+        email={sam.email}
+        passkeyCount={0}
+        totpOn={false}
+        resetCount={mockResets.length}
+        links={{
+          passkeys: { to: "/mock/passkeys" },
+          twoFactor: { to: "/mock/authenticator" },
+          passwordResets: { to: "/mock/password-resets", search: { scene: "several" } },
+        }}
+        onSignOut={() => navigate({ to: "/mock/sign-in", search: {} })}
+      />
     ) : place === "more" ? (
       <MoreScreen
         name={me.member.displayName}
@@ -64,6 +88,7 @@ export function MockShell() {
         links={{
           passkeys: { to: "/mock/passkeys" },
           twoFactor: { to: "/mock/authenticator" },
+          passwordResets: { to: "/mock/password-resets", search: { scene: "none" } },
           // Alex is the owner, so More leads to the household (T0.16).
           household: { to: "/mock/household" },
         }}
@@ -84,6 +109,7 @@ export function MockShell() {
       links={shellLinks(kept)}
       signInAgain={scene === "signed-out" ? "/mock/sign-in" : undefined}
       offline={scene === "offline"}
+      resetNotice={scene === "reset" ? samsResetNotice({}) : undefined}
     >
       {page}
       <MockControls screen="shell" scene={scene} path={path} />
@@ -180,6 +206,43 @@ export function MockAuthenticator() {
         onCancel={() => go("on")}
       />
       <MockControls screen="authenticator" scene={scene} path={path} />
+    </AppShell>
+  );
+}
+
+/**
+ * The reset links made for Sam (T0.19), under More, inside the shell. The
+ * band stays at the top until "Got it" is pressed on this phone.
+ */
+export function MockPasswordResets() {
+  const search = useSearch({ strict: false }) as { scene?: string };
+  const scene = parseScene("passwordResets", search.scene);
+  const navigate = useNavigate();
+  const path = "/mock/password-resets";
+  const go = (next: SceneOf<"passwordResets">) =>
+    navigate({ to: path, search: sceneSearch("passwordResets", next), replace: true });
+  const resets = scene === "none" ? [] : scene === "one" ? mockResets.slice(0, 1) : mockResets;
+  const acknowledged = scene === "seen" || scene === "none";
+  return (
+    <AppShell
+      place="more"
+      title={strings.passwordResets.title}
+      back={{
+        label: strings.more.title,
+        target: { to: "/mock/shell/more", search: { scene: "reset" } },
+      }}
+      me={{ name: sam.displayName }}
+      links={shellLinks({})}
+      offline={scene === "offline"}
+      resetNotice={acknowledged ? undefined : samsResetNotice(sceneSearch("passwordResets", scene))}
+    >
+      <PasswordResetsScreen
+        resets={resets}
+        timeZone={sam.timeZone}
+        acknowledged={acknowledged}
+        onSeen={() => go("seen")}
+      />
+      <MockControls screen="passwordResets" scene={scene} path={path} />
     </AppShell>
   );
 }

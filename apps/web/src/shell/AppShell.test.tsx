@@ -63,4 +63,54 @@ describe("the shell", () => {
     );
     expect(screen.getByText(strings.shell.profileLoading)).toBeTruthy();
   });
+
+  it("names who made a reset link for the member, on the member's own day, and leads to the list", () => {
+    render(
+      <AppShell
+        place="today"
+        title="Today"
+        me={{ name: "Sam" }}
+        links={links}
+        resetNotice={{
+          madeBy: "Robin",
+          // 23:30 in London is already the next day in Auckland.
+          madeAt: "2026-11-02T23:30:00.000Z",
+          timeZone: "Pacific/Auckland",
+          link: { to: "/more/password-resets" },
+        }}
+      >
+        <p>Page</p>
+      </AppShell>,
+    );
+    expect(
+      screen.getByText("Robin made a link to reset your password on 3 Nov 2026."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: strings.passwordResets.review }).getAttribute("href"),
+    ).toBe("/more/password-resets");
+  });
+
+  it("says so when whoever made the link is no longer in the household", () => {
+    render(
+      <AppShell
+        place="today"
+        title="Today"
+        me={{ name: "Sam" }}
+        links={links}
+        resetNotice={{
+          madeBy: null,
+          madeAt: "2026-11-02T09:00:00.000Z",
+          timeZone: "Europe/London",
+          link: { to: "/more/password-resets" },
+        }}
+      >
+        <p>Page</p>
+      </AppShell>,
+    );
+    expect(
+      screen.getByText(
+        "Someone no longer in the household made a link to reset your password on 2 Nov 2026.",
+      ),
+    ).toBeTruthy();
+  });
 });
