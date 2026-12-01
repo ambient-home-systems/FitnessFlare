@@ -23,6 +23,7 @@ export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/health", kind: "public" },
   { method: "GET", path: "/api/v1/auth/*", kind: "public" },
   { method: "POST", path: "/api/v1/auth/*", kind: "public" },
+  { method: "POST", path: "/api/v1/auth/sign-up/email", kind: "public" },
   { method: "GET", path: "/api/v1/invitations/:token", kind: "public" },
   { method: "GET", path: "/api/v1/install", kind: "public" },
 

@@ -2,7 +2,12 @@ import type { HealthResponse } from "@fitnessflare/schema";
 import { type Context, Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { authFor } from "./auth";
-import { requireActor, sameOriginWrites, signInRateLimit } from "./auth/middleware";
+import {
+  requireActor,
+  sameOriginWrites,
+  signInRateLimit,
+  signUpNeedsInvitation,
+} from "./auth/middleware";
 import type { AppEnv } from "./auth/types";
 import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./data";
 import { errorBody } from "./http";
@@ -40,7 +45,9 @@ export function createApp() {
       return c.json(body);
     })
     .use("/auth/*", signInRateLimit, sameOriginWrites)
-    // The sign-in library answers everything under /api/v1/auth itself.
+    // The sign-in library answers everything under /api/v1/auth itself. A
+    // sign-up is checked first, or the library would say whether an address is a member's.
+    .post("/auth/sign-up/email", signUpNeedsInvitation, signIn)
     .get("/auth/*", signIn)
     .post("/auth/*", signIn)
     .use("/invitations/*", signInRateLimit)
