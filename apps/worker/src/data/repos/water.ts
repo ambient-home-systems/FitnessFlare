@@ -3,9 +3,9 @@ import { asc, eq } from "drizzle-orm";
 import { waterEntries } from "../core/schema";
 import type { Scope } from "../core/scope";
 
-// Water entries (implementation plan §6.1): shared with family, and written
-// by family holding `diary`. Every function takes a scope and reaches rows
-// only through its helpers, which check the policy first.
+// Water entries (implementation plan §6.1): the profile's own member's alone.
+// Every function takes a scope and reaches rows only through its helpers,
+// which check the policy first.
 
 type Row = typeof waterEntries.$inferSelect;
 

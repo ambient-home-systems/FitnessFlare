@@ -23,7 +23,7 @@ export type AssetStatus = z.infer<typeof AssetStatus>;
 
 /**
  * A large record kept in R2, with its row in `assets` saying whose it is
- * (§9). Private to its owner: no family permission reads or writes it.
+ * (§9). Like every profile's data, only its owner reads or writes it.
  * `contentType` is what the stored bytes were found to be, never what a
  * client said; null until the content is stored.
  */

@@ -7,9 +7,9 @@ import { LIMITS, Timestamp } from "./primitives";
 const AmountMl = z.number().positive("Must be more than nothing").max(LIMITS.waterEntryMl);
 
 /**
- * Water drunk on a day (implementation plan §6.1). Family holding `diary` may
- * log it in someone's profile; `createdByMemberId` says who did. Containers
- * arrive with T1.12, so `containerId` is always null until then.
+ * Water drunk on a day (implementation plan §6.1). Only the profile's own
+ * member reads or writes it, so `createdByMemberId` is always theirs.
+ * Containers arrive with T1.12, so `containerId` is always null until then.
  */
 export const WaterEntry = z.object({
   id: Id,

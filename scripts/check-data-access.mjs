@@ -77,6 +77,14 @@ export const RULES = [
     pattern: /\bopenProfile\s*\(/,
     allowed: [CORE, "apps/worker/src/routes/profiles.ts"],
   },
+  // Family grants and their audit rows went with family sharing (T0.15). The
+  // tables stay until T0.18 drops them, and nothing may read or write them:
+  // only their definition and their policy entry name them.
+  {
+    name: "family_grants or audit_events",
+    pattern: /\b(?:familyGrants|family_grants|auditEvents|audit_events)\b/,
+    allowed: ["apps/worker/src/data/core/schema.ts", "apps/worker/src/data/core/policy.ts"],
+  },
 ];
 
 /** A line that is only a comment, which may name what it describes. */

@@ -71,14 +71,13 @@ describe("every table", () => {
     expect(named.filter((name) => !DRIZZLE_TABLES.has(name))).toEqual([]);
   });
 
-  it("with a profile policy names a real owner column, and family may read what they may write", async () => {
+  it("with a profile policy names a real owner column", async () => {
     for (const [name, entry] of Object.entries(POLICY) as [string, TablePolicy][]) {
       if (!isProfilePolicy(entry)) continue;
       const { results } = await env.DB.prepare(`PRAGMA table_info("${name}")`).all<{
         name: string;
       }>();
       expect(results.map((column) => column.name)).toContain(entry.owner);
-      expect(entry.write.filter((permission) => !entry.read.includes(permission))).toEqual([]);
     }
   });
 
@@ -106,7 +105,7 @@ describe.each(profileTables)("%s", (table) => {
   let seeded: string;
 
   beforeAll(async () => {
-    cast = await seedCast(table, entry);
+    cast = await seedCast(table);
     seeded = await tableCase.seed(cast.ownerId, cast.ownerId);
   });
 
@@ -201,7 +200,7 @@ describe.each(systemTables)("%s, a system table", (table) => {
   let cast: Cast;
 
   beforeAll(async () => {
-    cast = await seedCast(table, POLICY[table]);
+    cast = await seedCast(table);
   });
 
   /** Every scope the cast can open: the owner's profile, and each one's own. */
@@ -234,11 +233,12 @@ describe("the admin scope", () => {
   let cast: Cast;
 
   beforeAll(async () => {
-    cast = await seedCast("admin_scope", POLICY.water_entries);
+    cast = await seedCast("admin_scope");
   });
 
   it("is refused to a member who is neither the owner nor an admin", () => {
-    expect(() => adminScope(database, cast.writer.actor)).toThrow(Forbidden);
+    expect(() => adminScope(database, cast.otherMember.actor)).toThrow(Forbidden);
     expect(() => adminScope(database, cast.admin.actor)).not.toThrow();
+    expect(() => adminScope(database, cast.installOwner.actor)).not.toThrow();
   });
 });

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { Id } from "./id";
-import { Permission } from "./permissions";
 import { LIMITS, Timestamp } from "./primitives";
 
 /**
@@ -56,16 +55,12 @@ export const SignInFactors = z.object({
 export type SignInFactors = z.infer<typeof SignInFactors>;
 
 /**
- * A profile the member may open: their own, and each one whose owner has
- * given them a grant that is still in force (T0.8; the sharing screens arrive
- * in Phase 4). `permissions` is what the grant allows; for their own profile,
- * every permission.
+ * A profile the member may open. Each member sees only their own data (the
+ * owner's decision of 1 Dec 2026, built in T0.15), so `/me` lists one: theirs.
  */
 export const ProfileSummary = z.object({
   id: Id,
   displayName: z.string(),
-  own: z.boolean(),
-  permissions: z.array(Permission),
 });
 export type ProfileSummary = z.infer<typeof ProfileSummary>;
 

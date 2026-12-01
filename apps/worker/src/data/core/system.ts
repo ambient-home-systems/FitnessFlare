@@ -2,7 +2,7 @@ import { type Database, type Orm, orm } from "./database";
 import { Forbidden } from "./errors";
 import type { ScopeActor } from "./scope";
 
-// The way into system tables: members, invitations, grants and the sign-in
+// The way into system tables: members, invitations and the sign-in
 // library's (implementation plan §4.4). No profile scope reaches them. The
 // functions in data/core that read or write them take one of these two
 // scopes, never the database token, and `pnpm check:data` lists the files

@@ -90,9 +90,9 @@ export type TimeZone = z.infer<typeof TimeZone>;
 
 /**
  * The day it is in `timeZone` at `instant`: `YYYY-MM-DD`. For the server's
- * few jobs that must know a member's day (a grant's last day, and later sync
- * and reminders). A zone the runtime does not know counts as UTC, so a bad
- * stored value never stops a request.
+ * few jobs that must know a member's day (from Phase 2, sync and reminders).
+ * A zone the runtime does not know counts as UTC, so a bad stored value
+ * never stops a request.
  */
 export function localDateIn(timeZone: string, instant: Date): LocalDate {
   let found: Intl.DateTimeFormatPart[];

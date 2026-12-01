@@ -14,8 +14,8 @@ import { profileRoute } from "./profiles";
 
 /**
  * `/api/v1/profiles/:profileId/water-entries` (T0.8). No screen yet: it is
- * here so that the permission matrix has a family-written table from the
- * start. Containers arrive with T1.12.
+ * here so that the permission matrix had a table with an API from the start.
+ * Containers arrive with T1.12.
  */
 export const waterRoutes = new Hono<AppEnv>()
   .get("/", profileRoute("water_entries", "read"), queryParams(WaterEntriesQuery), async (c) => {

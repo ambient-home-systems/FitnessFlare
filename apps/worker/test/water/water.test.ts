@@ -8,14 +8,14 @@ import {
 } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import { appBindings, createWaterEntry, openProfile, updateWaterEntry } from "../../src/data";
-import { POLICY } from "../../src/data/core/policy";
-import { type Cast, FIXTURE_DATE, seedCast } from "../matrix/cast";
+import { type Cast, FIXTURE_DATE, MEMBER_ACTORS, seedCast } from "../matrix/cast";
 import { asMember } from "../matrix/request";
 
 // Water entries through their routes (T0.8): the acceptance checks that the
-// matrix does not cover by itself. A family write leaves an audit row in the
-// same batch; a create sent twice makes one row; a stale version answers 409.
-// The tests in this file share one cast and run in order.
+// matrix does not cover by itself. A create sent twice makes one row; a stale
+// version answers 409; no other member, whatever their role or an old grant
+// says, reaches the owner's entries (T0.15). The tests in this file share one
+// cast and run in order.
 
 const database = appBindings(env).database;
 let cast: Cast;
@@ -25,13 +25,9 @@ async function code(response: Response) {
   return ErrorBody.parse(await response.json()).error.code;
 }
 
-async function auditRows(rowId: string) {
-  const { results } = await env.DB.prepare(
-    "SELECT actor_member_id, profile_member_id, table_name, row_id, action FROM audit_events WHERE row_id = ? ORDER BY at, id",
-  )
-    .bind(rowId)
-    .all();
-  return results;
+async function auditRows() {
+  const row = await env.DB.prepare("SELECT count(*) AS n FROM audit_events").first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
 async function count(id: string) {
@@ -42,7 +38,7 @@ async function count(id: string) {
 }
 
 beforeAll(async () => {
-  cast = await seedCast("water", POLICY.water_entries);
+  cast = await seedCast("water");
 });
 
 describe("the owner, in their own profile", () => {
@@ -108,8 +104,8 @@ describe("the owner, in their own profile", () => {
     expect(WaterEntryResponse.parse(body).entry).toMatchObject({ amountMl: 400, version: 2 });
   });
 
-  it("records no audit row for their own writes", async () => {
-    expect(await auditRows(id)).toEqual([]);
+  it("records no audit row: nothing writes audit_events since T0.15", async () => {
+    expect(await auditRows()).toBe(0);
   });
 
   it("cannot name an owner in the body", async () => {
@@ -117,7 +113,7 @@ describe("the owner, in their own profile", () => {
       id: newId(),
       localDate: FIXTURE_DATE,
       amountMl: 250,
-      memberId: cast.stranger.id,
+      memberId: cast.otherMember.id,
     });
     expect(response.status).toBe(400);
   });
@@ -139,64 +135,32 @@ describe("the owner, in their own profile", () => {
   });
 });
 
-describe("a family member holding `diary`, in the owner's profile", () => {
-  const id = newId();
+describe("every other member, in the owner's profile", () => {
+  const others = MEMBER_ACTORS.filter((name) => name !== "owner" && name !== "readOnlyOwner");
+  let id: string;
 
-  it("logs water that records who logged it, with one audit row in the same batch", async () => {
+  beforeAll(async () => {
+    id = newId();
     const body = { id, localDate: FIXTURE_DATE, amountMl: 500 };
-
-    const first = await asMember(cast.writer.email, "POST", water(cast.ownerId), body);
-    const again = await asMember(cast.writer.email, "POST", water(cast.ownerId), body);
-
-    expect([first.status, again.status]).toEqual([201, 200]);
-    expect(WaterEntryResponse.parse(await first.json()).entry).toMatchObject({
-      profileId: cast.ownerId,
-      createdByMemberId: cast.writer.id,
-    });
-    expect(await count(id)).toBe(1);
-    expect(await auditRows(id)).toEqual([
-      {
-        actor_member_id: cast.writer.id,
-        profile_member_id: cast.ownerId,
-        table_name: "water_entries",
-        row_id: id,
-        action: "create",
-      },
-    ]);
+    expect((await asMember(cast.owner.email, "POST", water("me"), body)).status).toBe(201);
   });
 
-  it("records an update, and not an update refused for a stale version", async () => {
-    const path = `${water(cast.ownerId)}/${id}`;
-    expect(
-      (await asMember(cast.writer.email, "PATCH", path, { version: 1, amountMl: 600 })).status,
-    ).toBe(200);
-    expect(
-      (await asMember(cast.writer.email, "PATCH", path, { version: 1, amountMl: 700 })).status,
-    ).toBe(409);
+  it.each(others)("gets 404 on every water route as %s, and changes nothing", async (name) => {
+    const { email } = cast[name];
+    const path = water(cast.ownerId);
+    const answers = [
+      await asMember(email, "GET", `${path}?date=${FIXTURE_DATE}`),
+      await asMember(email, "POST", path, { id: newId(), localDate: FIXTURE_DATE, amountMl: 1 }),
+      await asMember(email, "PATCH", `${path}/${id}`, { version: 1, amountMl: 1 }),
+      await asMember(email, "DELETE", `${path}/${id}`),
+    ];
 
-    expect((await auditRows(id)).map((row) => row.action)).toEqual(["create", "update"]);
-  });
-
-  it("records a delete once", async () => {
-    const path = `${water(cast.ownerId)}/${id}`;
-    await asMember(cast.writer.email, "DELETE", path);
-    await asMember(cast.writer.email, "DELETE", path);
-
-    expect((await auditRows(id)).map((row) => row.action)).toEqual(["create", "update", "delete"]);
-  });
-
-  it("cannot write at all if the audit row cannot be written: the batch rolls back whole", async () => {
-    const lost = newId();
-    await env.DB.exec("ALTER TABLE audit_events RENAME TO audit_events_away");
-    try {
-      const scope = await openProfile(database, cast.writer.actor, cast.ownerId);
-      await expect(
-        createWaterEntry(scope, { id: lost, localDate: FIXTURE_DATE, amountMl: 100 }),
-      ).rejects.toThrow();
-      expect(await count(lost)).toBe(0);
-    } finally {
-      await env.DB.exec("ALTER TABLE audit_events_away RENAME TO audit_events");
-    }
+    expect(answers.map((response) => response.status)).toEqual([404, 404, 404, 404]);
+    const row = await env.DB.prepare("SELECT amount_ml, version FROM water_entries WHERE id = ?")
+      .bind(id)
+      .first();
+    expect(row).toEqual({ amount_ml: 500, version: 1 });
+    expect(await auditRows()).toBe(0);
   });
 });
 
@@ -206,7 +170,7 @@ describe("an ID already taken in another profile", () => {
     const body = { id, localDate: FIXTURE_DATE, amountMl: 250 };
     expect((await asMember(cast.owner.email, "POST", water("me"), body)).status).toBe(201);
 
-    const response = await asMember(cast.stranger.email, "POST", water("me"), {
+    const response = await asMember(cast.otherMember.email, "POST", water("me"), {
       ...body,
       amountMl: 1,
     });
@@ -242,28 +206,15 @@ describe("the repository", () => {
     expect(await updateWaterEntry(scope, id, 1, { amountMl: 1 })).toMatchObject({
       stale: { amountMl: 300, version: 2 },
     });
-    const strangers = await openProfile(database, cast.stranger.actor, "me");
-    expect(await updateWaterEntry(strangers, id, 2, { amountMl: 1 })).toBeNull();
+    const others = await openProfile(database, cast.otherMember.actor, "me");
+    expect(await updateWaterEntry(others, id, 2, { amountMl: 1 })).toBeNull();
   });
 });
 
 describe("GET /me", () => {
-  it("lists the profiles shared by a grant in force, with what each allows", async () => {
-    const response = await asMember(cast.writer.email, "GET", "/me");
+  it.each(MEMBER_ACTORS)("lists only their own profile for %s", async (name) => {
+    const response = await asMember(cast[name].email, "GET", "/me");
     const { profiles } = MeResponse.parse(await response.json());
-
-    expect(profiles.map((profile) => [profile.id, profile.own, profile.permissions])).toEqual([
-      [cast.writer.id, true, expect.arrayContaining(["diary", "reports", "checkin"])],
-      [cast.ownerId, false, ["diary"]],
-    ]);
+    expect(profiles).toEqual([{ id: cast[name].id, displayName: expect.any(String) }]);
   });
-
-  it.each(["expired", "revoked", "stranger", "admin"] as const)(
-    "lists only their own for %s",
-    async (name) => {
-      const response = await asMember(cast[name].email, "GET", "/me");
-      const { profiles } = MeResponse.parse(await response.json());
-      expect(profiles.map((profile) => profile.id)).toEqual([cast[name].id]);
-    },
-  );
 });

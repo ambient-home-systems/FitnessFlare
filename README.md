@@ -1,6 +1,6 @@
 # FitnessFlare
 
-A household fitness tracker that runs on Cloudflare: food and water logging against goals first, then check-ins and reports, training, family sharing and device sync, health modules, and AI logging.
+A household fitness tracker that runs on Cloudflare: food and water logging against goals first, then check-ins and reports, training, device sync, health modules, and AI logging. Each member sees only their own data.
 
 **Status:** Phase 0, foundations. The workspace scaffold (T0.1), CI (T0.2), the deploys (T0.3) and the database foundations (T0.5) are built; see [CLAUDE.md](CLAUDE.md) for the commands.
 

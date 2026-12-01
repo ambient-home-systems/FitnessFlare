@@ -14,10 +14,12 @@ export function fixtureId(group: number, n: number): string {
   return `00000000-0000-7000-8000-${tail}`;
 }
 
-/** The ID groups. A new kind of fixture takes the next number. */
+/**
+ * The ID groups. A new kind of fixture takes the next number. 2 was family
+ * grants, removed in T0.15; it is not used again, so no other ID moves.
+ */
 export const FIXTURE_GROUP = {
   member: 1,
-  grant: 2,
   water: 3,
   asset: 4,
 } as const;
