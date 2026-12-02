@@ -333,6 +333,13 @@ One short sentence at the foot of the energy card in subhead. The finding is in 
 ### Nutrient rows (T1.2)
 On Today's nutrients card and All nutrients: the name in body, the amount on the right in secondary ink, and against a goal a 6 px bar with the reading under it in footnote ("48 g to go", "400 mg under your limit") and the goal on the right. Protein, carbs and fat keep their own colours; every other bar is in the accent. Over a limit or a target the reading is in warn and semibold. An unknown amount is a dash, named "Not known" for assistive technology.
 
+### Add food (T1.3)
+- **Search field:** the one field whose label is not shown above it. A search box reads as one on iOS, so its label ("Search foods") is the placeholder, beside a magnifier, and is also its accessible name. Scan is a secondary button beside it.
+- **Lists:** Recent, Favourites and Meals are a segmented control: three equal parts on the sunk fill, the chosen one a card-coloured pill with the card shadow, each part 44 px tall.
+- **Food rows:** the name in body; under it in footnote secondary ink the brand, then the energy for the basis ("46 kcal per 100 ml"), or on Recent the amount last logged and its energy. At the end, whose it is in footnote secondary ink, a filled accent star for a favourite, and a chevron.
+- **Provider sections:** a subhead title in secondary ink ("From Open Food Facts") over a card of rows; a provider that is down says so in its own card with the warning icon in amber and "Try again".
+- **The viewfinder:** the camera's picture fills a 300 px panel with card corners, black in both themes (`camera`, with `on-camera` text and frame), with a hairline so it keeps its edge on the dark ground. The frame is a 2 px rounded outline; the light is a 44 px button at its top right.
+
 ### The Undo band (T1.2)
 After a delete, or water added from a button, a band floats the tab bar's height up for five seconds: the card colour with the overlay shadow, what happened on the left and "Undo" in the accent on the right. It is an overlay, so it takes the overlay shadow, and it is a status, not a notice.
 

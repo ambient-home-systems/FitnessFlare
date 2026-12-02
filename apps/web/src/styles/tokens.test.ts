@@ -57,6 +57,7 @@ const TEXT_PAIRS: [text: string, background: string][] = [
   ["--ff-on-danger", "--ff-danger-press"],
   ["--ff-danger", "--ff-surface"],
   ["--ff-on-notice", "--ff-notice"],
+  ["--ff-on-camera", "--ff-camera"],
 ];
 
 // Lines, bars and rings that carry meaning: WCAG AA asks for 3 to 1.

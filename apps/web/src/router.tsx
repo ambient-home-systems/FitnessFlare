@@ -100,6 +100,18 @@ const mockAllNutrientsRoute = createRoute({
   validateSearch: validateScene("allNutrients"),
   component: onDemand(() => import("./mock/MockToday"), "MockAllNutrients"),
 });
+const mockLogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/log",
+  validateSearch: validateScene("log"),
+  component: onDemand(() => import("./mock/MockLog"), "MockLog"),
+});
+const mockScanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/scan",
+  validateSearch: validateScene("scan"),
+  component: onDemand(() => import("./mock/MockLog"), "MockScan"),
+});
 const mockPasskeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/passkeys",
@@ -201,6 +213,8 @@ const routeTree = rootRoute.addChildren([
   mockShellRoute,
   mockTodayRoute,
   mockAllNutrientsRoute,
+  mockLogRoute,
+  mockScanRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,

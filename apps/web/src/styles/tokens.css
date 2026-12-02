@@ -57,6 +57,9 @@
      one inverted. */
   --ff-qr-ink: #000000;
   --ff-qr-ground: #ffffff;
+  /* The camera's view while scanning (T1.3): dark in both themes, as a viewfinder is. */
+  --ff-camera: #000000;
+  --ff-on-camera: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -96,6 +99,9 @@
   /* The same as light, on purpose. */
   --ff-qr-ink: #000000;
   --ff-qr-ground: #ffffff;
+  /* The camera's view while scanning (T1.3): dark in both themes, as a viewfinder is. */
+  --ff-camera: #000000;
+  --ff-on-camera: #ffffff;
 }
 
 :root {

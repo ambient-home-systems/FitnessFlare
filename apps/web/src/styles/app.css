@@ -31,6 +31,8 @@
   --color-skeleton: var(--ff-skeleton);
   --color-qr-ink: var(--ff-qr-ink);
   --color-qr-ground: var(--ff-qr-ground);
+  --color-camera: var(--ff-camera);
+  --color-on-camera: var(--ff-on-camera);
   --color-transparent: transparent;
 
   --font-sans: var(--ff-font);
