@@ -1,4 +1,4 @@
-import { type BuiltInNutrientKey, convert, type NutrientKey } from "@fitnessflare/schema";
+import { type BuiltInNutrientKey, convert, type NutrientKey, pluralOf } from "@fitnessflare/schema";
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { strings } from "../../strings";
@@ -142,7 +142,7 @@ export function FoodEditorScreen({
   const moreTyped = more.some((n) => (draft.nutrients[n.key] ?? "").trim() !== "");
   const basisUnitName =
     draft.basisUnit === "count"
-      ? draft.basisLabel.trim() || t.basisUnits.count
+      ? draft.basisPlural.trim() || pluralOf(draft.basisLabel) || t.basisUnits.count
       : strings.units[draft.basisUnit];
 
   return (
@@ -208,6 +208,15 @@ export function FoodEditorScreen({
             problem={problemOf("basisLabel")}
           />
         ) : null}
+        {draft.basisUnit === "count" ? (
+          <TextField
+            className="mt-4"
+            label={t.plural}
+            hint={t.pluralHint}
+            value={draft.basisPlural || pluralOf(draft.basisLabel)}
+            onChange={(v) => set("basisPlural", v)}
+          />
+        ) : null}
       </Card>
 
       <Card>
@@ -236,7 +245,7 @@ export function FoodEditorScreen({
         <ul className="flex flex-col gap-4">
           {draft.portions.map((portion, index) => (
             <li key={portion.id} className="rounded-md border border-rule p-3">
-              <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <TextField
                   label={t.portionName}
                   value={portion.name}
@@ -248,10 +257,22 @@ export function FoodEditorScreen({
                   }
                   problem={problemOf(`portion:${portion.id}`)}
                 />
+                {/* Follows the name with the guess until the member types their own (T1.6). */}
+                <TextField
+                  label={t.plural}
+                  value={portion.plural || pluralOf(portion.name)}
+                  onChange={(v) =>
+                    set(
+                      "portions",
+                      draft.portions.map((p, i) => (i === index ? { ...p, plural: v } : p)),
+                    )
+                  }
+                />
                 <TextField
                   label={t.portionSize(basisUnitName)}
                   inputMode="decimal"
                   value={portion.size}
+                  problem={problemOf(`portionSize:${portion.id}`)}
                   onChange={(v) =>
                     set(
                       "portions",
@@ -299,7 +320,12 @@ export function FoodEditorScreen({
           onClick={() =>
             set("portions", [
               ...draft.portions,
-              { id: `new-${draft.portions.length}-${Date.now()}`, name: "", size: "" },
+              {
+                id: `new-${draft.portions.length}-${Date.now()}`,
+                name: "",
+                plural: "",
+                size: "",
+              },
             ])
           }
           className="transition-ff mt-2 inline-flex min-h-touch items-center gap-2 font-semibold text-accent disabled:opacity-40"
@@ -363,9 +389,9 @@ export function draftOf(
   food: {
     name: string;
     brand: string | null;
-    basis: { amount: number; unit: "g" | "ml" | "count"; label?: string };
+    basis: { amount: number; unit: "g" | "ml" | "count"; label?: string; plural?: string };
     nutrients: Partial<Record<NutrientKey, number>>;
-    portions: { id: string; name: string; size: number }[];
+    portions: { id: string; name: string; plural: string; size: number }[];
   } | null,
   extra: {
     barcode?: string | null;
@@ -391,8 +417,14 @@ export function draftOf(
     basisAmount: food ? String(food.basis.amount) : "100",
     basisUnit: food?.basis.unit ?? "g",
     basisLabel: food?.basis.label ?? "",
+    basisPlural: food?.basis.plural ?? "",
     nutrients,
-    portions: (food?.portions ?? []).map((p) => ({ id: p.id, name: p.name, size: String(p.size) })),
+    portions: (food?.portions ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      plural: p.plural,
+      size: String(p.size),
+    })),
     defaultPortion: extra.defaultPortion ?? null,
     note: extra.note ?? "",
     private: extra.private ?? false,

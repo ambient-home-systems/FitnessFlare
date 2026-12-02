@@ -53,11 +53,13 @@ export type FoodDraft = {
   barcode: string;
   basisAmount: string;
   basisUnit: "g" | "ml" | "count";
-  /** For a count basis: what is counted ("bar"). */
+  /** For a count basis: what is counted ("bar"), and its plural ("bars"); a blank plural takes the guess. */
   basisLabel: string;
+  basisPlural: string;
   /** Energy in the member's energy unit; the rest in each nutrient's own unit. Blank is unknown. */
   nutrients: Record<string, string>;
-  portions: { id: string; name: string; size: string }[];
+  /** A blank plural is saved as the guess, `pluralOf(name)` (T1.6). */
+  portions: { id: string; name: string; plural: string; size: string }[];
   defaultPortion: string | null;
   note: string;
   private: boolean;

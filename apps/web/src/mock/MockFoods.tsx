@@ -208,8 +208,8 @@ export function MockFoodEditor() {
     {
       ...LIBRARY.oats.food,
       portions: [
-        { id: "oats-bowl", name: "bowl", size: 45 },
-        { id: "oats-scoop", name: "scoop", size: 30 },
+        { id: "oats-bowl", name: "bowl", plural: "bowls", size: 45 },
+        { id: "oats-scoop", name: "scoop", plural: "scoops", size: 30 },
       ],
     },
     { barcode: LIBRARY.oats.barcode, note: "Rolled, not instant.", defaultPortion: "oats-bowl" },
@@ -219,7 +219,7 @@ export function MockFoodEditor() {
     scene === "new" || scene === "problems"
       ? {
           ...draftOf(null, {}, energy),
-          portions: scene === "problems" ? [{ id: "p1", name: "slice", size: "" }] : [],
+          portions: scene === "problems" ? [{ id: "p1", name: "slice", plural: "", size: "" }] : [],
         }
       : scene === "count"
         ? draftOf(LIBRARY.oatcakes.food, { private: true, defaultPortion: null }, energy)

@@ -1,6 +1,7 @@
 import {
   type BuiltInNutrientKey,
   convert,
+  countedName,
   formatAmount,
   type NutrientKey,
   type NutrientUnit,
@@ -80,18 +81,22 @@ export function measureName(food: FoodSnapshot, measure: Measure): string {
   return t.portionWithSize(portion.name, size);
 }
 
-/** An amount as logged, under a diary row: "60 g", "1 medium", "1 wrap". */
+/**
+ * An amount as logged, under a diary row: "60 g", "1 slice", "2 slices",
+ * "½ wrap". A portion or a counted thing is singular for one or less and
+ * plural for more (T1.6).
+ */
 export function amountLabel(food: FoodSnapshot, quantity: number, measure: Measure): string {
   if (measure.kind === "unit") {
     return t.amount(formatAmount(quantity, measure.unit), strings.units[measure.unit]);
   }
-  const name =
+  const named =
     measure.kind === "count"
       ? food.basis.unit === "count"
-        ? food.basis.label
-        : ""
-      : (food.portions.find((p) => p.id === measure.id)?.name ?? "");
-  return t.portion(QUANTITY.format(quantity), name);
+        ? { name: food.basis.label, plural: food.basis.plural }
+        : null
+      : (food.portions.find((p) => p.id === measure.id) ?? null);
+  return t.portion(QUANTITY.format(quantity), named ? countedName(quantity, named) : "");
 }
 
 /** A share as a percentage: "90%", "-10%", "+5%". */

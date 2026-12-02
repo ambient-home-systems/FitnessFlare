@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Id } from "./id";
 import { type NutrientAmounts, NutrientAmounts as NutrientAmountsSchema } from "./nutrients";
+import { pluralOf } from "./plural";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
 import { convert } from "./units";
 
@@ -30,13 +31,17 @@ const Amount = z.number().positive("Must be more than 0").max(LIMITS.basisAmount
 /** What a food's nutrients are stated against: an amount of grams, of millilitres, or of something counted. */
 export const FoodBasis = z.discriminatedUnion("unit", [
   z.object({ amount: Amount, unit: z.enum(["g", "ml"]) }).strict(),
-  z.object({ amount: Amount, unit: z.literal("count"), label: Name }).strict(),
+  z.object({ amount: Amount, unit: z.literal("count"), label: Name, plural: Name }).strict(),
 ]);
 export type FoodBasis = z.infer<typeof FoodBasis>;
 
-/** A named amount of a food: "packet" is 150 of a 100 g basis. Its size is in the basis unit. */
+/**
+ * A named amount of a food: "packet" is 150 of a 100 g basis. Its size is in
+ * the basis unit. `plural` is the name for more than one ("packets"): stored,
+ * not worked out, so the member can correct the guess (T1.6).
+ */
 export const Portion = z
-  .object({ id: Id, name: Name, size: Amount, isDefault: z.boolean() })
+  .object({ id: Id, name: Name, plural: Name, size: Amount, isDefault: z.boolean() })
   .strict();
 export type Portion = z.infer<typeof Portion>;
 
@@ -149,6 +154,27 @@ export type RecentFoodsResponse = z.infer<typeof RecentFoodsResponse>;
 
 /** `GET /foods/recent?today=`: the client's today, which the 30 days count back from. */
 export const RecentFoodsQuery = z.object({ today: z.string() }).strict();
+
+/** A portion as stored before plurals (T1.6), which may lack one. */
+type StoredPortion = Omit<Portion, "plural"> & { plural?: string | null };
+
+/** Stored portions with a plural each: one saved before T1.6 is read with the guess. */
+export function withPlurals(portions: readonly StoredPortion[]): Portion[] {
+  return portions.map((portion) => ({
+    ...portion,
+    plural: portion.plural ? portion.plural : pluralOf(portion.name),
+  }));
+}
+
+/** A stored basis with its plural: a counted one saved before T1.6 is read with the guess. */
+export function basisWithPlural(
+  basis:
+    | { amount: number; unit: "g" | "ml" }
+    | { amount: number; unit: "count"; label: string; plural?: string | null },
+): FoodBasis {
+  if (basis.unit !== "count") return { amount: basis.amount, unit: basis.unit };
+  return { ...basis, plural: basis.plural ? basis.plural : pluralOf(basis.label) };
+}
 
 /** One of the measure's units, in the food's basis unit. NaN when the measure does not fit the food. */
 export function measureSize(

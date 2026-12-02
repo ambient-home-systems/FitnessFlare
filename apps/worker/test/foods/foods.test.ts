@@ -33,7 +33,7 @@ function food(fields: Record<string, unknown> = {}) {
     barcode: "5012345678917",
     basis: { amount: 100, unit: "g" },
     nutrients: { energy: 379, protein: 13, carbs: 60, fat: 6.5, fiber: 10 },
-    portions: [{ id: newId(), name: "bowl", size: 45, isDefault: true }],
+    portions: [{ id: newId(), name: "bowl", plural: "bowls", size: 45, isDefault: true }],
     note: "Rolled, not instant.",
     visibility: "household",
     source: "custom",
@@ -52,7 +52,7 @@ describe("saving and loading", () => {
       name: "x",
       brand: null,
       barcode: null,
-      basis: { amount: 0.001, unit: "count", label: "x" },
+      basis: { amount: 0.001, unit: "count", label: "x", plural: "xs" },
       nutrients: { energy: 0 },
       portions: [],
       note: null,
@@ -87,6 +87,7 @@ describe("saving and loading", () => {
       portions: Array.from({ length: LIMITS.portionsPerFood }, (_, i) => ({
         id: newId(),
         name: `p${i}`.padEnd(LIMITS.nameLength, "p"),
+        plural: `q${i}`.padEnd(LIMITS.nameLength, "q"),
         size: LIMITS.basisAmount,
         isDefault: i === 0,
       })),
@@ -107,11 +108,36 @@ describe("saving and loading", () => {
     });
   });
 
+  it("reads a food saved before plurals with the guess, and keeps a plural the member typed", async () => {
+    const body = food({
+      basis: { amount: 1, unit: "count", label: "medium", plural: "medium" },
+      portions: [{ id: newId(), name: "bag", plural: "bags", size: 6, isDefault: false }],
+    });
+    expect((await as("owner", "POST", "/foods", body)).status).toBe(201);
+    const typed = FoodResponse.parse(
+      await (await as("owner", "GET", `/foods/${body.id}`)).json(),
+    ).food;
+    expect(typed.basis).toEqual(body.basis);
+
+    // As a food saved before T1.6 was stored: no plural anywhere.
+    await env.DB.prepare(
+      "UPDATE foods SET basis_label = 'loaf', basis_plural = NULL, portions = ? WHERE id = ?",
+    )
+      .bind(JSON.stringify([{ id: newId(), name: "slice", size: 0.1, isDefault: true }]), body.id)
+      .run();
+    const old = FoodResponse.parse(
+      await (await as("owner", "GET", `/foods/${body.id}`)).json(),
+    ).food;
+    expect(old.basis).toMatchObject({ label: "loaf", plural: "loaves" });
+    expect(old.portions[0]).toMatchObject({ name: "slice", plural: "slices" });
+  });
+
   it("refuses one portion past the cap, and a food with no energy", async () => {
     const tooMany = food({
       portions: Array.from({ length: LIMITS.portionsPerFood + 1 }, () => ({
         id: newId(),
         name: "p",
+        plural: "ps",
         size: 1,
         isDefault: false,
       })),
