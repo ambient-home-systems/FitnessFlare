@@ -137,8 +137,6 @@ Every setting the deploys read. Later tasks add theirs here.
 | `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
 | `AUTH_MODE`, `DEV_MEMBER_EMAIL`, `DEV_CREDENTIAL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
 | `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
-| `USDA_API_KEY` | Secret, optional | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the Worker's USDA search (T1.9). Without it, USDA answers "unavailable" and Open Food Facts still works |
-| `PROVIDER_CONTACT` | Secret, optional | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the User-Agent sent to food providers (T1.9): `FitnessFlare/1.0 (<contact>)`, as Open Food Facts asks. A secret only so the address stays out of the public repository and logs |
 
 ## Local sign-in
 
@@ -152,9 +150,11 @@ Wrangler does not read these from `.dev.vars` itself: because `wrangler.jsonc` d
 
 Searching online asks Open Food Facts and USDA FoodData Central; looking up a barcode asks Open Food Facts. Each answer is kept in the Workers cache for a day, by provider and query.
 
-- **USDA needs a key**, free, from https://fdc.nal.usda.gov/api-key-signup. It allows 1,000 requests an hour. Add it as the `USDA_API_KEY` secret of the `staging` and `production` environments (GitHub: **Settings** > **Environments** > the environment > **Add environment secret**). The next deploy sets it on the Worker. Until then USDA answers "unavailable", which the screens show beside Open Food Facts' results.
-- **Open Food Facts asks for a contact address** in the User-Agent. Add one as the `PROVIDER_CONTACT` secret of both environments: an address you are happy for them to write to about traffic from the install. Without it the app sends its name alone.
-- For local work, both can go in `.dev.vars` (see `.dev.vars.example`); `scripts/dev-worker.mjs` passes them on.
+- **USDA needs a key**, free, from https://fdc.nal.usda.gov/api-key-signup. It allows 1,000 requests an hour. The owner or an admin saves it in the app, under **More** > **Food providers**, once that screen is connected (it is drawn at `/mock/providers` for review). The app keeps it sealed with a key derived from `AUTH_SECRET` and never shows it again; changing `AUTH_SECRET` makes it unreadable, and the screen then asks for it again. Until a key is saved, USDA answers "unavailable", which the screens show beside Open Food Facts' results.
+- **Open Food Facts asks for a contact address** in the User-Agent, saved on the same screen. Without one the app sends its name alone.
+- Neither is a deploy setting: each install, staging and production included, keeps its own in its own database. For local work, save them on the same screen of the local app.
+
+**What stays a deploy setting, and why.** Every other setting in the table above has to: `APP_HOSTNAME` puts the Worker on its address before the app can run; `APP_ORIGIN` is what passkeys and the same-origin check trust, so the app must not be able to change it; `AUTH_SECRET` signs sessions and seals the USDA key, so it cannot sit in the database it protects; and the Cloudflare token and account ID are GitHub's to deploy with, never the app's.
 
 ## Members, invitations and reset links
 

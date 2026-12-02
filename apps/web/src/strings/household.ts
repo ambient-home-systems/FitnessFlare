@@ -110,3 +110,41 @@ export const shareStrings = {
   share: "Share link",
   copy: "Copy link",
 } as const;
+
+/** The food providers' settings, for the owner and admins under More (after T1.9). */
+export const providerSettingsStrings = {
+  title: "Food providers",
+  moreRow: "Food providers",
+  intro:
+    "Searching online asks Open Food Facts and USDA FoodData Central. These settings are the household's, not one member's.",
+  usda: {
+    title: "USDA FoodData Central",
+    states: {
+      none: "No key yet. Searching online asks Open Food Facts only.",
+      app: (last4: string) => `A key is saved, ending ${last4}.`,
+      unreadable:
+        "A key is saved, but it cannot be read since the install's sign-in secret changed. Enter it again.",
+    },
+    field: "New key",
+    fieldHint:
+      "A free key from FoodData Central's sign-up page. It is kept sealed and never shown again.",
+    signUp: "Get a key",
+    remove: "Remove the key",
+    removing: "Removing…",
+  },
+  contact: {
+    title: "Contact for Open Food Facts",
+    field: "Email address",
+    hint: "Open Food Facts asks apps to say who to write to about their traffic. Leave blank to send the app's name alone.",
+  },
+  save: "Save",
+  saving: "Saving…",
+  saved: "Saved",
+  problems: {
+    badKey: "That is not a FoodData Central key: letters and digits, 20 or more.",
+    badEmail: "That is not an email address.",
+    loadFailed: "The settings did not load. Check the connection and try again.",
+    failed: "The settings could not be saved. What you typed is still here; try again.",
+    offline: "You are offline. Changing these needs a connection.",
+  },
+} as const;

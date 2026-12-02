@@ -15,6 +15,12 @@ export { type AppBindings, appBindings } from "./core/bindings";
 export type { Database } from "./core/database";
 export { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./core/errors";
 export {
+  type ProviderSettingsSummary,
+  providerSettingsSummary,
+  readProviderSettings,
+  saveProviderSettings,
+} from "./core/install-settings";
+export {
   createInvitation,
   deleteOpenInvitation,
   getMember,

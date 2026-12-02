@@ -17,6 +17,7 @@ const ADDRESSES: [path: string, screen: MockScreen][] = [
   ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
   ["/mock/today", "today"],
   ["/mock/today/nutrients", "allNutrients"],
+  ["/mock/providers", "providers"],
   ["/mock/log", "log"],
   ["/mock/scan", "scan"],
   ["/mock/foods", "foods"],
@@ -70,6 +71,7 @@ describe("the mock index", () => {
     expect(hrefs).toEqual([
       "/mock/today",
       "/mock/today/nutrients",
+      "/mock/providers",
       "/mock/log",
       "/mock/scan",
       "/mock/foods",

@@ -25,6 +25,7 @@ const SCREENS: { key: keyof typeof t.screens; target: Target }[] = [
 const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "today", target: { to: "/mock/today" } },
   { key: "allNutrients", target: { to: "/mock/today/nutrients" } },
+  { key: "providers", target: { to: "/mock/providers" } },
   { key: "log", target: { to: "/mock/log" } },
   { key: "scan", target: { to: "/mock/scan" } },
   { key: "foods", target: { to: "/mock/foods" } },

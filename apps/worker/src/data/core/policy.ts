@@ -65,6 +65,8 @@ export const POLICY = {
   // Made by the admin route with each reset link; shown to its member by /me (T0.13).
   password_resets: system,
   idempotency_keys: system,
+  // Install-wide settings set in the app: the food providers' key and contact.
+  install_settings: system,
 
   // Profile data (§6.1, §6.2): each member's own.
   assets: { owner: "member_id" },
