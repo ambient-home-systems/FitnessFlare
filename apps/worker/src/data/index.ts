@@ -86,6 +86,35 @@ export {
   updateFood,
 } from "./repos/foods";
 export {
+  calculationOn,
+  dayGoalOn,
+  deleteCalculation,
+  deleteDayGoal,
+  deleteGoalSet,
+  deletePlan,
+  deletePreset,
+  type GoalRefusal,
+  getCalculation,
+  getGoalSet,
+  getPlan,
+  getPresetRow,
+  listCalculations,
+  listGoalSets,
+  listPlans,
+  listPresetRows,
+  planOn,
+  presetsOn,
+  putCalculation,
+  putDayGoal,
+  putGoal,
+  putPlan,
+  putPreset,
+  removePresetRow,
+  updatePresetRow,
+  usualGoalOn,
+  withOwnNutrients,
+} from "./repos/goals";
+export {
   createMeal,
   deleteFood,
   deleteMeal,
@@ -102,6 +131,14 @@ export {
   unstarMeal,
   updateMeal,
 } from "./repos/meals";
+export {
+  createCustomNutrient,
+  deleteCustomNutrient,
+  getCustomNutrient,
+  listCustomNutrients,
+  ownCustomKeys,
+  updateCustomNutrient,
+} from "./repos/nutrients";
 export {
   deleteProfile,
   deleteSettingsRow,

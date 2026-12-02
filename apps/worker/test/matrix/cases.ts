@@ -1,8 +1,17 @@
 import { env } from "cloudflare:workers";
-import { addDays, DEFAULT_SETTINGS, newId } from "@fitnessflare/schema";
+import {
+  addDays,
+  DEFAULT_CALCULATION_SETTINGS,
+  DEFAULT_SETTINGS,
+  NEW_MEMBER_GOAL,
+  newId,
+  WEEKDAYS,
+  type WeekDays,
+} from "@fitnessflare/schema";
 import { expect } from "vitest";
 import {
   createAsset,
+  createCustomNutrient,
   createDiaryEntry,
   createFood,
   createMeal,
@@ -10,22 +19,31 @@ import {
   createWaterContainer,
   createWaterEntry,
   deleteAsset,
+  deleteCalculation,
+  deleteCustomNutrient,
   deleteDiaryEntry,
   deleteFood,
+  deleteGoalSet,
   deleteMeal,
   deleteMealType,
+  deletePlan,
   deleteProfile,
   deleteSettingsRow,
   deleteWaterContainer,
   deleteWaterEntry,
   deleteWeightEntry,
   getAsset,
+  getCalculation,
+  getCustomNutrient,
   getDiaryEntry,
   getFavourite,
   getFood,
+  getGoalSet,
   getMeal,
   getMealFavourite,
   getMealType,
+  getPlan,
+  getPresetRow,
   getProfile,
   getSettingsRow,
   getWaterContainer,
@@ -33,29 +51,41 @@ import {
   getWeightEntry,
   insertSettings,
   listAssets,
+  listCalculations,
+  listCustomNutrients,
   listDiaryEntries,
   listFavourites,
   listFoods,
+  listGoalSets,
   listMealFavourites,
   listMeals,
   listMealTypes,
+  listPlans,
+  listPresetRows,
   listProfiles,
   listSettingsRows,
   listWaterContainers,
   listWaterEntries,
   listWeightEntries,
+  putCalculation,
+  putGoal,
+  putPlan,
+  putPreset,
   putProfile,
   removeFavourite,
   removeMealFavourite,
+  removePresetRow,
   type Scope,
   saveWeightEntry,
   starFood,
   starMeal,
   storeAssetContent,
+  updateCustomNutrient,
   updateDiaryEntry,
   updateFood,
   updateMeal,
   updateMealType,
+  updatePresetRow,
   updateSettingsRow,
   updateWaterContainer,
   updateWaterEntry,
@@ -264,6 +294,182 @@ export const CASES = {
       expect(result).toHaveProperty("updated");
     },
     remove: (scope, id) => deleteWaterContainer(scope, id),
+  },
+
+  custom_nutrients: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO custom_nutrients (id, member_id, name, unit, sort, version, created_at, updated_at)
+         VALUES (?, ?, 'Choline', 'mg', 0, 1, ?, ?)`,
+      )
+        .bind(id, profileId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listCustomNutrients(scope),
+    get: (scope, id) => getCustomNutrient(scope, id),
+    async create(scope, id) {
+      const result = await createCustomNutrient(scope, {
+        id,
+        name: "Taurine",
+        unit: "mg",
+        sort: 1,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(
+        await updateCustomNutrient(scope, id, { version: 1, name: "Inositol" }),
+      ).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteCustomNutrient(scope, id),
+  },
+
+  goal_sets: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO goal_sets (id, member_id, effective_from, for_date, energy_kcal, macro_mode, protein, carbs, fat, nutrients, water_ml, preset_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, NULL, 2000, 'grams', 120, 220, 70, '[]', 2000, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listGoalSets(scope),
+    get: (scope, id) => getGoalSet(scope, id),
+    async create(scope, id) {
+      const result = await putGoal(scope, {
+        id,
+        effectiveFrom: FIXTURE_DATE,
+        presetId: null,
+        values: NEW_MEMBER_GOAL,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await putGoal(scope, {
+        id,
+        version: 1,
+        effectiveFrom: FIXTURE_DATE,
+        presetId: null,
+        values: { ...NEW_MEMBER_GOAL, waterMl: 2500 },
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteGoalSet(scope, id),
+  },
+
+  goal_presets: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO goal_presets (id, member_id, preset_id, effective_from, name, energy_kcal, macro_mode, protein, carbs, fat, nutrients, water_ml, deleted, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'Rest day', NULL, 'percent', 20, 50, 30, '[]', NULL, 0, 1, ?, ?)`,
+      )
+        .bind(id, profileId, newId(), FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    // The case's ID is a version's row; a preset's own `id` is shared by its versions.
+    list: async (scope) =>
+      (await listPresetRows(scope)).map((row) => ({ ...row, id: row.versionId })),
+    get: async (scope, id) => {
+      const row = await getPresetRow(scope, id);
+      return row ? { ...row, id: row.versionId } : null;
+    },
+    async create(scope, id) {
+      const result = await putPreset(scope, newId(), {
+        versionId: id,
+        effectiveFrom: FIXTURE_DATE,
+        name: "Training day",
+        values: NEW_MEMBER_GOAL,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updatePresetRow(scope, id, 1, "Long run")).not.toBeNull();
+    },
+    remove: (scope, id) => removePresetRow(scope, id),
+  },
+
+  weekly_goal_plans: {
+    async seed(profileId) {
+      const id = newId();
+      const days = JSON.stringify(Object.fromEntries(WEEKDAYS.map((day) => [day, null])));
+      await env.DB.prepare(
+        `INSERT INTO weekly_goal_plans (id, member_id, effective_from, start_date, days, active, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, FIXTURE_DATE, days, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listPlans(scope),
+    get: (scope, id) => getPlan(scope, id),
+    async create(scope, id) {
+      const result = await putPlan(scope, {
+        id,
+        effectiveFrom: FIXTURE_DATE,
+        startDate: FIXTURE_DATE,
+        days: Object.fromEntries(WEEKDAYS.map((day) => [day, null])) as WeekDays,
+        active: true,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await putPlan(scope, {
+        id,
+        version: 1,
+        effectiveFrom: FIXTURE_DATE,
+        startDate: FIXTURE_DATE,
+        days: Object.fromEntries(WEEKDAYS.map((day) => [day, null])) as WeekDays,
+        active: false,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deletePlan(scope, id),
+  },
+
+  calculation_settings: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO calculation_settings (id, member_id, effective_from, settings, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?)`,
+      )
+        .bind(
+          id,
+          profileId,
+          FIXTURE_DATE,
+          JSON.stringify(DEFAULT_CALCULATION_SETTINGS),
+          now(),
+          now(),
+        )
+        .run();
+      return id;
+    },
+    list: (scope) => listCalculations(scope),
+    get: (scope, id) => getCalculation(scope, id),
+    async create(scope, id) {
+      const result = await putCalculation(scope, {
+        id,
+        effectiveFrom: FIXTURE_DATE,
+        settings: DEFAULT_CALCULATION_SETTINGS,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await putCalculation(scope, {
+        id,
+        version: 1,
+        effectiveFrom: FIXTURE_DATE,
+        settings: { ...DEFAULT_CALCULATION_SETTINGS, activity: "active" },
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteCalculation(scope, id),
   },
 
   profiles: {

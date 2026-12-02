@@ -1,5 +1,5 @@
 import { FORMULA_NEEDS, type Formula } from "@fitnessflare/schema";
-import type { GoalValues, Missing, Profile } from "./types";
+import type { Missing, Profile } from "./types";
 
 /*
  * The rules behind Goals and calculation settings that are not drawing,
@@ -15,6 +15,7 @@ export {
   MODE_PERCENT,
   macroGrams,
   modeOffered,
+  NEW_MEMBER_GOAL,
   weeklyDailyKcal,
 } from "@fitnessflare/schema";
 
@@ -38,15 +39,6 @@ export function missingFor(formula: Formula, profile: Profile, hasWeight: boolea
       need === "bodyFat",
   );
 }
-
-/** The new member's goal (feature spec §10.2, Default): Calculated, 20 / 50 / 30 percent, no water. */
-export const NEW_MEMBER_GOAL: GoalValues = {
-  energy: { kind: "calculated" },
-  macroMode: "percent",
-  macros: { protein: 20, carbs: 50, fat: 30 },
-  others: [],
-  waterMl: null,
-};
 
 /** Whether a typed number lies in a range, both ends included. */
 export function within(value: number, [low, high]: readonly [number, number]): boolean {

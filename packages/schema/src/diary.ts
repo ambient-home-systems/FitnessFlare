@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LocalDate, LocalTime } from "./dates";
 import { FoodBasis, Measure, Portion } from "./food";
+import { CustomNutrient, DayGoal } from "./goals";
 import { Id } from "./id";
 import { NutrientAmounts } from "./nutrients";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
@@ -151,7 +152,8 @@ export type DiaryEntryResponse = z.infer<typeof DiaryEntryResponse>;
 
 /**
  * `GET /days/:date` (§6.4): the meal types, the day's entries, its water with
- * the member's containers, and the totals of every nutrient. The goal and the target arrive with T1.14.
+ * the member's containers, the totals of every nutrient, and the day's goal
+ * with its energy target.
  */
 export const DayResponse = z.object({
   date: LocalDate,
@@ -164,6 +166,10 @@ export const DayResponse = z.object({
     containers: z.array(WaterContainer),
   }),
   totals: NutrientAmounts,
+  /** The day's goal, where it came from, the energy target and the macros in grams (T1.14). */
+  goal: DayGoal,
+  /** The member's own nutrients, to name the custom keys in the totals and the goal. */
+  customNutrients: z.array(CustomNutrient),
 });
 export type DayResponse = z.infer<typeof DayResponse>;
 
