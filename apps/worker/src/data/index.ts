@@ -124,10 +124,15 @@ export {
 } from "./repos/profile";
 export {
   type CreateResult,
+  createWaterContainer,
   createWaterEntry,
+  deleteWaterContainer,
   deleteWaterEntry,
+  getWaterContainer,
   getWaterEntry,
+  listWaterContainers,
   listWaterEntries,
   type UpdateResult,
+  updateWaterContainer,
   updateWaterEntry,
 } from "./repos/water";

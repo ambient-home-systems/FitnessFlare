@@ -20,5 +20,6 @@ session           system
 two_factor        system
 user              system
 verification      system
+water_containers  private  owner member_id
 water_entries     private  owner member_id
 weight_entries    private  owner member_id

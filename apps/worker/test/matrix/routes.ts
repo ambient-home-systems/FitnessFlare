@@ -150,4 +150,10 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/meals/:id/log", "diary_entries", "write"),
   route("PUT", "/meal-favorites/:mealId", "meal_favorites", "write"),
   route("DELETE", "/meal-favorites/:mealId", "meal_favorites", "write"),
+
+  // Water containers (T1.12).
+  route("GET", "/water-containers", "water_containers", "read"),
+  route("POST", "/water-containers", "water_containers", "write"),
+  route("PATCH", "/water-containers/:id", "water_containers", "write"),
+  route("DELETE", "/water-containers/:id", "water_containers", "write"),
 ];

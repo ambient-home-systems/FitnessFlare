@@ -237,7 +237,7 @@ describe("the day", () => {
     const day = DayResponse.parse(await (await as("GET", `/days/${DAY}`)).json());
     const energy = day.entries.reduce((sum, e) => sum + (e.totals.energy ?? 0), 0);
     expect(day.totals.energy).toBeCloseTo(energy);
-    expect(day.water).toEqual({ entries: [], totalMl: 0 });
+    expect(day.water).toEqual({ entries: [], totalMl: 0, containers: [] });
   });
 });
 

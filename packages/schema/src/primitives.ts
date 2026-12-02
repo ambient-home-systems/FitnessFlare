@@ -30,6 +30,8 @@ export const LIMITS = {
   mealDepth: 3,
   /** Servings of a meal logged, or of an inner meal in a meal: more than 0 and at most this. */
   mealServings: 100,
+  /** Water containers a member keeps (feature spec §1.6). */
+  waterContainers: 20,
   /** Meal types, the four built-in ones included. */
   mealTypes: 12,
   /** An amount logged, in the food's basis: more than 0 and at most this. */

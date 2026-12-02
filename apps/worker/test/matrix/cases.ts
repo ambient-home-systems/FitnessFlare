@@ -7,6 +7,7 @@ import {
   createFood,
   createMeal,
   createMealType,
+  createWaterContainer,
   createWaterEntry,
   deleteAsset,
   deleteDiaryEntry,
@@ -15,6 +16,7 @@ import {
   deleteMealType,
   deleteProfile,
   deleteSettingsRow,
+  deleteWaterContainer,
   deleteWaterEntry,
   deleteWeightEntry,
   getAsset,
@@ -26,6 +28,7 @@ import {
   getMealType,
   getProfile,
   getSettingsRow,
+  getWaterContainer,
   getWaterEntry,
   getWeightEntry,
   insertSettings,
@@ -38,6 +41,7 @@ import {
   listMealTypes,
   listProfiles,
   listSettingsRows,
+  listWaterContainers,
   listWaterEntries,
   listWeightEntries,
   putProfile,
@@ -53,6 +57,7 @@ import {
   updateMeal,
   updateMealType,
   updateSettingsRow,
+  updateWaterContainer,
   updateWaterEntry,
   updateWeightEntry,
 } from "../../src/data";
@@ -229,6 +234,36 @@ export const CASES = {
       expect(result).toHaveProperty("updated");
     },
     remove: (scope, id) => deleteWaterEntry(scope, id),
+  },
+
+  water_containers: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO water_containers (id, member_id, name, volume_ml, hydration_factor, sort, version, created_at, updated_at)
+         VALUES (?, ?, 'Bottle', 500, 1, 0, 1, ?, ?)`,
+      )
+        .bind(id, profileId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listWaterContainers(scope),
+    get: (scope, id) => getWaterContainer(scope, id),
+    async create(scope, id) {
+      const result = await createWaterContainer(scope, {
+        id,
+        name: "Mug",
+        volumeMl: 300,
+        hydrationFactor: 1,
+        sort: 1,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateWaterContainer(scope, id, { version: 1, volumeMl: 750 });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteWaterContainer(scope, id),
   },
 
   profiles: {
