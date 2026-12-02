@@ -13,8 +13,8 @@ import { asMember } from "../matrix/request";
 
 // Water entries through their routes (T0.8): the acceptance checks that the
 // matrix does not cover by itself. A create sent twice makes one row; a stale
-// version answers 409; no other member, whatever their role or an old grant
-// says, reaches the owner's entries (T0.15). The tests in this file share one
+// version answers 409; no other member, whatever their role, reaches the
+// owner's entries (T0.15). The tests in this file share one
 // cast and run in order.
 
 const database = appBindings(env).database;
@@ -23,11 +23,6 @@ const water = (profile: string) => `/profiles/${profile}/water-entries`;
 
 async function code(response: Response) {
   return ErrorBody.parse(await response.json()).error.code;
-}
-
-async function auditRows() {
-  const row = await env.DB.prepare("SELECT count(*) AS n FROM audit_events").first<{ n: number }>();
-  return row?.n ?? 0;
 }
 
 async function count(id: string) {
@@ -104,10 +99,6 @@ describe("the owner, in their own profile", () => {
     expect(WaterEntryResponse.parse(body).entry).toMatchObject({ amountMl: 400, version: 2 });
   });
 
-  it("records no audit row: nothing writes audit_events since T0.15", async () => {
-    expect(await auditRows()).toBe(0);
-  });
-
   it("cannot name an owner in the body", async () => {
     const response = await asMember(cast.owner.email, "POST", water("me"), {
       id: newId(),
@@ -160,7 +151,6 @@ describe("every other member, in the owner's profile", () => {
       .bind(id)
       .first();
     expect(row).toEqual({ amount_ml: 500, version: 1 });
-    expect(await auditRows()).toBe(0);
   });
 });
 

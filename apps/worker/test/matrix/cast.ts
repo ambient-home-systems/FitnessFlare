@@ -19,7 +19,6 @@ export const ACTORS = [
   "readOnlyAdmin",
   "installOwner",
   "readOnlyInstallOwner",
-  "grantHolder",
   "anonymous",
 ] as const;
 export type ActorName = (typeof ACTORS)[number];
@@ -33,30 +32,13 @@ export type MemberActorName = (typeof MEMBER_ACTORS)[number];
 /** The day the fixtures log on. */
 export const FIXTURE_DATE = "2026-11-30";
 
-/**
- * What every permission name T0.8 knew, written as `family_grants` stored
- * them: the widest grant there was. `grantHolder` holds it, and must get
- * nothing for it. It goes when T0.18 drops the table.
- */
-const EVERY_OLD_PERMISSION = JSON.stringify([
-  "diary",
-  "checkin",
-  "medications",
-  "symptoms",
-  "reports",
-  "foodLibrary",
-  "exerciseLibrary",
-  "integrations",
-]);
-
 /** What the policy says an actor should be able to do to the table in the owner's profile. */
 export type Expected = { opens: boolean; read: boolean; write: boolean };
 
 /**
  * - `owner`: their own profile, every profile table, no system table.
  * - `readOnlyOwner`: the same, reading only.
- * - Everyone else: the profile does not open (404), whatever their role and
- *   whatever an old grant says.
+ * - Everyone else: the profile does not open (404), whatever their role.
  */
 export function expected(name: ActorName, entry: TablePolicy): Expected {
   const profileTable = !("system" in entry);
@@ -82,8 +64,6 @@ type Role = "owner" | "admin" | "member";
  * - `installOwner` owns the install, and sees no one's data for it either.
  * - `readOnlyAdmin` and `readOnlyInstallOwner` are those two with a read-only
  *   credential: they may read the admin routes and write nothing (issue #20).
- * - `grantHolder` holds a grant from the owner in `family_grants`, made before
- *   T0.15 with every permission there was, never revoked and never ending.
  */
 export async function seedCast(tag: string): Promise<Cast> {
   const now = new Date().toISOString();
@@ -92,7 +72,6 @@ export async function seedCast(tag: string): Promise<Cast> {
     otherMember: "member",
     admin: "admin",
     installOwner: "owner",
-    grantHolder: "member",
   };
   const people = Object.fromEntries(
     Object.entries(roles).map(([name, role]) => {
@@ -107,12 +86,6 @@ export async function seedCast(tag: string): Promise<Cast> {
       `INSERT INTO members (id, email, display_name, role, status, time_zone, version, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'active', 'UTC', 1, ?, ?)`,
     ).bind(person.id, person.email, `${name} ${tag}`, person.role, now, now),
-  );
-  statements.push(
-    env.DB.prepare(
-      `INSERT INTO family_grants (id, owner_member_id, grantee_member_id, permissions, ends_on, revoked_at, version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, NULL, NULL, 1, ?, ?)`,
-    ).bind(newId(), people.owner.id, people.grantHolder.id, EVERY_OLD_PERMISSION, now, now),
   );
   await env.DB.batch(statements);
 
@@ -130,6 +103,5 @@ export async function seedCast(tag: string): Promise<Cast> {
     readOnlyAdmin: member("admin", "readOnly"),
     installOwner: member("installOwner"),
     readOnlyInstallOwner: member("installOwner", "readOnly"),
-    grantHolder: member("grantHolder"),
   };
 }

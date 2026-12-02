@@ -62,8 +62,6 @@ export const CASES = {
   members: SYSTEM,
   invitations: SYSTEM,
   password_resets: SYSTEM,
-  family_grants: SYSTEM,
-  audit_events: SYSTEM,
   idempotency_keys: SYSTEM,
 
   // Updating an asset is storing its content: the one change its row takes.
