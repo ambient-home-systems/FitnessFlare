@@ -155,3 +155,13 @@ export function startOfWeek(date: LocalDate, firstDay: Weekday): LocalDate {
   const back = (WEEKDAYS.indexOf(weekdayOf(date)) - WEEKDAYS.indexOf(firstDay) + 7) % 7;
   return addDays(date, -back);
 }
+
+/**
+ * Whole years from a birth date to a day, turning over on the birthday. One
+ * born on 29 February turns a year older on 1 March in a year with no 29th.
+ */
+export function ageOn(birthDate: LocalDate, day: LocalDate): number {
+  const [by, bm, bd] = birthDate.split("-").map(Number) as [number, number, number];
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}

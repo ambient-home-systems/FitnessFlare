@@ -1,6 +1,9 @@
 import type {
+  ActivityLevel,
   BuiltInNutrientKey,
+  Formula,
   GoalDirection,
+  GoalMode,
   LocalDate,
   NutrientAmounts,
   NutrientKey,
@@ -123,16 +126,8 @@ export type CoachFinding =
     }
   | { kind: "onTarget" };
 
-export type Formula = "mifflin" | "harris" | "oxford" | "katch" | "cunningham";
-export type ActivityLevel = "sitting" | "light" | "active" | "very" | "extreme";
-export type GoalMode =
-  | "maintain"
-  | "loseGently"
-  | "loseSteadily"
-  | "gainGently"
-  | "gainSteadily"
-  | "custom"
-  | "weekly";
+/** The calculation's names are the shared package's (`energy.ts`, T1.13). */
+export type { ActivityLevel, Formula, GoalMode };
 
 /**
  * "How today's target is worked out" (feature spec §11.5): each step of the

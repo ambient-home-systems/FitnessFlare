@@ -1,3 +1,4 @@
+import { DEFAULT_CALCULATION_SETTINGS, energyTarget } from "@fitnessflare/schema";
 import { describe, expect, it } from "vitest";
 import {
   ageOn,
@@ -71,5 +72,22 @@ describe("ranges", () => {
       true,
       false,
     ]);
+  });
+});
+
+describe("the energy target in the browser", () => {
+  it("runs the shared function the server runs, with the same answer", () => {
+    // Mifflin-St Jeor: 10 × 80 + 6.25 × 180 − 5 × 30 + 5 = 1780; × 1.2 = 2136.
+    const result = energyTarget({
+      day: "2026-12-02",
+      birthDate: "1996-06-15",
+      sex: "male",
+      heightCm: 180,
+      weightKg: 80,
+      bodyFatPercent: null,
+      settings: DEFAULT_CALCULATION_SETTINGS,
+    });
+    expect(result.target).toBe(2136);
+    expect(typeof window).toBe("object");
   });
 });
