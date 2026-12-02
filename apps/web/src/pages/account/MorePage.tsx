@@ -34,7 +34,12 @@ export function MorePage() {
             twoFactor: { to: "/more/authenticator" },
             passwordResets: { to: "/more/password-resets" },
             // The household is for the owner and admins (T0.17).
-            ...(me.member.role === "member" ? {} : { household: { to: "/more/household" } }),
+            ...(me.member.role === "member"
+              ? {}
+              : {
+                  household: { to: "/more/household" },
+                  providers: { to: "/more/providers" },
+                }),
           }}
           signingOut={signingOut}
           onSignOut={() => void leave()}

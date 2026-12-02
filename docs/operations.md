@@ -150,7 +150,7 @@ Wrangler does not read these from `.dev.vars` itself: because `wrangler.jsonc` d
 
 Searching online asks Open Food Facts and USDA FoodData Central; looking up a barcode asks Open Food Facts. Each answer is kept in the Workers cache for a day, by provider and query.
 
-- **USDA needs a key**, free, from https://fdc.nal.usda.gov/api-key-signup. It allows 1,000 requests an hour. The owner or an admin saves it in the app, under **More** > **Food providers**, once that screen is connected (it is drawn at `/mock/providers` for review). The app keeps it sealed with a key derived from `AUTH_SECRET` and never shows it again; changing `AUTH_SECRET` makes it unreadable, and the screen then asks for it again. Until a key is saved, USDA answers "unavailable", which the screens show beside Open Food Facts' results.
+- **USDA needs a key**, free, from https://fdc.nal.usda.gov/api-key-signup. It allows 1,000 requests an hour. The owner or an admin saves it in the app, under **More** > **Food providers**. The app keeps it sealed with a key derived from `AUTH_SECRET` and never shows it again; changing `AUTH_SECRET` makes it unreadable, and the screen then asks for it again. Until a key is saved, USDA answers "unavailable", which the screens show beside Open Food Facts' results.
 - **Open Food Facts asks for a contact address** in the User-Agent, saved on the same screen. Without one the app sends its name alone.
 - Neither is a deploy setting: each install, staging and production included, keeps its own in its own database. For local work, save them on the same screen of the local app.
 

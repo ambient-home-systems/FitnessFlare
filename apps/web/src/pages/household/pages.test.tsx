@@ -213,3 +213,69 @@ describe("a reset link", () => {
     );
   });
 });
+
+describe("the food providers' settings", () => {
+  const t = strings.providerSettings;
+  const none = {
+    usdaKey: { state: "none", last4: null },
+    contact: null,
+    updatedAt: null,
+  };
+
+  it("saves a USDA key, never shows it, and says which key is saved", async () => {
+    let sent: unknown;
+    let stored: object = none;
+    stubApi({
+      "GET /me": ok(alexMe),
+      "GET /admin/providers": () => ok(stored),
+      "PUT /admin/providers": () => {
+        stored = {
+          usdaKey: { state: "app", last4: "AbCd" },
+          contact: null,
+          updatedAt: FIXTURE_TIME,
+        };
+        return ok(stored);
+      },
+    });
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT") sent = JSON.parse(String(init.body));
+      return stubbed(input, init);
+    });
+    await renderAt("/more/providers");
+
+    expect(await screen.findByText(t.usda.states.none)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(t.usda.field), {
+      target: { value: "InventedKeyForTestsOnly0000AbCd" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.save }));
+
+    expect(await screen.findByText(t.usda.states.app("AbCd"))).toBeTruthy();
+    expect(sent).toEqual({ usdaKey: "InventedKeyForTestsOnly0000AbCd" });
+    // The box is empty again: the key is not kept on the screen.
+    expect((screen.getByLabelText(t.usda.field) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("button", { name: t.saved })).toBeTruthy();
+  });
+
+  it("says so when they cannot be loaded", async () => {
+    stubApi({
+      "GET /me": ok(alexMe),
+      "GET /admin/providers": refusal(500, "internal"),
+    });
+    await renderAt("/more/providers");
+    expect(await screen.findByText(t.problems.loadFailed)).toBeTruthy();
+  });
+
+  it("is reached from More by the owner, and not by a member", async () => {
+    stubApi({ "GET /me": ok(alexMe) });
+    await renderAt("/more");
+    expect(await screen.findByRole("link", { name: t.moreRow })).toBeTruthy();
+    cleanup();
+
+    const calls = stubApi({ "GET /me": ok(meAs(sam)) });
+    const { router } = await renderAt("/more/providers");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/more"));
+    expect(screen.queryByRole("link", { name: t.moreRow })).toBeNull();
+    expect(calls.some((call) => call.includes("/admin/"))).toBe(false);
+  });
+});

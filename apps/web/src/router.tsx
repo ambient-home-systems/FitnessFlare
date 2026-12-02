@@ -285,6 +285,14 @@ const inviteRoute = createRoute({
   path: "/more/household/invite",
   component: onDemand(() => import("./pages/household/InvitePage"), "InvitePage"),
 });
+const providerSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/providers",
+  component: onDemand(
+    () => import("./pages/household/ProviderSettingsPage"),
+    "ProviderSettingsPage",
+  ),
+});
 const memberRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/household/$memberId",
@@ -303,6 +311,7 @@ const routeTree = rootRoute.addChildren([
   passwordResetsRoute,
   resetPasswordRoute,
   householdRoute,
+  providerSettingsRoute,
   inviteRoute,
   memberRoute,
   mockIndexRoute,
