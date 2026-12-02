@@ -107,6 +107,7 @@ describe("a food as typed", () => {
     basisAmount: "100",
     basisUnit: "g",
     basisLabel: "",
+    basisPlural: "",
     nutrients: { energy: "1600", protein: "13", fat: "" },
     portions: [],
     defaultPortion: null,
@@ -129,7 +130,7 @@ describe("a food as typed", () => {
         barcode: "12a",
         basisUnit: "count",
         nutrients: { energy: "", protein: "-1" },
-        portions: [{ id: "p", name: "slice", size: "" }],
+        portions: [{ id: "p", name: "slice", plural: "", size: "" }],
       },
       "kcal",
     );
@@ -139,7 +140,22 @@ describe("a food as typed", () => {
       ["basisLabel", "required"],
       ["nutrient:energy", "required"],
       ["nutrient:protein", "negative"],
-      ["portion:p", "notMore"],
+      ["portionSize:p", "notMore"],
+    ]);
+  });
+
+  it("shows a portion's missing name and its missing size each on its own field", () => {
+    const { problems } = readDraft(
+      {
+        ...draft,
+        nutrients: { energy: "100" },
+        portions: [{ id: "p", name: "", plural: "", size: "0" }],
+      },
+      "kcal",
+    );
+    expect(problems).toEqual([
+      ["portion:p", "required"],
+      ["portionSize:p", "notMore"],
     ]);
   });
 });

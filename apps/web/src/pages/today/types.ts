@@ -17,10 +17,13 @@ import type {
 /** How a food states its nutrients: per an amount of grams, of millilitres, or of something counted. */
 export type FoodBasis =
   | { amount: number; unit: "g" | "ml" }
-  | { amount: number; unit: "count"; label: string };
+  | { amount: number; unit: "count"; label: string; plural: string };
 
-/** A named amount of a food, such as "1 medium" (118 g); its size is in the basis unit. */
-export type Portion = { id: string; name: string; size: number };
+/**
+ * A named amount of a food, such as "1 slice" (30 g); its size is in the basis
+ * unit. `plural` is its name for more than one: "2 slices" (T1.6).
+ */
+export type Portion = { id: string; name: string; plural: string; size: number };
 
 /** The food as it was when the entry was logged. An entry never reads the food as it is now. */
 export type FoodSnapshot = {

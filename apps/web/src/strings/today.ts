@@ -46,7 +46,7 @@ export const todayStrings = {
 
   /** A number with its unit's symbol: "60 g", "1,410 kcal". */
   amount: (value: string, symbol: string) => `${value} ${symbol}`,
-  /** An amount logged in one of the food's portions or a count food's own basis: "1 medium", "2 wrap". */
+  /** An amount logged in one of the food's portions or a count food's own basis: "1 slice", "2 wraps". */
   portion: (quantity: string, name: string) => `${quantity} ${name}`,
   /** A portion in the unit picker, with what it weighs: "medium (118 g)". */
   portionWithSize: (name: string, size: string) => `${name} (${size})`,

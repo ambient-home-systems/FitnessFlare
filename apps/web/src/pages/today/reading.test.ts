@@ -1,5 +1,6 @@
 import { convert } from "@fitnessflare/schema";
 import { describe, expect, it } from "vitest";
+import { amountLabel } from "./format";
 import {
   addAmounts,
   amountsOf,
@@ -17,16 +18,26 @@ const oats: FoodSnapshot = {
   brand: null,
   basis: { amount: 100, unit: "g" },
   nutrients: { energy: 380, protein: 13 },
-  portions: [{ id: "bowl", name: "bowl", size: 45 }],
+  portions: [{ id: "bowl", name: "bowl", plural: "bowls", size: 45 }],
 };
 
 const bar: FoodSnapshot = {
   name: "Bar",
   brand: null,
-  basis: { amount: 1, unit: "count", label: "bar" },
+  basis: { amount: 1, unit: "count", label: "bar", plural: "bars" },
   nutrients: { energy: 200 },
   portions: [],
 };
+
+describe("an amount as logged", () => {
+  it("names a portion or a counted thing in the singular for one or less, the plural for more", () => {
+    expect(amountLabel(oats, 1, { kind: "portion", id: "bowl" })).toBe("1 bowl");
+    expect(amountLabel(oats, 0.5, { kind: "portion", id: "bowl" })).toBe("0.5 bowl");
+    expect(amountLabel(oats, 2, { kind: "portion", id: "bowl" })).toBe("2 bowls");
+    expect(amountLabel(bar, 3, { kind: "count" })).toBe("3 bars");
+    expect(amountLabel(oats, 60, { kind: "unit", unit: "g" })).toBe("60 g");
+  });
+});
 
 describe("what an entry comes to", () => {
   it("scales the food's basis by grams, ounces, a portion or a count", () => {

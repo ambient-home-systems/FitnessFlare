@@ -15,7 +15,7 @@ const food: FoodSnapshot = {
   brand: null,
   basis: { amount: 50, unit: "g" },
   nutrients: { energy: 190, protein: 6.5 },
-  portions: [{ id: "bowl", name: "bowl", size: 45 }],
+  portions: [{ id: "bowl", name: "bowl", plural: "bowls", size: 45 }],
 };
 
 const choice = (fields: Partial<FoodChoice> = {}): FoodChoice => ({
@@ -56,7 +56,11 @@ describe("the amount the log sheet opens with", () => {
     });
     expect(firstAmount(choice())).toEqual({ quantity: 50, measure: { kind: "unit", unit: "g" } });
     expect(
-      firstAmount(choice({ food: { ...food, basis: { amount: 1, unit: "count", label: "bar" } } })),
+      firstAmount(
+        choice({
+          food: { ...food, basis: { amount: 1, unit: "count", label: "bar", plural: "bars" } },
+        }),
+      ),
     ).toEqual({ quantity: 1, measure: { kind: "count" } });
   });
 });
@@ -71,7 +75,9 @@ describe("comparing sources", () => {
   });
 
   it("keeps a counted food on its own basis", () => {
-    const bar = choice({ food: { ...food, basis: { amount: 1, unit: "count", label: "bar" } } });
+    const bar = choice({
+      food: { ...food, basis: { amount: 1, unit: "count", label: "bar", plural: "bars" } },
+    });
     expect(comparable(bar).per).toBe("basis");
   });
 });

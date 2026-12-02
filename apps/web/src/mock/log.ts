@@ -56,13 +56,13 @@ const OAT_MILK: FoodSnapshot = {
   brand: "Glen Farm",
   basis: { amount: 100, unit: "ml" },
   nutrients: { energy: 46, protein: 1, carbs: 6.7, fat: 1.5, fiber: 0.8, sugars: 3.2, sodium: 40 },
-  portions: [{ id: "oat-milk-glass", name: "glass", size: 250 }],
+  portions: [{ id: "oat-milk-glass", name: "glass", plural: "glasses", size: 250 }],
 };
 
 const OATCAKES: FoodSnapshot = {
   name: "Rough oatcakes",
   brand: "Hillside",
-  basis: { amount: 1, unit: "count", label: "oatcake" },
+  basis: { amount: 1, unit: "count", label: "oatcake", plural: "oatcakes" },
   nutrients: {
     energy: 45,
     protein: 1.1,
@@ -72,7 +72,7 @@ const OATCAKES: FoodSnapshot = {
     sugars: 0.1,
     sodium: 48,
   },
-  portions: [{ id: "oatcakes-pack", name: "pack", size: 10 }],
+  portions: [{ id: "oatcakes-pack", name: "pack", plural: "packs", size: 10 }],
 };
 
 const BARISTA: FoodSnapshot = {
@@ -121,7 +121,7 @@ export const CHOICES = {
       brand: null,
       basis: { amount: 240, unit: "ml" },
       nutrients: { energy: 140, protein: 2, carbs: 16, fat: 7, fiber: 2, sugars: 7, sodium: 100 },
-      portions: [{ id: "usda-cup", name: "cup", size: 240 }],
+      portions: [{ id: "usda-cup", name: "cup", plural: "cups", size: 240 }],
     },
     { id: "usda-2650001", mark: "usda" },
   ),

@@ -1,4 +1,4 @@
-import { type NutrientAmounts, newId, type ProviderFood } from "@fitnessflare/schema";
+import { type NutrientAmounts, newId, type ProviderFood, pluralOf } from "@fitnessflare/schema";
 import {
   amount,
   getJson,
@@ -93,14 +93,7 @@ export function mapUsdaFood(food: UsdaFood): ProviderFood | null {
     portions:
       // A serving in the basis's own unit only: grams for a mass basis, ml for a volume one.
       serving !== undefined && serving > 0 && (servingUnit === "g" || unit === "ml")
-        ? [
-            {
-              id: newId(),
-              name: text(food.householdServingFullText) ?? "serving",
-              size: serving,
-              isDefault: true,
-            },
-          ]
+        ? [servingOf(text(food.householdServingFullText) ?? "serving", serving)]
         : [],
   };
 }
@@ -138,3 +131,8 @@ export const usda: ProviderSource = {
     return found.filter((food) => food.barcode !== null && digits(food.barcode) === digits(code));
   },
 };
+
+/** The provider's serving as a portion; its plural is the guess, which the member may correct once it is saved. */
+function servingOf(name: string, size: number) {
+  return { id: newId(), name, plural: pluralOf(name), size, isDefault: true };
+}

@@ -1,4 +1,9 @@
-import { type BuiltInNutrientKey, formatAmount, NUTRIENTS } from "@fitnessflare/schema";
+import {
+  type BuiltInNutrientKey,
+  countedName,
+  formatAmount,
+  NUTRIENTS,
+} from "@fitnessflare/schema";
 import { Copy, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../../strings";
@@ -226,7 +231,6 @@ export function FoodScreen({
     return <ItemState state={food} onRetry={onRetry} />;
   }
   const f = food.food;
-  const basisUnit = f.basis.unit === "count" ? f.basis.label : strings.units[f.basis.unit];
   return (
     <>
       <div className="px-1">
@@ -264,7 +268,9 @@ export function FoodScreen({
                     p.name,
                     strings.today.amount(
                       formatAmount(p.size, f.basis.unit === "count" ? "g" : f.basis.unit),
-                      basisUnit,
+                      f.basis.unit === "count"
+                        ? countedName(p.size, { name: f.basis.label, plural: f.basis.plural })
+                        : strings.units[f.basis.unit],
                     ),
                   )}
                 </span>

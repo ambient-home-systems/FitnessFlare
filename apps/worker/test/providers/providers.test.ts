@@ -49,7 +49,7 @@ describe("Open Food Facts' products", () => {
     expect(food?.nutrients).not.toHaveProperty("fat");
     expect(food?.nutrients).not.toHaveProperty("alcohol");
     expect(food?.portions).toEqual([
-      expect.objectContaining({ name: "serving", size: 40, isDefault: true }),
+      expect.objectContaining({ name: "serving", plural: "servings", size: 40, isDefault: true }),
     ]);
   });
 

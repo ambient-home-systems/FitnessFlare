@@ -98,7 +98,7 @@ export function mapProduct(product: Product): ProviderFood | null {
     nutrients: nutrients as ProviderFood["nutrients"],
     portions:
       serving !== undefined && serving > 0 && servingUnit === unit
-        ? [{ id: newId(), name: "serving", size: serving, isDefault: true }]
+        ? [{ id: newId(), name: "serving", plural: "servings", size: serving, isDefault: true }]
         : [],
   };
 }

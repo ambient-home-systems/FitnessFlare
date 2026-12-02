@@ -51,7 +51,7 @@ async function makeFood(id: string) {
     barcode: null,
     basis: { amount: 100, unit: "g" },
     nutrients: { energy: 380, protein: 13, fiber: 10 },
-    portions: [{ id: newId(), name: "bowl", size: 45, isDefault: true }],
+    portions: [{ id: newId(), name: "bowl", plural: "bowls", size: 45, isDefault: true }],
     note: null,
     visibility: "household",
     source: "custom",
@@ -121,6 +121,29 @@ describe("an entry", () => {
     ).entry;
     expect(after.name).toBe("Porridge oats");
     expect(after.totals).toEqual(entry.totals);
+  });
+
+  it("keeps each portion's plural in its snapshot, and one logged before plurals reads with the guess", async () => {
+    // A day of its own, so the day tests below see none of this.
+    // A food of its own too: the test above took this one's portions away.
+    const fresh = newId();
+    await makeFood(fresh);
+    const entry = await log({ localDate: "2026-11-01", foodId: fresh });
+    expect(entry.snapshot.portions[0]).toMatchObject({ name: "bowl", plural: "bowls" });
+    // As an entry logged before T1.6 was stored: no plural anywhere.
+    await env.DB.prepare("UPDATE diary_entries SET basis = ? WHERE id = ?")
+      .bind(
+        JSON.stringify({
+          basis: { amount: 1, unit: "count", label: "oatcake" },
+          nutrients: { energy: 45 },
+          portions: [{ id: newId(), name: "packet", size: 10, isDefault: false }],
+        }),
+        entry.id,
+      )
+      .run();
+    const read = JSON.stringify(await (await as("GET", "/days/2026-11-01")).json());
+    expect(read).toContain('"plural":"oatcakes"');
+    expect(read).toContain('"plural":"packets"');
   });
 
   it("recomputes from its own snapshot when the quantity or the measure changes", async () => {
