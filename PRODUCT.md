@@ -42,7 +42,7 @@ It belongs to the household and runs on the household's own account; it is not a
 - Values are stored in one unit each and converted only for display; a member chooses their units, including kilocalories or kilojoules.
 - Terms the app uses: member, profile, Today, diary, entry, meal type, food, portion, meal, favourite, recent, water, container, goal, preset, weekly plan, energy target, macros, nutrients.
 - One household per install. Sign-up is by invitation only; the first person on an empty install is the owner.
-- Undecided: whether teenage members get different defaults (for example, no weight-loss goal modes, or weight hidden by default). The safety floor on the energy target applies to everyone.
+- Members under 18 (the owner's decision of 2 Dec 2026): the energy formula is the one with a band for their age, the goal modes that lose weight are not offered, and the safety floor on the energy target cannot be turned off or lowered. The app says why in one plain line, and nothing else differs or is hidden. The safety floor applies to everyone.
 
 ## Brand Commitments
 
