@@ -237,7 +237,7 @@ Sizes are from the tokens, given at the default 17 px body. Weights come from th
 - **Footnote** (13 px): units and small print, a row's portion ("60 g"), macro labels and amounts, "kcal left".
 - **Caption** (600, 12 px): tab labels.
 
-The sketch set meal card headings at 17 px bold, while the tokens name title 3 for section titles. Which one a meal card heading uses is left to Today's mock (T1.2), which draws the first meal card.
+The sketch set meal card headings at 17 px bold, while the tokens name title 3 for section titles. Today's mock (T1.2) uses body, bold, as the sketch does: a meal card is a group of rows, not a section of the page, and title 3 stays for section titles such as the groups on All nutrients.
 
 ### Named Rules
 **The Dynamic Type Rule.** Text is sized in rem from the type tokens, so it follows the member's text-size setting. No font size in pixels in a component.
@@ -322,13 +322,19 @@ T0.11 built the shell and the Phase 0 screens from the approved sketch, read thr
 - **Signed-in screens with no navigation** (signing in, accepting an invitation, the passkey prompt after signing up): the app's name in accent subhead over the large title, then the cards.
 
 ### The energy ring (signature)
-The first card on Today. A ring 132 px across with a 12 px stroke, starting at the top and running clockwise: the track in accent-tint, the arc in accent. Inside it, the energy left in title 1 ink, with "kcal left" under it in footnote secondary ink. Beside it, three rows (Goal, Food, Water) with the label in secondary ink on the left and the number in ink on the right. Below it, the macro bars and the coach's line. What the ring shows when the member is over the target is left to Today's mock (T1.2); it must say so in words as well as in shape.
+The first card on Today. A ring 132 px across with a 12 px stroke, starting at the top and running clockwise: the track in accent-tint, the arc in accent. Inside it, the energy left in title 1 ink, with "kcal left" under it in footnote secondary ink. Beside it, three rows (Goal, Food, Water) with the label in secondary ink on the left and the number in ink on the right. Below it, the macro bars and the coach's line. Over the target (T1.2), the ring is full and a second arc in the coach's amber laps it from the top for the amount over, at most one more turn; inside, the amount over in ink and "kcal over". The words say it as well as the shape. The amber arc is told from the teal by hue and by those words; its contrast is checked against the card. With no target there is no ring: the energy eaten in title 1, "kcal eaten" under it, and the ways to get a target. The Goal row is a button that opens "How today's target is worked out".
 
 ### Macro bars
 Three equal columns, protein, carbs, fat. Each has its name in footnote ink, semibold; a 6 px bar with pill ends, the track in rule and the fill in the macro's colour; and "eaten / goal g" under it in footnote secondary ink.
 
 ### The coach's line
-One short sentence at the foot of the energy card in subhead. The finding is in warn and bold ("Protein is 48 g behind."); the suggestion that follows is in secondary ink. It is a coach, not a judge: plain about the number, never shaming.
+One short sentence at the foot of the energy card in subhead. The finding is in warn and bold ("Protein is 48 g behind."); the suggestion that follows is in secondary ink. It is a coach, not a judge: plain about the number, never shaming. "You are on target for today." is in ink, bold: amber is for behind and over (T1.2).
+
+### Nutrient rows (T1.2)
+On Today's nutrients card and All nutrients: the name in body, the amount on the right in secondary ink, and against a goal a 6 px bar with the reading under it in footnote ("48 g to go", "400 mg under your limit") and the goal on the right. Protein, carbs and fat keep their own colours; every other bar is in the accent. Over a limit or a target the reading is in warn and semibold. An unknown amount is a dash, named "Not known" for assistive technology.
+
+### The Undo band (T1.2)
+After a delete, or water added from a button, a band floats the tab bar's height up for five seconds: the card colour with the overlay shadow, what happened on the left and "Undo" in the accent on the right. It is an overlay, so it takes the overlay shadow, and it is a status, not a notice.
 
 ### Screen states
 Every screen handles loading, empty, error and offline. As built in T0.11:

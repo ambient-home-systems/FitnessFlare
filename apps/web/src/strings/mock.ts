@@ -13,8 +13,18 @@ export const mockStrings = {
     themeLight: "Light",
     themeDark: "Dark",
     phase0: "Phase 0",
+    phase1: "Phase 1",
   },
   screens: {
+    today: {
+      name: "Today",
+      detail:
+        "The day: what is left, the meals, water and nutrients, and the sheets they open. New in T1.2, for review.",
+    },
+    allNutrients: {
+      name: "All nutrients",
+      detail: "Every nutrient for the day, from Today's nutrients card. New in T1.2.",
+    },
     shell: {
       name: "The shell",
       detail:
@@ -80,12 +90,116 @@ export const mockStrings = {
     all: "All mock screens",
   },
   placeholder: {
-    today: "Today, with the diary, the energy ring and water, is drawn in T1.2.",
+    today: "Today is drawn on its own mock screen, listed under Phase 1 on the index (T1.2).",
     foods: "Foods and the food editor are drawn in T1.4.",
     log: "Adding food, with search, recent foods and scanning, is drawn in T1.3.",
     goals: "Goals, presets and the weekly plan are drawn in T1.5.",
   },
   scenes: {
+    today: {
+      midday: [
+        "Midday, behind",
+        "Monday at lunchtime, as the approved sketch shows it: breakfast and lunch logged, dinner to come. Protein is behind, and the coach names a recent food that fits. The tea states no energy, so its row shows a dash.",
+      ],
+      full: [
+        "Full day, under",
+        "The whole day logged, under the target. Dinner is a logged meal, shown closed. Nothing is far enough off for the coach to say anything.",
+      ],
+      "meal-open": [
+        "Logged meal open",
+        "The stir-fry pressed open: its three items, and Delete all.",
+      ],
+      loading: ["Loading", "While the day arrives."],
+      "new-member": [
+        "New member",
+        "Nothing logged and no profile: no target, so no ring. The US units and the built-in water button.",
+      ],
+      empty: [
+        "Nothing logged",
+        "A target, and nothing logged yet: the meal cards are their headers alone.",
+      ],
+      "on-target": ["On target", "Within 5% of the target: the coach says so."],
+      over: [
+        "Over",
+        "Over the target: the ring is full and an amber arc laps it, and the number inside is the amount over.",
+      ],
+      limit: [
+        "Limit passed",
+        "Sodium is over its limit: the coach says so, and the row reads it in words.",
+      ],
+      "behind-no-suggestion": [
+        "Behind, no suggestion",
+        "Protein is behind, and none of Alex's recent foods would give enough of it.",
+      ],
+      past: [
+        "A day before",
+        "Sunday, over the target: the title is Yesterday and the coach speaks in the past tense.",
+      ],
+      future: ["A day after", "Tuesday, with breakfast planned: no coach on a day to come."],
+      weekday: ["Further back", "Friday: the title is the weekday, and Today leads back."],
+      "water-no-goal": [
+        "Water, no goal",
+        "No water goal, and two containers: the total alone and Other amount.",
+      ],
+      "water-reached": ["Water reached", "The water goal is reached."],
+      kilojoules: [
+        "Kilojoules",
+        "Energy in kJ and water in ml: every number follows, nothing stored changes.",
+      ],
+      error: ["Error", "The day did not load."],
+      offline: [
+        "Offline",
+        "No connection: the day the phone saved, and water and copying say they need a connection.",
+      ],
+      "signed-out": [
+        "Signed out",
+        "A request found the session had ended. The day stays on screen.",
+      ],
+      entry: [
+        "Entry sheet",
+        "An entry pressed: its amount, unit, meal and note, with what it comes to.",
+      ],
+      "entry-saving": ["Entry saving", "Save pressed and waiting."],
+      "entry-failed": ["Entry not saved", "The save failed: what was typed stays."],
+      "entry-conflict": [
+        "Entry changed elsewhere",
+        "The save named an old version (409): the sheet shows the entry as it now stands.",
+      ],
+      "entry-discard": [
+        "Discard changes?",
+        "The sheet was closed with a change unsaved: it asks first.",
+      ],
+      deleted: [
+        "Deleted, with Undo",
+        "An entry was deleted: the band at the foot offers Undo for five seconds.",
+      ],
+      "water-added": ["Water added", "A glass was added from its button: the same Undo band."],
+      "water-other": ["Other amount", "More pressed: the fourth container, and another amount."],
+      "water-entries": ["The day's water", "The total pressed: each drink, to change or delete."],
+      copy: ["Copy from another day", "Yesterday first, with every meal ticked."],
+      breakdown: [
+        "Target worked out",
+        "The Goal row pressed: how today's target is worked out. The goal mode set it.",
+      ],
+      "breakdown-floor": [
+        "Floor raised it",
+        "Mostly sitting and losing steadily: the safety floor raised the target to resting energy.",
+      ],
+      "breakdown-typed": [
+        "A typed goal",
+        "Alex typed 2,000 kcal: that sets the target, and the calculation follows for comparison.",
+      ],
+    },
+    allNutrients: {
+      full: [
+        "Midday",
+        "Monday at lunchtime: every nutrient, grouped, with Alex's own Omega-3 last.",
+      ],
+      empty: ["Nothing logged", "Nothing logged yet: dashes, and the goals."],
+      loading: ["Loading", "While the day arrives."],
+      error: ["Error", "The day did not load."],
+      offline: ["Offline", "No connection: what the phone saved."],
+    },
     shell: {
       own: ["Signed in", "Alex, signed in, on their own data: the only data anyone sees."],
       loading: [

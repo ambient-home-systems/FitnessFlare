@@ -67,6 +67,8 @@ const GRAPHIC_PAIRS: [mark: string, background: string][] = [
   ["--ff-protein", "--ff-surface"],
   ["--ff-carbs", "--ff-surface"],
   ["--ff-fat", "--ff-surface"],
+  // The amber arc that laps the energy ring when the day is over its target (T1.2).
+  ["--ff-warn", "--ff-surface"],
   ["--ff-focus", "--ff-surface"],
   ["--ff-focus", "--ff-ground"],
   ["--ff-focus", "--ff-surface-sunk"],
