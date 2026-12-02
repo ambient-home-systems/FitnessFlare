@@ -366,7 +366,7 @@ describe("a member under 18", () => {
     expect(eighteen.target).toBeCloseTo(1608.75 * 1.2 * 0.9, 9);
   });
 
-  it("gives no formula target under 10; a typed goal is raised to the minimum", () => {
+  it("gives no formula target under 10, and uses a typed goal as typed", () => {
     const child = energyTarget({
       day: DAY,
       birthDate: "2018-01-01",
@@ -388,7 +388,9 @@ describe("a member under 18", () => {
       settings: { ...DEFAULT_CALCULATION_SETTINGS, formula: "oxford" },
       energy: { kind: "typed", kcal: 1100 },
     });
-    expect(typed.typed).toEqual({ kcal: 1100, underFloor: true, raisedTo: 1200 });
+    expect(typed.typed).toEqual({ kcal: 1100, underFloor: false, raisedTo: null });
+    expect(typed.target).toBe(1100);
+    expect(typed.setBy).toBe("typed");
   });
 
   it("refuses saving what is not offered, and allows it at 18 or with no birth date", () => {
