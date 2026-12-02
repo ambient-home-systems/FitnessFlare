@@ -14,7 +14,7 @@ import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { CASES, type TableCase } from "./cases";
-import { ACTORS, type ActorName, type Cast, expected, seedCast } from "./cast";
+import { ACTORS, type ActorName, type Cast, expected, FIXTURE_DATE, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
 
 // The permission matrix, per route (implementation plan §4.7). Every route
@@ -131,10 +131,15 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
     const tableCase: TableCase = CASES[row.table];
     id = await tableCase.seed(profileId, profileId);
   }
+  // A favourite names a food the owner can see: one of their own.
+  const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
   return row.path
     .replace(":profileId", profileId)
     .replace(":token", "not-a-token")
     .replace(":id", id)
+    .replace(":foodId", foodId)
+    .replace(":date", FIXTURE_DATE)
+    .replace(":code", "5012345678900")
     .replace("/auth/*", "/auth/get-session");
 }
 

@@ -137,6 +137,8 @@ Every setting the deploys read. Later tasks add theirs here.
 | `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
 | `AUTH_MODE`, `DEV_MEMBER_EMAIL`, `DEV_CREDENTIAL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
 | `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
+| `USDA_API_KEY` | Secret, optional | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the Worker's USDA search (T1.9). Without it, USDA answers "unavailable" and Open Food Facts still works |
+| `PROVIDER_CONTACT` | Secret, optional | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the User-Agent sent to food providers (T1.9): `FitnessFlare/1.0 (<contact>)`, as Open Food Facts asks. A secret only so the address stays out of the public repository and logs |
 
 ## Local sign-in
 
@@ -145,6 +147,14 @@ Every setting the deploys read. Later tasks add theirs here.
 To skip signing in while working on the app, add `AUTH_MODE=dev` and `DEV_MEMBER_EMAIL` to `.dev.vars` (both are in the example, commented out). Every request to `localhost` is then signed in as that address: the owner on an empty local database, otherwise the member with that address. It works on `localhost` only; on any other hostname the setting does nothing. A browser that has a session cookie is signed in by the session instead.
 
 Wrangler does not read these from `.dev.vars` itself: because `wrangler.jsonc` declares `secrets.required`, it loads only `APP_ORIGIN` and `AUTH_SECRET` from the file and drops every other line (`--env-file` is filtered the same way). `pnpm dev` and `pnpm dev:worker` start Wrangler through `scripts/dev-worker.mjs`, which reads `AUTH_MODE`, `DEV_MEMBER_EMAIL` and `DEV_CREDENTIAL` from `.dev.vars` and passes them as `--var` flags; Wrangler lists them as "(hidden)". They are kept out of `secrets.required`, which every deploy checks, and out of `vars`, which every deploy would carry. A bare `wrangler dev` starts without them, and every request is then unauthenticated. A new local-only setting is added to `LOCAL_ONLY` in that script.
+
+## Food providers (T1.9)
+
+Searching online asks Open Food Facts and USDA FoodData Central; looking up a barcode asks Open Food Facts. Each answer is kept in the Workers cache for a day, by provider and query.
+
+- **USDA needs a key**, free, from https://fdc.nal.usda.gov/api-key-signup. It allows 1,000 requests an hour. Add it as the `USDA_API_KEY` secret of the `staging` and `production` environments (GitHub: **Settings** > **Environments** > the environment > **Add environment secret**). The next deploy sets it on the Worker. Until then USDA answers "unavailable", which the screens show beside Open Food Facts' results.
+- **Open Food Facts asks for a contact address** in the User-Agent. Add one as the `PROVIDER_CONTACT` secret of both environments: an address you are happy for them to write to about traffic from the install. Without it the app sends its name alone.
+- For local work, both can go in `.dev.vars` (see `.dev.vars.example`); `scripts/dev-worker.mjs` passes them on.
 
 ## Members, invitations and reset links
 

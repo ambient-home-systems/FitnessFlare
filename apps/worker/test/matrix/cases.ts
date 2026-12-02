@@ -1,18 +1,51 @@
 import { env } from "cloudflare:workers";
-import { newId } from "@fitnessflare/schema";
+import { addDays, DEFAULT_SETTINGS, newId } from "@fitnessflare/schema";
 import { expect } from "vitest";
 import {
   createAsset,
+  createDiaryEntry,
+  createFood,
+  createMealType,
   createWaterEntry,
   deleteAsset,
+  deleteDiaryEntry,
+  deleteFood,
+  deleteMealType,
+  deleteProfile,
+  deleteSettingsRow,
   deleteWaterEntry,
+  deleteWeightEntry,
   getAsset,
+  getDiaryEntry,
+  getFavourite,
+  getFood,
+  getMealType,
+  getProfile,
+  getSettingsRow,
   getWaterEntry,
+  getWeightEntry,
+  insertSettings,
   listAssets,
+  listDiaryEntries,
+  listFavourites,
+  listFoods,
+  listMealTypes,
+  listProfiles,
+  listSettingsRows,
   listWaterEntries,
+  listWeightEntries,
+  putProfile,
+  removeFavourite,
   type Scope,
+  saveWeightEntry,
+  starFood,
   storeAssetContent,
+  updateDiaryEntry,
+  updateFood,
+  updateMealType,
+  updateSettingsRow,
   updateWaterEntry,
+  updateWeightEntry,
 } from "../../src/data";
 import type { PolicyTable } from "../../src/data/core/policy";
 import { FIXTURE_DATE } from "./cast";
@@ -36,12 +69,64 @@ export type TableCase = {
   get(scope: Scope, id: string): Promise<{ id: string } | null>;
   /** Creates a row with this ID. */
   create(scope: Scope, id: string): Promise<void>;
-  /** Changes a row last seen at version 1. */
-  update(scope: Scope, id: string): Promise<void>;
+  /** Changes a row last seen at version 1. Left out for a table whose rows are made and removed only. */
+  update?(scope: Scope, id: string): Promise<void>;
+  /**
+   * A household library table (§4.2): inserts a row the household may read,
+   * and reads one through the scope's library, as another member would.
+   * `seed` makes a private row.
+   */
+  household?: {
+    seedShared(profileId: string): Promise<string>;
+    read(scope: Scope, id: string): Promise<{ id: string } | null>;
+  };
   remove(scope: Scope, id: string): Promise<void>;
 };
 
 export const SYSTEM = "system" as const;
+
+/** A full-text index (§6.3): no helper reads it as a table; it is read through `search()`. */
+export const INDEX = "index" as const;
+
+const now = () => new Date().toISOString();
+
+/** Inserts a food straight into the database: private unless said otherwise. */
+async function insertFood(ownerId: string, visibility: "private" | "household" = "private") {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO foods (id, owner_member_id, name, brand, barcode, source, source_id, visibility, basis_amount, basis_unit, basis_label, energy_kcal, protein_g, carbs_g, fat_g, nutrients, portions, notes, version, created_at, updated_at)
+     VALUES (?, ?, 'Matrix oats', NULL, NULL, 'custom', NULL, ?, 100, 'g', NULL, 380, 13, 60, 7, '{}', '[]', NULL, 1, ?, ?)`,
+  )
+    .bind(id, ownerId, visibility, now(), now())
+    .run();
+  return id;
+}
+
+/** Inserts a custom meal type straight into the database. */
+async function insertMealType(ownerId: string) {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO meal_types (id, member_id, name, system_key, default_time, sort, hidden, version, created_at, updated_at)
+     VALUES (?, ?, 'Matrix meal', NULL, NULL, 9, 0, 1, ?, ?)`,
+  )
+    .bind(id, ownerId, now(), now())
+    .run();
+  return id;
+}
+
+/** Each weight seeded on a day of its own: a member has one weight a day. */
+let weightDay = 0;
+
+const FOOD_BODY = {
+  name: "Matrix rice",
+  brand: null,
+  barcode: null,
+  basis: { amount: 100, unit: "g" as const },
+  nutrients: { energy: 130, protein: 2.7, carbs: 28, fat: 0.3 },
+  portions: [],
+  note: null,
+  visibility: "household" as const,
+};
 
 /** The content of every asset the matrix makes: small, since R2 is not what it tests. */
 const ASSET_CONTENT = new TextEncoder().encode("a matrix track");
@@ -123,4 +208,212 @@ export const CASES = {
     },
     remove: (scope, id) => deleteWaterEntry(scope, id),
   },
-} as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM>;
+
+  profiles: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO profiles (id, member_id, effective_from, birth_date, sex, height_cm, goal_weight_kg, version, created_at, updated_at)
+         VALUES (?, ?, ?, '1985-03-14', 'female', 170, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listProfiles(scope),
+    get: (scope, id) => getProfile(scope, id),
+    async create(scope, id) {
+      const result = await putProfile(scope, {
+        id,
+        effectiveFrom: FIXTURE_DATE,
+        birthDate: null,
+        sex: null,
+        heightCm: 180,
+        goalWeightKg: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await putProfile(scope, {
+        id,
+        version: 1,
+        effectiveFrom: FIXTURE_DATE,
+        birthDate: null,
+        sex: null,
+        heightCm: 181,
+        goalWeightKg: 70,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteProfile(scope, id),
+  },
+
+  member_settings: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO member_settings (id, member_id, settings, version, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)`,
+      )
+        .bind(id, profileId, JSON.stringify(DEFAULT_SETTINGS), now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listSettingsRows(scope),
+    get: (scope, id) => getSettingsRow(scope, id),
+    async create(scope, id) {
+      expect(await insertSettings(scope, id, DEFAULT_SETTINGS)).not.toBeNull();
+    },
+    async update(scope, id) {
+      const metric = {
+        ...DEFAULT_SETTINGS,
+        units: { ...DEFAULT_SETTINGS.units, energy: "kj" as const },
+      };
+      expect(await updateSettingsRow(scope, id, 1, metric)).not.toBeNull();
+    },
+    remove: (scope, id) => deleteSettingsRow(scope, id),
+  },
+
+  weight_entries: {
+    async seed(profileId) {
+      const id = newId();
+      weightDay += 1;
+      await env.DB.prepare(
+        `INSERT INTO weight_entries (id, member_id, local_date, weight_kg, logged_at, version, created_at, updated_at)
+         VALUES (?, ?, ?, 80, ?, 1, ?, ?)`,
+      )
+        .bind(id, profileId, addDays(FIXTURE_DATE, -weightDay), now(), now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listWeightEntries(scope, "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getWeightEntry(scope, id),
+    async create(scope, id) {
+      weightDay += 1;
+      const day = addDays(FIXTURE_DATE, 1000 + weightDay);
+      expect(await saveWeightEntry(scope, { id, localDate: day, weightKg: 81 })).toHaveProperty(
+        "created",
+      );
+    },
+    async update(scope, id) {
+      expect(await updateWeightEntry(scope, id, 1, 79.5)).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteWeightEntry(scope, id),
+  },
+
+  // A private food by default; `household` seeds one the household reads.
+  foods: {
+    seed: (profileId) => insertFood(profileId),
+    list: (scope) => listFoods(scope),
+    get: (scope, id) => getFood(scope, id),
+    async create(scope, id) {
+      const result = await createFood(scope, {
+        id,
+        ...FOOD_BODY,
+        source: "custom",
+        sourceId: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateFood(scope, id, {
+        version: 1,
+        ...FOOD_BODY,
+        name: "Matrix rice, boiled",
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteFood(scope, id),
+    household: {
+      seedShared: (profileId) => insertFood(profileId, "household"),
+      read: (scope, id) => getFood(scope, id),
+    },
+  },
+  foods_fts: INDEX,
+
+  // Starring a food is made and unmade, never changed.
+  favorites: {
+    async seed(profileId) {
+      const foodId = await insertFood(profileId);
+      const id = newId();
+      await env.DB.prepare(
+        "INSERT INTO favorites (id, member_id, food_id, created_at) VALUES (?, ?, ?, ?)",
+      )
+        .bind(id, profileId, foodId, now())
+        .run();
+      return id;
+    },
+    list: (scope) => listFavourites(scope),
+    get: (scope, id) => getFavourite(scope, id),
+    async create(scope, id) {
+      const foodId = await insertFood(scope.profileId);
+      expect(await starFood(scope, foodId, id)).toBe(true);
+    },
+    remove: (scope, id) => removeFavourite(scope, id),
+  },
+
+  meal_types: {
+    seed: (profileId) => insertMealType(profileId),
+    list: (scope) => listMealTypes(scope),
+    get: (scope, id) => getMealType(scope, id),
+    async create(scope, id) {
+      const result = await createMealType(scope, {
+        id,
+        name: "Second breakfast",
+        defaultTime: null,
+        sort: 10,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateMealType(scope, id, { version: 1, name: "Elevenses" })).toHaveProperty(
+        "updated",
+      );
+    },
+    async remove(scope, id) {
+      await deleteMealType(scope, id, {});
+    },
+  },
+
+  diary_entries: {
+    async seed(profileId) {
+      const mealTypeId = await insertMealType(profileId);
+      const id = newId();
+      const snapshot = JSON.stringify({
+        basis: { amount: 100, unit: "g" },
+        nutrients: { energy: 380, protein: 13 },
+        portions: [],
+      });
+      await env.DB.prepare(
+        `INSERT INTO diary_entries (id, member_id, local_date, meal_type_id, sort, food_id, portion_id, meal_log_id, quantity, unit_label, factor, name, brand, basis, energy_kcal, protein_g, carbs_g, fat_g, note, logged_at, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 0, NULL, NULL, NULL, 60, 'g', 0.6, 'Matrix oats', NULL, ?, 228, 7.8, NULL, NULL, NULL, ?, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, mealTypeId, snapshot, now(), now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listDiaryEntries(scope, FIXTURE_DATE),
+    get: (scope, id) => getDiaryEntry(scope, id),
+    async create(scope, id) {
+      const [foodId, mealTypeId] = await Promise.all([
+        insertFood(scope.profileId),
+        insertMealType(scope.profileId),
+      ]);
+      const result = await createDiaryEntry(scope, {
+        id,
+        localDate: FIXTURE_DATE,
+        mealTypeId,
+        foodId,
+        quantity: 50,
+        measure: { kind: "unit", unit: "g" },
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateDiaryEntry(scope, id, { version: 1, quantity: 90 })).toHaveProperty(
+        "updated",
+      );
+    },
+    remove: (scope, id) => deleteDiaryEntry(scope, id),
+  },
+} as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;

@@ -14,10 +14,14 @@ import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./da
 import { errorBody } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
+import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
+import { favouriteRoutes, foodRoutes } from "./routes/foods";
 import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
+import { providerRoutes } from "./routes/providers";
 import { waterRoutes } from "./routes/water";
 
 /**
@@ -65,8 +69,17 @@ export function createApp() {
     .use(readOnlyReads)
     .route("/me", meRoutes)
     .route("/admin", adminRoutes)
+    .route("/providers", providerRoutes)
     .route("/profiles/:profileId/water-entries", waterRoutes)
-    .route("/profiles/:profileId/assets", assetRoutes);
+    .route("/profiles/:profileId/assets", assetRoutes)
+    .route("/profiles/:profileId/profile", profileRoutes)
+    .route("/profiles/:profileId/settings", settingsRoutes)
+    .route("/profiles/:profileId/weight-entries", weightRoutes)
+    .route("/profiles/:profileId/foods", foodRoutes)
+    .route("/profiles/:profileId/favorites", favouriteRoutes)
+    .route("/profiles/:profileId/days", dayRoutes)
+    .route("/profiles/:profileId/diary-entries", diaryEntryRoutes)
+    .route("/profiles/:profileId/meal-types", mealTypeRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

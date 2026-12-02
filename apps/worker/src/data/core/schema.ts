@@ -188,3 +188,202 @@ export const assets = sqliteTable(
   },
   (table) => [index("assets_member_idx").on(table.memberId)],
 );
+
+// PHASE 1 (implementation plan §6.2). Each member's own, unless it says so.
+
+/**
+ * What the energy formulas need about the member (T1.7). Dated: a change
+ * applies from `effective_from`, and earlier days keep the row they had, so
+ * the profile for a day is the latest row on or before it. Every field may
+ * be empty. `sex` is checked by the shared schema.
+ */
+export const profiles = sqliteTable(
+  "profiles",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    effectiveFrom: text("effective_from").notNull(),
+    birthDate: text("birth_date"),
+    sex: text("sex"),
+    heightCm: real("height_cm"),
+    goalWeightKg: real("goal_weight_kg"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("profiles_member_from_idx").on(table.memberId, table.effectiveFrom)],
+);
+
+/**
+ * The member's settings (T1.7): one JSON object, checked against the shared
+ * schema on every write and every read. The latest row is the one in force.
+ */
+export const memberSettings = sqliteTable(
+  "member_settings",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    settings: text("settings").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("member_settings_member_idx").on(table.memberId, table.createdAt)],
+);
+
+/** A body weight on a day (T1.7): one per member per day; saving again replaces it. */
+export const weightEntries = sqliteTable(
+  "weight_entries",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    weightKg: real("weight_kg").notNull(),
+    loggedAt: text("logged_at").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("weight_entries_member_date_unique").on(table.memberId, table.localDate)],
+);
+
+/**
+ * A food in the household library (T1.8): seen by every member unless its
+ * maker marks it private, and changed by its maker alone. Nutrients are
+ * stated once, against the basis. Energy is required; protein, carbs and fat
+ * are null when the food does not state them (unknown, not zero), and every
+ * other nutrient is a key of `nutrients` or absent. `portions` is a JSON list
+ * (at most 20), each a name and a size in the basis unit. A provider's food
+ * keeps its `source` and `source_id`, so one maker never saves it twice.
+ * Searched through `foods_fts`, kept in step by triggers (a custom migration).
+ */
+export const foods = sqliteTable(
+  "foods",
+  {
+    id: text("id").primaryKey(),
+    ownerMemberId: text("owner_member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    barcode: text("barcode"),
+    source: text("source").notNull(),
+    sourceId: text("source_id"),
+    visibility: text("visibility").notNull().default("household"),
+    basisAmount: real("basis_amount").notNull(),
+    basisUnit: text("basis_unit").notNull(),
+    basisLabel: text("basis_label"),
+    energyKcal: real("energy_kcal").notNull(),
+    proteinG: real("protein_g"),
+    carbsG: real("carbs_g"),
+    fatG: real("fat_g"),
+    nutrients: text("nutrients").notNull().default("{}"),
+    portions: text("portions").notNull().default("[]"),
+    notes: text("notes"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("foods_owner_source_unique").on(table.ownerMemberId, table.source, table.sourceId),
+    index("foods_owner_barcode_idx").on(table.ownerMemberId, table.barcode),
+    index("foods_barcode_idx").on(table.barcode),
+    index("foods_visibility_idx").on(table.visibility),
+  ],
+);
+
+/** A food the member starred (T1.8). Meals join it with T1.11. */
+export const favorites = sqliteTable(
+  "favorites",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    foodId: text("food_id")
+      .notNull()
+      .references(() => foods.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("favorites_member_food_unique").on(table.memberId, table.foodId)],
+);
+
+/**
+ * A meal type (T1.10). Four built-in ones per member (`system_key`), made
+ * on the member's first diary read or write; they can be hidden, not renamed
+ * or deleted. `default_time` (`HH:MM`) may be empty: never suggested.
+ */
+export const mealTypes = sqliteTable(
+  "meal_types",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    systemKey: text("system_key"),
+    defaultTime: text("default_time"),
+    sort: integer("sort").notNull(),
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("meal_types_member_system_unique")
+      .on(table.memberId, table.systemKey)
+      .where(sql`${table.systemKey} IS NOT NULL`),
+  ],
+);
+
+/**
+ * A diary entry (T1.10): a snapshot of what was eaten. `basis` is the food
+ * as it was (basis, nutrients per basis, portions), and the four totals are
+ * columns so reports can sum them; protein, carbs and fat are null when the
+ * food did not state them. `unit_label` is the measure's unit, `count`, or
+ * `portion` with `portion_id`. A meal type in use cannot be deleted without
+ * moving or deleting its entries first (no cascade).
+ */
+export const diaryEntries = sqliteTable(
+  "diary_entries",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    mealTypeId: text("meal_type_id")
+      .notNull()
+      .references(() => mealTypes.id),
+    sort: integer("sort").notNull(),
+    foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
+    portionId: text("portion_id"),
+    mealLogId: text("meal_log_id"),
+    quantity: real("quantity").notNull(),
+    unitLabel: text("unit_label").notNull(),
+    factor: real("factor").notNull(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    basis: text("basis").notNull(),
+    energyKcal: real("energy_kcal").notNull(),
+    proteinG: real("protein_g"),
+    carbsG: real("carbs_g"),
+    fatG: real("fat_g"),
+    note: text("note"),
+    loggedAt: text("logged_at").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("diary_entries_member_date_idx").on(table.memberId, table.localDate),
+    index("diary_entries_meal_type_idx").on(table.mealTypeId),
+    index("diary_entries_food_idx").on(table.foodId),
+  ],
+);

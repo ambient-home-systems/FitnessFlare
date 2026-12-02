@@ -20,6 +20,26 @@ export const LIMITS = {
    * content arrives as one request.
    */
   assetBytes: 100_000_000,
+  /** Diary entries on one day (feature spec §1.6). */
+  entriesPerDay: 200,
+  /** Portions on one food. */
+  portionsPerFood: 20,
+  /** Meal types, the four built-in ones included. */
+  mealTypes: 12,
+  /** An amount logged, in the food's basis: more than 0 and at most this. */
+  loggedAmount: 100_000,
+  /** A food's basis amount, and a portion's size, in its unit. */
+  basisAmount: 100_000,
+  /** A nutrient's amount per basis, in its own unit: kcal, g, mg or µg. */
+  nutrientAmount: 1_000_000,
+  /** A body weight, in kilograms. */
+  weightKg: { min: 20, max: 500 },
+  /** A height, in centimetres. */
+  heightCm: { min: 50, max: 272 },
+  /** Characters a food search takes. */
+  searchLength: 100,
+  /** A barcode, in digits. */
+  barcodeDigits: 14,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

@@ -1,11 +1,13 @@
 import { Id, type MemberRole } from "@fitnessflare/schema";
 import {
   and,
+  desc,
   eq,
   getTableColumns,
   getTableName,
   type InferInsertModel,
   type InferSelectModel,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -13,7 +15,14 @@ import type { BatchItem } from "drizzle-orm/batch";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { bucket, type Database, type Orm, orm } from "./database";
 import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./errors";
-import { isProfilePolicy, type ProfileTable, type ProfileTablePolicy, policyFor } from "./policy";
+import {
+  isIndexPolicy,
+  isProfilePolicy,
+  POLICY,
+  type ProfileTable,
+  type ProfileTablePolicy,
+  policyFor,
+} from "./policy";
 import { idempotencyKeys } from "./schema";
 
 // SCOPES: an actor's opened view of their own profile (implementation plan
@@ -57,6 +66,8 @@ type ProfileTableInfo = {
   readonly policy: ProfileTablePolicy;
   readonly id: Column;
   readonly owner: Column;
+  /** For a household library table: the column that says the household may read a row. */
+  readonly household: Column | undefined;
   readonly createdBy: Column | undefined;
   readonly createdAt: Column | undefined;
   readonly updatedAt: Column | undefined;
@@ -84,11 +95,16 @@ function profileTable(table: SQLiteTable): ProfileTableInfo | null {
     if (id === undefined || owner === undefined) {
       throw new Error(`The table ${name} has no id or no ${policy.owner} column`);
     }
+    const household = policy.household === undefined ? undefined : find(policy.household);
+    if (policy.household !== undefined && household === undefined) {
+      throw new Error(`The table ${name} has no ${policy.household} column`);
+    }
     info = {
       name,
       policy,
       id,
       owner,
+      household,
       createdBy: find("created_by_member_id"),
       createdAt: find("created_at"),
       updatedAt: find("updated_at"),
@@ -208,6 +224,61 @@ export class Scope {
   }
 
   /**
+   * Starts a select of the household library (§4.2): the profile's own rows
+   * of the table and every row another member made and did not mark
+   * private, filtered further by any conditions. Only a household library
+   * table has one. Read only: writes reach the profile's own rows alone.
+   */
+  library<T extends SQLiteTable>(table: T, ...where: (SQL | undefined)[]) {
+    const info = this.#check(table, "read");
+    return this.#orm
+      .select()
+      .from(table)
+      .where(and(this.#visible(info), ...where));
+  }
+
+  /** Rows of a household library table this profile may read: its own, and the household's. */
+  #visible(info: ProfileTableInfo): SQL {
+    if (info.household === undefined) {
+      throw new Error(`${info.name} is not a household library table`);
+    }
+    return or(this.#own(info), eq(info.household.column, "household")) as SQL;
+  }
+
+  /**
+   * Searches a household library table through its full-text index (§6.3):
+   * the rows `library()` would give whose indexed text matches, the
+   * profile's own first, then by `orderBy`. `match` is an FTS5 query the
+   * repository has already quoted; it goes in as a bound parameter, never as
+   * SQL.
+   */
+  search<T extends SQLiteTable>(table: T, match: string, limit: number, orderBy: SQLiteColumn) {
+    const info = this.#check(table, "read");
+    const index = Object.entries(POLICY).find(
+      ([, entry]) => isIndexPolicy(entry) && entry.indexOf === info.name,
+    )?.[0];
+    if (index === undefined) throw new Error(`${info.name} has no full-text index`);
+    const indexed = sql`${sql.identifier(info.name)}.rowid IN (SELECT rowid FROM ${sql.identifier(index)} WHERE ${sql.identifier(index)} MATCH ${match})`;
+    return this.#orm
+      .select()
+      .from(table)
+      .where(and(this.#visible(info), indexed))
+      .orderBy(desc(sql`${info.owner.column} = ${this.profileId}`), orderBy)
+      .limit(limit);
+  }
+
+  /**
+   * Runs reads made by this scope's `rows()`, `library()` and `search()` as
+   * one batch: one round trip (§6.4's day view is two at most).
+   */
+  async read<const Q extends readonly [unknown, ...unknown[]]>(
+    queries: Q,
+  ): Promise<{ -readonly [K in keyof Q]: Awaited<Q[K]> }> {
+    // Cast: each query is a Drizzle select the scope's helpers built, already filtered.
+    return (await this.#orm.batch(queries as never)) as never;
+  }
+
+  /**
    * Inserts a row into the profile, with the client's ID. The scope sets the
    * owner, who made it (the same member) and when; a caller cannot name
    * another owner. Sending
@@ -217,6 +288,13 @@ export class Scope {
   insert<T extends SQLiteTable>(
     table: T,
     values: Omit<InferInsertModel<T>, ManagedKeys>,
+    options: {
+      /**
+       * `any`: do nothing when the row would break any unique key, not just
+       * the ID's: one weight a day, one favourite per food (T1.7, T1.8).
+       */
+      onConflict?: "id" | "any";
+    } = {},
   ): Write<InferSelectModel<T>[]> {
     const info = this.#check(table, "write");
     const given = values as Record<string, unknown>;
@@ -234,7 +312,7 @@ export class Scope {
       .insert(table as SQLiteTable)
       // Cast: the row is the caller's values plus the columns set above.
       .values(row as never)
-      .onConflictDoNothing({ target: info.id.column })
+      .onConflictDoNothing(options.onConflict === "any" ? undefined : { target: info.id.column })
       .returning();
     return makeWrite(this, statement);
   }

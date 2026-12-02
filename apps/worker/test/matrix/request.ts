@@ -13,7 +13,7 @@ export async function asMember(
   method: string,
   path: string,
   body?: unknown,
-  options: { readOnly?: boolean } = {},
+  options: { readOnly?: boolean; headers?: Record<string, string> } = {},
 ): Promise<Response> {
   return await createApp().request(
     `http://localhost:8787/api/v1${path}`,
@@ -21,6 +21,7 @@ export async function asMember(
       method,
       headers: {
         "sec-fetch-site": "same-origin",
+        ...options.headers,
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

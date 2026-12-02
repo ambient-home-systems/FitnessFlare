@@ -41,7 +41,7 @@ export type Expected = { opens: boolean; read: boolean; write: boolean };
  * - Everyone else: the profile does not open (404), whatever their role.
  */
 export function expected(name: ActorName, entry: TablePolicy): Expected {
-  const profileTable = !("system" in entry);
+  const profileTable = "owner" in entry;
   if (name === "owner") return { opens: true, read: profileTable, write: profileTable };
   if (name === "readOnlyOwner") return { opens: true, read: profileTable, write: false };
   return { opens: false, read: false, write: false };
