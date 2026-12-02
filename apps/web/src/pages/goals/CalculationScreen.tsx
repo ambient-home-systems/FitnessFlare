@@ -1,0 +1,297 @@
+import { convert, formatAmount } from "@fitnessflare/schema";
+import { type FormEvent, useState } from "react";
+import { strings } from "../../strings";
+import { Button } from "../../ui/Button";
+import { Card } from "../../ui/Card";
+import { ChoiceList } from "../../ui/ChoiceList";
+import { TextField } from "../../ui/Field";
+import { Notice } from "../../ui/Notice";
+import { Segmented } from "../../ui/Segmented";
+import type { EditorStatus } from "../foods/FoodEditorScreen";
+import { BreakdownLines } from "../today/BreakdownSheet";
+import { energyAmount, percent } from "../today/format";
+import type { ActivityLevel, Breakdown, Formula, GoalMode, TodayUnits } from "../today/types";
+import { missingWords } from "./GoalsScreen";
+import {
+  formulaOffered,
+  MODE_PERCENT,
+  modeOffered,
+  RANGES,
+  weeklyDailyKcal,
+  within,
+} from "./goals";
+import type { CalcSettings, FloorSetting, Missing } from "./types";
+
+const t = strings.goals.calc;
+const b = strings.today.breakdown;
+
+const FORMULAS: Formula[] = ["mifflin", "harris", "oxford", "katch", "cunningham"];
+const LEVELS: ActivityLevel[] = ["sitting", "light", "active", "very", "extreme"];
+const MODES: GoalMode[] = [
+  "maintain",
+  "loseGently",
+  "loseSteadily",
+  "gainGently",
+  "gainSteadily",
+  "custom",
+  "weekly",
+];
+const FLOORS: FloorSetting[] = ["standard", "custom", "off"];
+
+const num = (text: string) => Number(text.trim().replace(",", "."));
+
+/**
+ * Calculation settings (feature spec §11): the resting energy formula, the
+ * activity level, the goal mode and the safety floor, with the breakdown
+ * under them. A member under 18 sees every choice, the ones not offered
+ * listed with why. A change applies from today.
+ *
+ * The breakdown is given: T1.13's `energy.ts` works it out live from what
+ * is chosen. The mock draws it from fixtures.
+ */
+export function CalculationScreen({
+  initial,
+  missing,
+  under18,
+  sexGiven,
+  standardFloor,
+  breakdown,
+  target,
+  units,
+  status,
+  offline,
+  onChange,
+  onSave,
+}: {
+  initial: CalcSettings;
+  /** What each formula needs that the member has not given. */
+  missing: Record<Formula, Missing[]>;
+  under18: boolean;
+  sexGiven: boolean;
+  /** The standard floor for the member today, in kilocalories. */
+  standardFloor: number;
+  /** The breakdown for what is chosen; null when the chosen formula cannot give a number. */
+  breakdown: Breakdown | null;
+  target: number | null;
+  units: TodayUnits;
+  status: EditorStatus;
+  offline: boolean;
+  /** Each change, so the page can work the breakdown out again. */
+  onChange?: (settings: CalcSettings) => void;
+  onSave: (settings: CalcSettings) => void;
+}) {
+  const [settings, setSettings] = useState(initial);
+  const weekUnit = units.weight === "kg" ? "kg" : "lb";
+  const [custom, setCustom] = useState(String(initial.customPercent));
+  const [weekly, setWeekly] = useState(
+    formatAmount(convert(initial.weeklyKg, "kg", weekUnit), weekUnit).replace(/,/g, ""),
+  );
+  const [floorText, setFloorText] = useState(
+    formatAmount(convert(initial.floorKcal, "kcal", units.energy), units.energy).replace(/,/g, ""),
+  );
+  const set = (next: Partial<CalcSettings>) => {
+    const merged = { ...settings, ...next };
+    setSettings(merged);
+    onChange?.(merged);
+  };
+  const customBad =
+    settings.mode === "custom" &&
+    (!within(num(custom), RANGES.customPercent) || (under18 && num(custom) < 0));
+  const weeklyKg = convert(num(weekly), weekUnit, "kg");
+  const weeklyBad =
+    settings.mode === "weekly" && (!within(weeklyKg, RANGES.weeklyKg) || (under18 && weeklyKg < 0));
+  const floorBad = settings.floor === "custom" && !(num(floorText) > 0);
+  const chosenMissing = missing[settings.formula];
+  const weekAmount = (kg: number) =>
+    strings.today.amount(
+      formatAmount(convert(kg, "kg", weekUnit), weekUnit),
+      strings.units[weekUnit],
+    );
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (customBad || weeklyBad || floorBad) return;
+    onSave({
+      ...settings,
+      customPercent: num(custom),
+      weeklyKg,
+      floorKcal: convert(num(floorText), units.energy, "kcal"),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <p className="px-1 text-subhead text-ink-secondary">{t.intro}</p>
+      {under18 ? <Notice>{t.under18}</Notice> : null}
+      {status === "failed" ? <Notice problem>{strings.goals.editor.failed}</Notice> : null}
+
+      <Card>
+        <h2 className="text-body font-bold">{t.formula}</h2>
+        <ChoiceList
+          label={t.formula}
+          value={settings.formula}
+          onChange={(formula) => set({ formula })}
+          options={FORMULAS.map((formula) => {
+            const gaps = missing[formula];
+            return {
+              value: formula,
+              label: b.formulas[formula],
+              detail:
+                formula === "katch" || formula === "cunningham"
+                  ? t.bodyFatLater
+                  : gaps.length > 0
+                    ? t.formulaMissing(missingWords(gaps))
+                    : formula === "mifflin"
+                      ? t.defaultFormula
+                      : formula === "oxford"
+                        ? t.under18Only
+                        : undefined,
+              disabled: formulaOffered(formula, under18) ? undefined : t.notOffered,
+            };
+          })}
+        />
+      </Card>
+
+      <Card>
+        <h2 className="text-body font-bold">{t.activity}</h2>
+        <p className="text-footnote text-ink-secondary">{t.activityHint}</p>
+        <ChoiceList
+          label={t.activity}
+          value={settings.activity}
+          onChange={(activity) => set({ activity })}
+          options={LEVELS.map((level) => ({
+            value: level,
+            label: b.levels[level],
+            detail: t.levelDescriptions[level],
+          }))}
+        />
+      </Card>
+
+      <Card>
+        <h2 className="text-body font-bold">{t.mode}</h2>
+        <ChoiceList
+          label={t.mode}
+          value={settings.mode}
+          onChange={(mode) => set({ mode })}
+          options={MODES.map((mode) => ({
+            value: mode,
+            label: b.modes[mode],
+            detail: t.modeChanges[mode],
+            disabled:
+              modeOffered(mode, under18) || mode === "custom" || mode === "weekly"
+                ? undefined
+                : t.notOffered,
+          }))}
+        />
+        {settings.mode === "custom" ? (
+          <TextField
+            className="mt-3"
+            label={t.customField}
+            hint={under18 ? t.under18 : t.customRange}
+            inputMode="numeric"
+            value={custom}
+            onChange={(text) => {
+              setCustom(text);
+              set({ customPercent: num(text) });
+            }}
+            problem={
+              customBad
+                ? t.outOfRange(percent(RANGES.customPercent[0]), percent(RANGES.customPercent[1]))
+                : undefined
+            }
+          />
+        ) : null}
+        {settings.mode === "weekly" ? (
+          <div className="mt-3">
+            <TextField
+              label={t.weeklyField(strings.units[weekUnit])}
+              hint={t.weeklyRange(weekAmount(1), weekAmount(0.5))}
+              inputMode="decimal"
+              value={weekly}
+              onChange={(text) => {
+                setWeekly(text);
+                set({ weeklyKg: convert(num(text), weekUnit, "kg") });
+              }}
+              problem={weeklyBad ? t.outOfRange(weekAmount(-1), weekAmount(0.5)) : undefined}
+            />
+            {!weeklyBad ? (
+              <p className="mt-1 text-footnote text-ink-secondary">
+                {t.weeklyEstimate(energyAmount(weeklyDailyKcal(weeklyKg), units.energy))}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {settings.mode !== "custom" && settings.mode !== "weekly" ? (
+          <p className="mt-1 text-footnote text-ink-secondary">
+            {percent(MODE_PERCENT[settings.mode], true)}
+          </p>
+        ) : null}
+      </Card>
+
+      <Card>
+        <h2 className="text-body font-bold">{t.floor}</h2>
+        <p className="mb-3 text-footnote text-ink-secondary">{t.floorHint}</p>
+        {under18 ? (
+          <p className="text-subhead">
+            {t.floorStandard(energyAmount(standardFloor, units.energy))}
+          </p>
+        ) : (
+          <>
+            <Segmented
+              label={t.floor}
+              value={settings.floor}
+              options={FLOORS.map((f) => ({ value: f, label: t.floors[f] }))}
+              onChange={(floor) => set({ floor })}
+            />
+            <div className="mt-3">
+              {settings.floor === "standard" ? (
+                <p className="text-subhead">
+                  {t.floorStandard(energyAmount(standardFloor, units.energy))}
+                </p>
+              ) : settings.floor === "custom" ? (
+                <TextField
+                  label={t.floorCustomField(strings.units[units.energy])}
+                  hint={t.floorStandardBeside(energyAmount(standardFloor, units.energy))}
+                  inputMode="decimal"
+                  value={floorText}
+                  onChange={setFloorText}
+                  problem={floorBad ? strings.goals.editor.notANumber : undefined}
+                />
+              ) : (
+                <>
+                  <p className="text-subhead">
+                    {t.floorStandardBeside(energyAmount(standardFloor, units.energy))}
+                  </p>
+                  <div className="mt-2">
+                    <Notice>{t.floorOff}</Notice>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {!sexGiven ? (
+          <p className="mt-2 text-footnote text-ink-secondary">{t.noSexMinimum}</p>
+        ) : null}
+      </Card>
+
+      <Card flush>
+        <h2 className="px-4 pt-4 pb-1 text-body font-bold">{t.breakdown}</h2>
+        {breakdown && target !== null && chosenMissing.length === 0 ? (
+          <BreakdownLines breakdown={breakdown} target={target} units={units} />
+        ) : (
+          <p className="px-4 pb-4 text-subhead text-ink-secondary">
+            {t.noTarget(missingWords(chosenMissing))}
+          </p>
+        )}
+      </Card>
+
+      {offline ? (
+        <p className="px-1 text-footnote text-ink-secondary">{t.needsConnection}</p>
+      ) : null}
+      <Button type="submit" full busy={status === "saving" ? t.saving : false} disabled={offline}>
+        {t.save}
+      </Button>
+    </form>
+  );
+}

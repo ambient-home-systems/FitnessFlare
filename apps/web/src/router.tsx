@@ -112,35 +112,95 @@ const mockScanRoute = createRoute({
   validateSearch: validateScene("scan"),
   component: onDemand(() => import("./mock/MockLog"), "MockScan"),
 });
-const mockMockFoodsRoute = createRoute({
+const mockFoodsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/foods",
   validateSearch: validateScene("foods"),
   component: onDemand(() => import("./mock/MockFoods"), "MockFoods"),
 });
-const mockMockFoodRoute = createRoute({
+const mockFoodRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/food",
   validateSearch: validateScene("food"),
   component: onDemand(() => import("./mock/MockFoods"), "MockFood"),
 });
-const mockMockFoodEditorRoute = createRoute({
+const mockFoodEditorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/food-editor",
   validateSearch: validateScene("foodEditor"),
   component: onDemand(() => import("./mock/MockFoods"), "MockFoodEditor"),
 });
-const mockMockMealRoute = createRoute({
+const mockMealRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/meal",
   validateSearch: validateScene("meal"),
   component: onDemand(() => import("./mock/MockFoods"), "MockMeal"),
 });
-const mockMockMealEditorRoute = createRoute({
+const mockMealEditorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/meal-editor",
   validateSearch: validateScene("mealEditor"),
   component: onDemand(() => import("./mock/MockFoods"), "MockMealEditor"),
+});
+const mockGoalsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/goals",
+  validateSearch: validateScene("goals"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockGoals"),
+});
+const mockGoalEditorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/goal-editor",
+  validateSearch: validateScene("goalEditor"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockGoalEditor"),
+});
+const mockWeeklyPlanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/weekly-plan",
+  validateSearch: validateScene("weeklyPlan"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockWeeklyPlan"),
+});
+const mockCalculationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/calculation",
+  validateSearch: validateScene("calculation"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockCalculation"),
+});
+const mockFirstRunRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/first-run",
+  validateSearch: validateScene("firstRun"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockFirstRun"),
+});
+const mockProfileSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/profile",
+  validateSearch: validateScene("profileSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockProfileSettings"),
+});
+const mockUnitsSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/units",
+  validateSearch: validateScene("unitsSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockUnitsSettings"),
+});
+const mockMealTypesSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/meal-types",
+  validateSearch: validateScene("mealTypesSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockMealTypesSettings"),
+});
+const mockNutrientSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/nutrients",
+  validateSearch: validateScene("nutrientSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockNutrientSettings"),
+});
+const mockContainersSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/containers",
+  validateSearch: validateScene("containersSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockContainersSettings"),
 });
 const mockPasskeysRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -245,11 +305,21 @@ const routeTree = rootRoute.addChildren([
   mockAllNutrientsRoute,
   mockLogRoute,
   mockScanRoute,
-  mockMockFoodsRoute,
-  mockMockFoodRoute,
-  mockMockFoodEditorRoute,
-  mockMockMealRoute,
-  mockMockMealEditorRoute,
+  mockFoodsRoute,
+  mockFoodRoute,
+  mockFoodEditorRoute,
+  mockMealRoute,
+  mockMealEditorRoute,
+  mockGoalsRoute,
+  mockGoalEditorRoute,
+  mockWeeklyPlanRoute,
+  mockCalculationRoute,
+  mockFirstRunRoute,
+  mockProfileSettingsRoute,
+  mockUnitsSettingsRoute,
+  mockMealTypesSettingsRoute,
+  mockNutrientSettingsRoute,
+  mockContainersSettingsRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,

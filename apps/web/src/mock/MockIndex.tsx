@@ -32,6 +32,16 @@ const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "foodEditor", target: { to: "/mock/food-editor" } },
   { key: "meal", target: { to: "/mock/meal" } },
   { key: "mealEditor", target: { to: "/mock/meal-editor" } },
+  { key: "goals", target: { to: "/mock/goals" } },
+  { key: "goalEditor", target: { to: "/mock/goal-editor" } },
+  { key: "weeklyPlan", target: { to: "/mock/weekly-plan" } },
+  { key: "calculation", target: { to: "/mock/calculation" } },
+  { key: "firstRun", target: { to: "/mock/first-run" } },
+  { key: "profileSettings", target: { to: "/mock/settings/profile" } },
+  { key: "unitsSettings", target: { to: "/mock/settings/units" } },
+  { key: "mealTypesSettings", target: { to: "/mock/settings/meal-types" } },
+  { key: "nutrientSettings", target: { to: "/mock/settings/nutrients" } },
+  { key: "containersSettings", target: { to: "/mock/settings/containers" } },
 ];
 
 /** A card of links to mock screens. */

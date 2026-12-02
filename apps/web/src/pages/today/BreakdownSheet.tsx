@@ -8,7 +8,7 @@ import type { Breakdown, HeightUnit, TodayUnits, WeightUnit } from "./types";
 
 const t = strings.today.breakdown;
 
-function weightText(kg: number, unit: WeightUnit): string {
+export function weightText(kg: number, unit: WeightUnit): string {
   if (unit === "st") {
     const { stones, pounds } = toStonesAndPounds(kg, 0);
     return t.stonesPounds(stones, pounds);
@@ -16,7 +16,7 @@ function weightText(kg: number, unit: WeightUnit): string {
   return strings.today.amount(formatAmount(convert(kg, "kg", unit), unit), strings.units[unit]);
 }
 
-function heightText(cm: number, unit: HeightUnit): string {
+export function heightText(cm: number, unit: HeightUnit): string {
   if (unit === "ftin") {
     const { feet, inches } = toFeetAndInches(cm);
     return t.feetInches(feet, inches);
@@ -79,23 +79,21 @@ function Step({
 }
 
 /**
- * "How today's target is worked out" (feature spec §11.5), from Today's Goal
- * row: numbered lines, each opening to show its formula and numbers, with
- * the line that set the day's target marked. When the day's goal came from
- * something else, that comes first and the calculation follows for
- * comparison.
+ * The lines of "How today's target is worked out" (feature spec §11.5):
+ * numbered, each opening to show its formula and numbers, the one that set
+ * the target marked. When the day's goal came from something else, that
+ * comes first and the calculation follows for comparison. Today shows them
+ * in a sheet; calculation settings shows them live (T1.5).
  */
-export function BreakdownSheet({
+export function BreakdownLines({
   breakdown,
   target,
   units,
-  onClose,
 }: {
   breakdown: Breakdown;
   /** The day's energy target, in kilocalories. */
   target: number;
   units: TodayUnits;
-  onClose: () => void;
 }) {
   const kcal = (n: number) => energyAmount(n, units.energy);
   const { resting, activity, goal, floor, source } = breakdown;
@@ -111,7 +109,7 @@ export function BreakdownSheet({
   const mode = t.modes[goal.mode];
   let n = 0;
   return (
-    <Sheet open onClose={onClose} title={t.title}>
+    <>
       {sourceWords ? (
         <ol className="[&>li]:ml-4">
           <li className="flex min-h-touch items-center gap-3 py-2 pr-4">
@@ -165,6 +163,25 @@ export function BreakdownSheet({
           result={kcal(breakdown.calculated)}
         />
       </ol>
+    </>
+  );
+}
+
+/** "How today's target is worked out", from Today's Goal row. */
+export function BreakdownSheet({
+  breakdown,
+  target,
+  units,
+  onClose,
+}: {
+  breakdown: Breakdown;
+  target: number;
+  units: TodayUnits;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open onClose={onClose} title={t.title}>
+      <BreakdownLines breakdown={breakdown} target={target} units={units} />
     </Sheet>
   );
 }

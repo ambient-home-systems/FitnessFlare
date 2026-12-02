@@ -91,6 +91,14 @@ export function MockShell() {
           passwordResets: { to: "/mock/password-resets", search: { scene: "none" } },
           // Alex is the owner, so More leads to the household (T0.16).
           household: { to: "/mock/household" },
+          // Food and units (T1.5).
+          settings: {
+            profile: { to: "/mock/settings/profile" },
+            units: { to: "/mock/settings/units" },
+            mealTypes: { to: "/mock/settings/meal-types" },
+            nutrients: { to: "/mock/settings/nutrients" },
+            containers: { to: "/mock/settings/containers" },
+          },
         }}
         onSignOut={() => navigate({ to: "/mock/sign-in", search: {} })}
       />
