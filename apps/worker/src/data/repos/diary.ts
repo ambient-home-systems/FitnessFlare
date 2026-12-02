@@ -14,14 +14,15 @@ import {
   scaleNutrients,
   type UpdateDiaryEntryRequest,
   type UpdateMealTypeRequest,
+  type WaterContainer,
   type WaterEntry,
   withPlurals,
 } from "@fitnessflare/schema";
 import { asc, eq, sql } from "drizzle-orm";
-import { diaryEntries, mealTypes, waterEntries } from "../core/schema";
+import { diaryEntries, mealTypes, waterContainers, waterEntries } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
 import { basisOf, type FoodRow, foodRow, measureOfEntry, portionsOf } from "./foods";
-import type { CreateResult, UpdateResult } from "./water";
+import { type CreateResult, sortContainers, toWaterEntry, type UpdateResult } from "./water";
 
 // Meal types, diary entries and the day (implementation plan §6.2, §6.4;
 // T1.10). A diary entry is a snapshot of what was eaten: its totals come from
@@ -394,7 +395,7 @@ export type Day = {
   date: string;
   mealTypes: MealType[];
   entries: DiaryEntry[];
-  water: { entries: WaterEntry[]; totalMl: number };
+  water: { entries: WaterEntry[]; totalMl: number; containers: WaterContainer[] };
   totals: NutrientAmounts;
 };
 
@@ -415,7 +416,7 @@ function sum(entries: DiaryEntry[]): NutrientAmounts {
  * that makes the four built-in meal types.
  */
 export async function dayView(scope: Scope, localDate: string): Promise<Day> {
-  const [typeRows, entryRows, waterRows] = await scope.read([
+  const [typeRows, entryRows, waterRows, containerRows] = await scope.read([
     scope.rows(mealTypes),
     scope
       .rows(diaryEntries, eq(diaryEntries.localDate, localDate))
@@ -423,6 +424,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     scope
       .rows(waterEntries, eq(waterEntries.localDate, localDate))
       .orderBy(asc(waterEntries.loggedAt), asc(waterEntries.id)),
+    scope.rows(waterContainers),
   ]);
   let types = typeRows as MealTypeRow[];
   if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
@@ -433,25 +435,17 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     }
   }
   const entries = (entryRows as EntryRow[]).map(toEntry);
-  const water = (waterRows as (typeof waterEntries.$inferSelect)[]).map(
-    (row): WaterEntry => ({
-      id: row.id,
-      profileId: row.memberId,
-      localDate: row.localDate,
-      amountMl: row.amountMl,
-      containerId: row.containerId,
-      loggedAt: row.loggedAt,
-      createdByMemberId: row.createdByMemberId,
-      version: row.version,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }),
-  );
+  const water = (waterRows as (typeof waterEntries.$inferSelect)[]).map(toWaterEntry);
+
   return {
     date: localDate,
     mealTypes: sortTypes(types),
     entries,
-    water: { entries: water, totalMl: water.reduce((total, entry) => total + entry.amountMl, 0) },
+    water: {
+      entries: water,
+      totalMl: water.reduce((total, entry) => total + entry.amountMl, 0),
+      containers: sortContainers(containerRows as (typeof waterContainers.$inferSelect)[]),
+    },
     totals: sum(entries),
   };
 }

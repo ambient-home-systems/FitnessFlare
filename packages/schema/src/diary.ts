@@ -4,7 +4,7 @@ import { FoodBasis, Measure, Portion } from "./food";
 import { Id } from "./id";
 import { NutrientAmounts } from "./nutrients";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
-import { WaterEntry } from "./water";
+import { WaterContainer, WaterEntry } from "./water";
 
 /*
  * Meal types, diary entries and the day (implementation plan §6.2 and §6.4,
@@ -150,14 +150,19 @@ export const DiaryEntryResponse = z.object({ entry: DiaryEntry });
 export type DiaryEntryResponse = z.infer<typeof DiaryEntryResponse>;
 
 /**
- * `GET /days/:date` (§6.4): the meal types, the day's entries, its water and
- * the totals of every nutrient. The goal and the target arrive with T1.14.
+ * `GET /days/:date` (§6.4): the meal types, the day's entries, its water with
+ * the member's containers, and the totals of every nutrient. The goal and the target arrive with T1.14.
  */
 export const DayResponse = z.object({
   date: LocalDate,
   mealTypes: z.array(MealType),
   entries: z.array(DiaryEntry),
-  water: z.object({ entries: z.array(WaterEntry), totalMl: z.number() }),
+  /** The day's water, and the member's containers in their order for the quick-add buttons (T1.12). */
+  water: z.object({
+    entries: z.array(WaterEntry),
+    totalMl: z.number(),
+    containers: z.array(WaterContainer),
+  }),
   totals: NutrientAmounts,
 });
 export type DayResponse = z.infer<typeof DayResponse>;

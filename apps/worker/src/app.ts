@@ -23,7 +23,7 @@ import { mealFavouriteRoutes, mealRoutes } from "./routes/meals";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
 import { providerRoutes } from "./routes/providers";
-import { waterRoutes } from "./routes/water";
+import { waterContainerRoutes, waterRoutes } from "./routes/water";
 
 /**
  * Routes see the Worker's bindings without the D1 binding: `c.env.DB` does not
@@ -72,6 +72,7 @@ export function createApp() {
     .route("/admin", adminRoutes)
     .route("/providers", providerRoutes)
     .route("/profiles/:profileId/water-entries", waterRoutes)
+    .route("/profiles/:profileId/water-containers", waterContainerRoutes)
     .route("/profiles/:profileId/assets", assetRoutes)
     .route("/profiles/:profileId/profile", profileRoutes)
     .route("/profiles/:profileId/settings", settingsRoutes)

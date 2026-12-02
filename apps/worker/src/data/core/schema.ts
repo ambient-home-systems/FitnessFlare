@@ -131,10 +131,13 @@ export const idempotencyKeys = sqliteTable(
 );
 
 /**
- * Water drunk on a day (§6.1). Shared, and written by family holding `diary`.
- * `container_id` gets its foreign key with `water_containers` in T1.12; until
- * then it is always null. `created_by_member_id` is who logged it, which is
- * not always the owner; it becomes null if that member is removed.
+ * Water drunk on a day (§6.1), the member's own. `amount_ml` is what counts
+ * towards the day, a container's share already applied (T1.12).
+ * `container_id` names the `water_containers` row it was logged with; it has
+ * no foreign key, because SQLite adds one only by rebuilding the table, and
+ * a deleted container leaves its entries as they were (feature spec §13.5).
+ * `created_by_member_id` is always the owner since T0.15; it becomes null if
+ * that member is removed.
  */
 export const waterEntries = sqliteTable(
   "water_entries",
@@ -155,6 +158,32 @@ export const waterEntries = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [index("water_entries_member_date_idx").on(table.memberId, table.localDate)],
+);
+
+/**
+ * A water container (T1.12, feature spec §13.5): a name, a volume, and the
+ * share of it that counts as water (`hydration_factor`, more than 0 and at
+ * most 1, checked by the shared schema). Logging one stores its volume times
+ * that share on the entry, once; changing or deleting the container later
+ * changes no entry. `sort` is the member's order; the first three are Today's
+ * quick-add buttons.
+ */
+export const waterContainers = sqliteTable(
+  "water_containers",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    volumeMl: real("volume_ml").notNull(),
+    hydrationFactor: real("hydration_factor").notNull().default(1),
+    sort: integer("sort").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("water_containers_member_idx").on(table.memberId)],
 );
 
 /**

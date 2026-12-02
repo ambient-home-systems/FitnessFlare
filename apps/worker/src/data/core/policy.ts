@@ -71,6 +71,7 @@ export const POLICY = {
   // Profile data (§6.1, §6.2): each member's own.
   assets: { owner: "member_id" },
   water_entries: { owner: "member_id" },
+  water_containers: { owner: "member_id" },
   profiles: { owner: "member_id" },
   member_settings: { owner: "member_id" },
   weight_entries: { owner: "member_id" },
