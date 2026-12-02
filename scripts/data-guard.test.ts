@@ -88,8 +88,6 @@ describe("pnpm check:data", () => {
     ["orm, bucket or systemOrm", 'import { type Database, bucket, orm } from "../core/database";'],
     ["orm, bucket or systemOrm", 'const db = systemOrm(scope, "write");'],
     ["an import from data/core", 'const core = await import("./data/core/database");'],
-    ["family_grants or audit_events", "const grants = await db.select().from(familyGrants);"],
-    ["family_grants or audit_events", "db.run(sql`SELECT * FROM audit_events`);"],
   ])("refuses %s outside data/core: %s", (rule, line) => {
     const violations = findViolations([{ path: "apps/worker/src/app.ts", text: line }]);
     expect(violations.map((v: { rule: string }) => v.rule)).toContain(rule);
@@ -100,28 +98,6 @@ describe("pnpm check:data", () => {
       findViolations([
         { path: "apps/worker/src/data/core/database.ts", text: BAD_ROUTE },
         { path: "apps/worker/src/data/index.ts", text: 'export * from "./core/bindings";' },
-      ]),
-    ).toEqual([]);
-  });
-
-  it("refuses family_grants and audit_events even inside data/core, but in their definition and policy entry", () => {
-    const line = "const grants = await db.select().from(familyGrants);";
-    expect(
-      findViolations([
-        { path: "apps/worker/src/data/core/scope.ts", text: line },
-        {
-          path: "apps/worker/src/data/core/members.ts",
-          text: "db.run(sql`DELETE FROM audit_events`);",
-        },
-      ]).map((v: { path: string }) => v.path),
-    ).toEqual(["apps/worker/src/data/core/scope.ts", "apps/worker/src/data/core/members.ts"]);
-    expect(
-      findViolations([
-        {
-          path: "apps/worker/src/data/core/schema.ts",
-          text: 'export const familyGrants = sqliteTable("family_grants", {});',
-        },
-        { path: "apps/worker/src/data/core/policy.ts", text: "  family_grants: system," },
       ]),
     ).toEqual([]);
   });

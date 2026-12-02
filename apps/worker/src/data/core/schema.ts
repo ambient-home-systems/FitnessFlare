@@ -80,62 +80,6 @@ export const invitations = sqliteTable(
 );
 
 /**
- * Family grants, as T0.8 made them: one member letting another into their
- * profile. Read and written by nothing since T0.15, because each member sees
- * only their own data (the owner's decision of 1 Dec 2026). The table stays
- * until T0.18's migration drops it, a release after the code that stopped
- * reading it (§6.1), so that the code deployed before never meets a missing
- * table.
- */
-export const familyGrants = sqliteTable(
-  "family_grants",
-  {
-    id: text("id").primaryKey(),
-    ownerMemberId: text("owner_member_id")
-      .notNull()
-      .references(() => members.id, { onDelete: "cascade" }),
-    granteeMemberId: text("grantee_member_id")
-      .notNull()
-      .references(() => members.id, { onDelete: "cascade" }),
-    permissions: text("permissions").notNull(),
-    endsOn: text("ends_on"),
-    revokedAt: text("revoked_at"),
-    version: integer("version").notNull().default(1),
-    createdAt: text("created_at").notNull(),
-    updatedAt: text("updated_at").notNull(),
-  },
-  (table) => [
-    uniqueIndex("family_grants_owner_grantee_unique").on(
-      table.ownerMemberId,
-      table.granteeMemberId,
-    ),
-    index("family_grants_grantee_idx").on(table.granteeMemberId),
-  ],
-);
-
-/**
- * Writes made in someone's profile by a member who was not its owner, as T0.8
- * recorded them. Nobody writes in another's profile since T0.15, so nothing
- * adds a row; T0.18 drops the table with `family_grants`.
- */
-export const auditEvents = sqliteTable(
-  "audit_events",
-  {
-    id: text("id").primaryKey(),
-    at: text("at").notNull(),
-    actorMemberId: text("actor_member_id").notNull(),
-    profileMemberId: text("profile_member_id")
-      .notNull()
-      .references(() => members.id, { onDelete: "cascade" }),
-    tableName: text("table_name").notNull(),
-    rowId: text("row_id").notNull(),
-    /** `create`, `update` or `delete`. */
-    action: text("action").notNull(),
-  },
-  (table) => [index("audit_events_profile_at_idx").on(table.profileMemberId, table.at)],
-);
-
-/**
  * The answer to a command that is not one row, kept for a day under the key
  * its client sent, so that sending it again returns the same answer (§3.1).
  * Keyed by the member who sent it. Written in the same batch as the command.

@@ -50,24 +50,6 @@ describe("openProfile()", () => {
     }
   });
 
-  it("ignores a grant left in family_grants, whichever way it points", async () => {
-    // The cast's grant runs from the owner to `grantHolder`, with every
-    // permission there was, never revoked and never ending.
-    const { n } = (await env.DB.prepare(
-      "SELECT count(*) AS n FROM family_grants WHERE owner_member_id = ? AND grantee_member_id = ? AND revoked_at IS NULL",
-    )
-      .bind(cast.ownerId, cast.grantHolder.id)
-      .first<{ n: number }>()) ?? { n: 0 };
-    expect(n).toBe(1);
-
-    await expect(
-      openProfile(database, cast.grantHolder.actor, cast.ownerId),
-    ).rejects.toBeInstanceOf(NotFound);
-    await expect(
-      openProfile(database, cast.owner.actor, cast.grantHolder.id),
-    ).rejects.toBeInstanceOf(NotFound);
-  });
-
   it("cuts a read-only credential down to reading", async () => {
     const scope = await openProfile(database, cast.readOnlyOwner.actor, "me");
     expect(scope.canRead("water_entries")).toBe(true);

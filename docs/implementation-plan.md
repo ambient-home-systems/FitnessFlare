@@ -252,7 +252,7 @@ The actor never changes during a request, and a scope is always the actor's own 
 | --- | --- | --- | --- |
 | **Private** | The profile's own member | The same, unless their credential is read-only | `assets`, `water_entries`; in Phase 1 `profiles`, `member_settings`, `meal_types`, `diary_entries`, `favorites`, `water_containers`, `custom_nutrients`, `goal_sets`, `goal_presets`, `weekly_goal_plans`, `calculation_settings`; later every health module |
 | **Household library** | Its creator, and every other member unless the row is marked private | Its creator | `foods` and `meals` rows with `visibility = 'household'`, which is the default ([Decisions](#decisions)), and their portions and items |
-| **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `idempotency_keys`, the sign-in library's tables; `family_grants` and `audit_events` until T0.18 drops them |
+| **System** | Code holding a system or admin scope | The same | `members`, `invitations`, `idempotency_keys`, the sign-in library's tables, and since T0.13 `password_resets`. `family_grants` and `audit_events` were system tables until T0.18 dropped them |
 
 The household library is the one place a member reads a row another member made, and they read it through their own scope: a member's food search asks their own scope for their foods and the household's, and never opens the creator's profile. A diary entry copies what it logs ([§6.2](#62-phase-1)), so nothing in a member's own profile changes when another member edits or deletes a food.
 
@@ -336,7 +336,7 @@ Being the owner of the install or an admin opens nothing but one's own profile: 
 | `otherMember` | Another member of the household |
 | `admin` | An admin of the install |
 | `installOwner` | The owner of the install |
-| `grantHolder` | Holds a grant from the owner left in `family_grants`, with every permission T0.8 knew, never revoked and never ending. Goes when T0.18 drops the table |
+| `readOnlyAdmin`, `readOnlyInstallOwner` | The admin and the owner of the install, through a read-only credential (T0.13) |
 | `anonymous` | Not signed in |
 
 Three kinds of test, and each fails when something is added without its checks:
@@ -387,6 +387,10 @@ Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What
 - **A read-only credential writes nothing, on any route.** The review found two admin routes that wrote through the sign-in library with a read-only credential, which the admin scope's own check never saw (issue #20): inviting an address deleted the library's user behind it before the route was refused. `readOnlyReads` (`src/auth/middleware.ts`) now refuses every method but GET, HEAD and OPTIONS from a read-only actor with 403, after `openProfileScope`, so a profile the caller may not open still answers 404 first, and before any route runs. The scopes' own refusals stay behind it.
 - **The matrix** gains `readOnlyAdmin` and `readOnlyInstallOwner`: the admin routes let them read and refuse every write with 403, and they open no profile but their own.
 - **The route table's middleware is named** (issue #23). `routes.test.ts` left out every ALL route on a wildcard path as middleware, so a handler mounted that way, or a `.use()` that answers, was in no route table. It now leaves out only the six middleware it names (`signInRateLimit`, `sameOriginWrites`, `requireActor`, `openProfileScope`, `readOnlyReads`, `adminOnly`); anything else the app registers must have a row, and new middleware is added to that list where a reviewer sees it.
+
+### As built (T0.18, 2 Dec 2026)
+
+- **`family_grants` and `audit_events` are gone.** The owner confirmed on 2 Dec 2026 that T0.15 is on production (the production deploy of `main` at the T0.13 fixes), so no deployed code reads either table. Their policy entries, their matrix cases, the matrix's `grantHolder` and its seeded grant, the `pnpm check:data` rule that kept code from naming them, and the two tests that read them (a leftover grant is ignored; no audit row is written) went with them. `seedCast()` now seeds only members.
 
 ## 5. Sign-in
 
@@ -500,8 +504,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 | --- | --- | --- |
 | `members` | `auth_user_id` (unique, the sign-in library's user; null under the Access fallback), `email` (unique, lowercased), `display_name`, `role` (`owner`, `admin`, `member`), `status` (`active`, `disabled`), `time_zone`; versioned | S |
 | `invitations` | `email`, `role`, `invited_by_member_id`, `token_hash`, `expires_at`, `accepted_at` | S |
-| `family_grants` | `owner_member_id`, `grantee_member_id`, `permissions` (JSON list), `ends_on` (a local date, nullable), `revoked_at`; unique on owner and grantee; versioned. Read and written by nothing since T0.15; dropped by T0.18 | S |
-| `audit_events` | `at`, `actor_member_id`, `profile_member_id`, `table_name`, `row_id`, `action`. Written by nothing since T0.15; dropped by T0.18 | S |
+| `family_grants` | `owner_member_id`, `grantee_member_id`, `permissions` (JSON list), `ends_on` (a local date, nullable), `revoked_at`; unique on owner and grantee; versioned. Read and written by nothing since T0.15; dropped by T0.18 (done) | S |
+| `audit_events` | `at`, `actor_member_id`, `profile_member_id`, `table_name`, `row_id`, `action`. Written by nothing since T0.15; dropped by T0.18 (done) | S |
 | `idempotency_keys` | Primary key (`member_id`, `key`); `route`, `status`, `body` (JSON), `created_at` | S |
 | `assets` | `member_id`, `kind`, `content_type`, `bytes`, `sha256`, `status` (`pending`, `stored`) | P |
 | `water_entries` | `member_id`, `local_date`, `amount_ml`, `container_id` (nullable), `logged_at`, `created_by_member_id` (always the owner since T0.15); index on (`member_id`, `local_date`); versioned | P |
@@ -515,6 +519,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 **As built (T0.9, 30 Nov 2026).** Migration `20261130215046_assets`. `assets` is as above, and also versioned (`version`, `updated_at`), since storing the content is an update that names the version it read. `member_id` cascades, and is indexed. `content_type` is null until the content is stored; it is what the bytes were found to be, never what a client sent. `bytes` is an integer and `sha256` lower-case hex, both declared by the client when the row is made. `status` defaults to `pending`. `kind` and `status` are checked by the shared schema (`AssetKind` is `track` or `photo` for now; later phases add theirs). Removing a member removes their rows but not their objects; the sweep of [§9](#9-large-records-in-r2) will.
 
 **As built (T0.13, 1 Dec 2026).** Migration `20261201134900_password_resets`. `password_resets` (`member_id`, `made_by_member_id`, `created_at`) records each reset link the owner or an admin makes ([§5.4](#54-keeping-strangers-out)). A system table: written by the admin route through an admin scope, read by `/me` through a system scope for the actor's own rows only. `member_id` cascades from `members`; `made_by_member_id` becomes null if that member is removed. Indexed on (`member_id`, `created_at`) and on `made_by_member_id`. Rows are never updated or deleted by the app.
+
+**As built (T0.18, 2 Dec 2026).** Migration `20261202005931_drop_family_grants_and_audit_events` drops `family_grants` and `audit_events` with their three indexes, generated from removing them from `schema.ts`. It runs before the new Worker is deployed, under code that never reads either table (T0.15).
 
 ### 6.2 Phase 1
 
@@ -892,4 +898,4 @@ Questions 1 to 9 and 12 were answered by the owner on 30 Nov 2026 and are record
 12. **Passkeys across the change of address.** Settled 30 Nov 2026: a passkey belongs to the app's own host, and members add a passkey again after the move. The owner uses the domain for many things, some with passkeys of their own, so the relying-party ID is never widened to the parent domain.
 13. **The Phase 4 gate.** It asks for two providers syncing unattended for a week, and the household uses none of the device providers on the build plan's list. The Phase 4 plan has to propose a gate that can be met with what the household uses; the owner agreed on 30 Nov 2026 to settle it there. See [later-phases.md](later-phases.md#phase-4--sharing-and-sync).
 14. **The legal view.** The build plan says to get one before distributing. The repository is public and licensed, so that point has in effect arrived. It is the owner's to arrange, and nothing in Phases 0 and 1 waits for it.
-15. **`audit_events` after T0.15.** Nothing writes it once family sharing is gone. Default: T0.18 drops it with `family_grants`. A record of what admins do to members, if the owner wants one, would be a table designed for that, not this one.
+15. **`audit_events` after T0.15.** Nothing writes it once family sharing is gone. Default: T0.18 drops it with `family_grants` (done, 2 Dec 2026). A record of what admins do to members, if the owner wants one, would be a table designed for that, not this one.
