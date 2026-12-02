@@ -16,6 +16,14 @@ import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
 import { favouriteRoutes, foodRoutes } from "./routes/foods";
+import {
+  calculationRoutes,
+  customNutrientRoutes,
+  dayGoalRoutes,
+  goalRoutes,
+  presetRoutes,
+  weeklyPlanRoutes,
+} from "./routes/goals";
 import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
@@ -73,6 +81,12 @@ export function createApp() {
     .route("/providers", providerRoutes)
     .route("/profiles/:profileId/water-entries", waterRoutes)
     .route("/profiles/:profileId/water-containers", waterContainerRoutes)
+    .route("/profiles/:profileId/goal", goalRoutes)
+    .route("/profiles/:profileId/day-goals", dayGoalRoutes)
+    .route("/profiles/:profileId/goal-presets", presetRoutes)
+    .route("/profiles/:profileId/weekly-plan", weeklyPlanRoutes)
+    .route("/profiles/:profileId/calculation-settings", calculationRoutes)
+    .route("/profiles/:profileId/custom-nutrients", customNutrientRoutes)
     .route("/profiles/:profileId/assets", assetRoutes)
     .route("/profiles/:profileId/profile", profileRoutes)
     .route("/profiles/:profileId/settings", settingsRoutes)

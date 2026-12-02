@@ -1,4 +1,4 @@
-import type { LocalDate, NutrientKey, Weekday } from "@fitnessflare/schema";
+import type { GoalValues, LocalDate, Weekday } from "@fitnessflare/schema";
 
 /*
  * What Goals, calculation settings and the first-run profile are given (T1.5,
@@ -9,16 +9,8 @@ import type { LocalDate, NutrientKey, Weekday } from "@fitnessflare/schema";
 
 export type MacroMode = "grams" | "percent";
 
-/** A goal: Today's, a preset's, or one day's. */
-export type GoalValues = {
-  energy: { kind: "calculated" } | { kind: "typed"; kcal: number };
-  macroMode: MacroMode;
-  /** Grams, or percentages of the energy target, by `macroMode`. */
-  macros: { protein: number; carbs: number; fat: number };
-  /** Goals for any other nutrient, each in its own unit. */
-  others: { key: NutrientKey; amount: number }[];
-  waterMl: number | null;
-};
+/** A goal: Today's, a preset's, or one day's. The shared package's, as the API gives it (T1.14). */
+export type { GoalValues };
 
 /** Where the day's goal came from (feature spec §10.2's order). */
 export type GoalSource =

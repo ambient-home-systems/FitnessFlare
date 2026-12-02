@@ -13,7 +13,11 @@ import { addDays, basisWithPlural, withPlurals } from "@fitnessflare/schema";
 import { asc, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import { diaryEntries, favorites, foods } from "../core/schema";
 import type { Scope } from "../core/scope";
+import { foreignCustomKeys, keepNutrients, ownCustomKeys } from "./nutrients";
 import type { CreateResult } from "./water";
+
+/** No custom nutrient: what a member keeps of another member's. */
+const NONE: ReadonlySet<string> = new Set();
 
 // The household library's foods (implementation plan §6.2, §6.3; T1.8). A
 // member reads their own foods and the household's through `scope.library()`
@@ -65,8 +69,11 @@ export function toFood(row: FoodRow, scope: Scope, favourites: ReadonlySet<strin
     source: row.source as FoodSource,
     sourceId: row.sourceId,
     basis: basisOf(row),
+    // Another member's custom nutrients are theirs alone (feature spec §13.4).
     // Cast: the schema types the record by its key strings; the amounts are the same.
-    nutrients: nutrientsOf(row) as Food["nutrients"],
+    nutrients: (row.ownerMemberId === scope.profileId
+      ? nutrientsOf(row)
+      : keepNutrients(nutrientsOf(row), NONE)) as Food["nutrients"],
     portions: portionsOf(row),
     note: row.notes,
     favourite: favourites.has(row.id),
@@ -209,10 +216,18 @@ export async function foodsByBarcode(scope: Scope, code: string): Promise<Food[]
  * already see (their own or the household's, saved from the same source and
  * ID) is answered instead, so the same product is saved once.
  */
+/** A food's amounts may name only the member's own custom nutrients. */
+async function foreignNutrients(scope: Scope, amounts: NutrientAmounts): Promise<string[]> {
+  const keys = Object.keys(amounts).filter((key) => key.startsWith("custom:"));
+  return keys.length === 0 ? [] : foreignCustomKeys(keys, await ownCustomKeys(scope));
+}
+
 export async function createFood(
   scope: Scope,
   input: CreateFoodRequest,
-): Promise<CreateResult<Food>> {
+): Promise<CreateResult<Food> | { unknownNutrient: string[] }> {
+  const foreign = await foreignNutrients(scope, input.nutrients as NutrientAmounts);
+  if (foreign.length > 0) return { unknownNutrient: foreign };
   if (input.source !== "custom" && input.sourceId !== null) {
     const known = await scope
       .library(foods, eq(foods.source, input.source), eq(foods.sourceId, input.sourceId))
@@ -246,6 +261,7 @@ export type FoodChange =
   | { stale: Food }
   /** The food is the household's: the member may read it and not change it. */
   | { notMine: true }
+  | { unknownNutrient: string[] }
   | null;
 
 /**
@@ -257,6 +273,8 @@ export async function updateFood(
   id: string,
   input: UpdateFoodRequest,
 ): Promise<FoodChange> {
+  const foreign = await foreignNutrients(scope, input.nutrients as NutrientAmounts);
+  if (foreign.length > 0) return { unknownNutrient: foreign };
   const [updated] = await scope.write([scope.update(foods, id, input.version, columnsOf(input))]);
   const row = updated[0];
   if (row) return { updated: toFood(row, scope, await favouriteIds(scope)) };

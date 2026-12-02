@@ -10,7 +10,7 @@ import {
   type RecentFoodsResponse,
   UpdateFoodRequest,
 } from "@fitnessflare/schema";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../auth/types";
 import {
@@ -32,6 +32,14 @@ import { profileRoute } from "./profiles";
 // the household's through their own profile, and changes only their own. No
 // answer names who made a food: only whether it is the caller's (`mine`).
 
+/** A food named a custom nutrient that is not the member's own (feature spec §13.4). */
+function unknownNutrient(c: Context<AppEnv>, keys: string[]) {
+  return c.json(
+    { ...errorBody("unknown_nutrient", "That nutrient is not one of yours"), keys },
+    422,
+  );
+}
+
 /** `/api/v1/profiles/:profileId/foods` */
 export const foodRoutes = new Hono<AppEnv>()
   .get("/", profileRoute("foods", "read"), queryParams(FoodsQuery), async (c) => {
@@ -42,6 +50,7 @@ export const foodRoutes = new Hono<AppEnv>()
   .post("/", profileRoute("foods", "write"), jsonBody(CreateFoodRequest), async (c) => {
     const result = await createFood(c.get("scope"), c.req.valid("json"));
     if ("idTaken" in result) return c.json(errorBody("id_taken", "That ID is already in use"), 409);
+    if ("unknownNutrient" in result) return unknownNutrient(c, result.unknownNutrient);
     const body: FoodResponse = { food: "created" in result ? result.created : result.existing };
     return c.json(body, "created" in result ? 201 : 200);
   })
@@ -81,6 +90,7 @@ export const foodRoutes = new Hono<AppEnv>()
         403,
       );
     }
+    if ("unknownNutrient" in result) return unknownNutrient(c, result.unknownNutrient);
     if ("stale" in result) {
       const body: FoodResponse = { food: result.stale };
       return c.json({ ...errorBody("version_conflict", "This food was changed"), ...body }, 409);

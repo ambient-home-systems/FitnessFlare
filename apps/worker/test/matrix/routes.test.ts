@@ -119,6 +119,14 @@ describe("the route table", () => {
   });
 });
 
+async function seededPresetId(profileId: string): Promise<string> {
+  const versionId = await CASES.goal_presets.seed(profileId);
+  const row = await env.DB.prepare("SELECT preset_id FROM goal_presets WHERE id = ?")
+    .bind(versionId)
+    .first<{ preset_id: string }>();
+  return row?.preset_id ?? "";
+}
+
 /**
  * A route's path with its parameters filled in. Under a profile, `:id` is a
  * row seeded in the owner's profile just now, so a caller who is let in
@@ -136,12 +144,15 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
   // A starred meal likewise names one of the owner's own meals.
   const mealId = row.path.includes(":mealId") ? await CASES.meals.seed(profileId) : "";
+  // A preset is named by its own ID, which its versions share: one of the owner's.
+  const presetId = row.path.includes(":presetId") ? await seededPresetId(profileId) : "";
   return row.path
     .replace(":profileId", profileId)
     .replace(":token", "not-a-token")
     .replace(":id", id)
     .replace(":foodId", foodId)
     .replace(":mealId", mealId)
+    .replace(":presetId", presetId)
     .replace(":date", FIXTURE_DATE)
     .replace(":code", "5012345678900")
     .replace("/auth/*", "/auth/get-session");

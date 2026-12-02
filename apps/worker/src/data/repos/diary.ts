@@ -3,14 +3,21 @@ import {
   basisWithPlural,
   type CreateDiaryEntryRequest,
   type CreateMealTypeRequest,
+  type CustomNutrient,
+  type DayGoal,
+  DEFAULT_CALCULATION_SETTINGS,
   DEFAULT_MEAL_TYPES,
   type DiaryEntry,
   EntrySnapshot,
+  energyTarget,
   LIMITS,
   type MealType,
   type Measure,
+  macroGrams,
+  NEW_MEMBER_GOAL,
   type NutrientAmounts,
   newId,
+  type Sex,
   scaleNutrients,
   type UpdateDiaryEntryRequest,
   type UpdateMealTypeRequest,
@@ -18,10 +25,35 @@ import {
   type WaterEntry,
   withPlurals,
 } from "@fitnessflare/schema";
-import { asc, eq, sql } from "drizzle-orm";
-import { diaryEntries, mealTypes, waterContainers, waterEntries } from "../core/schema";
+import { asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
+import {
+  calculationSettings,
+  customNutrients,
+  diaryEntries,
+  goalPresets,
+  goalSets,
+  mealTypes,
+  profiles,
+  waterContainers,
+  waterEntries,
+  weeklyGoalPlans,
+  weightEntries,
+} from "../core/schema";
 import type { Scope, Write } from "../core/scope";
 import { basisOf, type FoodRow, foodRow, measureOfEntry, portionsOf } from "./foods";
+import {
+  type CalculationRow,
+  type GoalRow,
+  goalFor,
+  type PlanRow,
+  type PresetRow,
+  presetsFrom,
+  toCalculation,
+  toGoal,
+  toPlan,
+  withOwnNutrients,
+} from "./goals";
+import { keepNutrients, sortCustomNutrients } from "./nutrients";
 import { type CreateResult, sortContainers, toWaterEntry, type UpdateResult } from "./water";
 
 // Meal types, diary entries and the day (implementation plan §6.2, §6.4;
@@ -276,11 +308,13 @@ export async function countOn(scope: Scope, localDate: string): Promise<number> 
  * totals. Null when the measure does not fit the food. Shared with logging a
  * meal (T1.11), so a food comes to the same however it was logged.
  */
-export function entryOf(food: FoodRow, quantity: number, measure: Measure) {
+export function entryOf(food: FoodRow, quantity: number, measure: Measure, loggedBy: string) {
   const basis = basisOf(food);
   const portions = portionsOf(food);
+  const stated = JSON.parse(food.nutrients) as NutrientAmounts;
   const nutrients: NutrientAmounts = {
-    ...(JSON.parse(food.nutrients) as NutrientAmounts),
+    // Another member's custom nutrients are not copied: they are theirs alone (feature spec §13.4).
+    ...(food.ownerMemberId === loggedBy ? stated : keepNutrients(stated, new Set())),
     energy: food.energyKcal,
     ...(food.proteinG !== null ? { protein: food.proteinG } : {}),
     ...(food.carbsG !== null ? { carbs: food.carbsG } : {}),
@@ -325,7 +359,7 @@ export async function createDiaryEntry(
   if (!type) return { refused: "no_meal_type" };
   if (count >= LIMITS.entriesPerDay) return { refused: "day_full" };
 
-  const copied = entryOf(food, input.quantity, input.measure);
+  const copied = entryOf(food, input.quantity, input.measure, scope.profileId);
   if (copied === null) return { refused: "bad_measure" };
   const [inserted] = await scope.write([
     scope.insert(diaryEntries, {
@@ -397,6 +431,8 @@ export type Day = {
   entries: DiaryEntry[];
   water: { entries: WaterEntry[]; totalMl: number; containers: WaterContainer[] };
   totals: NutrientAmounts;
+  goal: DayGoal;
+  customNutrients: CustomNutrient[];
 };
 
 /** Every nutrient summed over the entries. Summed on read; nothing is kept to drift. */
@@ -412,11 +448,25 @@ function sum(entries: DiaryEntry[]): NutrientAmounts {
 
 /**
  * Everything Today shows for a day (§6.4), in at most two batches: one read
- * of the meal types, entries and water, and, the very first time, one write
- * that makes the four built-in meal types.
+ * of the meal types, entries, water, and everything the day's goal and
+ * target come from, each as it was that day; and, the very first time, one
+ * write that makes the four built-in meal types.
  */
 export async function dayView(scope: Scope, localDate: string): Promise<Day> {
-  const [typeRows, entryRows, waterRows, containerRows] = await scope.read([
+  const [
+    typeRows,
+    entryRows,
+    waterRows,
+    containerRows,
+    customRows,
+    profileRows,
+    weightRows,
+    calculationRows,
+    usualRows,
+    dayGoalRows,
+    planRows,
+    presetRows,
+  ] = await scope.read([
     scope.rows(mealTypes),
     scope
       .rows(diaryEntries, eq(diaryEntries.localDate, localDate))
@@ -425,6 +475,29 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       .rows(waterEntries, eq(waterEntries.localDate, localDate))
       .orderBy(asc(waterEntries.loggedAt), asc(waterEntries.id)),
     scope.rows(waterContainers),
+    scope.rows(customNutrients),
+    scope
+      .rows(profiles, lte(profiles.effectiveFrom, localDate))
+      .orderBy(desc(profiles.effectiveFrom), desc(profiles.updatedAt))
+      .limit(1),
+    scope
+      .rows(weightEntries, lte(weightEntries.localDate, localDate))
+      .orderBy(desc(weightEntries.localDate))
+      .limit(1),
+    scope
+      .rows(calculationSettings, lte(calculationSettings.effectiveFrom, localDate))
+      .orderBy(desc(calculationSettings.effectiveFrom), desc(calculationSettings.updatedAt))
+      .limit(1),
+    scope
+      .rows(goalSets, isNull(goalSets.forDate), lte(goalSets.effectiveFrom, localDate))
+      .orderBy(desc(goalSets.effectiveFrom), desc(goalSets.updatedAt))
+      .limit(1),
+    scope.rows(goalSets, eq(goalSets.forDate, localDate)).limit(1),
+    scope
+      .rows(weeklyGoalPlans, lte(weeklyGoalPlans.effectiveFrom, localDate))
+      .orderBy(desc(weeklyGoalPlans.effectiveFrom), desc(weeklyGoalPlans.updatedAt))
+      .limit(1),
+    scope.rows(goalPresets, lte(goalPresets.effectiveFrom, localDate)),
   ]);
   let types = typeRows as MealTypeRow[];
   if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
@@ -434,7 +507,14 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       types = [...types, ...made.flat()];
     }
   }
-  const entries = (entryRows as EntryRow[]).map(toEntry);
+  // A custom nutrient the member has deleted is not shown again (feature spec §13.4).
+  const custom = sortCustomNutrients(customRows as (typeof customNutrients.$inferSelect)[]);
+  const own = new Set(custom.map((nutrient) => nutrient.key));
+  const entries = (entryRows as EntryRow[]).map(toEntry).map((entry) => ({
+    ...entry,
+    totals: keepNutrients(entry.totals, own),
+    snapshot: { ...entry.snapshot, nutrients: keepNutrients(entry.snapshot.nutrients, own) },
+  }));
   const water = (waterRows as (typeof waterEntries.$inferSelect)[]).map(toWaterEntry);
 
   return {
@@ -447,7 +527,62 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       containers: sortContainers(containerRows as (typeof waterContainers.$inferSelect)[]),
     },
     totals: sum(entries),
+    goal: dayGoal(localDate, own, {
+      profile: (profileRows as (typeof profiles.$inferSelect)[])[0] ?? null,
+      weight: (weightRows as (typeof weightEntries.$inferSelect)[])[0] ?? null,
+      calculation: (calculationRows as CalculationRow[])[0] ?? null,
+      usual: (usualRows as GoalRow[])[0] ?? null,
+      day: (dayGoalRows as GoalRow[])[0] ?? null,
+      plan: (planRows as PlanRow[])[0] ?? null,
+      presets: presetRows as PresetRow[],
+    }),
+    customNutrients: custom,
   };
+}
+
+/**
+ * The day's goal, where it came from, its energy target and its macros in
+ * grams, from the rows in force on the day (T1.14). The target is the shared
+ * `energyTarget()`, the same function the screens run.
+ */
+function dayGoal(
+  localDate: string,
+  own: ReadonlySet<string>,
+  rows: {
+    profile: typeof profiles.$inferSelect | null;
+    weight: typeof weightEntries.$inferSelect | null;
+    calculation: CalculationRow | null;
+    usual: GoalRow | null;
+    day: GoalRow | null;
+    plan: PlanRow | null;
+    presets: PresetRow[];
+  },
+): DayGoal {
+  const chosen = goalFor(
+    localDate,
+    {
+      day: rows.day ? toGoal(rows.day) : null,
+      plan: rows.plan ? toPlan(rows.plan) : null,
+      presets: presetsFrom(rows.presets, localDate),
+      usual: rows.usual ? toGoal(rows.usual) : null,
+    },
+    NEW_MEMBER_GOAL,
+  );
+  const values = withOwnNutrients(chosen.values, own);
+  const energy = energyTarget({
+    day: localDate,
+    birthDate: rows.profile?.birthDate ?? null,
+    sex: (rows.profile?.sex as Sex | null | undefined) ?? null,
+    heightCm: rows.profile?.heightCm ?? null,
+    weightKg: rows.weight?.weightKg ?? null,
+    // Body fat arrives with measurements in Phase 2.
+    bodyFatPercent: null,
+    settings: rows.calculation
+      ? toCalculation(rows.calculation).settings
+      : DEFAULT_CALCULATION_SETTINGS,
+    energy: values.energy,
+  });
+  return { values, source: chosen.source, energy, macros: macroGrams(values, energy.target) };
 }
 
 /**

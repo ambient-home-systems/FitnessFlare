@@ -151,6 +151,24 @@ export const ROUTES: readonly RouteRow[] = [
   route("PUT", "/meal-favorites/:mealId", "meal_favorites", "write"),
   route("DELETE", "/meal-favorites/:mealId", "meal_favorites", "write"),
 
+  // Goals (T1.14).
+  route("GET", "/goal", "goal_sets", "read"),
+  route("PUT", "/goal", "goal_sets", "write"),
+  route("GET", "/day-goals/:date", "goal_sets", "read"),
+  route("PUT", "/day-goals/:date", "goal_sets", "write"),
+  route("DELETE", "/day-goals/:date", "goal_sets", "write"),
+  route("GET", "/goal-presets", "goal_presets", "read"),
+  route("PUT", "/goal-presets/:presetId", "goal_presets", "write"),
+  route("DELETE", "/goal-presets/:presetId", "goal_presets", "write"),
+  route("GET", "/weekly-plan", "weekly_goal_plans", "read"),
+  route("PUT", "/weekly-plan", "weekly_goal_plans", "write"),
+  route("GET", "/calculation-settings", "calculation_settings", "read"),
+  route("PUT", "/calculation-settings", "calculation_settings", "write"),
+  route("GET", "/custom-nutrients", "custom_nutrients", "read"),
+  route("POST", "/custom-nutrients", "custom_nutrients", "write"),
+  route("PATCH", "/custom-nutrients/:id", "custom_nutrients", "write"),
+  route("DELETE", "/custom-nutrients/:id", "custom_nutrients", "write"),
+
   // Water containers (T1.12).
   route("GET", "/water-containers", "water_containers", "read"),
   route("POST", "/water-containers", "water_containers", "write"),

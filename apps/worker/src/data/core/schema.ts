@@ -187,6 +187,145 @@ export const waterContainers = sqliteTable(
 );
 
 /**
+ * A nutrient of the member's own (T1.14, feature spec §13.4), keyed
+ * `custom:<id>` in every nutrient amount. `unit` is `g`, `mg` or `ug`,
+ * checked by the shared schema, and is never changed once made.
+ */
+export const customNutrients = sqliteTable(
+  "custom_nutrients",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    unit: text("unit").notNull(),
+    sort: integer("sort").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("custom_nutrients_member_idx").on(table.memberId)],
+);
+
+/** The goal columns a goal and a preset share (T1.14). `energy_kcal` null means Calculated. */
+const goalColumns = () => ({
+  energyKcal: real("energy_kcal"),
+  macroMode: text("macro_mode").notNull(),
+  protein: real("protein").notNull(),
+  carbs: real("carbs").notNull(),
+  fat: real("fat").notNull(),
+  /** Goals for other nutrients: a JSON list of `{ key, amount }`, in the member's order. */
+  nutrients: text("nutrients").notNull().default("[]"),
+  waterMl: real("water_ml"),
+});
+
+/**
+ * Goals (T1.14): the member's usual goal from `effective_from`, or, with
+ * `for_date`, the goal for that one day (one a day). `preset_id` names the
+ * preset a goal was made from with "Use from today"; it keeps its own
+ * numbers, and has no foreign key because a preset is a set of versions.
+ */
+export const goalSets = sqliteTable(
+  "goal_sets",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    effectiveFrom: text("effective_from").notNull(),
+    forDate: text("for_date"),
+    ...goalColumns(),
+    presetId: text("preset_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("goal_sets_member_from_idx").on(table.memberId, table.effectiveFrom),
+    uniqueIndex("goal_sets_member_day_unique")
+      .on(table.memberId, table.forDate)
+      .where(sql`${table.forDate} IS NOT NULL`),
+  ],
+);
+
+/**
+ * Goal presets (T1.14), kept as dated versions: each row is a preset
+ * (`preset_id`) from `effective_from`, so editing one changes the days that
+ * use it from then on, and earlier days keep the version they had. A
+ * deleted preset is a version with `deleted` set. One version a day.
+ */
+export const goalPresets = sqliteTable(
+  "goal_presets",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    presetId: text("preset_id").notNull(),
+    effectiveFrom: text("effective_from").notNull(),
+    name: text("name").notNull(),
+    ...goalColumns(),
+    deleted: integer("deleted", { mode: "boolean" }).notNull().default(false),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("goal_presets_member_preset_from_unique").on(
+      table.memberId,
+      table.presetId,
+      table.effectiveFrom,
+    ),
+  ],
+);
+
+/**
+ * The weekly plan (T1.14), as dated versions: the plan in force on a day is
+ * the latest row from on or before it. `days` is a JSON object of the seven
+ * weekdays, each a preset's ID or null for the usual goal.
+ */
+export const weeklyGoalPlans = sqliteTable(
+  "weekly_goal_plans",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    effectiveFrom: text("effective_from").notNull(),
+    startDate: text("start_date").notNull(),
+    days: text("days").notNull(),
+    active: integer("active", { mode: "boolean" }).notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("weekly_goal_plans_member_from_idx").on(table.memberId, table.effectiveFrom)],
+);
+
+/**
+ * Calculation settings (T1.14), dated: the shared `CalculationSettings` as
+ * JSON, checked against it on every write and read.
+ */
+export const calculationSettings = sqliteTable(
+  "calculation_settings",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    effectiveFrom: text("effective_from").notNull(),
+    settings: text("settings").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("calculation_settings_member_from_idx").on(table.memberId, table.effectiveFrom),
+  ],
+);
+
+/**
  * A large record kept in R2 (§9): GPS tracks now; photos, series, documents
  * and exports later. The row says whose it is; the object's key is derived
  * from it, `assets/<member id>/<asset id>`, never stored. Private: no family

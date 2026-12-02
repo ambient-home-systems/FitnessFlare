@@ -1,25 +1,30 @@
-account           system
-assets            private  owner member_id
-diary_entries     private  owner member_id
-favorites         private  owner member_id
-foods             household  owner owner_member_id  household when visibility = 'household', else its owner alone
-foods_fts         index  of foods, read as foods is
-idempotency_keys  system
-install_settings  system
-invitations       system
-meal_favorites    private  owner member_id
-meal_types        private  owner member_id
-meals             household  owner owner_member_id  household when visibility = 'household', else its owner alone
-member_settings   private  owner member_id
-members           system
-passkey           system
-password_resets   system
-profiles          private  owner member_id
-rate_limit        system
-session           system
-two_factor        system
-user              system
-verification      system
-water_containers  private  owner member_id
-water_entries     private  owner member_id
-weight_entries    private  owner member_id
+account               system
+assets                private  owner member_id
+calculation_settings  private  owner member_id
+custom_nutrients      private  owner member_id
+diary_entries         private  owner member_id
+favorites             private  owner member_id
+foods                 household  owner owner_member_id  household when visibility = 'household', else its owner alone
+foods_fts             index  of foods, read as foods is
+goal_presets          private  owner member_id
+goal_sets             private  owner member_id
+idempotency_keys      system
+install_settings      system
+invitations           system
+meal_favorites        private  owner member_id
+meal_types            private  owner member_id
+meals                 household  owner owner_member_id  household when visibility = 'household', else its owner alone
+member_settings       private  owner member_id
+members               system
+passkey               system
+password_resets       system
+profiles              private  owner member_id
+rate_limit            system
+session               system
+two_factor            system
+user                  system
+verification          system
+water_containers      private  owner member_id
+water_entries         private  owner member_id
+weekly_goal_plans     private  owner member_id
+weight_entries        private  owner member_id

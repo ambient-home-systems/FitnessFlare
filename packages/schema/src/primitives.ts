@@ -32,6 +32,18 @@ export const LIMITS = {
   mealServings: 100,
   /** Water containers a member keeps (feature spec §1.6). */
   waterContainers: 20,
+  /** Goal presets a member keeps (feature spec §1.6). */
+  goalPresets: 20,
+  /** Custom nutrients a member keeps (feature spec §1.6). */
+  customNutrients: 20,
+  /** An energy goal a member types, or a custom floor, in kilocalories: 0 to this (feature spec §1.6). */
+  energyGoalKcal: 20_000,
+  /** A macro goal in grams: 0 to this. */
+  macroGoalG: 2_000,
+  /** A day's water goal, in millilitres: more than 0 and at most this. */
+  waterGoalMl: 20_000,
+  /** Goals for other nutrients in one goal: one per nutrient at most. */
+  goalNutrients: 60,
   /** Meal types, the four built-in ones included. */
   mealTypes: 12,
   /** An amount logged, in the food's basis: more than 0 and at most this. */

@@ -411,7 +411,7 @@ export async function logMeal(
   const byId = new Map(rows.map((row) => [row.id, row]));
   const copies = leaves.flatMap((leaf) => {
     const row = byId.get(leaf.food.id);
-    const copied = row ? entryOf(row, leaf.quantity, leaf.measure) : null;
+    const copied = row ? entryOf(row, leaf.quantity, leaf.measure, scope.profileId) : null;
     return copied ? [copied] : [];
   });
   if (copies.length === 0) return { refused: "nothing_to_log" };
