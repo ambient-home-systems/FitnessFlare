@@ -20,12 +20,23 @@
  * read-only credential); nobody else reaches them, the owner of the install
  * and admins included.
  *
- * The household library kind (foods and meals every member may read unless
- * marked private) arrives with its first table, in T1.8.
+ * A household library table (§4.2, from T1.8) also names `household`: the
+ * column that says whether a row is the household's (`'household'`) or its
+ * maker's alone (`'private'`). Every member reads the household's rows,
+ * through their own scope's `library()`; only the maker writes them, and
+ * nobody else ever sees a private one.
  */
 export type ProfileTablePolicy = {
   readonly owner: string;
+  readonly household?: string;
 };
+
+/**
+ * A full-text index over a table (§6.3), kept in step by triggers. No helper
+ * reads it as a table; the scope's `search()` joins it to the table it indexes
+ * and applies that table's rule.
+ */
+export type IndexTablePolicy = { readonly indexOf: string };
 
 /**
  * A table no profile scope may touch: members, invitations, the sign-in
@@ -34,7 +45,7 @@ export type ProfileTablePolicy = {
  */
 export type SystemTablePolicy = { readonly system: true };
 
-export type TablePolicy = ProfileTablePolicy | SystemTablePolicy;
+export type TablePolicy = ProfileTablePolicy | SystemTablePolicy | IndexTablePolicy;
 
 const system: SystemTablePolicy = { system: true };
 
@@ -55,9 +66,21 @@ export const POLICY = {
   password_resets: system,
   idempotency_keys: system,
 
-  // Profile data (§6.1): each member's own.
+  // Profile data (§6.1, §6.2): each member's own.
   assets: { owner: "member_id" },
   water_entries: { owner: "member_id" },
+  profiles: { owner: "member_id" },
+  member_settings: { owner: "member_id" },
+  weight_entries: { owner: "member_id" },
+  favorites: { owner: "member_id" },
+  meal_types: { owner: "member_id" },
+  diary_entries: { owner: "member_id" },
+
+  // The household library (§4.2, T1.8): the household reads a food unless
+  // its maker marks it private; only its maker writes it.
+  foods: { owner: "owner_member_id", household: "visibility" },
+  // Its search index (§6.3), read only through the scope's search().
+  foods_fts: { indexOf: "foods" },
 } as const satisfies Record<string, TablePolicy>;
 
 /** The name of a table with an entry in the policy. */
@@ -69,7 +92,11 @@ export type ProfileTable = {
 }[PolicyTable];
 
 export function isProfilePolicy(entry: TablePolicy): entry is ProfileTablePolicy {
-  return !("system" in entry);
+  return "owner" in entry;
+}
+
+export function isIndexPolicy(entry: TablePolicy): entry is IndexTablePolicy {
+  return "indexOf" in entry;
 }
 
 /** A table's entry, or undefined for a table the policy does not name. */
@@ -77,11 +104,13 @@ export function policyFor(tableName: string): TablePolicy | undefined {
   return Object.hasOwn(POLICY, tableName) ? POLICY[tableName as PolicyTable] : undefined;
 }
 
-export type PolicyKind = "system" | "private";
+export type PolicyKind = "system" | "private" | "household" | "index";
 
 /** Which of the kinds in §4.2 an entry is. */
 export function kindOf(entry: TablePolicy): PolicyKind {
-  return isProfilePolicy(entry) ? "private" : "system";
+  if (isIndexPolicy(entry)) return "index";
+  if (!isProfilePolicy(entry)) return "system";
+  return entry.household === undefined ? "private" : "household";
 }
 
 /**
@@ -95,6 +124,10 @@ export function describePolicy(): string {
     const entry: TablePolicy = POLICY[name];
     const parts = [name.padEnd(width), kindOf(entry)];
     if (isProfilePolicy(entry)) parts.push(`owner ${entry.owner}`);
+    if (isProfilePolicy(entry) && entry.household !== undefined) {
+      parts.push(`household when ${entry.household} = 'household', else its owner alone`);
+    }
+    if (isIndexPolicy(entry)) parts.push(`of ${entry.indexOf}, read as ${entry.indexOf} is`);
     return parts.join("  ");
   });
   return `${lines.join("\n")}\n`;

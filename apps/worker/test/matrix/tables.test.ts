@@ -12,6 +12,7 @@ import {
   type Scope,
 } from "../../src/data";
 import {
+  isIndexPolicy,
   isProfilePolicy,
   POLICY,
   type PolicyTable,
@@ -19,7 +20,7 @@ import {
   type TablePolicy,
 } from "../../src/data/core/policy";
 import * as schema from "../../src/data/core/schema";
-import { CASES, SYSTEM, type TableCase } from "./cases";
+import { CASES, INDEX, SYSTEM, type TableCase } from "./cases";
 import { type Cast, expected, MEMBER_ACTORS, type MemberActorName, seedCast } from "./cast";
 
 // The permission matrix, per table (implementation plan §4.7): every actor in
@@ -33,11 +34,23 @@ const database = appBindings(env).database;
 /** Tables SQLite and D1 keep for themselves, which hold no one's data. */
 const INTERNAL = /^(?:sqlite_|_cf_|d1_migrations$)/;
 
+/**
+ * The tables SQLite makes behind a full-text index (FTS5's shadow tables):
+ * part of the index, which has its own entry, and holding nothing else.
+ */
+const SHADOWS = ["data", "idx", "docsize", "config", "content"];
+
 async function databaseTables(): Promise<string[]> {
   const { results } = await env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
-  ).all<{ name: string }>();
-  return results.map((row) => row.name).filter((name) => !INTERNAL.test(name));
+    "SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name",
+  ).all<{ name: string; sql: string | null }>();
+  const virtual = results
+    .filter((row) => row.sql?.startsWith("CREATE VIRTUAL TABLE"))
+    .map((row) => row.name);
+  const shadows = new Set(virtual.flatMap((name) => SHADOWS.map((suffix) => `${name}_${suffix}`)));
+  return results
+    .map((row) => row.name)
+    .filter((name) => !INTERNAL.test(name) && !shadows.has(name));
 }
 
 /** Every table the Drizzle schema declares, by its SQL name. */
@@ -68,7 +81,12 @@ describe("every table", () => {
     const named = Object.keys(POLICY);
 
     expect(named.filter((name) => !tables.has(name))).toEqual([]);
-    expect(named.filter((name) => !DRIZZLE_TABLES.has(name))).toEqual([]);
+    // A full-text index is a virtual table, written by hand in a migration: Drizzle cannot model one.
+    expect(
+      named.filter(
+        (name) => !DRIZZLE_TABLES.has(name) && !isIndexPolicy(POLICY[name as PolicyTable]),
+      ),
+    ).toEqual([]);
   });
 
   it("with a profile policy names a real owner column", async () => {
@@ -93,8 +111,9 @@ describe("every table", () => {
 });
 
 const profileTables = (Object.keys(CASES) as PolicyTable[]).filter(
-  (name) => CASES[name] !== SYSTEM,
+  (name) => CASES[name] !== SYSTEM && CASES[name] !== INDEX,
 );
+const indexTables = (Object.keys(CASES) as PolicyTable[]).filter((name) => CASES[name] === INDEX);
 const systemTables = (Object.keys(CASES) as PolicyTable[]).filter((name) => CASES[name] === SYSTEM);
 
 describe.each(profileTables)("%s", (table) => {
@@ -152,6 +171,10 @@ describe.each(profileTables)("%s", (table) => {
       });
 
       it(expect_.write ? "updates the owner's row" : "cannot update", async () => {
+        if (tableCase.update === undefined) {
+          // Made and removed only: no row of it is ever changed in place.
+          return;
+        }
         const scope = await open(name);
         const id = await tableCase.seed(cast.ownerId, cast.ownerId);
         const before = await stored(table, id);
@@ -188,7 +211,7 @@ describe.each(profileTables)("%s", (table) => {
 
       expect((await tableCase.list(scope)).map((row) => row.id)).not.toContain(id);
       expect(await tableCase.get(scope, id)).toBeNull();
-      await tableCase.update(scope, id).catch(() => undefined);
+      await tableCase.update?.(scope, id).catch(() => undefined);
       if (cast[name].actor.limit === "readOnly") {
         await expect(tableCase.remove(scope, id)).rejects.toBeInstanceOf(Forbidden);
       } else {
@@ -196,6 +219,64 @@ describe.each(profileTables)("%s", (table) => {
       }
       expect(await stored(table, id)).toEqual(before);
     });
+  });
+});
+
+describe.each(profileTables.filter((name) => (CASES[name] as TableCase).household))(
+  "%s, the household library",
+  (table) => {
+    const tableCase = CASES[table] as TableCase;
+    const household = tableCase.household as NonNullable<TableCase["household"]>;
+    let cast: Cast;
+
+    beforeAll(async () => {
+      cast = await seedCast(`${table}_household`);
+    });
+
+    describe.each(MEMBER_ACTORS.filter((name) => name !== "owner" && name !== "readOnlyOwner"))(
+      "as %s, in their own profile",
+      (name) => {
+        it("reads the owner's household row, and never their private one", async () => {
+          const scope = await openProfile(database, cast[name].actor, "me");
+          const shared = await household.seedShared(cast.ownerId);
+          const secret = await tableCase.seed(cast.ownerId, cast.ownerId);
+
+          expect((await household.read(scope, shared))?.id).toBe(shared);
+          expect(await household.read(scope, secret)).toBeNull();
+          expect((await tableCase.list(scope)).map((row) => row.id)).toContain(shared);
+          expect((await tableCase.list(scope)).map((row) => row.id)).not.toContain(secret);
+        });
+
+        it("changes and deletes nothing of the owner's, household or private", async () => {
+          const scope = await openProfile(database, cast[name].actor, "me");
+          for (const id of [
+            await household.seedShared(cast.ownerId),
+            await tableCase.seed(cast.ownerId, cast.ownerId),
+          ]) {
+            const before = await stored(table, id);
+            await tableCase.update?.(scope, id).catch(() => undefined);
+            await tableCase.remove(scope, id).catch(() => undefined);
+            expect(await stored(table, id)).toEqual(before);
+          }
+        });
+      },
+    );
+  },
+);
+
+describe.each(indexTables)("%s, a full-text index", (table) => {
+  let cast: Cast;
+
+  beforeAll(async () => {
+    cast = await seedCast(table);
+  });
+
+  it("is read as a table by no scope, the owner's included", async () => {
+    for (const name of MEMBER_ACTORS) {
+      const scope = await openProfile(database, cast[name].actor, "me");
+      expect(scope.canRead(table)).toBe(false);
+      expect(scope.canWrite(table)).toBe(false);
+    }
   });
 });
 

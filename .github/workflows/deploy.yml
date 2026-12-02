@@ -84,4 +84,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           APP_HOSTNAME: ${{ secrets.APP_HOSTNAME }}
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+          PROVIDER_CONTACT: ${{ secrets.PROVIDER_CONTACT }}
           REQUIRE_HOSTNAME: "true"

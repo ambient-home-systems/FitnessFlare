@@ -1,0 +1,482 @@
+import {
+  basisFactor,
+  type CreateDiaryEntryRequest,
+  type CreateMealTypeRequest,
+  DEFAULT_MEAL_TYPES,
+  type DiaryEntry,
+  EntrySnapshot,
+  LIMITS,
+  type MealType,
+  type Measure,
+  type NutrientAmounts,
+  newId,
+  type Portion,
+  scaleNutrients,
+  type UpdateDiaryEntryRequest,
+  type UpdateMealTypeRequest,
+  type WaterEntry,
+} from "@fitnessflare/schema";
+import { asc, eq, sql } from "drizzle-orm";
+import { diaryEntries, mealTypes, waterEntries } from "../core/schema";
+import type { Scope, Write } from "../core/scope";
+import { basisOf, foodRow, measureOfEntry } from "./foods";
+import type { CreateResult, UpdateResult } from "./water";
+
+// Meal types, diary entries and the day (implementation plan §6.2, §6.4;
+// T1.10). A diary entry is a snapshot of what was eaten: its totals come from
+// its own copy of the food, so editing or deleting the food changes no entry.
+
+type MealTypeRow = typeof mealTypes.$inferSelect;
+type EntryRow = typeof diaryEntries.$inferSelect;
+
+function toMealType(row: MealTypeRow): MealType {
+  return {
+    id: row.id,
+    name: row.name,
+    systemKey: (row.systemKey as MealType["systemKey"]) ?? null,
+    defaultTime: row.defaultTime,
+    sort: row.sort,
+    hidden: row.hidden,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function snapshotOf(row: EntryRow): EntrySnapshot {
+  return EntrySnapshot.parse(JSON.parse(row.basis));
+}
+
+/** What an entry comes to: its snapshot's nutrients times its factor. */
+function totalsOf(snapshot: EntrySnapshot, factor: number): NutrientAmounts {
+  return scaleNutrients(snapshot.nutrients as NutrientAmounts, factor);
+}
+
+function toEntry(row: EntryRow): DiaryEntry {
+  const snapshot = snapshotOf(row);
+  return {
+    id: row.id,
+    localDate: row.localDate,
+    mealTypeId: row.mealTypeId,
+    sort: row.sort,
+    foodId: row.foodId,
+    mealLogId: row.mealLogId,
+    name: row.name,
+    brand: row.brand,
+    quantity: row.quantity,
+    measure: measureOfEntry(row),
+    factor: row.factor,
+    snapshot,
+    // Cast: the schema types the record by its key strings; the amounts are the same.
+    totals: totalsOf(snapshot, row.factor) as DiaryEntry["totals"],
+    note: row.note,
+    loggedAt: row.loggedAt,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+/** The columns a measure is stored in. */
+function measureColumns(measure: Measure) {
+  return measure.kind === "portion"
+    ? { unitLabel: "portion", portionId: measure.id }
+    : measure.kind === "count"
+      ? { unitLabel: "count", portionId: null }
+      : { unitLabel: measure.unit, portionId: null };
+}
+
+/** The four totals kept in columns, so reports can sum them; unknown stays null. */
+function totalColumns(totals: NutrientAmounts) {
+  return {
+    energyKcal: totals.energy ?? 0,
+    proteinG: totals.protein ?? null,
+    carbsG: totals.carbs ?? null,
+    fatG: totals.fat ?? null,
+  };
+}
+
+// Meal types
+
+/** The writes that make a new member's four meal types (feature spec §4.1). */
+function defaultMealTypes(scope: Scope): Write<MealTypeRow[]>[] {
+  return DEFAULT_MEAL_TYPES.map((type, sort) =>
+    scope.insert(
+      mealTypes,
+      {
+        id: newId(),
+        name: type.name,
+        systemKey: type.key,
+        defaultTime: type.time,
+        sort,
+        hidden: false,
+      },
+      // Two first requests at once make the four once: the member's key per type is unique.
+      { onConflict: "any" },
+    ),
+  );
+}
+
+function sortTypes(rows: MealTypeRow[]): MealType[] {
+  return rows
+    .map(toMealType)
+    .sort((a, b) => a.sort - b.sort || a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * The member's meal types, in their order. The first time, with a credential
+ * that may write, the four built-in ones are made; a read-only one sees none
+ * until then.
+ */
+export async function listMealTypes(scope: Scope): Promise<MealType[]> {
+  const rows = await scope.rows(mealTypes);
+  return sortTypes(await withDefaults(scope, rows));
+}
+
+async function withDefaults(scope: Scope, rows: MealTypeRow[]): Promise<MealTypeRow[]> {
+  if (rows.some((row) => row.systemKey !== null) || !scope.canWrite("meal_types")) return rows;
+  const [first, ...rest] = defaultMealTypes(scope);
+  if (!first) return rows;
+  await scope.write([first, ...rest]);
+  return await scope.rows(mealTypes);
+}
+
+export async function getMealType(scope: Scope, id: string): Promise<MealType | null> {
+  const row = await scope.rows(mealTypes, eq(mealTypes.id, id)).get();
+  return row ? toMealType(row) : null;
+}
+
+export type MealTypeRefusal = { refused: "too_many" | "built_in" | "in_use"; entries?: number };
+
+export async function createMealType(
+  scope: Scope,
+  input: CreateMealTypeRequest,
+): Promise<CreateResult<MealType> | MealTypeRefusal> {
+  const existing = await listMealTypes(scope);
+  const same = existing.find((type) => type.id === input.id);
+  if (same) return { existing: same };
+  if (existing.length >= LIMITS.mealTypes) return { refused: "too_many" };
+  const [inserted] = await scope.write([
+    scope.insert(mealTypes, {
+      id: input.id,
+      name: input.name,
+      systemKey: null,
+      defaultTime: input.defaultTime,
+      sort: input.sort,
+      hidden: false,
+    }),
+  ]);
+  const made = inserted[0];
+  return made ? { created: toMealType(made) } : { idTaken: true };
+}
+
+export async function updateMealType(
+  scope: Scope,
+  id: string,
+  input: UpdateMealTypeRequest,
+): Promise<UpdateResult<MealType> | MealTypeRefusal> {
+  const current = await getMealType(scope, id);
+  if (!current) return null;
+  if (current.systemKey !== null && input.name !== undefined && input.name !== current.name) {
+    return { refused: "built_in" };
+  }
+  const [updated] = await scope.write([
+    scope.update(mealTypes, id, input.version, {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.defaultTime !== undefined ? { defaultTime: input.defaultTime } : {}),
+      ...(input.sort !== undefined ? { sort: input.sort } : {}),
+      ...(input.hidden !== undefined ? { hidden: input.hidden } : {}),
+    }),
+  ]);
+  const row = updated[0];
+  if (row) return { updated: toMealType(row) };
+  return { stale: (await getMealType(scope, id)) ?? current };
+}
+
+/**
+ * Deletes a meal type the member made (feature spec §13.3). With entries, it
+ * needs `move` (to another of their meal types, keeping every entry) or
+ * `delete` (the entries too), all in one batch. Built-in ones cannot go.
+ */
+export async function deleteMealType(
+  scope: Scope,
+  id: string,
+  then: { entries?: "move" | "delete" | undefined; to?: string | undefined },
+): Promise<{ deleted: true } | MealTypeRefusal | null> {
+  const current = await getMealType(scope, id);
+  if (!current) {
+    // Gone, or not the member's: nothing changes, but a read-only credential is still refused.
+    await scope.write([scope.remove(mealTypes, id)]);
+    return { deleted: true };
+  }
+  if (current.systemKey !== null) return { refused: "built_in" };
+  const entries = await scope.rows(diaryEntries, eq(diaryEntries.mealTypeId, id));
+  if (entries.length > 0 && then.entries === undefined) {
+    return { refused: "in_use", entries: entries.length };
+  }
+  if (then.entries === "move") {
+    if (then.to === id || !(then.to && (await getMealType(scope, then.to)))) return null;
+  }
+  const writes: Write[] = entries.map((entry) =>
+    then.entries === "move" && then.to
+      ? scope.update(diaryEntries, entry.id, entry.version, { mealTypeId: then.to })
+      : scope.remove(diaryEntries, entry.id),
+  );
+  // The entries move or go first: the meal type cannot go while one names it.
+  const all: [...Write[], Write] = [...writes, scope.remove(mealTypes, id)];
+  // Cast: a list ending in one write has at least one, as write() needs.
+  await scope.write(all as unknown as [Write, ...Write[]]);
+  return { deleted: true };
+}
+
+// Entries
+
+export async function getDiaryEntry(scope: Scope, id: string): Promise<DiaryEntry | null> {
+  const row = await scope.rows(diaryEntries, eq(diaryEntries.id, id)).get();
+  return row ? toEntry(row) : null;
+}
+
+/** A day's entries, in the member's order. */
+export async function listDiaryEntries(scope: Scope, localDate: string): Promise<DiaryEntry[]> {
+  const rows = await scope
+    .rows(diaryEntries, eq(diaryEntries.localDate, localDate))
+    .orderBy(asc(diaryEntries.sort), asc(diaryEntries.loggedAt));
+  return rows.map(toEntry);
+}
+
+export type EntryRefusal = {
+  refused: "no_food" | "no_meal_type" | "bad_measure" | "day_full";
+};
+
+/** How many entries a day has: the next one's place, and the cap's count. */
+async function countOn(scope: Scope, localDate: string): Promise<number> {
+  const rows = await scope.rows(diaryEntries, eq(diaryEntries.localDate, localDate));
+  return rows.length;
+}
+
+/**
+ * Logs a food from the library with the client's ID: copies the food as it
+ * is now into the entry, and works out its totals from that copy. Sending it
+ * again answers the entry already made.
+ */
+export async function createDiaryEntry(
+  scope: Scope,
+  input: CreateDiaryEntryRequest,
+): Promise<CreateResult<DiaryEntry> | EntryRefusal> {
+  const same = await getDiaryEntry(scope, input.id);
+  if (same) return { existing: same };
+  const [food, type, count] = await Promise.all([
+    foodRow(scope, input.foodId),
+    getMealType(scope, input.mealTypeId),
+    countOn(scope, input.localDate),
+  ]);
+  if (!food) return { refused: "no_food" };
+  if (!type) return { refused: "no_meal_type" };
+  if (count >= LIMITS.entriesPerDay) return { refused: "day_full" };
+
+  const basis = basisOf(food);
+  const portions = JSON.parse(food.portions) as Portion[];
+  const nutrients: NutrientAmounts = {
+    ...(JSON.parse(food.nutrients) as NutrientAmounts),
+    energy: food.energyKcal,
+    ...(food.proteinG !== null ? { protein: food.proteinG } : {}),
+    ...(food.carbsG !== null ? { carbs: food.carbsG } : {}),
+    ...(food.fatG !== null ? { fat: food.fatG } : {}),
+  };
+  const factor = basisFactor(basis, portions, input.quantity, input.measure);
+  if (!Number.isFinite(factor) || factor <= 0) return { refused: "bad_measure" };
+  const snapshot: EntrySnapshot = {
+    basis,
+    nutrients: nutrients as EntrySnapshot["nutrients"],
+    portions,
+  };
+
+  const [inserted] = await scope.write([
+    scope.insert(diaryEntries, {
+      id: input.id,
+      localDate: input.localDate,
+      mealTypeId: input.mealTypeId,
+      sort: count,
+      foodId: food.id,
+      mealLogId: null,
+      quantity: input.quantity,
+      ...measureColumns(input.measure),
+      factor,
+      name: food.name,
+      brand: food.brand,
+      basis: JSON.stringify(snapshot),
+      ...totalColumns(scaleNutrients(nutrients, factor)),
+      note: input.note,
+      loggedAt: new Date().toISOString(),
+    }),
+  ]);
+  const made = inserted[0];
+  if (made) return { created: toEntry(made) };
+  const existing = await getDiaryEntry(scope, input.id);
+  return existing ? { existing } : { idTaken: true };
+}
+
+/**
+ * Changes an entry (feature spec §3.5). A new amount or measure is worked out
+ * from the entry's own snapshot, never from the food as it is now.
+ */
+export async function updateDiaryEntry(
+  scope: Scope,
+  id: string,
+  input: UpdateDiaryEntryRequest,
+): Promise<UpdateResult<DiaryEntry> | EntryRefusal> {
+  const row = await scope.rows(diaryEntries, eq(diaryEntries.id, id)).get();
+  if (!row) return null;
+  if (input.mealTypeId !== undefined && !(await getMealType(scope, input.mealTypeId))) {
+    return { refused: "no_meal_type" };
+  }
+  const snapshot = snapshotOf(row);
+  const quantity = input.quantity ?? row.quantity;
+  const measure = input.measure ?? measureOfEntry(row);
+  const factor = basisFactor(snapshot.basis, snapshot.portions, quantity, measure);
+  if (!Number.isFinite(factor) || factor <= 0) return { refused: "bad_measure" };
+
+  const [updated] = await scope.write([
+    scope.update(diaryEntries, id, input.version, {
+      ...(input.localDate !== undefined ? { localDate: input.localDate } : {}),
+      ...(input.mealTypeId !== undefined ? { mealTypeId: input.mealTypeId } : {}),
+      ...(input.note !== undefined ? { note: input.note } : {}),
+      quantity,
+      ...measureColumns(measure),
+      factor,
+      ...totalColumns(totalsOf(snapshot, factor)),
+    }),
+  ]);
+  const changed = updated[0];
+  if (changed) return { updated: toEntry(changed) };
+  return { stale: toEntry(row) };
+}
+
+/** Deletes an entry. Deleting one already gone changes nothing. */
+export async function deleteDiaryEntry(scope: Scope, id: string): Promise<void> {
+  await scope.write([scope.remove(diaryEntries, id)]);
+}
+
+// The day
+
+export type Day = {
+  date: string;
+  mealTypes: MealType[];
+  entries: DiaryEntry[];
+  water: { entries: WaterEntry[]; totalMl: number };
+  totals: NutrientAmounts;
+};
+
+/** Every nutrient summed over the entries. Summed on read; nothing is kept to drift. */
+function sum(entries: DiaryEntry[]): NutrientAmounts {
+  const out: NutrientAmounts = {};
+  for (const entry of entries) {
+    for (const [key, value] of Object.entries(entry.totals) as [keyof NutrientAmounts, number][]) {
+      out[key] = (out[key] ?? 0) + value;
+    }
+  }
+  return out;
+}
+
+/**
+ * Everything Today shows for a day (§6.4), in at most two batches: one read
+ * of the meal types, entries and water, and, the very first time, one write
+ * that makes the four built-in meal types.
+ */
+export async function dayView(scope: Scope, localDate: string): Promise<Day> {
+  const [typeRows, entryRows, waterRows] = await scope.read([
+    scope.rows(mealTypes),
+    scope
+      .rows(diaryEntries, eq(diaryEntries.localDate, localDate))
+      .orderBy(asc(diaryEntries.sort), asc(diaryEntries.loggedAt)),
+    scope
+      .rows(waterEntries, eq(waterEntries.localDate, localDate))
+      .orderBy(asc(waterEntries.loggedAt), asc(waterEntries.id)),
+  ]);
+  let types = typeRows as MealTypeRow[];
+  if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
+    const [first, ...rest] = defaultMealTypes(scope);
+    if (first) {
+      const made = await scope.write([first, ...rest]);
+      types = [...types, ...made.flat()];
+    }
+  }
+  const entries = (entryRows as EntryRow[]).map(toEntry);
+  const water = (waterRows as (typeof waterEntries.$inferSelect)[]).map(
+    (row): WaterEntry => ({
+      id: row.id,
+      profileId: row.memberId,
+      localDate: row.localDate,
+      amountMl: row.amountMl,
+      containerId: row.containerId,
+      loggedAt: row.loggedAt,
+      createdByMemberId: row.createdByMemberId,
+      version: row.version,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }),
+  );
+  return {
+    date: localDate,
+    mealTypes: sortTypes(types),
+    entries,
+    water: { entries: water, totalMl: water.reduce((total, entry) => total + entry.amountMl, 0) },
+    totals: sum(entries),
+  };
+}
+
+/**
+ * Copies another day's entries into a day (feature spec §3.8), with their
+ * notes, in one batch with the command's idempotency key, so sending it twice
+ * copies once. It adds and never replaces; water is not copied.
+ */
+export async function copyDay(
+  scope: Scope,
+  localDate: string,
+  from: string,
+  onlyMealTypes: string[] | undefined,
+  key: string,
+): Promise<{ entries: DiaryEntry[] } | EntryRefusal> {
+  const route = `POST /days/${localDate}/copy`;
+  const done = await scope.recall(key, route);
+  if (done) return await entriesById(scope, (done.body as { ids: string[] }).ids);
+
+  const [sources, count] = await Promise.all([
+    scope
+      .rows(
+        diaryEntries,
+        eq(diaryEntries.localDate, from),
+        onlyMealTypes
+          ? sql`${diaryEntries.mealTypeId} IN (SELECT value FROM json_each(${JSON.stringify(onlyMealTypes)}))`
+          : undefined,
+      )
+      .orderBy(asc(diaryEntries.sort)),
+    countOn(scope, localDate),
+  ]);
+  if (count + sources.length > LIMITS.entriesPerDay) return { refused: "day_full" };
+
+  const now = new Date().toISOString();
+  const copies = sources.map((source, index) => {
+    const { id: _id, memberId: _m, createdAt: _c, updatedAt: _u, version: _v, ...rest } = source;
+    return { ...rest, id: newId(), localDate, sort: count + index, loggedAt: now };
+  });
+  const ids = copies.map((copy) => copy.id);
+  const all: [...Write[], Write] = [
+    ...copies.map((copy) => scope.insert(diaryEntries, copy)),
+    scope.remember(key, route, 200, { ids }),
+  ];
+  // Cast: a list ending in one write has at least one, as write() needs.
+  await scope.write(all as unknown as [Write, ...Write[]]);
+  return await entriesById(scope, ids);
+}
+
+async function entriesById(scope: Scope, ids: string[]): Promise<{ entries: DiaryEntry[] }> {
+  if (ids.length === 0) return { entries: [] };
+  const rows = await scope
+    .rows(
+      diaryEntries,
+      sql`${diaryEntries.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+    )
+    .orderBy(asc(diaryEntries.sort));
+  return { entries: rows.map(toEntry) };
+}

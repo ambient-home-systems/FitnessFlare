@@ -22,6 +22,15 @@ export type RouteRow = { readonly method: string; readonly path: string } & (
 
 const water = "/api/v1/profiles/:profileId/water-entries";
 const assets = "/api/v1/profiles/:profileId/assets";
+const p = "/api/v1/profiles/:profileId";
+
+/** A profile route's row. */
+const route = (
+  method: string,
+  path: string,
+  table: ProfileTable,
+  access: "read" | "write",
+): RouteRow => ({ method, path: `${p}${path}`, kind: "profile", table, access });
 
 export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/health", kind: "public" },
@@ -32,6 +41,14 @@ export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/install", kind: "public" },
 
   { method: "GET", path: "/api/v1/me", kind: "signedIn" },
+  // T1.9: looking a food up online. No profile data; a barcode names a product, not a person.
+  { method: "GET", path: "/api/v1/providers/foods/search", kind: "signedIn" },
+  {
+    method: "GET",
+    path: "/api/v1/providers/foods/barcode/:code",
+    kind: "signedIn",
+    why: "A product's barcode, looked up at a food provider; no profile data",
+  },
 
   { method: "GET", path: "/api/v1/admin/members", kind: "admin" },
   {
@@ -88,4 +105,36 @@ export const ROUTES: readonly RouteRow[] = [
     access: "read",
   },
   { method: "DELETE", path: `${assets}/:id`, kind: "profile", table: "assets", access: "write" },
+
+  // T1.7
+  route("GET", "/profile", "profiles", "read"),
+  route("PUT", "/profile", "profiles", "write"),
+  route("GET", "/settings", "member_settings", "read"),
+  route("PUT", "/settings", "member_settings", "write"),
+  route("GET", "/weight-entries", "weight_entries", "read"),
+  route("POST", "/weight-entries", "weight_entries", "write"),
+  route("PATCH", "/weight-entries/:id", "weight_entries", "write"),
+  route("DELETE", "/weight-entries/:id", "weight_entries", "write"),
+
+  // T1.8
+  route("GET", "/foods", "foods", "read"),
+  route("POST", "/foods", "foods", "write"),
+  route("GET", "/foods/recent", "diary_entries", "read"),
+  route("GET", "/foods/by-barcode/:code", "foods", "read"),
+  route("GET", "/foods/:id", "foods", "read"),
+  route("PUT", "/foods/:id", "foods", "write"),
+  route("DELETE", "/foods/:id", "foods", "write"),
+  route("PUT", "/favorites/:foodId", "favorites", "write"),
+  route("DELETE", "/favorites/:foodId", "favorites", "write"),
+
+  // T1.10
+  route("GET", "/days/:date", "diary_entries", "read"),
+  route("POST", "/days/:date/copy", "diary_entries", "write"),
+  route("POST", "/diary-entries", "diary_entries", "write"),
+  route("PATCH", "/diary-entries/:id", "diary_entries", "write"),
+  route("DELETE", "/diary-entries/:id", "diary_entries", "write"),
+  route("GET", "/meal-types", "meal_types", "read"),
+  route("POST", "/meal-types", "meal_types", "write"),
+  route("PATCH", "/meal-types/:id", "meal_types", "write"),
+  route("DELETE", "/meal-types/:id", "meal_types", "write"),
 ];

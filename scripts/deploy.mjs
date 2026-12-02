@@ -40,7 +40,7 @@ const migrationsDir = join(root, "apps", "worker", "migrations");
  * secret (T0.6), and provider keys from T1.9. Each is named in
  * docs/operations.md, and passed to this script by the deploy jobs.
  */
-const SECRET_NAMES = ["AUTH_SECRET"];
+const SECRET_NAMES = ["AUTH_SECRET", "USDA_API_KEY", "PROVIDER_CONTACT"];
 
 /** The shortest AUTH_SECRET accepted, as in apps/worker/src/auth/settings.ts. */
 const MIN_SECRET_LENGTH = 32;
