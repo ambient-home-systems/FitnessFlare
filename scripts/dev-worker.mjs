@@ -22,13 +22,7 @@ import { parseEnv } from "node:util";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 /** Local-only settings that Wrangler would drop from `.dev.vars`. */
-export const LOCAL_ONLY = [
-  "AUTH_MODE",
-  "DEV_MEMBER_EMAIL",
-  "DEV_CREDENTIAL",
-  "USDA_API_KEY",
-  "PROVIDER_CONTACT",
-];
+export const LOCAL_ONLY = ["AUTH_MODE", "DEV_MEMBER_EMAIL", "DEV_CREDENTIAL"];
 
 /**
  * The `--var` flags for the LOCAL_ONLY names set in a `.dev.vars` file's text.

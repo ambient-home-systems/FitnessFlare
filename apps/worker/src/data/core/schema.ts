@@ -387,3 +387,19 @@ export const diaryEntries = sqliteTable(
     index("diary_entries_food_idx").on(table.foodId),
   ],
 );
+
+/**
+ * Install-wide settings the owner and admins set in the app (after T1.9): the
+ * food providers' USDA key and contact address, by `key`. A system table:
+ * written through an admin scope, read through a system scope. A secret's
+ * `value` is encrypted with a key derived from `AUTH_SECRET`
+ * (data/core/install-settings.ts) and never sent back to a client.
+ */
+export const installSettings = sqliteTable("install_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedByMemberId: text("updated_by_member_id").references(() => members.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: text("updated_at").notNull(),
+});

@@ -5,6 +5,7 @@ favorites         private  owner member_id
 foods             household  owner owner_member_id  household when visibility = 'household', else its owner alone
 foods_fts         index  of foods, read as foods is
 idempotency_keys  system
+install_settings  system
 invitations       system
 meal_types        private  owner member_id
 member_settings   private  owner member_id

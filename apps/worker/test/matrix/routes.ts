@@ -63,6 +63,8 @@ export const ROUTES: readonly RouteRow[] = [
     kind: "admin",
     why: "A member's reset link, recorded and shown to the member (T0.13)",
   },
+  { method: "GET", path: "/api/v1/admin/providers", kind: "admin" },
+  { method: "PUT", path: "/api/v1/admin/providers", kind: "admin" },
   { method: "GET", path: "/api/v1/admin/invitations", kind: "admin" },
   { method: "POST", path: "/api/v1/admin/invitations", kind: "admin" },
   {

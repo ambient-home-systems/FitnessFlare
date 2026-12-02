@@ -21,6 +21,11 @@ export const mockStrings = {
       detail:
         "The day: what is left, the meals, water and nutrients, and the sheets they open. New in T1.2, for review.",
     },
+    providers: {
+      name: "Food providers, under More",
+      detail:
+        "For the owner and admins: the USDA key, saved in the app and never shown again, and the contact for Open Food Facts. New, for review.",
+    },
     log: {
       name: "Add food",
       detail:
@@ -266,6 +271,23 @@ export const mockStrings = {
         "A typed goal",
         "Alex typed 2,000 kcal: that sets the target, and the calculation follows for comparison.",
       ],
+    },
+    providers: {
+      set: [
+        "Key saved",
+        "A key saved in the app, shown only by its last four characters, and a contact.",
+      ],
+      none: ["No key", "Nothing saved: searching online asks Open Food Facts only."],
+      unreadable: [
+        "Key unreadable",
+        "The install's sign-in secret changed since the key was saved: enter it again.",
+      ],
+      saving: ["Saving", "Save pressed and waiting."],
+      saved: ["Saved", "The key is saved; the field is empty again."],
+      failed: ["Not saved", "The save failed: what was typed stays."],
+      loading: ["Loading", "While the settings arrive."],
+      error: ["Error", "The settings did not load."],
+      offline: ["Offline", "No connection: nothing can change."],
     },
     log: {
       recent: [

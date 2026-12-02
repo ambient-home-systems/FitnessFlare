@@ -235,3 +235,36 @@ export type ProviderFoodsResponse = z.infer<typeof ProviderFoodsResponse>;
 
 /** A barcode as looked up: 8, 12 or 13 digits (EAN-8, UPC-A, EAN-13); UPC-E is widened first. */
 export const FoodBarcode = z.string().regex(/^(\d{8}|\d{12}|\d{13})$/, "Not a food barcode");
+
+/**
+ * `GET /api/v1/admin/providers`: what the owner and admins see of the food
+ * providers' settings. The USDA key is never sent back: whether one is set
+ * in the app, and its last four characters when it can
+ * be read. `unreadable` is a key stored under another `AUTH_SECRET`.
+ */
+export const ProviderSettingsResponse = z.object({
+  usdaKey: z.object({
+    state: z.enum(["none", "app", "unreadable"]),
+    last4: z.string().nullable(),
+  }),
+  contact: z.string().nullable(),
+  updatedAt: Timestamp.nullable(),
+});
+export type ProviderSettingsResponse = z.infer<typeof ProviderSettingsResponse>;
+
+/**
+ * `PUT /api/v1/admin/providers`: a field left out is unchanged; null removes
+ * it. A USDA key is letters and digits, as api.data.gov issues them.
+ */
+export const PutProviderSettingsRequest = z
+  .object({
+    usdaKey: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{20,64}$/, "Not a FoodData Central key")
+      .nullable()
+      .optional(),
+    contact: z.email().max(LIMITS.emailLength).nullable().optional(),
+  })
+  .strict();
+export type PutProviderSettingsRequest = z.infer<typeof PutProviderSettingsRequest>;

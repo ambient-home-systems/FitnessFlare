@@ -37,10 +37,11 @@ const migrationsDir = join(root, "apps", "worker", "migrations");
 
 /**
  * Worker secrets taken from the environment when they are set: the sign-in
- * secret (T0.6), and provider keys from T1.9. Each is named in
- * docs/operations.md, and passed to this script by the deploy jobs.
+ * secret (T0.6). Each is named in docs/operations.md, and passed to this
+ * script by the deploy jobs. The food providers' key and contact are set in
+ * the app (More, Food providers), not here.
  */
-const SECRET_NAMES = ["AUTH_SECRET", "USDA_API_KEY", "PROVIDER_CONTACT"];
+const SECRET_NAMES = ["AUTH_SECRET"];
 
 /** The shortest AUTH_SECRET accepted, as in apps/worker/src/auth/settings.ts. */
 const MIN_SECRET_LENGTH = 32;

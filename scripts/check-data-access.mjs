@@ -80,6 +80,8 @@ export const RULES = [
       "apps/worker/src/routes/me.ts",
       "apps/worker/src/routes/invitations.ts",
       "apps/worker/src/routes/install.ts",
+      // Reads the food providers' key and contact, set by the owner or an admin; no member's data.
+      "apps/worker/src/routes/providers.ts",
     ],
   },
   {

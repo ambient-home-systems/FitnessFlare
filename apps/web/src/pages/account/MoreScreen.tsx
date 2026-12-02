@@ -76,6 +76,8 @@ export function MoreScreen({
     twoFactor: Target;
     passwordResets?: Target;
     household?: Target;
+    /** The food providers' settings, for the owner and admins (after T1.9). */
+    providers?: Target;
     /** "Food and units" (T1.5, feature spec §13), once those screens are connected or drawn. */
     settings?: Record<"profile" | "units" | "mealTypes" | "nutrients" | "containers", Target>;
   };
@@ -153,6 +155,13 @@ export function MoreScreen({
                 icon={<Users aria-hidden="true" size={22} />}
                 label={strings.household.moreRow}
               />
+              {links.providers ? (
+                <LinkRow
+                  target={links.providers}
+                  icon={<Apple aria-hidden="true" size={22} />}
+                  label={strings.providerSettings.moreRow}
+                />
+              ) : null}
             </Rows>
           </Card>
         </>

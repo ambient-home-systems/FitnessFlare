@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { HouseholdScreen } from "../pages/household/HouseholdScreen";
 import { InviteScreen } from "../pages/household/InviteScreen";
 import { MemberScreen } from "../pages/household/MemberScreen";
+import { ProviderSettingsScreen } from "../pages/household/ProviderSettingsScreen";
 import { AppShell } from "../shell/AppShell";
 import { strings } from "../strings";
 import { mockCasey, mockHousehold, mockInvitationLink, mockResetLink, shellLinks } from "./data";
@@ -172,6 +173,54 @@ export function MockMember() {
         onRetry={() => go("ready")}
       />
       <MockControls screen="member" scene={scene} path={path} />
+    </AppShell>
+  );
+}
+
+/** The food providers' settings, for the owner and admins (after T1.9). The key below is invented. */
+export function MockProviderSettings() {
+  const { scene, go } = useScene("providers", "/mock/providers");
+  const saved = {
+    usdaKey: { state: "app" as const, last4: "Q7mX" },
+    contact: "household@example.com",
+    updatedAt: FIXTURE_TIME,
+  };
+  const settings =
+    scene === "loading"
+      ? ("loading" as const)
+      : scene === "error"
+        ? ("failed" as const)
+        : scene === "none"
+          ? { usdaKey: { state: "none" as const, last4: null }, contact: null, updatedAt: null }
+          : scene === "unreadable"
+            ? { ...saved, usdaKey: { state: "unreadable" as const, last4: null } }
+            : saved;
+  return (
+    <AppShell
+      key={scene}
+      place="more"
+      title={strings.providerSettings.title}
+      back={toMore}
+      me={{ name: alex.displayName }}
+      links={shellLinks({})}
+      offline={scene === "offline"}
+    >
+      <ProviderSettingsScreen
+        settings={settings}
+        status={
+          scene === "saving"
+            ? "saving"
+            : scene === "saved"
+              ? "saved"
+              : scene === "failed"
+                ? "failed"
+                : "ready"
+        }
+        offline={scene === "offline"}
+        onSave={() => go("saving")}
+        onRetry={() => go("set")}
+      />
+      <MockControls screen="providers" scene={scene} path="/mock/providers" />
     </AppShell>
   );
 }

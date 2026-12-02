@@ -15,10 +15,3 @@ AUTH_SECRET=replace-with-a-local-secret-of-at-least-32-characters
 # Optional, with AUTH_MODE=dev: sign in with a read-only credential, as an API
 # key may be from Phase 4, to try the read-only view. Writes then answer 403.
 # DEV_CREDENTIAL=read-only
-# Optional: a FoodData Central key, so searching online asks USDA too
-# (https://fdc.nal.usda.gov/api-key-signup). Without one USDA answers
-# "unavailable"; Open Food Facts needs no key.
-# USDA_API_KEY=
-# Optional: an address Open Food Facts can reach the install's owner at, sent
-# in the User-Agent as they ask. Not your real one in a shared file.
-# PROVIDER_CONTACT=you@example.com

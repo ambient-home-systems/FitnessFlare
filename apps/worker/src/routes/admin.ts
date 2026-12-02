@@ -5,12 +5,15 @@ import {
   type MemberResponse,
   type MemberRole,
   type MembersResponse,
+  type ProviderSettingsResponse,
+  PutProviderSettingsRequest,
   type ResetLinkResponse,
   UpdateMemberRequest,
 } from "@fitnessflare/schema";
 import { type Context, Hono } from "hono";
 import { authFor, RESET_LINK_SECONDS } from "../auth";
 import { adminOnly } from "../auth/middleware";
+import { readAuthSettings } from "../auth/settings";
 import { invitationToken, tokenHash } from "../auth/tokens";
 import type { AppEnv } from "../auth/types";
 import {
@@ -20,7 +23,9 @@ import {
   getMember,
   listMembers,
   listOpenInvitations,
+  providerSettingsSummary,
   recordPasswordReset,
+  saveProviderSettings,
   unenrolledUserId,
   updateMember,
 } from "../data";
@@ -126,6 +131,21 @@ export const adminRoutes = new Hono<AppEnv>()
       expiresAt: new Date(Date.now() + RESET_LINK_SECONDS * 1000).toISOString(),
     };
     return c.json(body, 201);
+  })
+  // The food providers' settings (after T1.9): the USDA key, sealed with
+  // AUTH_SECRET and never sent back, and the contact Open Food Facts asks for.
+  .get("/providers", async (c) => {
+    const secret = readAuthSettings(c.env)?.secret;
+    if (!secret) return c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
+    const body: ProviderSettingsResponse = await providerSettingsSummary(admin(c), secret);
+    return c.json(body);
+  })
+  .put("/providers", jsonBody(PutProviderSettingsRequest), async (c) => {
+    const secret = readAuthSettings(c.env)?.secret;
+    if (!secret) return c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
+    await saveProviderSettings(admin(c), secret, c.req.valid("json"));
+    const body: ProviderSettingsResponse = await providerSettingsSummary(admin(c), secret);
+    return c.json(body);
   })
   .get("/invitations", async (c) => {
     const body: InvitationsResponse = {

@@ -257,6 +257,12 @@ const mockInviteRoute = createRoute({
   validateSearch: validateScene("invite"),
   component: onDemand(() => import("./mock/MockHousehold"), "MockInvite"),
 });
+const mockProvidersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/providers",
+  validateSearch: validateScene("providers"),
+  component: onDemand(() => import("./mock/MockHousehold"), "MockProviderSettings"),
+});
 const mockMemberRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/member",
@@ -330,6 +336,7 @@ const routeTree = rootRoute.addChildren([
   mockHouseholdRoute,
   mockInviteRoute,
   mockMemberRoute,
+  mockProvidersRoute,
 ]);
 
 /** Builds the router. Tests pass a memory history to start at a chosen address. */

@@ -1,7 +1,13 @@
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
 import { foodsStrings } from "./foods";
 import { goalsStrings } from "./goals";
-import { householdStrings, inviteStrings, memberStrings, shareStrings } from "./household";
+import {
+  householdStrings,
+  inviteStrings,
+  memberStrings,
+  providerSettingsStrings,
+  shareStrings,
+} from "./household";
 import { logStrings } from "./log";
 import { nutrientNames, unitSymbols } from "./nutrients";
 import { settingsStrings } from "./settings";
@@ -56,6 +62,7 @@ export const strings = {
   resetPassword: resetPasswordStrings,
   passwordResets: passwordResetStrings,
   household: householdStrings,
+  providerSettings: providerSettingsStrings,
   invite: inviteStrings,
   member: memberStrings,
   share: shareStrings,

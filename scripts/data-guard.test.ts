@@ -164,6 +164,8 @@ export async function everyWaterEntry(database: Database, memberId: string) {
         "apps/worker/src/routes/invitations.ts",
         // T0.12: whether anyone has signed up yet, with no sign-in.
         "apps/worker/src/routes/install.ts",
+        // After T1.9: the food providers' key and contact, set in the app; no member's data.
+        "apps/worker/src/routes/providers.ts",
       ],
       "adminScope(": [
         "apps/worker/src/data/core/",

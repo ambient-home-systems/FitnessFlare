@@ -1,7 +1,7 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
 import {
   adminOnly,
@@ -13,6 +13,7 @@ import {
 import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
+import { setProviderDeps } from "../../src/routes/providers";
 import { CASES, type TableCase } from "./cases";
 import { ACTORS, type ActorName, type Cast, expected, FIXTURE_DATE, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
@@ -174,6 +175,16 @@ async function call(row: RouteRow, actor: ActorName, cast: Cast): Promise<Respon
 
 /** Neither a refusal nor a failure: the caller got as far as the handler or its validation. */
 const REFUSALS = [401, 403, 404];
+
+// The provider routes would reach the network, which tests do not have: they
+// are handed a fetch that answers as a provider that is down, and no cache.
+beforeAll(() => {
+  setProviderDeps({
+    fetch: (async () => new Response(null, { status: 503 })) as typeof fetch,
+    cache: null,
+  });
+});
+afterAll(() => setProviderDeps({}));
 
 describe.each(ROUTES)("$method $path", (row) => {
   let cast: Cast;

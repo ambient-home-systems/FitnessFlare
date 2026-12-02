@@ -8,7 +8,9 @@ import {
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
+import { readAuthSettings } from "../auth/settings";
 import type { AppEnv } from "../auth/types";
+import { readProviderSettings, systemScope } from "../data";
 import { errorBody, queryParams } from "../http";
 import { openFoodFacts } from "../providers/openFoodFacts";
 import {
@@ -30,9 +32,6 @@ const SOURCES: Record<Provider, ProviderSource> = { off: openFoodFacts, usda };
 /** A day, in seconds: how long a provider's answer is kept. */
 const CACHE_SECONDS = 24 * 60 * 60;
 
-/** The optional provider settings, Worker secrets that the deploy sets when they are given. */
-type ProviderSettings = { USDA_API_KEY?: string; PROVIDER_CONTACT?: string };
-
 /** Lets a test hand the providers its own fetch and cache; the Worker uses the real ones. */
 export type ProviderDeps = { fetch?: typeof fetch; cache?: Cache | null };
 let deps: ProviderDeps = {};
@@ -40,13 +39,22 @@ export function setProviderDeps(next: ProviderDeps) {
   deps = next;
 }
 
-function contextFor(c: Context<AppEnv>): ProviderContext {
-  // Cast: the bindings' type lists only required secrets; these two are optional.
-  const settings = c.env as unknown as ProviderSettings;
+/**
+ * The providers' settings, as the owner or an admin saved them in the app
+ * (More, Food providers). Nothing comes from the deploy.
+ */
+async function contextFor(c: Context<AppEnv>): Promise<ProviderContext> {
+  const secret = readAuthSettings(c.env)?.secret;
+  const inApp = secret
+    ? await readProviderSettings(
+        systemScope(c.env.database, "the food providers' settings"),
+        secret,
+      )
+    : { usdaKey: null, contact: null };
   return {
     fetch: deps.fetch ?? fetch,
-    userAgent: userAgent(settings.PROVIDER_CONTACT),
-    usdaKey: settings.USDA_API_KEY,
+    userAgent: userAgent(inApp.contact ?? undefined),
+    usdaKey: inApp.usdaKey ?? undefined,
   };
 }
 
@@ -72,7 +80,7 @@ async function ask(
   const source = SOURCES[provider];
   let foods: ProviderFood[];
   try {
-    const ctx = contextFor(c);
+    const ctx = await contextFor(c);
     foods =
       kind === "search" ? await source.search(ctx, query) : await source.byBarcode(ctx, query);
   } catch (error) {
