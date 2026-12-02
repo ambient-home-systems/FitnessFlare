@@ -112,6 +112,36 @@ const mockScanRoute = createRoute({
   validateSearch: validateScene("scan"),
   component: onDemand(() => import("./mock/MockLog"), "MockScan"),
 });
+const mockMockFoodsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/foods",
+  validateSearch: validateScene("foods"),
+  component: onDemand(() => import("./mock/MockFoods"), "MockFoods"),
+});
+const mockMockFoodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/food",
+  validateSearch: validateScene("food"),
+  component: onDemand(() => import("./mock/MockFoods"), "MockFood"),
+});
+const mockMockFoodEditorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/food-editor",
+  validateSearch: validateScene("foodEditor"),
+  component: onDemand(() => import("./mock/MockFoods"), "MockFoodEditor"),
+});
+const mockMockMealRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/meal",
+  validateSearch: validateScene("meal"),
+  component: onDemand(() => import("./mock/MockFoods"), "MockMeal"),
+});
+const mockMockMealEditorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/meal-editor",
+  validateSearch: validateScene("mealEditor"),
+  component: onDemand(() => import("./mock/MockFoods"), "MockMealEditor"),
+});
 const mockPasskeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/passkeys",
@@ -215,6 +245,11 @@ const routeTree = rootRoute.addChildren([
   mockAllNutrientsRoute,
   mockLogRoute,
   mockScanRoute,
+  mockMockFoodsRoute,
+  mockMockFoodRoute,
+  mockMockFoodEditorRoute,
+  mockMockMealRoute,
+  mockMockMealEditorRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,

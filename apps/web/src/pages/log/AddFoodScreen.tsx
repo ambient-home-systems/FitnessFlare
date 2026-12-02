@@ -7,6 +7,7 @@ import { BUTTON_BASE, BUTTON_VARIANTS } from "../../ui/Button";
 import { Card, Rows } from "../../ui/Card";
 import { FIELD } from "../../ui/Field";
 import { ScreenProblem } from "../../ui/ScreenProblem";
+import { Segmented } from "../../ui/Segmented";
 import { Select } from "../../ui/Select";
 import { Skeleton } from "../../ui/Skeleton";
 import type { TodayUnits } from "../today/types";
@@ -345,27 +346,12 @@ export function AddFoodScreen({
         </>
       ) : (
         <>
-          <fieldset className="grid grid-cols-3 rounded-sm bg-surface-sunk p-0.5">
-            <legend className="sr-only">{t.lists.label}</legend>
-            {LISTS.map((name) => (
-              <label
-                key={name}
-                className={`transition-ff grid min-h-touch cursor-pointer place-items-center rounded-sm text-subhead font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
-                  name === list ? "bg-surface text-ink shadow-card" : "text-ink-secondary"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="add-food-list"
-                  value={name}
-                  checked={name === list}
-                  onChange={() => actions.onList(name)}
-                  className="sr-only"
-                />
-                {t.lists[name]}
-              </label>
-            ))}
-          </fieldset>
+          <Segmented
+            label={t.lists.label}
+            value={list}
+            options={LISTS.map((name) => ({ value: name, label: t.lists[name] }))}
+            onChange={actions.onList}
+          />
 
           {shown === "loading" ? (
             <ListLoading />
