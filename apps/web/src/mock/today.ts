@@ -64,7 +64,7 @@ function food(
   return { name, brand: null, portions: [], ...stated, ...extra };
 }
 
-const FOODS = {
+export const FOODS = {
   oats: food(
     "Porridge oats",
     g100({ energy: 379, protein: 13, carbs: 60, fat: 6.5, fiber: 10, sugars: 1, sodium: 6 }),
@@ -164,7 +164,7 @@ const count: Measure = { kind: "count" };
 const portion = (id: string): Measure => ({ kind: "portion", id });
 const one = (e: DiaryEntry): DiaryItem => ({ kind: "entry", entry: e });
 
-const MEAL_IDS = {
+export const MEAL_IDS = {
   breakfast: fixtureId(MEAL_GROUP, 1),
   lunch: fixtureId(MEAL_GROUP, 2),
   dinner: fixtureId(MEAL_GROUP, 3),

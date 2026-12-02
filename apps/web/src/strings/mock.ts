@@ -21,6 +21,16 @@ export const mockStrings = {
       detail:
         "The day: what is left, the meals, water and nutrients, and the sheets they open. New in T1.2, for review.",
     },
+    log: {
+      name: "Add food",
+      detail:
+        "Recent, favourites and meals; searching the library and online; and the log sheet. New in T1.3, for review.",
+    },
+    scan: {
+      name: "Scan a barcode",
+      detail:
+        "The camera, typing the number, one match, several, other sources, and no match. New in T1.3.",
+    },
     allNutrients: {
       name: "All nutrients",
       detail: "Every nutrient for the day, from Today's nutrients card. New in T1.2.",
@@ -92,7 +102,7 @@ export const mockStrings = {
   placeholder: {
     today: "Today is drawn on its own mock screen, listed under Phase 1 on the index (T1.2).",
     foods: "Foods and the food editor are drawn in T1.4.",
-    log: "Adding food, with search, recent foods and scanning, is drawn in T1.3.",
+    log: "Add food and scanning are drawn on their own mock screens, listed under Phase 1 on the index (T1.3).",
     goals: "Goals, presets and the weekly plan are drawn in T1.5.",
   },
   scenes: {
@@ -189,6 +199,86 @@ export const mockStrings = {
         "A typed goal",
         "Alex typed 2,000 kcal: that sets the target, and the calculation follows for comparison.",
       ],
+    },
+    log: {
+      recent: [
+        "Recent",
+        "Monday at lunchtime, from the Log button: Lunch suggested, and the foods Alex logged lately with the amount each time.",
+      ],
+      loading: ["Loading", "While the lists arrive."],
+      favourites: ["Favourites", "The foods Alex starred."],
+      meals: ["Meals", "Alex's meals and the household's; a private one says so."],
+      "empty-recent": ["Nothing recent", "A new member: nothing logged in the last 30 days."],
+      "empty-favourites": ["No favourites", "Nothing starred yet."],
+      error: ["Error", "The lists did not load."],
+      searching: ["Searching", "Two letters typed: the library is being searched."],
+      library: [
+        "Library results",
+        "“oat”: Alex's own first, then the household's, and a meal. Search online under them.",
+      ],
+      "library-none": [
+        "None in the library",
+        "“oat milk barista”: nothing in the library yet; online not asked.",
+      ],
+      "online-loading": ["Asking online", "Search online pressed: both providers are asked."],
+      online: ["Online results", "Each provider in its own section, naming its source."],
+      "provider-down": [
+        "One provider down",
+        "USDA did not answer; Open Food Facts' results and the library's stay.",
+      ],
+      "both-down": ["Both down", "Neither provider answered."],
+      nothing: ["Nothing found", "Nothing anywhere: Scan, and New food with the name filled in."],
+      offline: [
+        "Offline",
+        "No connection: the library on the phone is searched, online is off, and logging says it needs a connection.",
+      ],
+      "signed-out": ["Signed out", "A request found the session had ended."],
+      "sheet-portions": [
+        "Sheet: portions",
+        "Banana: it opens at what was last logged, one medium.",
+      ],
+      "sheet-basis": [
+        "Sheet: basis only",
+        "Mixed nuts, with no portions and never logged: it opens at 100 g.",
+      ],
+      "sheet-count": [
+        "Sheet: a count",
+        "Rough oatcakes, counted: an oatcake or a pack. A private food.",
+      ],
+      "sheet-note": [
+        "Sheet: food's note",
+        "Oat milk: the household's note on the food, and the glass as the default portion.",
+      ],
+      "sheet-provider": [
+        "Sheet: a provider's food",
+        "From Open Food Facts, with nutrients it does not state, and Save to my foods.",
+      ],
+      "sheet-logging": ["Sheet: logging", "Log pressed and waiting."],
+      "sheet-failed": ["Sheet: not logged", "The log failed: what was typed stays."],
+      "sheet-offline": ["Sheet: offline", "No connection: Log is off and says why."],
+    },
+    scan: {
+      scanning: ["Scanning", "The camera is on, with the frame and the light."],
+      asking: [
+        "Asking for the camera",
+        "Scan pressed: the iPhone asks before the camera turns on.",
+      ],
+      looking: ["Looking up", "A barcode was read and is being looked up."],
+      "one-match": [
+        "One match",
+        "The household's oat milk has it: the log sheet opens, with Other sources.",
+      ],
+      "other-sources": [
+        "Other sources",
+        "The household's food beside Open Food Facts', per 100 ml; USDA did not answer.",
+      ],
+      several: ["Several matches", "Two of the library's foods have the barcode: choose one."],
+      "not-found": ["No match", "Nobody has 0 12345 67890 5."],
+      refused: [
+        "Camera refused",
+        "The camera is not allowed: how to allow it, and typing still works.",
+      ],
+      offline: ["Offline", "Your own foods are looked up; Open Food Facts waits."],
     },
     allNutrients: {
       full: [
