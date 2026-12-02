@@ -340,6 +340,13 @@ On Today's nutrients card and All nutrients: the name in body, the amount on the
 - **Provider sections:** a subhead title in secondary ink ("From Open Food Facts") over a card of rows; a provider that is down says so in its own card with the warning icon in amber and "Try again".
 - **The viewfinder:** the camera's picture fills a 300 px panel with card corners, black in both themes (`camera`, with `on-camera` text and frame), with a hairline so it keeps its edge on the dark ground. The frame is a 2 px rounded outline; the light is a 44 px button at its top right.
 
+### Foods and meals (T1.4)
+- **Segmented controls** (`ui/Segmented.tsx`): Foods and Meals, and the filter (All, Yours, Household, Favourites), each as Add food's lists are drawn.
+- **A food or a meal opened:** its mark in subhead semibold and one footnote line saying who sees it and who may change it; then a full-width primary Log beside a 44 px star; then Edit and Delete side by side, or Make my own copy. Delete is outlined with danger text: it only opens the question, and the question's own button is the danger fill.
+- **Switch** (`ui/Switch.tsx`): iOS's switch, 51 by 31 px, accent when on, in a row whose whole height is the 44 px target, with a footnote under it saying what the setting means as it stands.
+- **An item no longer available:** a circle-slash icon in amber, its name struck through in secondary ink, "No longer available" in amber, and no energy.
+- **A choice not offered** (a meal that would go too deep): listed, greyed, with the reason under it in amber, so the member sees why it is missing.
+
 ### The Undo band (T1.2)
 After a delete, or water added from a button, a band floats the tab bar's height up for five seconds: the card colour with the overlay shadow, what happened on the left and "Undo" in the accent on the right. It is an overlay, so it takes the overlay shadow, and it is a status, not a notice.
 

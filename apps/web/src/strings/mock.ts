@@ -31,6 +31,29 @@ export const mockStrings = {
       detail:
         "The camera, typing the number, one match, several, other sources, and no match. New in T1.3.",
     },
+    foods: {
+      name: "Foods",
+      detail: "The library: foods and meals, the filters and the search. New in T1.4, for review.",
+    },
+    food: {
+      name: "A food",
+      detail:
+        "One food opened: its nutrients and portions, and what the member may do with it. New in T1.4.",
+    },
+    foodEditor: {
+      name: "Food editor",
+      detail:
+        "A new food, or one being changed: basis, nutrients, portions, note, private. New in T1.4.",
+    },
+    meal: {
+      name: "A meal",
+      detail: "One meal opened, and logging it: whole, or a half. New in T1.4.",
+    },
+    mealEditor: {
+      name: "Meal editor",
+      detail:
+        "Its items, a meal inside a meal, and a private food in a household meal. New in T1.4.",
+    },
     allNutrients: {
       name: "All nutrients",
       detail: "Every nutrient for the day, from Today's nutrients card. New in T1.2.",
@@ -101,7 +124,8 @@ export const mockStrings = {
   },
   placeholder: {
     today: "Today is drawn on its own mock screen, listed under Phase 1 on the index (T1.2).",
-    foods: "Foods and the food editor are drawn in T1.4.",
+    foods:
+      "Foods, the food editor and meals are drawn on their own mock screens, listed under Phase 1 on the index (T1.4).",
     log: "Add food and scanning are drawn on their own mock screens, listed under Phase 1 on the index (T1.3).",
     goals: "Goals, presets and the weekly plan are drawn in T1.5.",
   },
@@ -279,6 +303,102 @@ export const mockStrings = {
         "The camera is not allowed: how to allow it, and typing still works.",
       ],
       offline: ["Offline", "Your own foods are looked up; Open Food Facts waits."],
+    },
+    foods: {
+      foods: ["Foods", "Alex's foods and the household's, by name, with whose each is."],
+      meals: ["Meals", "Alex's meals and the household's; a private one says so."],
+      loading: ["Loading", "While the library arrives."],
+      empty: ["New member", "Nobody has made a food yet."],
+      yours: ["Yours", "The filter on Yours: Alex's own, the private one included."],
+      household: ["Household", "The filter on Household: what others made and shared."],
+      favourites: ["Favourites", "The filter on Favourites."],
+      "search-none": ["No match", "A search that finds nothing."],
+      error: ["Error", "The library did not load."],
+      offline: ["Offline", "No connection: what the phone saved."],
+    },
+    food: {
+      own: ["Alex's own", "Porridge oats: Alex made it, so Edit and Delete. It has a barcode."],
+      household: [
+        "A household food",
+        "Banana, made by someone else: Make my own copy, and nothing says who made it.",
+      ],
+      private: ["A private food", "Rough oatcakes: seen by Alex alone."],
+      note: ["With a note", "Oat milk, the household's: its note and its default portion."],
+      log: ["Log", "Log pressed: the log sheet over it."],
+      delete: [
+        "Delete?",
+        "Delete pressed: it says the diary keeps what was logged, and which meals it leaves.",
+      ],
+      deleting: ["Deleting", "Delete confirmed and waiting."],
+      loading: ["Loading", "While the food arrives."],
+      error: ["Error", "The food did not load."],
+      gone: ["Gone", "Deleted, or made private by its maker, since the list was loaded."],
+      offline: ["Offline", "No connection: Log, the star, Edit and Delete wait."],
+    },
+    foodEditor: {
+      new: ["New", "A new food: empty, with the basis at 100 g."],
+      filled: ["Filled", "Porridge oats being changed, with two portions."],
+      count: ["A counted food", "Rough oatcakes: a basis of 1 oatcake, and a pack of 10."],
+      problems: ["Problems", "Save pressed with no name, no energy and a portion with no size."],
+      "energy-check": [
+        "Energy check",
+        "The macros come to far more than the energy typed: a notice, and Save still works.",
+      ],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed: what was typed stays."],
+      conflict: [
+        "Changed elsewhere",
+        "Changed on another device (409): it shows as it now stands.",
+      ],
+      discard: ["Discard changes?", "Leaving with changes unsaved: it asks first."],
+      offline: ["Offline", "No connection: Save waits and says why."],
+    },
+    meal: {
+      foods: ["Three foods", "Chicken stir-fry: three foods, the totals worked out from them."],
+      nested: ["A meal in a meal", "Sunday brunch holds Overnight oats and a coffee."],
+      unavailable: [
+        "Item gone",
+        "Work lunchbox: a granola bar that is no longer available adds nothing and is skipped.",
+      ],
+      household: ["A household meal", "Overnight oats, made by someone else: Make my own copy."],
+      "log-one": ["Log, whole", "Log pressed: one of it."],
+      "log-half": ["Log, a half", "A half: every item at half its amount."],
+      "log-nested": [
+        "Log a meal in a meal",
+        "Every food inside the inner meal is logged, each once.",
+      ],
+      logging: ["Logging", "Log pressed and waiting."],
+      "log-failed": ["Not logged", "The log failed, and nothing was added."],
+      "log-offline": ["Log offline", "No connection: Log waits."],
+      delete: ["Delete?", "Delete pressed: the diary keeps what was logged."],
+      loading: ["Loading", "While the meal arrives."],
+      error: ["Error", "The meal did not load."],
+      gone: ["Gone", "Deleted, or made private by its maker."],
+    },
+    mealEditor: {
+      edit: ["Editing", "Chicken stir-fry: its items, each with its amount, moved and removed."],
+      new: ["New", "A new meal, empty."],
+      "add-food": ["Add food", "Add food pressed: the library's foods, searched by name."],
+      "add-meal": [
+        "Add meal, depth refused",
+        "Add meal pressed on the Snack plate: Brunch for two would make it four deep, so it is not offered.",
+      ],
+      itself: [
+        "Add meal, itself refused",
+        "Editing Sunday brunch: Brunch for two holds it, so it is not offered.",
+      ],
+      unavailable: [
+        "Item gone",
+        "Work lunchbox: the granola bar is no longer available, with Remove.",
+      ],
+      "private-food": [
+        "Private food",
+        "Saving the household's Snack plate, which holds Alex's private oatcakes: it asks first.",
+      ],
+      problems: ["No name", "Save pressed with no name."],
+      saving: ["Saving", "Save pressed and waiting."],
+      discard: ["Discard changes?", "Leaving with changes unsaved."],
+      offline: ["Offline", "No connection: Save waits."],
     },
     allNutrients: {
       full: [

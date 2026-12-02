@@ -216,7 +216,7 @@ function meals(parts: Partial<Record<keyof typeof MEAL_IDS, DiaryItem[]>>): Meal
 
 const OMEGA_3 = customNutrientKey(fixtureId(OTHER_GROUP, 1));
 
-const NUTRIENT_SETTINGS: NutrientSetting[] = [
+export const NUTRIENT_SETTINGS: NutrientSetting[] = [
   ...NUTRIENTS.map(
     (n): NutrientSetting => ({ key: n.key, unit: n.unit, direction: n.direction, group: n.group }),
   ),
