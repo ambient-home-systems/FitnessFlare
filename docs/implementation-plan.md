@@ -2,7 +2,7 @@
 
 30 Nov 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope, architecture, phases and risks. This document turns Phase 0 (foundations) and Phase 1 (nutrition core) into tasks a coding agent can build one pull request at a time, and says which model does what. Phases 2 to 7 are outlined in [later-phases.md](later-phases.md); each gets its own detailed plan when it starts.
 
-**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.4** (the shared package's foundations), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members), **T0.8** (the authorization layer), **T0.9** (large records in R2), **T0.10** (the product brief and visual direction), **T0.11** (the shell and the Phase 0 mock screens, approved by the owner on staging on 1 Dec 2026 with one change), **T0.12** (the sign-in screens on the real thing), **T0.16** (the household screens, approved by the owner on 1 Dec 2026), **T0.17** (the household and reset-password screens on the real thing) **and T0.15** (family sharing taken out of the server). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
+**Built so far: T0.1** (the workspace scaffold), **T0.2** (CI and the test projects), **T0.3** (the deploys), **T0.4** (the shared package's foundations), **T0.5** (the database foundations and the guard), **T0.6** (the sign-in spike), **T0.7** (sign-in and members), **T0.8** (the authorization layer), **T0.9** (large records in R2), **T0.10** (the product brief and visual direction), **T0.11** (the shell and the Phase 0 mock screens, approved by the owner on staging on 1 Dec 2026 with one change), **T0.12** (the sign-in screens on the real thing), **T0.16** (the household screens, approved by the owner on 1 Dec 2026), **T0.17** (the household and reset-password screens on the real thing) **T0.15** (family sharing taken out of the server), the rest of Phase 0 to its gate (T0.14, passed 2 Dec 2026) **and T1.1** (the [feature spec](feature-spec.md), written with the owner on 2 Dec 2026). The repository otherwise holds these documents and `CLAUDE.md`. The owner answered this plan's questions on 30 Nov 2026; the answers are in [Decisions](#decisions). Sections 2 to 11 describe what will be built and are kept current as tasks change them.
 
 ## Contents
 
@@ -107,6 +107,13 @@ Decisions this plan asked for:
 | Approving production deploys | No required reviewer on the `production` environment (30 Nov 2026): starting the deploy by hand from the Actions tab is the approval. Production still deploys from `main` only, and `main` takes only pull requests that passed CI | T0.3's check "production deploys by hand with approval" is met by the deploy being started by hand. A reviewer is added if anyone else is given write access to the repository ([operations](operations.md)) |
 | No family sharing | Each member sees their own data and only their own (1 Dec 2026, on reviewing T0.11's mock screens). Nobody, the owner and admins included, opens another member's profile. This amends the build plan's family sharing and its Phase 4 gate | The shell has no profile switcher (T0.11, as amended). T0.15 took grants, their permissions and family audit rows out of the server: `openProfile()` opens only the actor's own profile, and [§4](#4-the-authorization-layer) describes the layer as it stays; T0.18 drops the two tables. Phase 1's mock tasks drop the "someone else's profile" state. The household-wide food library (the row on custom foods above) is a separate decision and stands |
 | Measurement system | US customary measures for cups, fluid ounces, teaspoons and tablespoons (30 Nov 2026) | `units.ts` in the shared package (T0.4): the cup is 236.5882365 ml. Imperial measures are not offered |
+| Body weight in Phase 1 | Dated weight entries in a private table of their own, `weight_entries` (2 Dec 2026, for the feature spec). The formulas need a weight and no Phase 1 table held one | [§6.2](#62-phase-1) gains the table, built by T1.7. A day's target uses the latest weight on or before it. Phase 2's Check-in builds its weight history on the same table |
+| Members under 18 | The formula is Oxford (Henry); goal mode offers Maintain and Gain only; the safety floor cannot be turned off or lowered; a fixed goal can still be typed; the app says why in one line (2 Dec 2026). Settles the point `PRODUCT.md` left undecided | [§7.2](#72-the-energy-target); [feature spec §11.6](feature-spec.md#116-members-under-18). The rule is in `energy.ts` and checked by the server on every save |
+| The coach's line | Fixed rules pick one finding; where a food would help, the suggestion names one of the member's own recent foods; no AI (2 Dec 2026) | `coach.ts` in the shared package; [feature spec §3.3](feature-spec.md#33-the-coachs-line) |
+| Goal modes | Maintain; Lose gently (−10%), Lose steadily (−20%), Gain gently (+5%), Gain steadily (+10%); Custom from −25% to +15%; or a weekly weight change of up to 1 kg down and 0.5 kg up (2 Dec 2026). This project's own steps and words | [§7.2](#72-the-energy-target); [feature spec §11.3](feature-spec.md#113-goal-mode) |
+| A new member's units | US: pounds, feet and inches, fluid ounces, kilocalories; each changeable (2 Dec 2026) | `member_settings`' defaults (T1.7) |
+| Who made a household food | Not shown: a food or meal is "Yours" or "Household" (2 Dec 2026) | The foods API gives no creator's name or ID to another member (T1.8) |
+| The first-run profile | Offered once, with "Not now"; logging works without it; sex can be left out (2 Dec 2026) | `profiles`' columns may all be empty; with one missing there is no calculated target until a goal is typed |
 
 ## 1. How the work is run
 
@@ -526,7 +533,8 @@ Every table below has `id` (UUIDv7 text primary key) and `created_at` unless it 
 
 | Table | Columns | Policy |
 | --- | --- | --- |
-| `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`; versioned | P |
+| `profiles` | Primary key `member_id`; `birth_date`, `sex` (`female`, `male`; used only by formulas), `height_cm`, `goal_weight_kg`, each of which may be empty; versioned | P |
+| `weight_entries` | `member_id`, `local_date`, `weight_kg`, `logged_at`; index on (`member_id`, `local_date`); versioned. Added by the feature spec (T1.1); built by T1.7 | P |
 | `member_settings` | Primary key `member_id`; `settings` (JSON: display units, energy unit, date format, first day of week, which nutrients show and in what order, each nutrient's goal direction); versioned | P |
 | `foods` | `owner_member_id`, `name`, `brand`, `barcode`, `source` (`custom`, `off`, `usda`), `source_id`, `visibility` (`household`, `private`), `basis_amount`, `basis_unit`, `basis_kind` (`mass`, `volume`, `count`), `energy_kcal`, `protein_g`, `carbs_g`, `fat_g`, `nutrients` (JSON), `notes`; unique on (`owner_member_id`, `source`, `source_id`); index on (`owner_member_id`, `barcode`); versioned | H |
 | `food_portions` | `food_id` (cascade), `label`, `factor` (how many of the food's basis one portion is), `is_default`, `sort` | As `foods` |
@@ -551,6 +559,15 @@ Rules the tables depend on:
 - **Meal types.** Four are made for each new member and can be hidden but not deleted. Deleting a custom one that entries use asks first and offers to move them.
 - **A meal may contain another meal**, to a depth of three, and never itself.
 - **Provider foods.** Saving a product from a provider makes a food with that `source` and `source_id`; saving the same product again finds the existing one. Looking at provider results saves nothing ([§8](#8-food-providers)).
+
+**As planned by the feature spec (T1.1, 2 Dec 2026).** The [feature spec](feature-spec.md) says how each screen behaves, and where it and this section differ on behaviour, it wins. What it changes here:
+
+- **`weight_entries`** is new (the owner's decision of 2 Dec 2026): the energy formulas need a body weight, and no Phase 1 table held one. A day's target uses the latest weight on or before that day; saving again on the same day replaces that day's weight. Phase 2's measurements build on it.
+- **`meal_types.default_time` may be empty.** A meal type with no usual time is never suggested by the clock; a new member's Snack has none.
+- **A food's nutrients other than energy may be unknown**, which is not zero. T1.8 decides how `protein_g`, `carbs_g` and `fat_g` hold that, and says so in its "As built" note.
+- **A meal's item may outlive its food or inner meal**, as an item that is no longer available: it adds nothing and is skipped when the meal is logged. T1.11 decides how `meal_items` holds that.
+- **A new member's goal** is energy calculated, macros by percent (20, 50, 30), and no water goal. `goal_sets.energy_kcal` empty means calculated.
+- **No creator is named.** Routes that answer with a household food or meal give another member no name or ID of who made it, only whether it is the caller's own.
 
 ### 6.3 Food search
 
@@ -596,7 +613,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | Members and invitations | `GET, PATCH /api/v1/admin/members`, `GET, POST, DELETE /api/v1/admin/invitations`, `POST /api/v1/admin/members/:id/reset-link` | T0.7 |
 | Water | `GET, POST /water-entries`, `PATCH, DELETE /water-entries/:id`; containers the same | T0.8, T1.12 |
 | Assets | `POST /assets`, `PUT /assets/:id/content`, `GET /assets/:id/content`, `DELETE /assets/:id` | T0.9 |
-| Profile and settings | `GET, PUT /profile`, `GET, PUT /settings` | T1.7 |
+| Profile and settings | `GET, PUT /profile`, `GET, PUT /settings`, `GET, POST /weight-entries`, `PATCH, DELETE /weight-entries/:id` | T1.7 |
 | Foods | `GET /foods?q=&scope=`, `POST /foods`, `GET, PUT, DELETE /foods/:id`, `GET /foods/recent`, `GET /foods/by-barcode/:code`, `PUT, DELETE /favorites/:itemId` | T1.8 |
 | Providers | `GET /api/v1/providers/foods/search?provider=&q=`, `GET /api/v1/providers/foods/barcode/:code` | T1.9 |
 | Diary | `GET /days/:date`, `POST /diary-entries`, `PATCH, DELETE /diary-entries/:id`, `POST /days/:date/copy`, meal types CRUD | T1.10 |
@@ -617,6 +634,7 @@ All under `/api/v1/profiles/:profileId` unless the path starts elsewhere. Each t
 | `food.ts`, `diary.ts`, `meal.ts`, `water.ts`, `goals.ts`, `profile.ts`, `settings.ts` | The shapes the API takes and gives |
 | ~~`permissions.ts`~~ | The permission names and the grant shape, until T0.15 removed them with family sharing |
 | `energy.ts` | The energy target, as pure functions ([§7.2](#72-the-energy-target)) |
+| `coach.ts` | (T1.1) The coach's line on Today: one finding and, where a food fits, a suggestion from the member's recent foods, as a pure function ([feature spec §3.3](feature-spec.md#33-the-coachs-line)). Built with T1.15; T1.2 draws it from fixtures |
 | `api.ts` | Request and response schemas per route |
 | `fixtures/` | Invented members, foods, meals and days for tests and mock screens; a separate entry point so they stay out of production bundles |
 | `members.ts` | (T0.7) Roles, statuses, the member, `/me`, invitations and the admin routes' bodies |
@@ -647,6 +665,14 @@ The day's calorie target is worked out by one pure function, used by the Worker 
 4. **Safety floor**: by default the higher of resting energy and a fixed minimum by sex. It can be set to a custom value or turned off, and the screen keeps showing the recommendation when it is. When the floor moves the target, the breakdown says so.
 5. **Goal source**: a fixed goal a member typed in is used as it is and skips steps 1 to 4; an override for the day or a weekly plan's preset wins over both.
 6. **Macros**: from grams as entered, or from percentages of the day's target.
+
+**As planned by the feature spec (T1.1, 2 Dec 2026).** The owner's decisions of 2 Dec 2026 fill in the steps above; the [feature spec's §11](feature-spec.md#11-calculation-settings) has them whole:
+
+- **Weight** comes from `weight_entries`: the latest on or before the day.
+- **Activity levels**: five, with the widely published multipliers 1.2, 1.375, 1.55, 1.725 and 1.9, under this project's own names.
+- **Goal mode**: Maintain; −10%, −20%, +5%, +10%; a custom −25% to +15%; or a weekly change of up to 1 kg down and 0.5 kg up, at 7,700 kcal per kilogram.
+- **Safety floor**: the fixed minimums are 1,200 kcal for female and 1,500 kcal for male, the lower one when no sex is given. T1.13 cites the source it takes them from.
+- **Under 18**: Oxford (Henry) only, no loss modes, the floor on and unchangeable, and a typed goal under the floor raised to it. The function takes the member's age on the day, so the server and the screen apply the rule alike.
 
 Left for later plans, with their inputs: measured BMR from devices and adaptive TDEE (Phase 2, needs weight history); exercise earn-back and calorie cycling (Phase 3, needs exercise). The function takes these as optional inputs from the start so that adding them does not change its callers.
 
@@ -869,7 +895,7 @@ Phase 1 starts with T1.1, the feature spec, which Fable writes with the owner.
 | T1.4 | **Mock: Food editor and meals.** Basis and nutrients, portions, the private switch; a meal's items, a meal inside a meal | As above | M | Opus |
 | T1.5 | **Mock: Goals and settings.** Goals, presets, the weekly plan, calculation settings with the live breakdown, units, meal types, nutrients and their directions, first-run profile | As above; the safety floor moving a target is drawn | M | Opus |
 | T1.6 | **Design gate.** The owner reviews T1.2 to T1.5 on a phone on staging; changes go back into the spec and the screens | Approval is recorded in the pull request; no screen is connected to data before this | S | Needs owner |
-| T1.7 | **Profile and settings.** `profiles`, `member_settings`, their policy entries, matrix cases, repositories and routes | Settings validate against the shared schema on write and on read; the matrix passes for both tables | S | Opus |
+| T1.7 | **Profile and settings.** `profiles`, `member_settings`, `weight_entries` (added by T1.1), their policy entries, matrix cases, repositories and routes | Settings validate against the shared schema on write and on read; a new member's units are the US set; a weight saved twice on one day leaves one; the matrix passes for all three tables | S | Opus |
 | T1.8 | **Foods.** `foods`, `food_portions`, `favorites`, the FTS index and its triggers, repository and routes of [§6.5](#65-the-api-as-planned) | Save then load returns an equal food at the size caps and at the minimum; search finds by name and brand, own before the household's, and hostile input never errors; a new food is visible to every member and writable only by its creator; a food marked private is invisible to every other member, the owner of the install and admins included; saving a provider product twice gives one food; the matrix passes | L | Opus |
 | T1.9 | **Providers.** Open Food Facts and USDA as [§8](#8-food-providers) | Synthetic answers map to our shape, including missing nutrients, odd units and a product with no serving size; one provider failing does not hide the other; nothing is saved by a search; each provider's terms and limits are written into [§8](#8-food-providers) | M | Opus; needs owner (USDA key) |
 | T1.10 | **Diary.** `meal_types`, `diary_entries`, the day view, copy a day, deleting a meal type that is in use | An entry keeps its totals when its food is edited or deleted; changing quantity recomputes from the entry's own snapshot; the day view is at most two batches; copy is one batch and safe to repeat; the matrix passes | L | Opus |
@@ -887,6 +913,8 @@ Phase 1 starts with T1.1, the feature spec, which Fable writes with the owner.
 | T1.22 | **End-to-end run and polish** | The Playwright run logs a full day at a phone's size, in Chromium and WebKit, and is in CI; axe finds nothing serious or critical on any screen in either theme; the load-time guard passes | M | Opus |
 | T1.23 | **Authorization review** of everything since T0.13 | As T0.13; every Phase 1 route is in the route table and every table has a matrix case | M | Fable |
 | T1.24 | **Gate run.** A household member logs a full day of food and water on production, on a phone, against goals, without opening the old instance | Every workaround is written down as an issue; the gate passes when a day goes in with none | S | Needs owner |
+
+**As built (T1.1, 2 Dec 2026).** [`docs/feature-spec.md`](feature-spec.md) is written. Every screen in [§10](#10-web-app) has its states, rules and decisions there, with the screens §10's list did not name: the log sheet, the entry sheet, scanning, the library, the first-run profile, and each settings screen. The owner answered seven questions for it on 2 Dec 2026, recorded in [Decisions](#decisions). What it leaves as a default is marked "Default" in it and is reviewed drawn, at T1.6. None of [§13](#13-open-questions)'s questions touches Phase 1; the spec's §15 goes through them. The mock tasks draw what the spec lists: T1.2 its §3, T1.3 its §4 to §6, T1.4 its §7 to §9, T1.5 its §10 to §13.
 
 T1.2 to T1.5 can run side by side after T1.1. The server tasks T1.7 to T1.14 have no screens, so they do not wait for the design gate and can run while the mocks are drawn, one at a time because each adds a migration. T1.13 adds none and can run at any point. T1.15 to T1.21 need the gate (T1.6) and the server task each one shows.
 
