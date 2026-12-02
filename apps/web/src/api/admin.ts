@@ -6,6 +6,8 @@ import {
   MemberResponse,
   MembersResponse,
   newId,
+  ProviderSettingsResponse,
+  type PutProviderSettingsRequest,
   ResetLinkResponse,
   type UpdateMemberRequest,
 } from "@fitnessflare/schema";
@@ -21,6 +23,7 @@ import { ApiError, api } from "./client";
 export const adminKeys = {
   members: (viewerId: string) => [viewerId, "admin", "members"] as const,
   invitations: (viewerId: string) => [viewerId, "admin", "invitations"] as const,
+  providers: (viewerId: string) => [viewerId, "admin", "providers"] as const,
 };
 
 /** The members, once the viewer is known (an empty ID waits). */
@@ -105,4 +108,22 @@ export async function updateMember(
     }
     throw error;
   }
+}
+
+/**
+ * The food providers' settings (after T1.9): where the USDA key comes from and
+ * its last four characters, never the key; and Open Food Facts' contact.
+ */
+export function useProviderSettings(viewerId: string) {
+  return useQuery({
+    queryKey: adminKeys.providers(viewerId),
+    queryFn: () => api("/admin/providers", { schema: ProviderSettingsResponse }),
+  });
+}
+
+/** Saves them: a field left out is unchanged, null removes it. Answers the settings as saved. */
+export async function saveProviderSettings(
+  change: PutProviderSettingsRequest,
+): Promise<ProviderSettingsResponse> {
+  return api("/admin/providers", { method: "PUT", body: change, schema: ProviderSettingsResponse });
 }
