@@ -24,6 +24,12 @@ export const LIMITS = {
   entriesPerDay: 200,
   /** Portions on one food. */
   portionsPerFood: 20,
+  /** Items in one meal (feature spec §1.6). */
+  mealItems: 50,
+  /** A meal may hold meals to this many levels, itself counted (feature spec §9.2). */
+  mealDepth: 3,
+  /** Servings of a meal logged, or of an inner meal in a meal: more than 0 and at most this. */
+  mealServings: 100,
   /** Meal types, the four built-in ones included. */
   mealTypes: 12,
   /** An amount logged, in the food's basis: more than 0 and at most this. */

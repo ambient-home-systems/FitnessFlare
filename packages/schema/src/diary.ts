@@ -95,6 +95,11 @@ export const DiaryEntry = z.object({
   foodId: Id.nullable(),
   /** The logged meal it belongs to, for its rows to show together (T1.11). */
   mealLogId: Id.nullable(),
+  /**
+   * The meal it was logged from (T1.11): its ID while it exists, its name and
+   * how many servings were logged, as they were then. Null for a food logged alone.
+   */
+  meal: z.object({ id: Id.nullable(), name: z.string(), servings: z.number() }).nullable(),
   name: z.string(),
   brand: z.string().nullable(),
   quantity: z.number(),

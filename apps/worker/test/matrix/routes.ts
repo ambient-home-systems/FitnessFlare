@@ -139,4 +139,15 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/meal-types", "meal_types", "write"),
   route("PATCH", "/meal-types/:id", "meal_types", "write"),
   route("DELETE", "/meal-types/:id", "meal_types", "write"),
+
+  // Meals (T1.11).
+  route("GET", "/meals", "meals", "read"),
+  route("POST", "/meals", "meals", "write"),
+  route("GET", "/meals/recent", "diary_entries", "read"),
+  route("GET", "/meals/:id", "meals", "read"),
+  route("PUT", "/meals/:id", "meals", "write"),
+  route("DELETE", "/meals/:id", "meals", "write"),
+  route("POST", "/meals/:id/log", "diary_entries", "write"),
+  route("PUT", "/meal-favorites/:mealId", "meal_favorites", "write"),
+  route("DELETE", "/meal-favorites/:mealId", "meal_favorites", "write"),
 ];

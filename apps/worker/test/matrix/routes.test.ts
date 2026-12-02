@@ -134,11 +134,14 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   }
   // A favourite names a food the owner can see: one of their own.
   const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
+  // A starred meal likewise names one of the owner's own meals.
+  const mealId = row.path.includes(":mealId") ? await CASES.meals.seed(profileId) : "";
   return row.path
     .replace(":profileId", profileId)
     .replace(":token", "not-a-token")
     .replace(":id", id)
     .replace(":foodId", foodId)
+    .replace(":mealId", mealId)
     .replace(":date", FIXTURE_DATE)
     .replace(":code", "5012345678900")
     .replace("/auth/*", "/auth/get-session");

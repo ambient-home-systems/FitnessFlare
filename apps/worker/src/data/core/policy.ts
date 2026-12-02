@@ -75,6 +75,7 @@ export const POLICY = {
   member_settings: { owner: "member_id" },
   weight_entries: { owner: "member_id" },
   favorites: { owner: "member_id" },
+  meal_favorites: { owner: "member_id" },
   meal_types: { owner: "member_id" },
   diary_entries: { owner: "member_id" },
 
@@ -83,6 +84,8 @@ export const POLICY = {
   foods: { owner: "owner_member_id", household: "visibility" },
   // Its search index (§6.3), read only through the scope's search().
   foods_fts: { indexOf: "foods" },
+  // Meals are the household library's too (§4.2, T1.11), by the same rule.
+  meals: { owner: "owner_member_id", household: "visibility" },
 } as const satisfies Record<string, TablePolicy>;
 
 /** The name of a table with an entry in the policy. */

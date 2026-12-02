@@ -19,6 +19,7 @@ import {
   foodsByBarcode,
   getFood,
   listFoods,
+  mealsHoldingFood,
   recentFoods,
   starFood,
   unstarFood,
@@ -65,7 +66,8 @@ export const foodRoutes = new Hono<AppEnv>()
     const id = c.req.param("id");
     const food = Id.safeParse(id).success ? await getFood(c.get("scope"), id) : null;
     if (!food) return notFound(c);
-    const body: FoodResponse = { food };
+    // What deleting it would change: how many of the member's own meals hold it (T1.11).
+    const body: FoodResponse = { food, inMyMeals: await mealsHoldingFood(c.get("scope"), id) };
     return c.json(body);
   })
   .put("/:id", profileRoute("foods", "write"), jsonBody(UpdateFoodRequest), async (c) => {
