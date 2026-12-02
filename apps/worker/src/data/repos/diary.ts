@@ -1,5 +1,6 @@
 import {
   basisFactor,
+  basisWithPlural,
   type CreateDiaryEntryRequest,
   type CreateMealTypeRequest,
   DEFAULT_MEAL_TYPES,
@@ -10,16 +11,16 @@ import {
   type Measure,
   type NutrientAmounts,
   newId,
-  type Portion,
   scaleNutrients,
   type UpdateDiaryEntryRequest,
   type UpdateMealTypeRequest,
   type WaterEntry,
+  withPlurals,
 } from "@fitnessflare/schema";
 import { asc, eq, sql } from "drizzle-orm";
 import { diaryEntries, mealTypes, waterEntries } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
-import { basisOf, foodRow, measureOfEntry } from "./foods";
+import { basisOf, foodRow, measureOfEntry, portionsOf } from "./foods";
 import type { CreateResult, UpdateResult } from "./water";
 
 // Meal types, diary entries and the day (implementation plan §6.2, §6.4;
@@ -44,7 +45,17 @@ function toMealType(row: MealTypeRow): MealType {
 }
 
 function snapshotOf(row: EntryRow): EntrySnapshot {
-  return EntrySnapshot.parse(JSON.parse(row.basis));
+  // An entry logged before plurals (T1.6) is read with the guess; its
+  // snapshot is never rewritten.
+  const stored = JSON.parse(row.basis) as {
+    basis: Parameters<typeof basisWithPlural>[0];
+    portions: Parameters<typeof withPlurals>[0];
+  };
+  return EntrySnapshot.parse({
+    ...stored,
+    basis: basisWithPlural(stored.basis),
+    portions: withPlurals(stored.portions ?? []),
+  });
 }
 
 /** What an entry comes to: its snapshot's nutrients times its factor. */
@@ -275,7 +286,7 @@ export async function createDiaryEntry(
   if (count >= LIMITS.entriesPerDay) return { refused: "day_full" };
 
   const basis = basisOf(food);
-  const portions = JSON.parse(food.portions) as Portion[];
+  const portions = portionsOf(food);
   const nutrients: NutrientAmounts = {
     ...(JSON.parse(food.nutrients) as NutrientAmounts),
     energy: food.energyKcal,

@@ -279,6 +279,7 @@ export const foods = sqliteTable(
     basisAmount: real("basis_amount").notNull(),
     basisUnit: text("basis_unit").notNull(),
     basisLabel: text("basis_label"),
+    basisPlural: text("basis_plural"),
     energyKcal: real("energy_kcal").notNull(),
     proteinG: real("protein_g"),
     carbsG: real("carbs_g"),

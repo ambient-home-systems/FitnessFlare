@@ -6,6 +6,7 @@ export * from "./food";
 export * from "./id";
 export * from "./members";
 export * from "./nutrients";
+export * from "./plural";
 export * from "./primitives";
 export * from "./profile";
 export * from "./units";

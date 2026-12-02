@@ -45,6 +45,9 @@ Made by the owner on 2 Dec 2026 for this spec. They are also recorded in the imp
 | Units a new member starts with | US: body weight in pounds, height in feet and inches, water in fluid ounces, energy in kilocalories. Each can be changed in Settings, and nothing stored changes | [§13.2](#132-units) |
 | Who made a household food | Not shown. A food or meal is marked "Yours" or "Household", and nothing says which other member made it | [§7](#7-foods-the-library) |
 | The first-run profile | Offered once after signing up, with "Not now". Logging works without it. Sex can be left out | [§12](#12-first-run-profile) |
+| Plural portion names | Decided at the design gate (T1.6): a portion and what a counted basis counts have a plural, stored with the name and guessed by the editor, which the member can correct. One or less reads singular ("½ slice", "1 slice"), more reads plural ("2 slices") | [§5](#5-the-log-sheet), [§8](#8-food-editor) |
+
+At the design gate (T1.6, 2 Dec 2026) the owner approved the drawn screens and kept every "Default" in this spec as drawn; the one change was plural portion names, above.
 
 Decisions made earlier that this spec is built on, all in the implementation plan: each member sees only their own data; a new food or meal is the household's unless its creator marks it private, and only its creator edits it; a diary entry is a snapshot; reading offline only; iPhones only; US customary cups, fluid ounces, teaspoons and tablespoons; English only; no email.
 
@@ -340,9 +343,9 @@ For a new food, the member's own food, or a copy of a household one. One screen,
 | Part | Fields | Rules |
 | --- | --- | --- |
 | What it is | Name; brand (optional); barcode (optional, digits) | A name is required |
-| Basis | "Nutrients are for": an amount and a unit. Grams, millilitres, or a thing the member names ("bar", "slice") | The basis is what the label uses: 100 g, 250 ml, 1 bar. Changing the basis of a saved food asks first, because its portions are stated against it |
+| Basis | "Nutrients are for": an amount and a unit. Grams, millilitres, or a thing the member names ("bar", "slice"), with its plural ("bars") | The basis is what the label uses: 100 g, 250 ml, 1 bar. Changing the basis of a saved food asks first, because its portions are stated against it |
 | Nutrients | Energy; protein, carbs, fat; then "More nutrients": the member's shown nutrients first, then the rest by group, then their custom nutrients | Energy is required. Every other field may be left blank, and blank means unknown ([§1.3](#13-numbers-and-units)). None may be negative. Energy is typed in the member's energy unit |
-| Portions | Each a name and how much of the basis it is: "packet" is 150 g of a 100 g basis; "bottle" is 500 ml; for a count basis, "box" is 6 bars. One may be the default | A portion of a mass basis is a mass, of a volume basis a volume. At most 20. Removing a portion leaves entries logged with it as they are |
+| Portions | Each a name, its plural, and how much of the basis it is: "packet" is 150 g of a 100 g basis; "bottle" is 500 ml; for a count basis, "box" is 6 bars. One may be the default. A plural is filled in with a guess ("slice", "slices") until the member types their own, for a name the guess gets wrong ("medium", "medium") | A portion of a mass basis is a mass, of a volume basis a volume. At most 20. Removing a portion leaves entries logged with it as they are |
 | Note | Plain text, up to 2,000 characters | Shown read-only on the log sheet. Seen by the household unless the food is private |
 | Sharing | "Private": off for a new food | Off means the household sees it ([Decided](implementation-plan.md#decisions)). The line under it says who sees the food either way |
 

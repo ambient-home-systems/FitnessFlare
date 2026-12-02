@@ -120,7 +120,8 @@ export type DraftField =
   | "basisAmount"
   | "basisLabel"
   | `nutrient:${string}`
-  | `portion:${string}`;
+  | `portion:${string}`
+  | `portionSize:${string}`;
 
 export type DraftProblem =
   | "required"
@@ -177,9 +178,10 @@ export function readDraft(
   }
   for (const portion of draft.portions) {
     const size = readNumber(portion.size);
+    // The name's problem shows on the name, the size's on the size: each can be wrong alone.
     if (portion.name.trim() === "") problems.push([`portion:${portion.id}`, "required"]);
-    else if (size === null || size === "bad" || !(size > 0))
-      problems.push([`portion:${portion.id}`, "notMore"]);
+    if (size === null || size === "bad" || !(size > 0))
+      problems.push([`portionSize:${portion.id}`, "notMore"]);
   }
   return { problems, nutrients };
 }

@@ -84,6 +84,19 @@ describe("the food editor", () => {
     );
   });
 
+  it("guesses a portion's plural from its name until the member types their own", async () => {
+    await renderAt("/mock/food-editor?scene=problems");
+
+    const plural = screen.getByLabelText("Plural") as HTMLInputElement;
+    expect(plural.value).toBe("slices");
+    const portionName = screen.getAllByLabelText("Name", { selector: "input" })[1] as HTMLElement;
+    fireEvent.change(portionName, { target: { value: "loaf" } });
+    expect(plural.value).toBe("loaves");
+    fireEvent.change(plural, { target: { value: "loafs" } });
+    fireEvent.change(portionName, { target: { value: "half loaf" } });
+    expect(plural.value).toBe("loafs");
+  });
+
   it("says who sees the food as the private switch changes", async () => {
     await renderAt("/mock/food-editor?scene=new");
 

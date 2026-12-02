@@ -9,7 +9,7 @@ import type {
   UpdateFoodRequest,
   Visibility,
 } from "@fitnessflare/schema";
-import { addDays } from "@fitnessflare/schema";
+import { addDays, basisWithPlural, withPlurals } from "@fitnessflare/schema";
 import { asc, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import { diaryEntries, favorites, foods } from "../core/schema";
 import type { Scope } from "../core/scope";
@@ -35,10 +35,23 @@ function nutrientsOf(row: FoodRow): NutrientAmounts {
   return amounts;
 }
 
-export function basisOf(row: Pick<FoodRow, "basisAmount" | "basisUnit" | "basisLabel">): FoodBasis {
+export function basisOf(
+  row: Pick<FoodRow, "basisAmount" | "basisUnit" | "basisLabel" | "basisPlural">,
+): FoodBasis {
+  // A counted food saved before plurals (T1.6) is read with the guess.
   return row.basisUnit === "count"
-    ? { amount: row.basisAmount, unit: "count", label: row.basisLabel ?? "" }
+    ? basisWithPlural({
+        amount: row.basisAmount,
+        unit: "count",
+        label: row.basisLabel ?? "",
+        plural: row.basisPlural,
+      })
     : { amount: row.basisAmount, unit: row.basisUnit === "ml" ? "ml" : "g" };
+}
+
+/** A food's stored portions, each with its plural (T1.6). */
+export function portionsOf(row: Pick<FoodRow, "portions">): Portion[] {
+  return withPlurals(JSON.parse(row.portions) as Parameters<typeof withPlurals>[0]);
 }
 
 function toFood(row: FoodRow, scope: Scope, favourites: ReadonlySet<string>): Food {
@@ -54,7 +67,7 @@ function toFood(row: FoodRow, scope: Scope, favourites: ReadonlySet<string>): Fo
     basis: basisOf(row),
     // Cast: the schema types the record by its key strings; the amounts are the same.
     nutrients: nutrientsOf(row) as Food["nutrients"],
-    portions: JSON.parse(row.portions) as Portion[],
+    portions: portionsOf(row),
     note: row.notes,
     favourite: favourites.has(row.id),
     version: row.version,
@@ -83,6 +96,7 @@ function columnsOf(input: {
     basisAmount: input.basis.amount,
     basisUnit: input.basis.unit,
     basisLabel: input.basis.unit === "count" ? input.basis.label : null,
+    basisPlural: input.basis.unit === "count" ? input.basis.plural : null,
     energyKcal: energy ?? 0,
     proteinG: protein ?? null,
     carbsG: carbs ?? null,

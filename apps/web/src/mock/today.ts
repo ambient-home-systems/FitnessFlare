@@ -51,8 +51,8 @@ const ml100 = (nutrients: NutrientAmounts) => ({
   basis: { amount: 100, unit: "ml" as const },
   nutrients,
 });
-const each = (label: string, nutrients: NutrientAmounts) => ({
-  basis: { amount: 1, unit: "count" as const, label },
+const each = (label: string, nutrients: NutrientAmounts, plural = `${label}s`) => ({
+  basis: { amount: 1, unit: "count" as const, label, plural },
   nutrients,
 });
 
@@ -76,7 +76,7 @@ export const FOODS = {
   banana: food(
     "Banana",
     g100({ energy: 89, protein: 1.1, carbs: 22.8, fat: 0.3, fiber: 2.6, sugars: 12.2, sodium: 1 }),
-    { portions: [{ id: "banana-medium", name: "medium", size: 118 }] },
+    { portions: [{ id: "banana-medium", name: "medium", plural: "medium", size: 118 }] },
   ),
   coffee: food(
     "Coffee with milk",
@@ -106,12 +106,12 @@ export const FOODS = {
   apple: food(
     "Apple",
     g100({ energy: 52, protein: 0.3, carbs: 13.8, fat: 0.2, fiber: 2.4, sugars: 10.4, sodium: 1 }),
-    { portions: [{ id: "apple-medium", name: "medium", size: 182 }] },
+    { portions: [{ id: "apple-medium", name: "medium", plural: "medium", size: 182 }] },
   ),
   yoghurt: food(
     "Greek yoghurt",
     g100({ energy: 97, protein: 10, carbs: 3.6, fat: 5, sugars: 3.6, sodium: 36 }),
-    { portions: [{ id: "yoghurt-pot", name: "pot", size: 170 }] },
+    { portions: [{ id: "yoghurt-pot", name: "pot", plural: "pots", size: 170 }] },
   ),
   /** A food that states nothing: its energy shows as a dash. */
   tea: food("Peppermint tea", each("cup", {})),
@@ -134,12 +134,15 @@ export const FOODS = {
   pizza: food(
     "Margherita pizza",
     g100({ energy: 266, protein: 11, carbs: 33, fat: 10, fiber: 2.3, sugars: 3.6, sodium: 598 }),
-    { brand: "Stone Oven", portions: [{ id: "pizza-slice", name: "slice", size: 107 }] },
+    {
+      brand: "Stone Oven",
+      portions: [{ id: "pizza-slice", name: "slice", plural: "slices", size: 107 }],
+    },
   ),
   crisps: food(
     "Sea salt crisps",
     g100({ energy: 536, protein: 6.6, carbs: 53, fat: 34, fiber: 4.4, sugars: 0.6, sodium: 525 }),
-    { brand: "Hillside", portions: [{ id: "crisps-bag", name: "bag", size: 40 }] },
+    { brand: "Hillside", portions: [{ id: "crisps-bag", name: "bag", plural: "bags", size: 40 }] },
   ),
   dal: food(
     "Lentil dal",

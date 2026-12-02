@@ -4,7 +4,7 @@ import { newId } from "./id";
 import { convert } from "./units";
 
 const grams = { amount: 100, unit: "g" } as const;
-const portion = { id: newId(), name: "bowl", size: 45, isDefault: true };
+const portion = { id: newId(), name: "bowl", plural: "bowls", size: 45, isDefault: true };
 
 describe("an amount against a food's basis", () => {
   it("counts grams, ounces, portions and counted things", () => {
@@ -13,9 +13,11 @@ describe("an amount against a food's basis", () => {
       convert(1, "oz", "g") / 100,
     );
     expect(basisFactor(grams, [portion], 2, { kind: "portion", id: portion.id })).toBeCloseTo(0.9);
-    expect(basisFactor({ amount: 1, unit: "count", label: "bar" }, [], 3, { kind: "count" })).toBe(
-      3,
-    );
+    expect(
+      basisFactor({ amount: 1, unit: "count", label: "bar", plural: "bars" }, [], 3, {
+        kind: "count",
+      }),
+    ).toBe(3);
   });
 
   it("never turns a mass into a volume, or a portion the food lacks into anything", () => {

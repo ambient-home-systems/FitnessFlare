@@ -104,6 +104,8 @@ export const foodsStrings = {
       "Leave a box blank when the label does not say. Blank means not known, not zero.",
     portionsHint: (basis: string) => `How much of the basis each is, in ${basis}.`,
     portionName: "Name",
+    plural: "Plural",
+    pluralHint: "For more than one, as in “2 bars”.",
     portionSize: (unit: string) => `Size (${unit})`,
     portionDefault: "Default",
     portionRemove: (name: string) => `Remove the portion ${name}`,

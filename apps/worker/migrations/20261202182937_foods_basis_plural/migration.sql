@@ -1,0 +1,1 @@
+ALTER TABLE `foods` ADD `basis_plural` text;
