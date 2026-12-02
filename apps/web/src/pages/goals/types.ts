@@ -1,5 +1,4 @@
 import type { LocalDate, NutrientKey, Weekday } from "@fitnessflare/schema";
-import type { ActivityLevel, Formula, GoalMode } from "../today/types";
 
 /*
  * What Goals, calculation settings and the first-run profile are given (T1.5,
@@ -51,20 +50,9 @@ export type Body = {
   goalKg: number | null;
 };
 
-export type FloorSetting = "standard" | "custom" | "off";
-
-export type CalcSettings = {
-  formula: Formula;
-  activity: ActivityLevel;
-  mode: GoalMode;
-  /** The custom change, in percent, from −25 to +15. */
-  customPercent: number;
-  /** The weekly change in kilograms, negative for losing: −1 to +0.5. */
-  weeklyKg: number;
-  floor: FloorSetting;
-  /** The custom floor, in kilocalories. */
-  floorKcal: number;
-};
-
-/** What a formula needs that the member has not given. */
-export type Missing = "birthDate" | "sex" | "height" | "weight" | "bodyFat";
+/** The calculation settings are the shared package's (`energy.ts`, T1.13), stored as they are. */
+export type {
+  CalculationSettings as CalcSettings,
+  FloorSetting,
+  Missing,
+} from "@fitnessflare/schema";

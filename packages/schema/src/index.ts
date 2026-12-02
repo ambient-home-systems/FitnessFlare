@@ -2,6 +2,7 @@ export * from "./api";
 export * from "./assets";
 export * from "./dates";
 export * from "./diary";
+export * from "./energy";
 export * from "./food";
 export * from "./id";
 export * from "./meal";
