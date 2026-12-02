@@ -22,6 +22,37 @@ const SCREENS: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "member", target: { to: "/mock/member" } },
 ];
 
+const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "today", target: { to: "/mock/today" } },
+  { key: "allNutrients", target: { to: "/mock/today/nutrients" } },
+];
+
+/** A card of links to mock screens. */
+function ScreenList({ screens }: { screens: { key: keyof typeof t.screens; target: Target }[] }) {
+  return (
+    <Card flush>
+      <Rows>
+        {screens.map(({ key, target }) => (
+          <li key={key}>
+            <AppLink
+              link={target}
+              className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-body font-semibold">{t.screens[key].name}</span>
+                <span className="block text-footnote text-ink-secondary">
+                  {t.screens[key].detail}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" size={20} className="flex-none text-ink-secondary" />
+            </AppLink>
+          </li>
+        ))}
+      </Rows>
+    </Card>
+  );
+}
+
 /**
  * The mock harness: the real screens fed fixtures, for the owner to review on
  * a phone on staging before they are connected (implementation plan §10).
@@ -31,31 +62,10 @@ export function MockIndex() {
   return (
     <PlainFrame title={t.index.title} intro={<p>{t.index.intro}</p>}>
       <ThemeSwitch />
+      <SectionTitle>{t.index.phase1}</SectionTitle>
+      <ScreenList screens={PHASE_1} />
       <SectionTitle>{t.index.phase0}</SectionTitle>
-      <Card flush>
-        <Rows>
-          {SCREENS.map(({ key, target }) => (
-            <li key={key}>
-              <AppLink
-                link={target}
-                className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body font-semibold">{t.screens[key].name}</span>
-                  <span className="block text-footnote text-ink-secondary">
-                    {t.screens[key].detail}
-                  </span>
-                </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  size={20}
-                  className="flex-none text-ink-secondary"
-                />
-              </AppLink>
-            </li>
-          ))}
-        </Rows>
-      </Card>
+      <ScreenList screens={SCREENS} />
     </PlainFrame>
   );
 }

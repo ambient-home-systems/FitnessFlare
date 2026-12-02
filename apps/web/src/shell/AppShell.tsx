@@ -144,11 +144,12 @@ export function AppShell({
             <span aria-hidden="true">{back.label}</span>
           </AppLink>
         ) : null}
-        <div className="flex items-end justify-between gap-2">
+        {/* A long title, such as a weekday beside Today's date, sends what sits beside it to the next line. */}
+        <div className="flex flex-wrap items-end justify-between gap-x-2">
           <h1 className="min-w-0 text-large font-extrabold tracking-[-0.02em] break-words">
             {title}
           </h1>
-          <div className="-mr-1 flex flex-none items-center">
+          <div className="-mr-1 ml-auto flex flex-none items-center">
             {headerExtra}
             {typeof me === "object" ? (
               <AccountLink name={me.name} link={links.more} />

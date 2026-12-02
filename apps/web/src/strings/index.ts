@@ -11,6 +11,7 @@ import {
   signInStrings,
   twoFactorStrings,
 } from "./signIn";
+import { todayStrings } from "./today";
 
 export { formatDay, formatDayIn, formatDayTime } from "./dates";
 export { MIN_PASSWORD_LENGTH } from "./signIn";
@@ -54,6 +55,7 @@ export const strings = {
   invite: inviteStrings,
   member: memberStrings,
   share: shareStrings,
+  today: todayStrings,
   nutrients: nutrientNames,
   units: unitSymbols,
 } as const;
