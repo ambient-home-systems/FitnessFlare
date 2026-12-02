@@ -167,7 +167,7 @@ export function MockToday() {
         actions={{
           onRetry: () => go("midday"),
           onOpenSheet: (sheet) => {
-            if (sheet.kind === "entry") go("entry");
+            if (sheet.kind === "entry") go(sheet.confirmDiscard ? "entry-discard" : "entry");
             else if (sheet.kind === "water") go("water-other");
             else if (sheet.kind === "waterEntries") go("water-entries");
             else if (sheet.kind === "copy") go("copy");

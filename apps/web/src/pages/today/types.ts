@@ -8,6 +8,7 @@ import type {
   NutrientAmounts,
   NutrientKey,
   NutrientUnit,
+  CoachFinding as SharedCoachFinding,
 } from "@fitnessflare/schema";
 
 /*
@@ -52,6 +53,8 @@ export type Measure =
 export type DiaryEntry = {
   id: string;
   version: number;
+  /** The food it was logged from, while it exists and the member can see it. */
+  foodId?: string | null;
   food: FoodSnapshot;
   quantity: number;
   measure: Measure;
@@ -106,25 +109,11 @@ export type TodayUnits = {
 };
 
 /**
- * The coach's one finding for the day (feature spec §3.3). T1.15's `coach.ts`
- * in the shared package returns it; the screen words it, in the past tense
- * on a day before today.
+ * The coach's one finding for the day (feature spec §3.3): the shared
+ * package's `coach()` returns it (T1.15); the screen words it, in the past
+ * tense on a day before today.
  */
-export type CoachFinding =
-  | { kind: "energyOver"; over: number }
-  | { kind: "limitOver"; nutrient: NutrientKey; over: number }
-  | {
-      kind: "behind";
-      nutrient: NutrientKey;
-      behind: number;
-      suggestion: {
-        food: FoodSnapshot;
-        quantity: number;
-        measure: Measure;
-        gives: number;
-      } | null;
-    }
-  | { kind: "onTarget" };
+export type CoachFinding = SharedCoachFinding<FoodSnapshot>;
 
 /** The calculation's names are the shared package's (`energy.ts`, T1.13). */
 export type { ActivityLevel, Formula, GoalMode };
@@ -146,13 +135,14 @@ export type Breakdown = {
     formula: Formula;
     weightKg: number;
     heightCm: number | null;
-    age: number;
+    /** Null for a formula that does not use it. */
+    age: number | null;
     kcal: number;
   };
   activity: { level: ActivityLevel; multiplier: number; kcal: number };
   goal: { mode: GoalMode; percent: number; kcal: number };
   /** Only when the safety floor moved the target. */
-  floor: { from: number; to: number; by: "resting" | "minimum" } | null;
+  floor: { from: number; to: number; by: "resting" | "minimum" | "custom" } | null;
   /** What the calculation came to, after the floor. */
   calculated: number;
 };

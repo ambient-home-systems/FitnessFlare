@@ -180,7 +180,7 @@ export function basisWithPlural(
 /** One of the measure's units, in the food's basis unit. NaN when the measure does not fit the food. */
 export function measureSize(
   basis: FoodBasis,
-  portions: readonly Portion[],
+  portions: readonly Pick<Portion, "id" | "size">[],
   measure: Measure,
 ): number {
   if (measure.kind === "portion") {
@@ -209,7 +209,7 @@ export function measureSize(
  */
 export function basisFactor(
   basis: FoodBasis,
-  portions: readonly Portion[],
+  portions: readonly Pick<Portion, "id" | "size">[],
   quantity: number,
   measure: Measure,
 ): number {

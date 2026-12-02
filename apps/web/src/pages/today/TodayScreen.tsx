@@ -281,6 +281,7 @@ export function TodayScreen({
           onSave={(change) => actions.onSaveEntry(entry.id, change)}
           onDelete={() => actions.onDeleteEntry(entry.id)}
           onClose={actions.onCloseSheet}
+          onAskDiscard={() => actions.onOpenSheet({ ...sheet, confirmDiscard: true })}
           onKeepEditing={actions.onKeepEditing}
         />
       ) : null}

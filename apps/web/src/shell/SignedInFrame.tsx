@@ -53,11 +53,14 @@ export function SignedInFrame({
   place,
   title,
   back,
+  headerExtra,
   children,
 }: {
   place: Place;
   title: string;
   back?: { label: string; target: Target };
+  /** Beside the large title, such as Today's date stepper. */
+  headerExtra?: ReactNode;
   children: (me: MeResponse) => ReactNode;
 }) {
   const me = useMe();
@@ -79,6 +82,7 @@ export function SignedInFrame({
       place={place}
       title={title}
       back={back}
+      headerExtra={headerExtra}
       me={me.data ? { name: me.data.member.displayName } : me.isError ? "failed" : "loading"}
       links={PLACE_LINKS}
       signInAgain={me.data && signedOut ? "/sign-in" : undefined}

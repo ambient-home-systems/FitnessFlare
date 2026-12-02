@@ -68,6 +68,7 @@ export {
   getMealType,
   listDiaryEntries,
   listMealTypes,
+  restoreDiaryEntries,
   updateDiaryEntry,
   updateMealType,
 } from "./repos/diary";

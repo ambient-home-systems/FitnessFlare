@@ -42,11 +42,12 @@ describe("the app", () => {
     );
   });
 
-  it("shows a signed-in member Today, in the shell, with their initial and what comes next", async () => {
+  it("shows a signed-in member Today, in the shell, with their initial", async () => {
     stubApi({ "GET /me": { status: 200, body: alexMe } });
     await renderAt("/");
 
-    expect(await screen.findByText(strings.shell.upcoming.today)).toBeTruthy();
+    // The day does not answer here, so Today says so.
+    expect(await screen.findByText(strings.today.loadFailed.title)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(strings.shell.places.today);
     expect(
       screen.getByRole("link", { name: strings.shell.account(alexMe.member.displayName) }),

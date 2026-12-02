@@ -44,6 +44,7 @@ export function EntrySheet({
   onSave,
   onDelete,
   onClose,
+  onAskDiscard,
   onKeepEditing,
 }: {
   entry: DiaryEntry;
@@ -60,6 +61,8 @@ export function EntrySheet({
   onDelete: () => void;
   /** Closes the sheet, dropping what was typed. */
   onClose: () => void;
+  /** Asked to close with changes unsaved: the page shows the question (`confirmDiscard`). */
+  onAskDiscard?: () => void;
   onKeepEditing: () => void;
 }) {
   const food = entry.food;
@@ -77,6 +80,12 @@ export function EntrySheet({
   const amounts = problem ? {} : amountsOf(food, number, chosen);
   const busy = status === "saving";
   const writeOff = offline || busy;
+  const changed =
+    quantity !== String(entry.quantity) ||
+    measure !== measureKey(entry.measure) ||
+    meal !== mealId ||
+    note !== (entry.note ?? "");
+  const close = () => (changed && onAskDiscard && !confirmDiscard ? onAskDiscard() : onClose());
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -86,7 +95,7 @@ export function EntrySheet({
   };
 
   return (
-    <Sheet open onClose={onClose} title={food.name}>
+    <Sheet open onClose={close} title={food.name}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 px-4">
         {food.brand ? <p className="-mt-2 text-subhead text-ink-secondary">{food.brand}</p> : null}
 

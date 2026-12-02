@@ -36,6 +36,9 @@ export const keys = {
   install: ["install"] as const,
   invitation: (token: string) => ["invitation", token] as const,
   passkeys: (profileId: string) => [profileId, "passkeys"] as const,
+  day: (profileId: string, date: string) => [profileId, "day", date] as const,
+  settings: (profileId: string) => [profileId, "settings"] as const,
+  recentFoods: (profileId: string, today: string) => [profileId, "recentFoods", today] as const,
 };
 
 export function fetchMe(): Promise<MeResponse> {
