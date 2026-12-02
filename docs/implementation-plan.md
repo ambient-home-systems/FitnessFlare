@@ -849,6 +849,16 @@ Tasks that add a migration merge one at a time. drizzle-kit keeps a snapshot of 
 | T0.20 | **Reset notice on the real thing.** T0.19's band and screen connected, once approved: `/me`'s `passwordResets`, and "Got it" remembered on the phone by the newest link's ID | A member for whom an admin made a link sees the band on every screen until "Got it", sees the list under More, and sees the band again on a phone where they have not pressed it; the end-to-end run does it | S | Opus |
 T0.3, T0.4, T0.5 and T0.10 can run side by side once T0.2 is merged. T0.6 needs T0.3 and T0.5. T0.7, T0.8 and T0.9 follow in that order. T0.11 needs T0.10; T0.12 needs T0.7 and T0.11. T0.15 can run beside T0.12, and T0.13 follows T0.15. T0.18 follows T0.15's production deploy, and can run beside T0.13. T0.16 needs T0.12; T0.17 needs the owner's approval of T0.16's screens and of the reset-password screen. T0.20 needs the owner's approval of T0.19's screens.
 
+**As built (T0.14, 2 Dec 2026): the Phase 0 gate is passed.**
+
+- **A passkey sign-in on a deployed address.** The owner signed in with a passkey on an iPhone at the production address on 2 Dec 2026, and it worked as expected. (The spike, T0.6, had done the same on staging.)
+- **The matrix green on two tables.** It covers two profile tables, `water_entries` and `assets`, and every system table, `password_resets` included, for every actor in the cast, read-only admins and install owners among them. CI on `main` at the T0.18 merge passed, and so did the staging deploy that followed it.
+- **Open decisions 1, 2, 3 and 6** (the build plan's license position, storage shape, sign-in and name) were answered on 30 Nov 2026 and are in [Decisions](#decisions).
+- **The authorization review** (T0.13) found two ways for data to cross members. Both are fixed, and so is every other finding (issues #20 to #25); none is open at the gate.
+- **Where production stands.** The last production deploy is the code at the T0.13 fixes. T0.18's migration, which drops `family_grants` and `audit_events`, has run on staging and runs on production at its next deploy. Nothing reads either table, so it does not hold the gate.
+
+Phase 1 starts with T1.1, the feature spec, which Fable writes with the owner.
+
 ### Phase 1 — gate: a household member logs a full day of food and water on a phone, against goals
 
 | ID | Task | Acceptance checks | Size | Who |
