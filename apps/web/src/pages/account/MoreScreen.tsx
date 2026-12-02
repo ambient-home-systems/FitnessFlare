@@ -1,4 +1,16 @@
-import { ChevronRight, KeyRound, LogOut, RotateCcwKey, ShieldCheck, Users } from "lucide-react";
+import {
+  Apple,
+  ChevronRight,
+  CupSoda,
+  KeyRound,
+  LogOut,
+  RotateCcwKey,
+  Ruler,
+  ShieldCheck,
+  UserRound,
+  Users,
+  UtensilsCrossed,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
@@ -59,7 +71,14 @@ export function MoreScreen({
   totpOn: boolean;
   /** Reset links made for the member in the last 30 days, from `/me`. */
   resetCount?: number;
-  links: { passkeys: Target; twoFactor: Target; passwordResets?: Target; household?: Target };
+  links: {
+    passkeys: Target;
+    twoFactor: Target;
+    passwordResets?: Target;
+    household?: Target;
+    /** "Food and units" (T1.5, feature spec §13), once those screens are connected or drawn. */
+    settings?: Record<"profile" | "units" | "mealTypes" | "nutrients" | "containers", Target>;
+  };
   signingOut?: boolean;
   onSignOut: () => void;
 }) {
@@ -99,6 +118,31 @@ export function MoreScreen({
           ) : null}
         </Rows>
       </Card>
+      {links.settings ? (
+        <>
+          <SectionTitle>{strings.settings.section}</SectionTitle>
+          <Card flush>
+            <Rows>
+              {(
+                [
+                  ["profile", <UserRound key="i" aria-hidden="true" size={22} />],
+                  ["units", <Ruler key="i" aria-hidden="true" size={22} />],
+                  ["mealTypes", <UtensilsCrossed key="i" aria-hidden="true" size={22} />],
+                  ["nutrients", <Apple key="i" aria-hidden="true" size={22} />],
+                  ["containers", <CupSoda key="i" aria-hidden="true" size={22} />],
+                ] as const
+              ).map(([key, icon]) => (
+                <LinkRow
+                  key={key}
+                  target={links.settings?.[key] ?? { to: "/" }}
+                  icon={icon}
+                  label={strings.settings.rows[key]}
+                />
+              ))}
+            </Rows>
+          </Card>
+        </>
+      ) : null}
       {links.household ? (
         <>
           <SectionTitle>{t.household}</SectionTitle>

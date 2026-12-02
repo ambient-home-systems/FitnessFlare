@@ -54,6 +54,48 @@ export const mockStrings = {
       detail:
         "Its items, a meal inside a meal, and a private food in a household meal. New in T1.4.",
     },
+    goals: {
+      name: "Goals",
+      detail:
+        "Today's goal and where it comes from, presets, the weekly plan, body, and the way to calculation settings. New in T1.5, for review.",
+    },
+    goalEditor: {
+      name: "Edit a goal",
+      detail:
+        "Energy calculated or typed, macros in grams or percent, other nutrients, water, and from when. New in T1.5.",
+    },
+    weeklyPlan: {
+      name: "Weekly plan",
+      detail: "On or off, a start date, and a preset or the usual goal for each day. New in T1.5.",
+    },
+    calculation: {
+      name: "Calculation settings",
+      detail: "Formula, activity, goal mode and safety floor, with the breakdown. New in T1.5.",
+    },
+    firstRun: {
+      name: "First-run profile",
+      detail: "Offered once after signing up, with Not now. New in T1.5.",
+    },
+    profileSettings: {
+      name: "Profile, under More",
+      detail: "Birth date, sex, height and time zone. New in T1.5.",
+    },
+    unitsSettings: {
+      name: "Units, under More",
+      detail: "Body weight, height, water, energy, the week and dates. New in T1.5.",
+    },
+    mealTypesSettings: {
+      name: "Meal types, under More",
+      detail: "Order, usual times, hidden, new ones, and deleting one with entries. New in T1.5.",
+    },
+    nutrientSettings: {
+      name: "Nutrients, under More",
+      detail: "Shown on Today, how each is read, and the member's own. New in T1.5.",
+    },
+    containersSettings: {
+      name: "Water containers, under More",
+      detail: "Name, size and what each counts as. New in T1.5.",
+    },
     allNutrients: {
       name: "All nutrients",
       detail: "Every nutrient for the day, from Today's nutrients card. New in T1.2.",
@@ -127,7 +169,8 @@ export const mockStrings = {
     foods:
       "Foods, the food editor and meals are drawn on their own mock screens, listed under Phase 1 on the index (T1.4).",
     log: "Add food and scanning are drawn on their own mock screens, listed under Phase 1 on the index (T1.3).",
-    goals: "Goals, presets and the weekly plan are drawn in T1.5.",
+    goals:
+      "Goals, calculation settings and the first-run profile are drawn on their own mock screens, listed under Phase 1 on the index (T1.5).",
   },
   scenes: {
     today: {
@@ -398,6 +441,145 @@ export const mockStrings = {
       problems: ["No name", "Save pressed with no name."],
       saving: ["Saving", "Save pressed and waiting."],
       discard: ["Discard changes?", "Leaving with changes unsaved."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    goals: {
+      usual: [
+        "Usual goal",
+        "Alex's goal since 1 Nov: energy calculated, macros in grams, limits, water; two presets; the plan off.",
+      ],
+      "new-member": [
+        "New member",
+        "No profile: no energy target, and the way to add what is missing. The goal a new member starts with.",
+      ],
+      typed: ["Typed energy", "Alex typed 2,000 kcal."],
+      day: ["Set for today", "A goal set for this one day."],
+      weekly: ["Weekly plan on", "Monday's goal comes from the plan: Training day."],
+      "no-presets": ["No presets", "Nothing saved under a name yet."],
+      "delete-preset": [
+        "Delete a preset in use",
+        "Deleting Rest day, which the plan uses on three days.",
+      ],
+      "no-weight": ["No weight", "No weight yet."],
+      weight: ["Update weight", "Update pressed: today's weight, in pounds."],
+      loading: ["Loading", "While the goals arrive."],
+      error: ["Error", "The goals did not load."],
+      offline: ["Offline", "No connection: what the phone saved, and nothing changes."],
+    },
+    goalEditor: {
+      usual: [
+        "Grams",
+        "Alex's goal: energy calculated, macros in grams, three other goals, water.",
+      ],
+      default: [
+        "A new member's",
+        "Calculated, and 20, 50 and 30 percent, with the grams they come to.",
+      ],
+      typed: ["Typed energy", "2,000 kcal typed."],
+      "under-floor": [
+        "Under the floor",
+        "1,400 kcal typed, under the safety floor: said, and used as typed.",
+      ],
+      "not-100": ["Not 100%", "Percentages that come to 95."],
+      "no-profile": ["No profile", "Calculated, with nothing to calculate from."],
+      day: ["For one day", "Opened from Today: Just this day is offered."],
+      preset: ["A preset", "Training day, with its name."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed: what was typed stays."],
+      discard: ["Discard changes?", "Leaving with changes unsaved."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    weeklyPlan: {
+      on: ["On", "Training on Monday, Wednesday and Friday; Rest on Tuesday, Thursday and Sunday."],
+      off: ["Off", "Every day uses the usual goal."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    calculation: {
+      default: ["Alex's", "Mifflin-St Jeor, lightly active, losing gently, the standard floor."],
+      harris: [
+        "Revised Harris-Benedict",
+        "Another formula chosen. The mock's breakdown stays Mifflin-St Jeor's; T1.13 works it out live.",
+      ],
+      katch: [
+        "Katch-McArdle",
+        "A formula whose input is missing: body fat arrives in Phase 2. No number.",
+      ],
+      custom: ["Custom", "A custom change of −15%."],
+      "custom-out": ["Custom, out of range", "−30% typed: the range is said."],
+      weekly: ["Weekly change", "1 lb a week down, with the daily estimate."],
+      "weekly-limit": ["Weekly, at the limit", "1 kg a week down, the most allowed."],
+      floor: [
+        "Floor raised it",
+        "Mostly sitting and losing steadily: the standard floor raised the target to resting energy.",
+      ],
+      "floor-custom": ["Custom floor", "A floor Alex typed, with the standard figure beside it."],
+      "floor-off": ["Floor off", "No floor, with the standard figure and the warning."],
+      "under-18": [
+        "Under 18",
+        "Sam, 15: Oxford (Henry) alone, no losing, the floor fixed, and the line that says why.",
+      ],
+      "no-sex": [
+        "No sex given",
+        "The formulas that need it say so, and the lower minimum is used.",
+      ],
+      incomplete: ["Profile not complete", "No height: no number until it is added."],
+      saving: ["Saving", "Save pressed and waiting."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    firstRun: {
+      empty: ["Empty", "Straight after signing up: nothing filled in."],
+      filled: ["Filled", "Everything given."],
+      target: ["Target shown", "Saved: the target it comes to, and how it is worked out."],
+      how: ["How it is worked out", "How this is worked out pressed: the breakdown Today shows."],
+      missing: [
+        "Something left out",
+        "Saved without a height: no Calculated target yet, and the screen says which.",
+      ],
+      "out-of-range": ["Out of range", "Save pressed with a height of 9 ft."],
+      "under-18": ["Under 18", "A birth date in 2011: the line that says why some choices wait."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed: what was typed stays."],
+    },
+    profileSettings: {
+      saved: ["As saved", "Alex's profile."],
+      changed: ["Changed", "Height changed: it says the target changes from today."],
+      empty: ["Nothing given", "A member who pressed Not now."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    unitsSettings: {
+      us: ["A new member's", "The US set: pounds, feet and inches, fluid ounces, kilocalories."],
+      metric: ["Metric and kJ", "Kilograms, centimetres, millilitres and kilojoules."],
+      saving: ["Saving", "Save pressed and waiting."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    mealTypesSettings: {
+      list: ["The list", "The four built in, a custom one with a time, and a hidden one."],
+      "delete-entries": [
+        "Delete one with entries",
+        "Pre-workout has 14 entries: hide it, move them, or delete them too.",
+      ],
+      "delete-empty": ["Delete an empty one", "Supper has no entries: it goes at once."],
+      saving: ["Saving", "Save pressed and waiting."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    nutrientSettings: {
+      default: [
+        "A new member's",
+        "Fibre, sugars and sodium shown; each nutrient's usual direction; Alex's Omega-3.",
+      ],
+      "delete-custom": ["Delete Omega-3", "Deleting a nutrient of Alex's own asks first."],
+      saving: ["Saving", "Save pressed and waiting."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    containersSettings: {
+      list: ["Four containers", "The first three are Today's buttons; a mug of tea counts as 90%."],
+      empty: ["None", "No containers: Today offers the built-in 8 fl oz."],
+      metric: ["Millilitres", "The same list in millilitres."],
+      saving: ["Saving", "Save pressed and waiting."],
       offline: ["Offline", "No connection: Save waits."],
     },
     allNutrients: {

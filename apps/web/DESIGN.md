@@ -347,6 +347,12 @@ On Today's nutrients card and All nutrients: the name in body, the amount on the
 - **An item no longer available:** a circle-slash icon in amber, its name struck through in secondary ink, "No longer available" in amber, and no energy.
 - **A choice not offered** (a meal that would go too deep): listed, greyed, with the reason under it in amber, so the member sees why it is missing.
 
+### Goals and settings (T1.5)
+- **A choice list** (`ui/ChoiceList.tsx`): the iOS settings list for one choice from a few: a row per option with a footnote line under it, a check in the accent on the chosen one. An option not offered stays listed in secondary ink with its reason in amber ("Not offered under 18"), so a member under 18 sees every choice.
+- **A card of facts:** a label in body ink on the left and its value in secondary ink on the right, rows divided by the hairline, an Edit link in the card's top right.
+- **Settings screens** save with one primary button at the foot, which says "Saved" after a save; a change that moves the energy target says so in a notice above it before saving.
+- **Body fields:** feet and inches, and stones and pounds, are two fields side by side under one label.
+
 ### The Undo band (T1.2)
 After a delete, or water added from a button, a band floats the tab bar's height up for five seconds: the card colour with the overlay shadow, what happened on the left and "Undo" in the accent on the right. It is an overlay, so it takes the overlay shadow, and it is a status, not a notice.
 
