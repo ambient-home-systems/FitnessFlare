@@ -141,7 +141,8 @@ export type FoodsQuery = z.infer<typeof FoodsQuery>;
 export const FoodsResponse = z.object({ foods: z.array(Food) });
 export type FoodsResponse = z.infer<typeof FoodsResponse>;
 
-export const FoodResponse = z.object({ food: Food });
+/** One food. `GET /foods/:id` adds how many of the member's own meals hold it: what deleting it would change (T1.11). */
+export const FoodResponse = z.object({ food: Food, inMyMeals: z.number().int().optional() });
 export type FoodResponse = z.infer<typeof FoodResponse>;
 
 /** `GET /foods/recent`: foods logged in the last 30 days, most recent first, with the amount last logged. */

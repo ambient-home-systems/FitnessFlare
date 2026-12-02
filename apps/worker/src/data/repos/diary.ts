@@ -20,7 +20,7 @@ import {
 import { asc, eq, sql } from "drizzle-orm";
 import { diaryEntries, mealTypes, waterEntries } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
-import { basisOf, foodRow, measureOfEntry, portionsOf } from "./foods";
+import { basisOf, type FoodRow, foodRow, measureOfEntry, portionsOf } from "./foods";
 import type { CreateResult, UpdateResult } from "./water";
 
 // Meal types, diary entries and the day (implementation plan §6.2, §6.4;
@@ -72,6 +72,10 @@ function toEntry(row: EntryRow): DiaryEntry {
     sort: row.sort,
     foodId: row.foodId,
     mealLogId: row.mealLogId,
+    meal:
+      row.mealName !== null
+        ? { id: row.mealId, name: row.mealName, servings: row.mealServings ?? 1 }
+        : null,
     name: row.name,
     brand: row.brand,
     quantity: row.quantity,
@@ -260,9 +264,44 @@ export type EntryRefusal = {
 };
 
 /** How many entries a day has: the next one's place, and the cap's count. */
-async function countOn(scope: Scope, localDate: string): Promise<number> {
+export async function countOn(scope: Scope, localDate: string): Promise<number> {
   const rows = await scope.rows(diaryEntries, eq(diaryEntries.localDate, localDate));
   return rows.length;
+}
+
+/**
+ * The columns an entry copies from a food as it is now (§6.2): its name,
+ * brand and snapshot, the measure, the factor of the basis, and the four
+ * totals. Null when the measure does not fit the food. Shared with logging a
+ * meal (T1.11), so a food comes to the same however it was logged.
+ */
+export function entryOf(food: FoodRow, quantity: number, measure: Measure) {
+  const basis = basisOf(food);
+  const portions = portionsOf(food);
+  const nutrients: NutrientAmounts = {
+    ...(JSON.parse(food.nutrients) as NutrientAmounts),
+    energy: food.energyKcal,
+    ...(food.proteinG !== null ? { protein: food.proteinG } : {}),
+    ...(food.carbsG !== null ? { carbs: food.carbsG } : {}),
+    ...(food.fatG !== null ? { fat: food.fatG } : {}),
+  };
+  const factor = basisFactor(basis, portions, quantity, measure);
+  if (!Number.isFinite(factor) || factor <= 0) return null;
+  const snapshot: EntrySnapshot = {
+    basis,
+    nutrients: nutrients as EntrySnapshot["nutrients"],
+    portions,
+  };
+  return {
+    foodId: food.id,
+    quantity,
+    ...measureColumns(measure),
+    factor,
+    name: food.name,
+    brand: food.brand,
+    basis: JSON.stringify(snapshot),
+    ...totalColumns(scaleNutrients(nutrients, factor)),
+  };
 }
 
 /**
@@ -285,38 +324,19 @@ export async function createDiaryEntry(
   if (!type) return { refused: "no_meal_type" };
   if (count >= LIMITS.entriesPerDay) return { refused: "day_full" };
 
-  const basis = basisOf(food);
-  const portions = portionsOf(food);
-  const nutrients: NutrientAmounts = {
-    ...(JSON.parse(food.nutrients) as NutrientAmounts),
-    energy: food.energyKcal,
-    ...(food.proteinG !== null ? { protein: food.proteinG } : {}),
-    ...(food.carbsG !== null ? { carbs: food.carbsG } : {}),
-    ...(food.fatG !== null ? { fat: food.fatG } : {}),
-  };
-  const factor = basisFactor(basis, portions, input.quantity, input.measure);
-  if (!Number.isFinite(factor) || factor <= 0) return { refused: "bad_measure" };
-  const snapshot: EntrySnapshot = {
-    basis,
-    nutrients: nutrients as EntrySnapshot["nutrients"],
-    portions,
-  };
-
+  const copied = entryOf(food, input.quantity, input.measure);
+  if (copied === null) return { refused: "bad_measure" };
   const [inserted] = await scope.write([
     scope.insert(diaryEntries, {
       id: input.id,
       localDate: input.localDate,
       mealTypeId: input.mealTypeId,
       sort: count,
-      foodId: food.id,
       mealLogId: null,
-      quantity: input.quantity,
-      ...measureColumns(input.measure),
-      factor,
-      name: food.name,
-      brand: food.brand,
-      basis: JSON.stringify(snapshot),
-      ...totalColumns(scaleNutrients(nutrients, factor)),
+      mealId: null,
+      mealName: null,
+      mealServings: null,
+      ...copied,
       note: input.note,
       loggedAt: new Date().toISOString(),
     }),
@@ -467,9 +487,24 @@ export async function copyDay(
   if (count + sources.length > LIMITS.entriesPerDay) return { refused: "day_full" };
 
   const now = new Date().toISOString();
+  // A logged meal copied stays one group on the new day, with an ID of its own.
+  const groups = new Map<string, string>();
+  const groupOf = (id: string | null) => {
+    if (id === null) return null;
+    const known = groups.get(id) ?? newId();
+    groups.set(id, known);
+    return known;
+  };
   const copies = sources.map((source, index) => {
     const { id: _id, memberId: _m, createdAt: _c, updatedAt: _u, version: _v, ...rest } = source;
-    return { ...rest, id: newId(), localDate, sort: count + index, loggedAt: now };
+    return {
+      ...rest,
+      id: newId(),
+      mealLogId: groupOf(rest.mealLogId),
+      localDate,
+      sort: count + index,
+      loggedAt: now,
+    };
   });
   const ids = copies.map((copy) => copy.id);
   const all: [...Write[], Write] = [
@@ -481,7 +516,7 @@ export async function copyDay(
   return await entriesById(scope, ids);
 }
 
-async function entriesById(scope: Scope, ids: string[]): Promise<{ entries: DiaryEntry[] }> {
+export async function entriesById(scope: Scope, ids: string[]): Promise<{ entries: DiaryEntry[] }> {
   if (ids.length === 0) return { entries: [] };
   const rows = await scope
     .rows(

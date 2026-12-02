@@ -73,7 +73,6 @@ export {
 } from "./repos/diary";
 export {
   createFood,
-  deleteFood,
   foodsByBarcode,
   ftsQuery,
   getFavourite,
@@ -86,6 +85,23 @@ export {
   unstarFood,
   updateFood,
 } from "./repos/foods";
+export {
+  createMeal,
+  deleteFood,
+  deleteMeal,
+  getMeal,
+  getMealFavourite,
+  listMealFavourites,
+  listMeals,
+  logMeal,
+  type MealWhose,
+  mealsHoldingFood,
+  recentMeals,
+  removeMealFavourite,
+  starMeal,
+  unstarMeal,
+  updateMeal,
+} from "./repos/meals";
 export {
   deleteProfile,
   deleteSettingsRow,

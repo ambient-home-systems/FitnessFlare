@@ -20,7 +20,7 @@ import type { CreateResult } from "./water";
 // and `scope.search()`, and writes only their own: the scope's write helpers
 // reach the profile's own rows alone. A food never says who made it.
 
-type FoodRow = typeof foods.$inferSelect;
+export type FoodRow = typeof foods.$inferSelect;
 
 /** The four nutrients kept in columns; protein, carbs and fat may be unknown. */
 const COLUMNS = { protein: "proteinG", carbs: "carbsG", fat: "fatG" } as const;
@@ -54,7 +54,7 @@ export function portionsOf(row: Pick<FoodRow, "portions">): Portion[] {
   return withPlurals(JSON.parse(row.portions) as Parameters<typeof withPlurals>[0]);
 }
 
-function toFood(row: FoodRow, scope: Scope, favourites: ReadonlySet<string>): Food {
+export function toFood(row: FoodRow, scope: Scope, favourites: ReadonlySet<string>): Food {
   return {
     id: row.id,
     mine: row.ownerMemberId === scope.profileId,
@@ -108,7 +108,7 @@ function columnsOf(input: {
 }
 
 /** The IDs of the foods this member starred. */
-async function favouriteIds(scope: Scope): Promise<Set<string>> {
+export async function favouriteIds(scope: Scope): Promise<Set<string>> {
   const rows = await scope.rows(favorites);
   return new Set(rows.map((row) => row.foodId));
 }
@@ -265,14 +265,7 @@ export async function updateFood(
   return current.mine ? { stale: current } : { notMine: true };
 }
 
-/**
- * Deletes a food the member made. Entries logged from it keep their
- * snapshot (their `food_id` is cleared); favourites of it go with it.
- * Deleting one already gone, or the household's, changes nothing.
- */
-export async function deleteFood(scope: Scope, id: string): Promise<void> {
-  await scope.write([scope.remove(foods, id)]);
-}
+// Deleting a food is in meals.ts (T1.11): it leaves the member's own meals in the same batch.
 
 /**
  * Foods the member logged in the 30 days to `today` (feature spec §4.2), most

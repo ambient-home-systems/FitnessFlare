@@ -5,11 +5,13 @@ import {
   createAsset,
   createDiaryEntry,
   createFood,
+  createMeal,
   createMealType,
   createWaterEntry,
   deleteAsset,
   deleteDiaryEntry,
   deleteFood,
+  deleteMeal,
   deleteMealType,
   deleteProfile,
   deleteSettingsRow,
@@ -19,6 +21,8 @@ import {
   getDiaryEntry,
   getFavourite,
   getFood,
+  getMeal,
+  getMealFavourite,
   getMealType,
   getProfile,
   getSettingsRow,
@@ -29,6 +33,8 @@ import {
   listDiaryEntries,
   listFavourites,
   listFoods,
+  listMealFavourites,
+  listMeals,
   listMealTypes,
   listProfiles,
   listSettingsRows,
@@ -36,12 +42,15 @@ import {
   listWeightEntries,
   putProfile,
   removeFavourite,
+  removeMealFavourite,
   type Scope,
   saveWeightEntry,
   starFood,
+  starMeal,
   storeAssetContent,
   updateDiaryEntry,
   updateFood,
+  updateMeal,
   updateMealType,
   updateSettingsRow,
   updateWaterEntry,
@@ -96,6 +105,18 @@ async function insertFood(ownerId: string, visibility: "private" | "household" =
   await env.DB.prepare(
     `INSERT INTO foods (id, owner_member_id, name, brand, barcode, source, source_id, visibility, basis_amount, basis_unit, basis_label, energy_kcal, protein_g, carbs_g, fat_g, nutrients, portions, notes, version, created_at, updated_at)
      VALUES (?, ?, 'Matrix oats', NULL, NULL, 'custom', NULL, ?, 100, 'g', NULL, 380, 13, 60, 7, '{}', '[]', NULL, 1, ?, ?)`,
+  )
+    .bind(id, ownerId, visibility, now(), now())
+    .run();
+  return id;
+}
+
+/** Inserts a meal of no items straight into the database: private unless said otherwise. */
+async function insertMeal(ownerId: string, visibility: "private" | "household" = "private") {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO meals (id, owner_member_id, name, notes, visibility, items, version, created_at, updated_at)
+     VALUES (?, ?, 'Matrix lunch', NULL, ?, '[]', 1, ?, ?)`,
   )
     .bind(id, ownerId, visibility, now(), now())
     .run();
@@ -350,6 +371,62 @@ export const CASES = {
       expect(await starFood(scope, foodId, id)).toBe(true);
     },
     remove: (scope, id) => removeFavourite(scope, id),
+  },
+
+  // A meal holds a food the member can see; the household reads it unless it is private (T1.11).
+  meals: {
+    seed: (profileId) => insertMeal(profileId),
+    list: (scope) => listMeals(scope),
+    get: (scope, id) => getMeal(scope, id),
+    async create(scope, id) {
+      const foodId = await insertFood(scope.profileId);
+      const result = await createMeal(scope, {
+        id,
+        name: "Matrix supper",
+        note: null,
+        visibility: "household",
+        items: [
+          { id: newId(), kind: "food", foodId, quantity: 50, measure: { kind: "unit", unit: "g" } },
+        ],
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateMeal(scope, id, {
+        version: 1,
+        name: "Matrix lunch, bigger",
+        note: null,
+        visibility: "private",
+        items: [],
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteMeal(scope, id),
+    household: {
+      seedShared: (profileId) => insertMeal(profileId, "household"),
+      read: (scope, id) => getMeal(scope, id),
+    },
+  },
+
+  // Starring a meal is made and unmade, never changed.
+  meal_favorites: {
+    async seed(profileId) {
+      const mealId = await insertMeal(profileId);
+      const id = newId();
+      await env.DB.prepare(
+        "INSERT INTO meal_favorites (id, member_id, meal_id, created_at) VALUES (?, ?, ?, ?)",
+      )
+        .bind(id, profileId, mealId, now())
+        .run();
+      return id;
+    },
+    list: (scope) => listMealFavourites(scope),
+    get: (scope, id) => getMealFavourite(scope, id),
+    async create(scope, id) {
+      const mealId = await insertMeal(scope.profileId);
+      expect(await starMeal(scope, mealId, id)).toBe(true);
+    },
+    remove: (scope, id) => removeMealFavourite(scope, id),
   },
 
   meal_types: {

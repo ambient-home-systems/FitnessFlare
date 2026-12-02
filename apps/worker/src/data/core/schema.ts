@@ -299,7 +299,53 @@ export const foods = sqliteTable(
   ],
 );
 
-/** A food the member starred (T1.8). Meals join it with T1.11. */
+/**
+ * A meal in the household library (T1.11): seen by every member unless its
+ * maker marks it private, and changed by its maker alone. `items` is a JSON
+ * list (at most 50), each a food at an amount or a meal at a number of
+ * servings, with the name it had when the meal was saved. An item whose food
+ * or meal is gone, or made private by another member, is no longer
+ * available: found missing when the meal is read, never rewritten by another
+ * member's change.
+ */
+export const meals = sqliteTable(
+  "meals",
+  {
+    id: text("id").primaryKey(),
+    ownerMemberId: text("owner_member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    notes: text("notes"),
+    visibility: text("visibility").notNull().default("household"),
+    items: text("items").notNull().default("[]"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("meals_owner_idx").on(table.ownerMemberId),
+    index("meals_visibility_idx").on(table.visibility),
+  ],
+);
+
+/** A meal the member starred (T1.11); foods are in `favorites`. */
+export const mealFavorites = sqliteTable(
+  "meal_favorites",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    mealId: text("meal_id")
+      .notNull()
+      .references(() => meals.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("meal_favorites_member_meal_unique").on(table.memberId, table.mealId)],
+);
+
+/** A food the member starred (T1.8). Starred meals are in `meal_favorites` (T1.11). */
 export const favorites = sqliteTable(
   "favorites",
   {
@@ -366,6 +412,10 @@ export const diaryEntries = sqliteTable(
     foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
     portionId: text("portion_id"),
     mealLogId: text("meal_log_id"),
+    // The meal it was logged from (T1.11): kept by name and servings when the meal goes.
+    mealId: text("meal_id").references(() => meals.id, { onDelete: "set null" }),
+    mealName: text("meal_name"),
+    mealServings: real("meal_servings"),
     quantity: real("quantity").notNull(),
     unitLabel: text("unit_label").notNull(),
     factor: real("factor").notNull(),

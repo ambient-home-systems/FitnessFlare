@@ -4,6 +4,7 @@ export * from "./dates";
 export * from "./diary";
 export * from "./food";
 export * from "./id";
+export * from "./meal";
 export * from "./members";
 export * from "./nutrients";
 export * from "./plural";
