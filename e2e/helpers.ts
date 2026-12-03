@@ -89,7 +89,8 @@ export async function acceptInvitation(
   await expect(page.getByRole("heading", { level: 1, name: "Add a passkey" })).toBeVisible();
   if (then === "not now") {
     await page.getByRole("button", { name: "Not now" }).click();
-    await expect(page).toHaveURL(/\/today$/);
+    // Today drawn, not only its address: going elsewhere sooner races the app's own move there.
+    await expectToday(page);
   }
 }
 
