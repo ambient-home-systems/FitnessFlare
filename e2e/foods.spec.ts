@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { acceptInvitation, blocking, expectToday, invite, newAddress } from "./helpers";
 
-// The Foods place on real data (T1.18): a member makes a food with two
+// The Foods place on real data (T1.18): a member makes a private food with two
 // portions in the editor, opens it from the library and logs it by its
 // default portion; Today shows it. Editing it and going back with a change
 // asks first. Axe runs on the library, the editor and the food in both themes.
@@ -22,12 +22,13 @@ test("a member makes a food with two portions, logs it, and is asked before losi
   await expectToday(page);
 
   await page.goto("/foods");
+  // The run shares one household, so other tests' household foods may be listed here.
   await expect(page.getByRole("heading", { level: 1, name: "Foods" })).toBeVisible();
-  await expect(page.getByText(/You have no foods yet/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "New food" })).toBeVisible();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.reload();
-    await expect(page.getByText(/You have no foods yet/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "New food" })).toBeVisible();
     expect(await blocking(page), `the library, ${colorScheme}`).toEqual([]);
   }
 
@@ -56,6 +57,9 @@ test("a member makes a food with two portions, logs it, and is asked before losi
   // The plural follows the name with its guess.
   await expect(page.getByLabel("Plural").nth(1)).toHaveValue("loaves");
   await page.getByText("Default", { exact: true }).first().click();
+  // Private, so a run in another browser, in the same household, never lists it.
+  await page.getByText("Private", { exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Private" })).toBeChecked();
   await save.click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Seeded loaf" })).toBeVisible();
