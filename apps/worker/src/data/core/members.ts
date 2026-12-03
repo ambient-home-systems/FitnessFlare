@@ -220,6 +220,30 @@ export async function updateMember(
   return current ? { stale: current.member } : null;
 }
 
+/**
+ * Changes the signed-in member's own time zone, if their row is still at the
+ * version they read. The ID is the actor's, from the sign-in middleware, so
+ * no member changes another's; the time zone is the only column it writes.
+ */
+export async function setOwnTimeZone(
+  scope: SystemScope,
+  actorMemberId: string,
+  version: number,
+  timeZone: string,
+  now: Date = new Date(),
+): Promise<{ updated: Member } | { stale: Member } | null> {
+  const db = systemOrm(scope, "write");
+  const rows = await db
+    .update(members)
+    .set({ timeZone, version: sql`${members.version} + 1`, updatedAt: now.toISOString() })
+    .where(and(eq(members.id, actorMemberId), eq(members.version, version)))
+    .returning();
+  const updated = rows[0];
+  if (updated) return { updated: toMember(updated) };
+  const current = await db.select().from(members).where(eq(members.id, actorMemberId)).get();
+  return current ? { stale: toMember(current) } : null;
+}
+
 /** Invitations not yet accepted, newest first, expired ones included. */
 export async function listOpenInvitations(scope: AdminScope): Promise<Invitation[]> {
   const rows = await systemOrm(scope, "read")

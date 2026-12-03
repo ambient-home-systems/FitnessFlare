@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TimeZone } from "./dates";
 import { Id } from "./id";
 import { LIMITS, Timestamp } from "./primitives";
 
@@ -91,6 +92,15 @@ export const MeResponse = z.object({
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
+/**
+ * `PATCH /api/v1/me`: the member's own time zone (feature spec §13.1), naming
+ * the version read. Nothing else about a member is theirs to change here.
+ */
+export const UpdateMeRequest = z
+  .object({ version: z.number().int().positive(), timeZone: TimeZone })
+  .strict();
+export type UpdateMeRequest = z.infer<typeof UpdateMeRequest>;
+
 /** `GET /api/v1/admin/members` */
 export const MembersResponse = z.object({ members: z.array(Member) });
 export type MembersResponse = z.infer<typeof MembersResponse>;
@@ -111,7 +121,7 @@ export const UpdateMemberRequest = z
   });
 export type UpdateMemberRequest = z.infer<typeof UpdateMemberRequest>;
 
-/** `PATCH /api/v1/admin/members/:id`, and the body of its 409. */
+/** `PATCH /api/v1/admin/members/:id` and `PATCH /api/v1/me`, and the body of their 409. */
 export const MemberResponse = z.object({ member: Member });
 export type MemberResponse = z.infer<typeof MemberResponse>;
 

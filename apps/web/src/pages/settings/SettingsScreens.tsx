@@ -302,7 +302,11 @@ export function MealTypesScreen({
   const [list, setList] = useState(types);
   const [name, setName] = useState("");
   const [time, setTime] = useState("");
-  const target = list.find((x) => x.id === deleting);
+  const found = list.find((x) => x.id === deleting);
+  // The count is the page's, read once the question is asked: newer than the list's first copy.
+  const target = found
+    ? { ...found, entries: types.find((x) => x.id === found.id)?.entries ?? found.entries }
+    : undefined;
   const [moveTo, setMoveTo] = useState(list.find((x) => x.id !== deleting)?.id ?? "");
   const update = (id: string, next: Partial<MealTypeSetting>) =>
     setList((l) => l.map((x) => (x.id === id ? { ...x, ...next } : x)));

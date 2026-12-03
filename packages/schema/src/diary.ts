@@ -44,6 +44,14 @@ export type MealType = z.infer<typeof MealType>;
 export const MealTypesResponse = z.object({ mealTypes: z.array(MealType) });
 export type MealTypesResponse = z.infer<typeof MealTypesResponse>;
 
+/** One meal type: what creating or changing one answers, and a conflict's current row. */
+export const MealTypeResponse = z.object({ mealType: MealType });
+export type MealTypeResponse = z.infer<typeof MealTypeResponse>;
+
+/** `GET /meal-types/:id/entries`: how many entries name it, for the question before deleting it. */
+export const MealTypeEntriesResponse = z.object({ entries: z.number().int().nonnegative() });
+export type MealTypeEntriesResponse = z.infer<typeof MealTypeEntriesResponse>;
+
 export const CreateMealTypeRequest = z
   .object({ id: Id, name: Name, defaultTime: LocalTime.nullable(), sort: z.number().int() })
   .strict();

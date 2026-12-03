@@ -280,7 +280,12 @@ describe("deleting a meal type that is in use", () => {
   it("says how many entries it has, then moves them, keeping every entry and its numbers", async () => {
     const id = newId();
     await as("POST", "/meal-types", { id, name: "Pre-workout", defaultTime: "16:00", sort: 5 });
+    const before = await as("GET", `/meal-types/${id}/entries`);
+    expect(await before.json()).toEqual({ entries: 0 });
     const entry = await log({ mealTypeId: id });
+    // Asked before the question is drawn, so it can say how many.
+    expect(await (await as("GET", `/meal-types/${id}/entries`)).json()).toEqual({ entries: 1 });
+    expect((await as("GET", `/meal-types/${newId()}/entries`)).status).toBe(404);
 
     const refused = await as("DELETE", `/meal-types/${id}`);
     expect(refused.status).toBe(409);

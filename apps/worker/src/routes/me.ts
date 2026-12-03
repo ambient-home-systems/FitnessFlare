@@ -1,7 +1,13 @@
-import { type MeResponse, PASSWORD_RESET_NOTICE_DAYS } from "@fitnessflare/schema";
+import {
+  type MemberResponse,
+  type MeResponse,
+  PASSWORD_RESET_NOTICE_DAYS,
+  UpdateMeRequest,
+} from "@fitnessflare/schema";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/types";
-import { recentPasswordResets, signInFactors, systemScope } from "../data";
+import { recentPasswordResets, setOwnTimeZone, signInFactors, systemScope } from "../data";
+import { errorBody, jsonBody } from "../http";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,26 +23,44 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * from them (T0.13). Nothing dismisses one: whoever used a link to sign in as
  * the member could otherwise dismiss it too.
  */
-export const meRoutes = new Hono<AppEnv>().get("/", async (c) => {
-  const { member, method, authUserId } = c.get("actor");
-  // Reads only rows about the actor: their sign-in factors and their resets.
-  const scope = systemScope(c.env.database, "the actor's own sign-in");
-  const since = new Date(Date.now() - PASSWORD_RESET_NOTICE_DAYS * DAY_MS);
-  const [factors, passwordResets] = await Promise.all([
-    authUserId === null
-      ? { password: false, passkeys: 0, totp: false }
-      : signInFactors(scope, authUserId),
-    recentPasswordResets(scope, member.id, since),
-  ]);
-  const body: MeResponse = {
-    member,
-    signIn: {
-      method,
-      ...factors,
-      askForSecondFactor: factors.password && factors.passkeys === 0 && !factors.totp,
-    },
-    profiles: [{ id: member.id, displayName: member.displayName }],
-    passwordResets,
-  };
-  return c.json(body);
-});
+export const meRoutes = new Hono<AppEnv>()
+  .get("/", async (c) => {
+    const { member, method, authUserId } = c.get("actor");
+    // Reads only rows about the actor: their sign-in factors and their resets.
+    const scope = systemScope(c.env.database, "the actor's own sign-in");
+    const since = new Date(Date.now() - PASSWORD_RESET_NOTICE_DAYS * DAY_MS);
+    const [factors, passwordResets] = await Promise.all([
+      authUserId === null
+        ? { password: false, passkeys: 0, totp: false }
+        : signInFactors(scope, authUserId),
+      recentPasswordResets(scope, member.id, since),
+    ]);
+    const body: MeResponse = {
+      member,
+      signIn: {
+        method,
+        ...factors,
+        askForSecondFactor: factors.password && factors.passkeys === 0 && !factors.totp,
+      },
+      profiles: [{ id: member.id, displayName: member.displayName }],
+      passwordResets,
+    };
+    return c.json(body);
+  })
+  // The member's own time zone (feature spec §13.1). The row is the actor's, never one named in the request.
+  .patch("/", jsonBody(UpdateMeRequest), async (c) => {
+    const { member } = c.get("actor");
+    const { version, timeZone } = c.req.valid("json");
+    const scope = systemScope(c.env.database, "the actor's own time zone");
+    const result = await setOwnTimeZone(scope, member.id, version, timeZone);
+    if (result === null) return c.json(errorBody("not_found", "Not found"), 404);
+    if ("stale" in result) {
+      const body: MemberResponse = { member: result.stale };
+      return c.json(
+        { ...errorBody("version_conflict", "Your details were changed"), ...body },
+        409,
+      );
+    }
+    const body: MemberResponse = { member: result.updated };
+    return c.json(body);
+  });

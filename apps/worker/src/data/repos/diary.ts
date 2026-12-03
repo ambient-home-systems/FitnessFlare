@@ -249,6 +249,16 @@ export async function updateMealType(
  * needs `move` (to another of their meal types, keeping every entry) or
  * `delete` (the entries too), all in one batch. Built-in ones cannot go.
  */
+/**
+ * How many entries a meal type of the member's has, for the question asked
+ * before deleting it (feature spec §13.3); null when it is not theirs.
+ */
+export async function mealTypeEntryCount(scope: Scope, id: string): Promise<number | null> {
+  if (!(await getMealType(scope, id))) return null;
+  const entries = await scope.rows(diaryEntries, eq(diaryEntries.mealTypeId, id));
+  return entries.length;
+}
+
 export async function deleteMealType(
   scope: Scope,
   id: string,

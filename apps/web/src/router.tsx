@@ -183,6 +183,33 @@ const moreRoute = createRoute({
   path: "/more",
   component: onDemand(() => import("./pages/account/MorePage"), "MorePage"),
 });
+// The Food and units settings under More (T1.20).
+const settingsFile = () => import("./pages/settings/SettingsPages");
+const profileSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/profile",
+  component: onDemand(settingsFile, "ProfileSettingsPage"),
+});
+const unitsSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/units",
+  component: onDemand(settingsFile, "UnitsSettingsPage"),
+});
+const mealTypesSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/meal-types",
+  component: onDemand(settingsFile, "MealTypesSettingsPage"),
+});
+const nutrientSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/nutrients",
+  component: onDemand(settingsFile, "NutrientSettingsPage"),
+});
+const containersSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/containers",
+  component: onDemand(settingsFile, "ContainersSettingsPage"),
+});
 const passkeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/passkeys",
@@ -447,6 +474,11 @@ const routeTree = rootRoute.addChildren([
   calculationRoute,
   firstRunRoute,
   moreRoute,
+  profileSettingsRoute,
+  unitsSettingsRoute,
+  mealTypesSettingsRoute,
+  nutrientSettingsRoute,
+  containersSettingsRoute,
   passkeysRoute,
   authenticatorRoute,
   passwordResetsRoute,
