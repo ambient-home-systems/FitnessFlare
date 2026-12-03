@@ -1,4 +1,5 @@
 import {
+  addDays,
   CopyDayResponse,
   DayResponse,
   DiaryEntriesResponse,
@@ -11,7 +12,7 @@ import {
   type UpdateDiaryEntryRequest,
   WaterEntryResponse,
 } from "@fitnessflare/schema";
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import { keys } from "./queries";
 
@@ -22,14 +23,35 @@ import { keys } from "./queries";
 
 const base = (profileId: string) => `/profiles/${encodeURIComponent(profileId)}`;
 
-/** The day view: `GET /days/:date`. */
-export function useDay(profileId: string, date: LocalDate, enabled = true) {
-  return useQuery({
+/** The day view's query: `GET /days/:date`. */
+export function dayQuery(profileId: string, date: LocalDate) {
+  return queryOptions({
     queryKey: keys.day(profileId, date),
-    enabled,
     queryFn: ({ signal }) =>
       api(`${base(profileId)}/days/${date}`, { schema: DayResponse, signal }),
   });
+}
+
+/** The day view: `GET /days/:date`. */
+export function useDay(profileId: string, date: LocalDate, enabled = true) {
+  return useQuery({ ...dayQuery(profileId, date), enabled });
+}
+
+/** How many days before today are fetched ahead, so that they open with no connection (T1.21). */
+export const RECENT_DAYS = 6;
+
+/**
+ * Fetches the days before `today` that the phone has no fresh copy of, so
+ * the saved cache holds them for reading offline. A day fetched in the last
+ * few minutes is not asked for again.
+ */
+export function prefetchRecentDays(queryClient: QueryClient, profileId: string, today: LocalDate) {
+  for (let back = 1; back <= RECENT_DAYS; back++) {
+    void queryClient.prefetchQuery({
+      ...dayQuery(profileId, addDays(today, -back)),
+      staleTime: 5 * 60_000,
+    });
+  }
 }
 
 /** The member's settings: units, what Today shows, directions. */

@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { logEntry, saveFood, starFood, useMealTypes } from "../../api/log";
+import { refreshAfterWrite } from "../../api/queries";
 import { foodChoice, mealOptions, measureOnSaved, providerFoodRequest } from "./fromLibrary";
 import type { LogSheetStatus } from "./LogSheet";
 import { suggestedMeal } from "./logging";
@@ -72,11 +73,7 @@ export function useLogSheet(profileId: string, today: LocalDate) {
 
   /** Everything of the member's but an online search, which the server keeps for a day. */
   const refresh = useCallback(
-    () =>
-      queryClient.invalidateQueries({
-        queryKey: [profileId],
-        predicate: (query) => query.queryKey[1] !== "providerSearch",
-      }),
+    () => refreshAfterWrite(queryClient, profileId, (key) => key[1] !== "providerSearch"),
     [queryClient, profileId],
   );
 

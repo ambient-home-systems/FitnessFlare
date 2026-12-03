@@ -18,6 +18,7 @@ import {
   copyDay,
   deleteEntry,
   deleteWater,
+  prefetchRecentDays,
   restoreEntries,
   updateEntry,
   useDay,
@@ -95,6 +96,12 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
   const [undo, setUndo] = useState<Undo | null>(null);
   const copyKey = useRef(newId());
   const dayKey = keys.day(profileId, date);
+
+  // The days before today are fetched ahead while there is a connection, so
+  // that they open without one (T1.21).
+  useEffect(() => {
+    if (online) prefetchRecentDays(queryClient, profileId, today);
+  }, [online, queryClient, profileId, today]);
 
   // The band goes after five seconds; a new one starts the count again.
   useEffect(() => {

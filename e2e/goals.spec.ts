@@ -118,7 +118,13 @@ test("a member's profile, settings, presets and weekly plan set the target Today
 
   // A preset applies from today: today's goal becomes its 2,600.
   await page.goto("/goals");
+  // Saved before moving on, so leaving the page cannot cut the request short.
+  const used = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" && new URL(response.url()).pathname.endsWith("/goal"),
+  );
   await page.getByRole("button", { name: "Use from today" }).click();
+  expect((await used).ok()).toBe(true);
   await page.goto("/today");
   await expectToday(page);
   await page.getByRole("button", { name: /^Goal/ }).click();
