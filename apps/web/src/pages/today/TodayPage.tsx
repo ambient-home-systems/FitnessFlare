@@ -29,6 +29,7 @@ import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import type { Target } from "../../ui/AppLink";
 import { foodsLinks } from "../foods/shared";
+import { goalsLinks } from "../goals/links";
 import { AllNutrientsScreen } from "./AllNutrientsScreen";
 import { DateStepper } from "./DayParts";
 import { recentOf, todayDay } from "./fromDay";
@@ -158,9 +159,9 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
       undo={undo?.view ?? null}
       links={{
         addFood: (mealId) => ({ to: "/log", search: { date, meal: mealId } }),
-        profile: { to: "/goals" },
-        goal: { to: "/goals" },
-        dayGoal: { to: "/goals", search: { date } },
+        profile: goalsLinks.profile,
+        goal: goalsLinks.goals,
+        dayGoal: goalsLinks.editDay(date),
         allNutrients: { to: "/today/nutrients", ...(date === today ? {} : { search: { date } }) },
         food: (entry) => (entry.foodId ? foodsLinks.food(entry.foodId) : null),
       }}

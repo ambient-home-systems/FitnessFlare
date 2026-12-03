@@ -35,6 +35,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await acceptInvitation(page, link, robin, "add passkey");
     await check("Add a passkey");
     await page.getByRole("button", { name: "Not now" }).click();
+    await check("About you");
+    await page.getByRole("link", { name: "Not now" }).click();
     await check("Today");
 
     for (const [path, heading] of [
@@ -43,6 +45,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["/more/authenticator", "Authenticator app"],
       ["/foods", "Foods"],
       ["/goals", "Goals"],
+      ["/goals/edit", "Edit goal"],
+      ["/goals/plan", "Weekly plan"],
+      ["/goals/calculation", "Calculation settings"],
     ] as const) {
       await page.goto(path);
       await check(heading);

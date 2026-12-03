@@ -47,6 +47,13 @@ export const keys = {
   food: (profileId: string, id: string) => [profileId, "food", id] as const,
   meal: (profileId: string, id: string) => [profileId, "meal", id] as const,
   customNutrients: (profileId: string) => [profileId, "customNutrients"] as const,
+  presets: (profileId: string, date: string) => [profileId, "presets", date] as const,
+  plan: (profileId: string, date: string) => [profileId, "plan", date] as const,
+  calculation: (profileId: string, date: string) => [profileId, "calculation", date] as const,
+  profile: (profileId: string, date: string) => [profileId, "profile", date] as const,
+  latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
+  usualGoal: (profileId: string, date: string) => [profileId, "usualGoal", date] as const,
+  dayGoal: (profileId: string, date: string) => [profileId, "dayGoal", date] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

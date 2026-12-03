@@ -8,6 +8,7 @@ import {
   openMore,
   sessionCookie,
   signOut,
+  skipProfile,
 } from "./helpers";
 
 // The sign-in story of T0.12, with a passkey: a new member accepts an
@@ -57,6 +58,7 @@ test("a new member accepts an invitation, adds a passkey, signs out and back in 
   // The relying party is the app's own host, never a parent domain.
   expect(credentials[0]?.rpId).toBe("localhost");
   await page.getByRole("button", { name: "Continue" }).click();
+  await skipProfile(page);
   await expectToday(page);
 
   await openMore(page, jordan.name);
