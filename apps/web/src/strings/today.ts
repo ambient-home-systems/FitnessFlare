@@ -239,10 +239,12 @@ export const todayStrings = {
       katch: "Katch-McArdle",
       cunningham: "Cunningham",
     },
-    restingDetail: (formula: string, weight: string, height: string | null, age: number) =>
-      height
-        ? `${formula}, from your weight (${weight}), height (${height}) and age (${age}).`
-        : `${formula}, from your weight (${weight}) and age (${age}).`,
+    restingDetail: (formula: string, weight: string, height: string | null, age: number | null) =>
+      age === null
+        ? `${formula}, from your weight (${weight}) and body fat.`
+        : height
+          ? `${formula}, from your weight (${weight}), height (${height}) and age (${age}).`
+          : `${formula}, from your weight (${weight}) and age (${age}).`,
     levels: {
       sitting: "Mostly sitting",
       light: "Lightly active",
@@ -266,6 +268,7 @@ export const todayStrings = {
     floorDetail: {
       resting: (from: string, to: string) => `Raised from ${from} to your resting energy, ${to}.`,
       minimum: (from: string, to: string) => `Raised from ${from} to the minimum, ${to}.`,
+      custom: (from: string, to: string) => `Raised from ${from} to your own floor, ${to}.`,
     },
     feetInches: (feet: number, inches: number) => `${feet} ft ${inches} in`,
     stonesPounds: (stones: number, pounds: number) => `${stones} st ${pounds} lb`,

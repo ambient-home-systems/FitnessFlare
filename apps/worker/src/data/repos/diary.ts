@@ -17,6 +17,7 @@ import {
   NEW_MEMBER_GOAL,
   type NutrientAmounts,
   newId,
+  type RestoreDiaryEntry,
   type Sex,
   scaleNutrients,
   type UpdateDiaryEntryRequest,
@@ -30,8 +31,10 @@ import {
   calculationSettings,
   customNutrients,
   diaryEntries,
+  foods,
   goalPresets,
   goalSets,
+  meals,
   mealTypes,
   profiles,
   waterContainers,
@@ -53,7 +56,7 @@ import {
   toPlan,
   withOwnNutrients,
 } from "./goals";
-import { keepNutrients, sortCustomNutrients } from "./nutrients";
+import { keepNutrients, ownCustomKeys, sortCustomNutrients } from "./nutrients";
 import { type CreateResult, sortContainers, toWaterEntry, type UpdateResult } from "./water";
 
 // Meal types, diary entries and the day (implementation plan §6.2, §6.4;
@@ -421,6 +424,93 @@ export async function updateDiaryEntry(
 /** Deletes an entry. Deleting one already gone changes nothing. */
 export async function deleteDiaryEntry(scope: Scope, id: string): Promise<void> {
   await scope.write([scope.remove(diaryEntries, id)]);
+}
+
+/** `column IN (the IDs)`, the list passed as one JSON parameter (CLAUDE.md: at most 100 bound). */
+function inIds(
+  column: typeof diaryEntries.id | typeof foods.id | typeof meals.id,
+  ids: Iterable<string>,
+) {
+  return sql`${column} IN (SELECT value FROM json_each(${JSON.stringify([...ids])}))`;
+}
+
+/**
+ * Puts deleted entries back as they were (Undo, feature spec §3.5), each with
+ * its own ID: its snapshot, logged meal, place and note, never the food as it
+ * is now. Totals are worked out again from the snapshot. An entry still there
+ * is left as it is, so sending it again changes nothing. A food or meal the
+ * member can no longer see is not linked again, and another member's custom
+ * nutrients are left out of the snapshot, as when it was logged.
+ */
+export async function restoreDiaryEntries(
+  scope: Scope,
+  entries: RestoreDiaryEntry[],
+): Promise<DiaryEntry[] | EntryRefusal> {
+  const ids = entries.map((entry) => entry.id);
+  const foodIds = entries.flatMap((entry) => (entry.foodId ? [entry.foodId] : []));
+  const mealIds = entries.flatMap((entry) => (entry.meal?.id ? [entry.meal.id] : []));
+  const [present, types, seenFoods, seenMeals, own] = await Promise.all([
+    scope.rows(diaryEntries, inIds(diaryEntries.id, ids)),
+    scope.rows(mealTypes),
+    foodIds.length > 0 ? scope.library(foods, inIds(foods.id, foodIds)) : Promise.resolve([]),
+    mealIds.length > 0 ? scope.library(meals, inIds(meals.id, mealIds)) : Promise.resolve([]),
+    ownCustomKeys(scope),
+  ]);
+  const there = new Set(present.map((row) => row.id));
+  const typeIds = new Set(types.map((row) => row.id));
+  const foodsSeen = new Set(seenFoods.map((row) => row.id));
+  const mealsSeen = new Set(seenMeals.map((row) => row.id));
+  const missing = entries.filter((entry) => !there.has(entry.id));
+  if (missing.some((entry) => !typeIds.has(entry.mealTypeId))) return { refused: "no_meal_type" };
+
+  const adding = new Map<string, number>();
+  for (const entry of missing) adding.set(entry.localDate, (adding.get(entry.localDate) ?? 0) + 1);
+  for (const [date, count] of adding) {
+    if ((await countOn(scope, date)) + count > LIMITS.entriesPerDay) return { refused: "day_full" };
+  }
+
+  const writes = [];
+  for (const entry of missing) {
+    const snapshot: EntrySnapshot = {
+      ...entry.snapshot,
+      nutrients: keepNutrients(
+        entry.snapshot.nutrients as NutrientAmounts,
+        own,
+      ) as EntrySnapshot["nutrients"],
+    };
+    const factor = basisFactor(snapshot.basis, snapshot.portions, entry.quantity, entry.measure);
+    if (!Number.isFinite(factor) || factor <= 0) return { refused: "bad_measure" };
+    writes.push(
+      scope.insert(
+        diaryEntries,
+        {
+          id: entry.id,
+          localDate: entry.localDate,
+          mealTypeId: entry.mealTypeId,
+          sort: entry.sort,
+          foodId: entry.foodId && foodsSeen.has(entry.foodId) ? entry.foodId : null,
+          mealLogId: entry.mealLogId,
+          mealId: entry.meal?.id && mealsSeen.has(entry.meal.id) ? entry.meal.id : null,
+          mealName: entry.meal?.name ?? null,
+          mealServings: entry.meal?.servings ?? null,
+          quantity: entry.quantity,
+          ...measureColumns(entry.measure),
+          factor,
+          name: entry.name,
+          brand: entry.brand,
+          basis: JSON.stringify(snapshot),
+          ...totalColumns(totalsOf(snapshot, factor)),
+          note: entry.note,
+          loggedAt: entry.loggedAt,
+        },
+        { onConflict: "any" },
+      ),
+    );
+  }
+  const [first, ...rest] = writes;
+  if (first) await scope.write([first, ...rest]);
+  const rows = await scope.rows(diaryEntries, inIds(diaryEntries.id, ids));
+  return rows.map(toEntry);
 }
 
 // The day

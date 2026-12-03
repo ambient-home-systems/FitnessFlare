@@ -151,6 +151,52 @@ export const DiaryEntryResponse = z.object({ entry: DiaryEntry });
 export type DiaryEntryResponse = z.infer<typeof DiaryEntryResponse>;
 
 /**
+ * `POST /diary-entries/restore`: Undo after a delete (feature spec §3.5). The
+ * entries go back as they were, each with its own ID, snapshot, logged meal
+ * and note, so Undo never reads the food as it is now. Sending it again
+ * changes nothing. A food or meal the member can no longer see is not linked
+ * again; the entry keeps its name.
+ */
+export const RestoreDiaryEntry = z
+  .object({
+    id: Id,
+    localDate: LocalDate,
+    mealTypeId: Id,
+    sort: z
+      .number()
+      .int()
+      .min(0)
+      .max(LIMITS.entriesPerDay * 10),
+    foodId: Id.nullable(),
+    mealLogId: Id.nullable(),
+    meal: z
+      .object({
+        id: Id.nullable(),
+        name: Name,
+        servings: z.number().positive().max(LIMITS.loggedAmount),
+      })
+      .strict()
+      .nullable(),
+    name: Name,
+    brand: Name.nullable(),
+    quantity: Quantity,
+    measure: Measure,
+    snapshot: EntrySnapshot,
+    note: Note.nullable(),
+    loggedAt: Timestamp,
+  })
+  .strict();
+export type RestoreDiaryEntry = z.infer<typeof RestoreDiaryEntry>;
+
+export const RestoreDiaryEntriesRequest = z
+  .object({ entries: z.array(RestoreDiaryEntry).min(1).max(LIMITS.entriesPerDay) })
+  .strict();
+export type RestoreDiaryEntriesRequest = z.infer<typeof RestoreDiaryEntriesRequest>;
+
+export const DiaryEntriesResponse = z.object({ entries: z.array(DiaryEntry) });
+export type DiaryEntriesResponse = z.infer<typeof DiaryEntriesResponse>;
+
+/**
  * `GET /days/:date` (§6.4): the meal types, the day's entries, its water with
  * the member's containers, the totals of every nutrient, and the day's goal
  * with its energy target.

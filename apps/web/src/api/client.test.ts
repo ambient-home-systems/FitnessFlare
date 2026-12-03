@@ -39,6 +39,17 @@ describe("api()", () => {
     );
   });
 
+  it("sends headers it is given, such as an Idempotency-Key", async () => {
+    const fetch = answer(204);
+    await api("/somewhere", { method: "POST", body: {}, headers: { "Idempotency-Key": "k" } });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/somewhere",
+      expect.objectContaining({
+        headers: { "Idempotency-Key": "k", "Content-Type": "application/json" },
+      }),
+    );
+  });
+
   it("reads 401 as signed out, and remembers it until an answer that needed a session", async () => {
     answer(401, { error: { code: "unauthenticated", message: "No" } });
     await expect(api("/me")).rejects.toBeInstanceOf(SignedOutError);

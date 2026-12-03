@@ -346,7 +346,10 @@ export function energyTarget(input: EnergyInput): EnergyTarget {
 
   const energy = input.energy ?? { kind: "calculated" };
   if (energy.kind === "typed") {
-    const underFloor = energy.kcal < standardFloor.kcal;
+    // Under 10 no floor applies: the fixed minimum is an adult's, so a typed
+    // goal is used as typed (the owner's decision of 2 Dec 2026).
+    const noFloor = calculation.kind === "tooYoung";
+    const underFloor = !noFloor && energy.kcal < standardFloor.kcal;
     // Under 18 a typed goal under the floor is raised to it; otherwise it is used as typed.
     const raisedTo = under18 && underFloor ? standardFloor.kcal : null;
     return {

@@ -525,7 +525,7 @@ Decided. For a day on which the member is under 18:
 
 - The formula is Oxford (Henry), using its band for ages 10 to 18. The other formulas are listed and not offered. Under 10 no formula target is given; a goal can be typed.
 - Goal mode offers Maintain, Gain gently, Gain steadily, a custom gain, and a weekly gain. The loss modes are listed and not offered.
-- The safety floor is Standard and cannot be changed. A typed goal under the floor is raised to it, and the screen says so.
+- The safety floor is Standard and cannot be changed. A typed goal under the floor is raised to it, and the screen says so. Under 10 no floor applies, since its fixed minimum is an adult's, and a typed goal is used as typed (Decided by the owner, 2 Dec 2026).
 - One line says why, wherever something is not offered: "Some choices open when you turn 18. Until then the target is set to keep you fuelled while you grow."
 - Nothing is hidden, nothing about weight is hidden, and no screen is different otherwise.
 - On the member's 18th birthday the choices open. Nothing changes until the member changes it.

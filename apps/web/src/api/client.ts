@@ -43,6 +43,8 @@ type RequestOptions<T extends z.ZodType> = {
   /** The shape of a successful answer. Left out for a request that answers with no body. */
   schema?: T;
   signal?: AbortSignal;
+  /** Request headers beyond the body's type, such as an `Idempotency-Key`. */
+  headers?: Record<string, string>;
 };
 
 /**
@@ -63,7 +65,10 @@ export async function api<T extends z.ZodType>(
   try {
     response = await fetch(`/api/v1${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        ...options.headers,
+        ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
     });

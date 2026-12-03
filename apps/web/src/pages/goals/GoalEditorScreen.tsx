@@ -54,8 +54,8 @@ export function GoalEditorScreen({
   /** The Calculated target today, in kilocalories; null when the profile is not complete. */
   target: number | null;
   missing: Missing[];
-  /** The safety floor today, and whether the member is under 18. */
-  floor: { kcal: number; under18: boolean };
+  /** The safety floor today, and whether the member is under 18; null under 10, where none applies. */
+  floor: { kcal: number; under18: boolean } | null;
   units: TodayUnits;
   nutrients: NutrientSetting[];
   status: EditorStatus;
@@ -174,7 +174,7 @@ export function GoalEditorScreen({
                 onChange={setTyped}
                 problem={tried && energyBad ? t.outOfRange(...energyRange) : undefined}
               />
-              {typedKcal !== null && typedKcal < floor.kcal ? (
+              {floor !== null && typedKcal !== null && typedKcal < floor.kcal ? (
                 <div className="mt-3">
                   <Notice>
                     {floor.under18

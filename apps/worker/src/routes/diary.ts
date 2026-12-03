@@ -5,10 +5,12 @@ import {
   CreateMealTypeRequest,
   type DayResponse,
   DeleteMealTypeQuery,
+  type DiaryEntriesResponse,
   type DiaryEntryResponse,
   Id,
   LocalDate,
   type MealTypesResponse,
+  RestoreDiaryEntriesRequest,
   UpdateDiaryEntryRequest,
   UpdateMealTypeRequest,
 } from "@fitnessflare/schema";
@@ -23,6 +25,7 @@ import {
   deleteDiaryEntry,
   deleteMealType,
   listMealTypes,
+  restoreDiaryEntries,
   updateDiaryEntry,
   updateMealType,
 } from "../data";
@@ -90,6 +93,17 @@ export const diaryEntryRoutes = new Hono<AppEnv>()
         entry: "created" in result ? result.created : result.existing,
       };
       return c.json(body, "created" in result ? 201 : 200);
+    },
+  )
+  .post(
+    "/restore",
+    profileRoute("diary_entries", "write"),
+    jsonBody(RestoreDiaryEntriesRequest),
+    async (c) => {
+      const result = await restoreDiaryEntries(c.get("scope"), c.req.valid("json").entries);
+      if ("refused" in result) return refuse(c, result.refused);
+      const body: DiaryEntriesResponse = { entries: result };
+      return c.json(body);
     },
   )
   .patch(

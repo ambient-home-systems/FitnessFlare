@@ -133,6 +133,7 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/days/:date", "diary_entries", "read"),
   route("POST", "/days/:date/copy", "diary_entries", "write"),
   route("POST", "/diary-entries", "diary_entries", "write"),
+  route("POST", "/diary-entries/restore", "diary_entries", "write"),
   route("PATCH", "/diary-entries/:id", "diary_entries", "write"),
   route("DELETE", "/diary-entries/:id", "diary_entries", "write"),
   route("GET", "/meal-types", "meal_types", "read"),

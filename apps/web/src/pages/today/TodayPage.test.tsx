@@ -1,0 +1,185 @@
+import {
+  type DayResponse,
+  DEFAULT_SETTINGS,
+  type DiaryEntry,
+  type MeResponse,
+  NEW_MEMBER_GOAL,
+} from "@fitnessflare/schema";
+import { alexMe, FIXTURE_TIME, fixtureId, sam } from "@fitnessflare/schema/fixtures";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { keys } from "../../api/queries";
+import { markSignedIn } from "../../api/session";
+import { strings } from "../../strings";
+import { renderAt, type StubAnswer, stubApi } from "../../test-utils";
+
+// T1.15's checks: Today on real data; a session that has ended shows
+// "Sign in again" and recovers; another member never sees the last one's data.
+
+afterEach(() => {
+  cleanup();
+  markSignedIn();
+});
+
+const DATE = "2026-11-30";
+const T = FIXTURE_TIME;
+const samMe: MeResponse = {
+  ...alexMe,
+  member: sam,
+  profiles: [{ id: sam.id, displayName: sam.displayName }],
+};
+
+function dayOf(member: string, food: string): DayResponse {
+  const typeId = fixtureId(0x70, member === sam.id ? 2 : 1);
+  const entry: DiaryEntry = {
+    id: fixtureId(0x71, member === sam.id ? 2 : 1),
+    localDate: DATE,
+    mealTypeId: typeId,
+    sort: 0,
+    foodId: null,
+    mealLogId: null,
+    meal: null,
+    name: food,
+    brand: null,
+    quantity: 60,
+    measure: { kind: "unit", unit: "g" },
+    factor: 0.6,
+    snapshot: {
+      basis: { amount: 100, unit: "g" },
+      nutrients: { energy: 380, protein: 13 },
+      portions: [],
+    },
+    totals: { energy: 228, protein: 7.8 },
+    note: null,
+    loggedAt: T,
+    version: 1,
+    createdAt: T,
+    updatedAt: T,
+  };
+  return {
+    date: DATE,
+    mealTypes: [
+      {
+        id: typeId,
+        name: "Breakfast",
+        systemKey: "breakfast",
+        defaultTime: "06:00",
+        sort: 0,
+        hidden: false,
+        version: 1,
+        createdAt: T,
+        updatedAt: T,
+      },
+    ],
+    entries: [entry],
+    water: { entries: [], totalMl: 0, containers: [] },
+    totals: entry.totals,
+    goal: {
+      values: { ...NEW_MEMBER_GOAL, energy: { kind: "typed", kcal: 2000 } },
+      source: { kind: "usual", since: null },
+      energy: {
+        age: null,
+        under18: false,
+        held: [],
+        standardFloor: { kcal: 1200, by: "minimum" },
+        calculation: { kind: "missing", formula: "mifflin", missing: ["weight"] },
+        typed: { kcal: 2000, underFloor: false, raisedTo: null },
+        target: 2000,
+        setBy: "typed",
+      },
+      macros: { protein: 100, carbs: 250, fat: 66.7 },
+    },
+    customNutrients: [],
+  };
+}
+
+const ok = (body: unknown): StubAnswer => ({ status: 200, body });
+const signedOut: StubAnswer = {
+  status: 401,
+  body: { error: { code: "unauthenticated", message: "No" } },
+};
+
+/** The answers for one member's Today. */
+function answersFor(me: MeResponse, day: () => StubAnswer) {
+  const p = `/profiles/${me.member.id}`;
+  return {
+    "GET /me": ok(me),
+    [`GET ${p}/days/${DATE}`]: day,
+    [`GET ${p}/settings`]: ok({ settings: DEFAULT_SETTINGS, version: 0 }),
+    [`GET ${p}/foods/recent`]: ok({ foods: [] }),
+  };
+}
+
+describe("Today on real data", () => {
+  it("draws the member's own day", async () => {
+    stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
+    await renderAt(`/today?date=${DATE}`);
+
+    expect(await screen.findByText("Porridge oats")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Breakfast/ })).toBeTruthy();
+    // 2,000 kcal typed, 228 eaten: 1,772 left.
+    expect(screen.getAllByText("1,772").length).toBeGreaterThan(0);
+  });
+
+  it("asks before an entry's sheet is closed with a change, and keeps what was typed", async () => {
+    stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
+    await renderAt(`/today?date=${DATE}`);
+    fireEvent.click(await screen.findByRole("button", { name: /Porridge oats/ }));
+    const amount = await screen.findByLabelText(strings.today.entry.amount);
+    fireEvent.change(amount, { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("button", { name: strings.common.close }));
+
+    expect(await screen.findByText(strings.today.entry.discard.title)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: strings.today.entry.discard.keep }));
+    await waitFor(() => expect(screen.queryByText(strings.today.entry.discard.title)).toBeNull());
+    expect((screen.getByLabelText(strings.today.entry.amount) as HTMLInputElement).value).toBe(
+      "90",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: strings.common.close }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: strings.today.entry.discard.discard }),
+    );
+    await waitFor(() => expect(screen.queryByLabelText(strings.today.entry.amount)).toBeNull());
+  });
+
+  it("keeps the day on screen when the session ends, offers to sign in again, and recovers", async () => {
+    let answer = ok(dayOf(alexMe.member.id, "Porridge oats"));
+    stubApi(answersFor(alexMe, () => answer));
+    const { queryClient } = await renderAt(`/today?date=${DATE}`);
+    expect(await screen.findByText("Porridge oats")).toBeTruthy();
+
+    answer = signedOut;
+    await act(() => queryClient.refetchQueries({ queryKey: keys.day(alexMe.member.id, DATE) }));
+    expect(await screen.findByRole("link", { name: strings.shell.signInAgain })).toBeTruthy();
+    expect(screen.getByText("Porridge oats")).toBeTruthy();
+
+    // Signed in again: the next answer that needed a session takes the band away.
+    answer = ok(dayOf(alexMe.member.id, "Porridge oats"));
+    await act(() => queryClient.refetchQueries({ queryKey: keys.day(alexMe.member.id, DATE) }));
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: strings.shell.signInAgain })).toBeNull(),
+    );
+    expect(screen.getByText("Porridge oats")).toBeTruthy();
+  });
+
+  it("never shows the last member's day to the next one on the same phone", async () => {
+    stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Alex's porridge"))));
+    const { queryClient } = await renderAt(`/today?date=${DATE}`);
+    expect(await screen.findByText("Alex's porridge")).toBeTruthy();
+
+    // Someone else signs in, and their day has not answered yet. Even with
+    // the cache left as it was, Alex's day is under Alex's ID and is not read.
+    let samDay: StubAnswer = { status: 503, body: { error: { code: "x", message: "x" } } };
+    stubApi(answersFor(samMe, () => samDay));
+    await act(() => queryClient.refetchQueries({ queryKey: keys.me }));
+    // Sam's page settles on their own day, which did not arrive: it says so.
+    expect(await screen.findByText(strings.today.loadFailed.title)).toBeTruthy();
+    expect(screen.queryByText("Alex's porridge")).toBeNull();
+
+    samDay = ok(dayOf(sam.id, "Sam's toast"));
+    await act(() => queryClient.refetchQueries({ queryKey: keys.day(sam.id, DATE) }));
+    expect(await screen.findByText("Sam's toast")).toBeTruthy();
+    expect(screen.queryByText("Alex's porridge")).toBeNull();
+  });
+});

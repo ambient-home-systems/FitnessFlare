@@ -1,3 +1,4 @@
+import { LocalDate } from "@fitnessflare/schema";
 import {
   createRootRoute,
   createRoute,
@@ -49,7 +50,24 @@ const passkeyPromptRoute = createRoute({
   path: "/welcome/passkey",
   component: onDemand(() => import("./pages/sign-in/PasskeyPromptPage"), "PasskeyPromptPage"),
 });
-const placeRoutes = (["today", "foods", "log", "goals"] as const).map((place) =>
+// A day named in the address (`?date=`), or none for the phone's today.
+const validateDate = (raw: Record<string, unknown>): { date?: LocalDate } => {
+  const date = LocalDate.safeParse(raw.date);
+  return date.success ? { date: date.data } : {};
+};
+const todayRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/today",
+  validateSearch: validateDate,
+  component: onDemand(() => import("./pages/today/TodayRoute"), "TodayRoute"),
+});
+const allNutrientsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/today/nutrients",
+  validateSearch: validateDate,
+  component: onDemand(() => import("./pages/today/TodayRoute"), "AllNutrientsRoute"),
+});
+const placeRoutes = (["foods", "log", "goals"] as const).map((place) =>
   createRoute({
     getParentRoute: () => rootRoute,
     path: `/${place}`,
@@ -304,6 +322,8 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   invitationRoute,
   passkeyPromptRoute,
+  todayRoute,
+  allNutrientsRoute,
   ...placeRoutes,
   moreRoute,
   passkeysRoute,
