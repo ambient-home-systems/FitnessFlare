@@ -46,6 +46,9 @@ test("a member finds a food, logs it from Add food, and finds it again in Recent
 
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
+    // Reloaded, so the theme is set before the first paint and no colour is caught mid-transition.
+    await page.reload();
+    await expect(page.getByText("Foods you log will show here.")).toBeVisible();
     expect(await blocking(page), `Add food, ${colorScheme}`).toEqual([]);
   }
 
