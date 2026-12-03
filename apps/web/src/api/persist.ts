@@ -85,7 +85,8 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
         storage.setItem(STORAGE_KEY, JSON.stringify(client));
         return;
       } catch (error) {
-        client = removeOldestQuery({ persistedClient: client, error: error as Error, errorCount });
+        client =
+          removeOldestQuery({ persistedClient: client, error: error as Error, errorCount }) ?? null;
       }
     }
     // Nothing fits: no copy is better than an old one.
