@@ -293,7 +293,7 @@ export async function updateFood(
 export async function recentFoods(
   scope: Scope,
   today: string,
-): Promise<{ food: Food; last: { quantity: number; measure: Measure } }[]> {
+): Promise<{ food: Food; last: { quantity: number; measure: Measure; loggedAt: string } }[]> {
   const from = addDays(today, -30);
   const entries = await scope
     .rows(
@@ -316,13 +316,13 @@ export async function recentFoods(
     favouriteIds(scope),
   ]);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const out: { food: Food; last: { quantity: number; measure: Measure } }[] = [];
+  const out: { food: Food; last: { quantity: number; measure: Measure; loggedAt: string } }[] = [];
   for (const [foodId, entry] of last) {
     const row = byId.get(foodId);
     if (!row) continue;
     out.push({
       food: toFood(row, scope, starred),
-      last: { quantity: entry.quantity, measure: measureOfEntry(entry) },
+      last: { quantity: entry.quantity, measure: measureOfEntry(entry), loggedAt: entry.loggedAt },
     });
   }
   return out;

@@ -450,6 +450,7 @@ describe("the household's meals", () => {
       await (await as("otherMember", "GET", "/meals/recent?today=2026-11-28")).json(),
     ).meals;
     expect(recent[0]).toMatchObject({ meal: { id: snack.id }, last: { servings: 2 } });
+    expect(Number.isNaN(Date.parse(recent[0]?.last.loggedAt ?? ""))).toBe(false);
 
     const hidden = await meal("owner", "Private snack", [foodItem(pear, 100)], "private");
     expect((await as("otherMember", "PUT", `/meal-favorites/${hidden.id}`)).status).toBe(404);
