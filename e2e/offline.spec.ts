@@ -70,7 +70,12 @@ test("with no connection the shell, today and recent days open, and logging wait
 
   // No connection: the app still opens, from what the phone has saved.
   await context.setOffline(true);
-  await page.reload();
+  // Playwright's WebKit cannot reload a page while its connection is cut (it
+  // stops with "WebKit encountered an internal error"), so the cold open from
+  // the service worker is driven in Chromium. WebKit goes on without the
+  // reload, from what the phone has saved; opening it cold in Safari is part
+  // of the owner's iPhone check.
+  if (browserName === "chromium") await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   await expect(page.getByText("You are offline. This is what this phone has saved.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Rye crackers/ })).toBeVisible();
