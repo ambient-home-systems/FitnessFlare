@@ -29,12 +29,22 @@ export type MealItem =
   | {
       kind: "food";
       id: string;
+      /** The library food the item is (T1.18). */
+      foodId: string;
       name: string;
       food: FoodSnapshot | null;
       quantity: number;
       measure: Measure;
     }
-  | { kind: "meal"; id: string; name: string; meal: Meal | null; quantity: number };
+  | {
+      kind: "meal";
+      id: string;
+      /** The meal the item is (T1.18). */
+      mealId: string;
+      name: string;
+      meal: Meal | null;
+      quantity: number;
+    };
 
 export type Meal = {
   id: string;

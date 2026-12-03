@@ -84,13 +84,67 @@ const scanRoute = createRoute({
   validateSearch: validateLog,
   component: onDemand(() => import("./pages/log/LogRoute"), "ScanRoute"),
 });
-const placeRoutes = (["foods", "goals"] as const).map((place) =>
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: `/${place}`,
-    component: () => <PlacePage place={place} />,
+// The Foods place (T1.18): the library, a food, a meal, and their editors.
+const foodsFile = () => import("./pages/foods/FoodsRoute");
+const foodsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/foods",
+  validateSearch: (raw: Record<string, unknown>): { kind?: "meals" } =>
+    raw.kind === "meals" ? { kind: "meals" } : {},
+  component: onDemand(foodsFile, "LibraryRoute"),
+});
+const newFoodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/foods/new",
+  // A new food may start with the name searched for, or the barcode scanned.
+  validateSearch: (raw: Record<string, unknown>): { name?: string; barcode?: string } => ({
+    ...(typeof raw.name === "string" && raw.name.length <= 200 ? { name: raw.name } : {}),
+    ...(typeof raw.barcode === "string" && /^\d{1,14}$/.test(raw.barcode)
+      ? { barcode: raw.barcode }
+      : {}),
   }),
-);
+  component: onDemand(foodsFile, "NewFoodRoute"),
+});
+const foodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/foods/$foodId",
+  component: onDemand(foodsFile, "FoodRoute"),
+});
+const editFoodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/foods/$foodId/edit",
+  component: onDemand(foodsFile, "EditFoodRoute"),
+});
+const copyFoodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/foods/$foodId/copy",
+  component: onDemand(foodsFile, "CopyFoodRoute"),
+});
+const newMealRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meals/new",
+  component: onDemand(foodsFile, "NewMealRoute"),
+});
+const mealRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meals/$mealId",
+  component: onDemand(foodsFile, "MealRoute"),
+});
+const editMealRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meals/$mealId/edit",
+  component: onDemand(foodsFile, "EditMealRoute"),
+});
+const copyMealRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meals/$mealId/copy",
+  component: onDemand(foodsFile, "CopyMealRoute"),
+});
+const goalsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals",
+  component: () => <PlacePage place="goals" />,
+});
 const moreRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more",
@@ -343,7 +397,16 @@ const routeTree = rootRoute.addChildren([
   allNutrientsRoute,
   logRoute,
   scanRoute,
-  ...placeRoutes,
+  foodsRoute,
+  newFoodRoute,
+  foodRoute,
+  editFoodRoute,
+  copyFoodRoute,
+  newMealRoute,
+  mealRoute,
+  editMealRoute,
+  copyMealRoute,
+  goalsRoute,
   moreRoute,
   passkeysRoute,
   authenticatorRoute,

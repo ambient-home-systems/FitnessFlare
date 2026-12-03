@@ -71,6 +71,7 @@ export const foodsStrings = {
     othersMeals: "In other members' meals it shows as no longer available.",
     confirm: "Delete",
     cancel: "Keep it",
+    failed: "It could not be deleted. Nothing changed; try again.",
   },
 
   editor: {

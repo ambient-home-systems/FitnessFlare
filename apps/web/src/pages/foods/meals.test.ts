@@ -15,6 +15,7 @@ const oats: FoodSnapshot = {
 const food = (id: string, grams: number, f: FoodSnapshot | null = oats): MealItem => ({
   kind: "food",
   id,
+  foodId: `food-${id}`,
   name: "Oats",
   food: f,
   quantity: grams,
@@ -34,6 +35,7 @@ const meal = (id: string, items: MealItem[]): Meal => ({
 const inner = (id: string, m: Meal, quantity = 1): MealItem => ({
   kind: "meal",
   id,
+  mealId: m.id,
   name: m.name,
   meal: m,
   quantity,

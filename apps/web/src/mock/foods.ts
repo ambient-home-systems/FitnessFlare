@@ -48,6 +48,7 @@ function food(
   return {
     kind: "food",
     id: fixtureId(ITEM_GROUP, itemNumber),
+    foodId: f?.id ?? fixtureId(ITEM_GROUP, 100 + itemNumber),
     name,
     food: f?.food ?? null,
     ...amount,
@@ -55,7 +56,14 @@ function food(
 }
 function inner(meal: Meal | null, name: string, quantity = 1): MealItem {
   itemNumber += 1;
-  return { kind: "meal", id: fixtureId(ITEM_GROUP, itemNumber), name, meal, quantity };
+  return {
+    kind: "meal",
+    id: fixtureId(ITEM_GROUP, itemNumber),
+    mealId: meal?.id ?? fixtureId(ITEM_GROUP, 100 + itemNumber),
+    name,
+    meal,
+    quantity,
+  };
 }
 function meal(n: number, fields: Omit<Meal, "id" | "version" | "favourite"> & Partial<Meal>): Meal {
   return { id: fixtureId(MEAL_GROUP, n), version: 2, favourite: false, ...fields };

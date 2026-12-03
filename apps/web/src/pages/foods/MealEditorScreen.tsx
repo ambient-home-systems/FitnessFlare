@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, BookOpen, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { strings } from "../../strings";
 import { BUTTON_BASE, Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -273,6 +273,7 @@ export function MealEditorScreen({
   offline,
   isPrivateFood,
   onPicker,
+  onChange,
   onSave,
   onDelete,
   onKeepEditing,
@@ -297,6 +298,8 @@ export function MealEditorScreen({
   /** Whether an item is a food the member marked private. */
   isPrivateFood: (item: MealItem) => boolean;
   onPicker: (picker: "food" | "meal" | null) => void;
+  /** Every change to the draft, so the page knows whether leaving would lose something. */
+  onChange?: (draft: MealDraft) => void;
   /** `share` is the member's answer to the private food question, when it was asked. */
   onSave: (draft: MealDraft, answer?: "private" | "share") => void;
   onDelete: () => void;
@@ -305,6 +308,7 @@ export function MealEditorScreen({
 }) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(showProblems);
+  useEffect(() => onChange?.(draft), [draft, onChange]);
   const nameProblem = tried && draft.name.trim() === "" ? t.nameRequired : undefined;
   const host: Meal = {
     id,
@@ -329,6 +333,7 @@ export function MealEditorScreen({
       {
         kind: "food",
         id: `item-${food.id}-${draft.items.length}`,
+        foodId: food.id,
         name: food.food.name,
         food: food.food,
         ...first,
@@ -342,6 +347,7 @@ export function MealEditorScreen({
       {
         kind: "meal",
         id: `item-${meal.id}-${draft.items.length}`,
+        mealId: meal.id,
         name: meal.name,
         meal,
         quantity: 1,

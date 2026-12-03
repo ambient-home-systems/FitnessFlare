@@ -1,6 +1,6 @@
 import { type BuiltInNutrientKey, convert, type NutrientKey, pluralOf } from "@fitnessflare/schema";
 import { Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { strings } from "../../strings";
 import { BUTTON_BASE, Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -62,6 +62,7 @@ export function FoodEditorScreen({
   energy,
   nutrients,
   shown,
+  onChange,
   onSave,
   onDelete,
   onKeepEditing,
@@ -80,6 +81,8 @@ export function FoodEditorScreen({
   nutrients: NutrientSetting[];
   /** The nutrients they show on Today, listed first under More nutrients. */
   shown: NutrientKey[];
+  /** Every change to the draft, so the page knows whether leaving would lose something. */
+  onChange?: (draft: FoodDraft) => void;
   onSave: (draft: FoodDraft) => void;
   onDelete: () => void;
   onKeepEditing: () => void;
@@ -87,6 +90,7 @@ export function FoodEditorScreen({
 }) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(showProblems);
+  useEffect(() => onChange?.(draft), [draft, onChange]);
   const form = useRef<HTMLFormElement>(null);
   const { problems, nutrients: amounts } = readDraft(draft, energy);
   const problemOf = (field: DraftField): string | undefined => {
