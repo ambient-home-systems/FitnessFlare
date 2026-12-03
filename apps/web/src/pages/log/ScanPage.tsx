@@ -11,6 +11,7 @@ import { useSettings } from "../../api/today";
 import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
+import { foodsLinks } from "../foods/shared";
 import { useToday } from "../today/useToday";
 import { type Camera, openCamera } from "./camera";
 import { foodChoice, providerChoice } from "./fromLibrary";
@@ -247,9 +248,8 @@ function ScanContent({
       unit={units.energy}
       links={{
         searchByName: { to: "/log", search: { date: target.date, meal: target.mealId } },
-        // The food editor and a meal's own screen are connected with T1.18.
-        newFood: () => ({ to: "/foods" }),
-        meal: () => ({ to: "/foods" }),
+        newFood: (barcode) => foodsLinks.newFood({ barcode }),
+        meal: foodsLinks.meal,
       }}
       picture={
         // The picture stays on the phone: it is only read here, never sent.

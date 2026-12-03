@@ -28,6 +28,7 @@ import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import type { Target } from "../../ui/AppLink";
+import { foodsLinks } from "../foods/shared";
 import { AllNutrientsScreen } from "./AllNutrientsScreen";
 import { DateStepper } from "./DayParts";
 import { recentOf, todayDay } from "./fromDay";
@@ -161,8 +162,7 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
         goal: { to: "/goals" },
         dayGoal: { to: "/goals", search: { date } },
         allNutrients: { to: "/today/nutrients", ...(date === today ? {} : { search: { date } }) },
-        // The food's own screen is connected with the food editor (T1.18).
-        food: () => null,
+        food: (entry) => (entry.foodId ? foodsLinks.food(entry.foodId) : null),
       }}
       actions={{
         onRetry: retry,

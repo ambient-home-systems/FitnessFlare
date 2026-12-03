@@ -36,12 +36,17 @@ export const SERVER_PROVIDER: Record<Provider, ProviderFood["provider"]> = {
 };
 
 /** Whose a food or meal is, as its row marks it. A household one made by the member is theirs. */
-function markOf(item: { mine: boolean; visibility: Food["visibility"] }): MealChoice["mark"] {
+export function markOf(item: {
+  mine: boolean;
+  visibility: Food["visibility"];
+}): MealChoice["mark"] {
   if (!item.mine) return "household";
   return item.visibility === "private" ? "private" : "yours";
 }
 
-function snapshotOf(food: Pick<Food, "name" | "brand" | "basis" | "nutrients" | "portions">) {
+export function snapshotOf(
+  food: Pick<Food, "name" | "brand" | "basis" | "nutrients" | "portions">,
+) {
   return {
     name: food.name,
     brand: food.brand,

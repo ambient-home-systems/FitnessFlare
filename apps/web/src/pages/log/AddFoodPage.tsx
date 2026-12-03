@@ -16,6 +16,7 @@ import { useRecentFoods, useSettings } from "../../api/today";
 import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
+import { foodsLinks } from "../foods/shared";
 import { useToday } from "../today/useToday";
 import { AddFoodScreen, type ListName, PROVIDERS } from "./AddFoodScreen";
 import {
@@ -123,9 +124,8 @@ function AddFoodContent({
       units={(settings.data?.settings ?? DEFAULT_SETTINGS).units}
       links={{
         scan: { to: "/log/scan", search: { date: target.date, meal: target.mealId } },
-        // The food editor and a meal's own screen are connected with T1.18.
-        newFood: () => ({ to: "/foods" }),
-        meal: () => ({ to: "/foods" }),
+        newFood: (name) => foodsLinks.newFood({ name }),
+        meal: foodsLinks.meal,
       }}
       sheet={sheet ? { choice: sheet.choice, status: sheet.status } : null}
       actions={{
