@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FoodSnapshot } from "../today/types";
-import { comparable, firstAmount, formatBarcode, isFoodBarcode, suggestedMeal } from "./logging";
+import {
+  comparable,
+  firstAmount,
+  formatBarcode,
+  isFoodBarcode,
+  suggestedMeal,
+  upcEToA,
+} from "./logging";
 import type { FoodChoice, MealOption } from "./types";
 
 const meals: MealOption[] = [
@@ -98,5 +105,22 @@ describe("barcodes", () => {
     expect(formatBarcode("012345678905")).toBe("0 12345 67890 5");
     expect(formatBarcode("5012345678900")).toBe("5 012345 678900");
     expect(formatBarcode("12345670")).toBe("1234 5670");
+  });
+});
+
+describe("a UPC-E widened to its UPC-A", () => {
+  it("puts the zeros where the sixth digit says, keeping the check digit", () => {
+    // Worked by hand from the GS1 rule; each result's check digit is the UPC-A's own.
+    expect(upcEToA("04252614")).toBe("042100005264");
+    expect(upcEToA("01234505")).toBe("012000003455");
+    expect(upcEToA("01234531")).toBe("012300000451");
+    expect(upcEToA("01234543")).toBe("012340000053");
+    expect(upcEToA("01234565")).toBe("012345000065");
+  });
+
+  it("is null for anything not a UPC-E", () => {
+    expect(upcEToA("24252614")).toBeNull();
+    expect(upcEToA("0425261")).toBeNull();
+    expect(upcEToA("042526144")).toBeNull();
   });
 });

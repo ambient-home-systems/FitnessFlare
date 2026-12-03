@@ -85,3 +85,25 @@ export function formatBarcode(digits: string): string {
 
 /** Searching the library starts at two characters (feature spec §4.3). */
 export const MIN_SEARCH = 2;
+
+/**
+ * A UPC-E barcode widened to the UPC-A it stands for, so it is looked up
+ * as the 12 digits a food's barcode is stored in; null when it is not a
+ * UPC-E (8 digits, number system 0 or 1). The rule is the GS1 one: the
+ * sixth digit says where the zeros go.
+ */
+export function upcEToA(digits: string): string | null {
+  if (!/^[01]\d{7}$/.test(digits)) return null;
+  const ns = digits[0];
+  const [d1, d2, d3, d4, d5, d6] = digits.slice(1, 7);
+  const check = digits[7];
+  const body =
+    d6 === "0" || d6 === "1" || d6 === "2"
+      ? `${d1}${d2}${d6}0000${d3}${d4}${d5}`
+      : d6 === "3"
+        ? `${d1}${d2}${d3}00000${d4}${d5}`
+        : d6 === "4"
+          ? `${d1}${d2}${d3}${d4}00000${d5}`
+          : `${d1}${d2}${d3}${d4}${d5}0000${d6}`;
+  return `${ns}${body}${check}`;
+}
