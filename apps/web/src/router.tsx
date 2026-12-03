@@ -67,7 +67,23 @@ const allNutrientsRoute = createRoute({
   validateSearch: validateDate,
   component: onDemand(() => import("./pages/today/TodayRoute"), "AllNutrientsRoute"),
 });
-const placeRoutes = (["foods", "log", "goals"] as const).map((place) =>
+// Add food (T1.16): the day and the meal to log to, as Today's "+" names them.
+const validateLog = (raw: Record<string, unknown>): { date?: LocalDate; meal?: string } => {
+  const meal = typeof raw.meal === "string" && raw.meal.length <= 64 ? { meal: raw.meal } : {};
+  return { ...validateDate(raw), ...meal };
+};
+const logRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/log",
+  validateSearch: validateLog,
+  component: onDemand(() => import("./pages/log/LogRoute"), "LogRoute"),
+});
+const scanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/log/scan",
+  component: onDemand(() => import("./pages/log/LogRoute"), "ScanRoute"),
+});
+const placeRoutes = (["foods", "goals"] as const).map((place) =>
   createRoute({
     getParentRoute: () => rootRoute,
     path: `/${place}`,
@@ -324,6 +340,8 @@ const routeTree = rootRoute.addChildren([
   passkeyPromptRoute,
   todayRoute,
   allNutrientsRoute,
+  logRoute,
+  scanRoute,
   ...placeRoutes,
   moreRoute,
   passkeysRoute,

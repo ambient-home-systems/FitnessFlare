@@ -125,7 +125,9 @@ export type MealResponse = z.infer<typeof MealResponse>;
 
 /** `GET /meals/recent?today=`: meals logged in the 30 days to the client's today, with the servings last logged. */
 export const RecentMealsResponse = z.object({
-  meals: z.array(z.object({ meal: Meal, last: z.object({ servings: z.number() }) })),
+  meals: z.array(
+    z.object({ meal: Meal, last: z.object({ servings: z.number(), loggedAt: Timestamp }) }),
+  ),
 });
 export type RecentMealsResponse = z.infer<typeof RecentMealsResponse>;
 

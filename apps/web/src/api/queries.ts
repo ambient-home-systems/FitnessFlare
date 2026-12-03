@@ -39,6 +39,14 @@ export const keys = {
   day: (profileId: string, date: string) => [profileId, "day", date] as const,
   settings: (profileId: string) => [profileId, "settings"] as const,
   recentFoods: (profileId: string, today: string) => [profileId, "recentFoods", today] as const,
+  recentMeals: (profileId: string, today: string) => [profileId, "recentMeals", today] as const,
+  mealTypes: (profileId: string) => [profileId, "mealTypes"] as const,
+  foods: (profileId: string, whose: string) => [profileId, "foods", whose] as const,
+  foodSearch: (profileId: string, q: string) => [profileId, "foodSearch", q] as const,
+  meals: (profileId: string, whose: string) => [profileId, "meals", whose] as const,
+  /** An online search reads no profile data, but is kept under the member's ID like the rest. */
+  providerSearch: (profileId: string, provider: string, q: string) =>
+    [profileId, "providerSearch", provider, q] as const,
 };
 
 export function fetchMe(): Promise<MeResponse> {

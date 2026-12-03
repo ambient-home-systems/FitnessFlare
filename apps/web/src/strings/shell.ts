@@ -29,5 +29,7 @@ export const shellStrings = {
     foods: "Your foods and the household's arrive in the next phase.",
     log: "Logging food, with search, recent foods and scanning, arrives in the next phase.",
     goals: "Your goals and the weekly plan arrive in the next phase.",
+    /** Add food's Scan, until scanning is built (T1.17). */
+    scan: "Scanning a barcode comes next. Until then, search for the food by name.",
   },
 } as const;

@@ -148,7 +148,8 @@ export type FoodResponse = z.infer<typeof FoodResponse>;
 /** `GET /foods/recent`: foods logged in the last 30 days, most recent first, with the amount last logged. */
 export const RecentFood = z.object({
   food: Food,
-  last: z.object({ quantity: z.number(), measure: Measure }),
+  /** The amount last logged, and when, so Recent can put foods and meals in one order (T1.16). */
+  last: z.object({ quantity: z.number(), measure: Measure, loggedAt: Timestamp }),
 });
 export const RecentFoodsResponse = z.object({ foods: z.array(RecentFood) });
 export type RecentFoodsResponse = z.infer<typeof RecentFoodsResponse>;

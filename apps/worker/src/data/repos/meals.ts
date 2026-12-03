@@ -451,7 +451,7 @@ export async function logMeal(
 export async function recentMeals(
   scope: Scope,
   today: string,
-): Promise<{ meal: Meal; last: { servings: number } }[]> {
+): Promise<{ meal: Meal; last: { servings: number; loggedAt: string } }[]> {
   const entries = await scope
     .rows(
       diaryEntries,
@@ -461,17 +461,19 @@ export async function recentMeals(
     )
     .orderBy(desc(diaryEntries.loggedAt))
     .limit(500);
-  const last = new Map<string, number>();
+  const last = new Map<string, { servings: number; loggedAt: string }>();
   for (const entry of entries) {
-    if (entry.mealId && !last.has(entry.mealId)) last.set(entry.mealId, entry.mealServings ?? 1);
+    if (entry.mealId && !last.has(entry.mealId)) {
+      last.set(entry.mealId, { servings: entry.mealServings ?? 1, loggedAt: entry.loggedAt });
+    }
     if (last.size >= 50) break;
   }
   if (last.size === 0) return [];
   const rows = await scope.library(meals, inIds(meals.id, last.keys()));
   const byId = new Map((await resolve(scope, rows)).map((meal) => [meal.id, meal]));
-  return [...last].flatMap(([id, servings]) => {
+  return [...last].flatMap(([id, logged]) => {
     const meal = byId.get(id);
-    return meal ? [{ meal, last: { servings } }] : [];
+    return meal ? [{ meal, last: logged }] : [];
   });
 }
 

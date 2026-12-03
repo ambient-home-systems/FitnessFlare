@@ -24,9 +24,14 @@ export type StubAnswer = { status: number; body?: unknown };
  * Replaces `fetch` for the app's own API with answers chosen by the test, so a
  * page can be drawn as it is with no server. Each answer is keyed by
  * `"<METHOD> <path>"`, the path under `/api/v1` without its query; anything
- * not listed answers 404. Returns the requests made, in order.
+ * not listed answers 404. An answer that is a function is given the request's
+ * address and its JSON body, so it can answer by query or check what was
+ * sent. Returns the requests made, in order.
  */
-export function stubApi(answers: Record<string, StubAnswer | (() => StubAnswer)>) {
+export type StubRequest = { url: URL; body: unknown };
+export function stubApi(
+  answers: Record<string, StubAnswer | ((request: StubRequest) => StubAnswer)>,
+) {
   const calls: string[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(
@@ -39,7 +44,8 @@ export function stubApi(answers: Record<string, StubAnswer | (() => StubAnswer)>
     const key = `${method} ${url.pathname.replace(/^\/api\/v1/, "")}`;
     calls.push(key);
     const found = answers[key];
-    const answer = typeof found === "function" ? found() : found;
+    const sent = typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
+    const answer = typeof found === "function" ? found({ url, body: sent }) : found;
     if (!answer) {
       return Response.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
     }
