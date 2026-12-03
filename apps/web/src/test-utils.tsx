@@ -1,3 +1,4 @@
+import type { Persister } from "@tanstack/react-query-persist-client";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
@@ -8,13 +9,18 @@ import { createAppRouter } from "./router";
 /**
  * Renders the whole app at an address, as someone arriving there would see
  * it. Ported from Recipeflare. Waits for the route, and a mock screen's
- * on-demand file, to load.
+ * on-demand file, to load. Given a persister, the cache is saved and read
+ * back as on a phone (T1.21).
  */
-export async function renderAt(path: string) {
+export async function renderAt(path: string, options: { persister?: Persister } = {}) {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   const queryClient = createQueryClient();
   await router.load();
-  return { router, queryClient, ...render(<App router={router} queryClient={queryClient} />) };
+  return {
+    router,
+    queryClient,
+    ...render(<App router={router} queryClient={queryClient} persister={options.persister} />),
+  };
 }
 
 /** What the stubbed API answers: a status and a JSON body, by method and path under `/api/v1`. */

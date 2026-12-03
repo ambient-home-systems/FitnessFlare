@@ -6,6 +6,7 @@ import {
 } from "@fitnessflare/schema";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError, api, SignedOutError } from "./client";
+import { MAX_AGE_MS } from "./persist";
 
 /**
  * The cache of what the API has said (TanStack Query). One per app; signing in
@@ -20,6 +21,9 @@ export function createQueryClient(): QueryClient {
         retry: (failures, error) =>
           failures < 2 && !(error instanceof SignedOutError) && !(error instanceof ApiError),
         staleTime: 30_000,
+        // As long as the copy saved on the phone is used (T1.21): a query
+        // dropped from memory sooner would be dropped from that copy too.
+        gcTime: MAX_AGE_MS,
         refetchOnWindowFocus: true,
       },
     },
