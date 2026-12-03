@@ -237,6 +237,9 @@ describe("Add food on real data", () => {
     expect((screen.getByLabelText(strings.log.target.day) as HTMLInputElement).value).toBe(
       "2026-11-28",
     );
+    // Scan logs to the same meal and day.
+    const scan = screen.getByRole("link", { name: strings.log.search.scanLabel });
+    expect(scan.getAttribute("href")).toBe(`/log/scan?date=2026-11-28&meal=${SNACK.id}`);
   });
 
   it("lists favourite foods and meals by name", async () => {

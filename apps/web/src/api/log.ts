@@ -116,3 +116,15 @@ export function logEntry(profileId: string, body: CreateDiaryEntryRequest) {
 export function starFood(profileId: string, foodId: string, on: boolean) {
   return api(`${base(profileId)}/favorites/${foodId}`, { method: on ? "PUT" : "DELETE" });
 }
+
+/** The member's own foods with a barcode, then the household's (T1.8's order). */
+export function libraryByBarcode(profileId: string, code: string) {
+  return api(`${base(profileId)}/foods/by-barcode/${code}`, { schema: FoodsResponse });
+}
+
+/** One provider's foods for a barcode; one that did not answer says so (`unavailable`). */
+export function providerByBarcode(provider: Provider, code: string) {
+  return api(`/providers/foods/barcode/${code}?provider=${provider}`, {
+    schema: ProviderFoodsResponse,
+  });
+}

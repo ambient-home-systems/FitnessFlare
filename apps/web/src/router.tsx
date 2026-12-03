@@ -81,6 +81,7 @@ const logRoute = createRoute({
 const scanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/log/scan",
+  validateSearch: validateLog,
   component: onDemand(() => import("./pages/log/LogRoute"), "ScanRoute"),
 });
 const placeRoutes = (["foods", "goals"] as const).map((place) =>

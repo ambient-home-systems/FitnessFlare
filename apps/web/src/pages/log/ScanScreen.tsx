@@ -28,11 +28,13 @@ function Viewfinder({
   state,
   code,
   light,
+  picture,
   onLight,
 }: {
   state: "asking" | "scanning" | "looking";
   code: string | null;
   light: boolean | null;
+  picture?: ReactNode;
   onLight: () => void;
 }) {
   return (
@@ -40,6 +42,7 @@ function Viewfinder({
       aria-label={t.camera}
       className="relative h-[300px] overflow-hidden rounded-md border border-rule bg-camera text-on-camera"
     >
+      {picture}
       {state !== "asking" ? (
         <div
           aria-hidden="true"
@@ -96,6 +99,7 @@ export function ScanScreen({
   unit,
   links,
   sheets,
+  picture,
   onLight,
   onLookUp,
   onScanAgain,
@@ -113,6 +117,8 @@ export function ScanScreen({
   links: { searchByName: Target; newFood: (code: string) => Target; meal: (id: string) => Target };
   /** The log sheet or Other sources, over the screen. */
   sheets?: ReactNode;
+  /** The camera's live picture, under the frame (T1.17); the mock has none. */
+  picture?: ReactNode;
   onLight: () => void;
   onLookUp: (digits: string) => void;
   onScanAgain: () => void;
@@ -196,7 +202,7 @@ export function ScanScreen({
           </Button>
         </section>
       ) : (
-        <Viewfinder state={state} code={code} light={light} onLight={onLight} />
+        <Viewfinder state={state} code={code} light={light} picture={picture} onLight={onLight} />
       )}
 
       <Card>
