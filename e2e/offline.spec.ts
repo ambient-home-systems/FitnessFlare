@@ -64,9 +64,20 @@ test("with no connection the shell, today and recent days open, and logging wait
     d.setDate(d.getDate() - 1);
     return d.toLocaleDateString("en-CA");
   });
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("fitnessflare:cache") ?? ""))
-    .toContain(yesterday);
+  // Saved: the day before, and Recent as it is since the food was logged.
+  const saved = () =>
+    page.evaluate(() => {
+      const copy = JSON.parse(localStorage.getItem("fitnessflare:cache") ?? "{}") as {
+        clientState?: { queries: { queryKey: unknown[]; state: { data: unknown } }[] };
+      };
+      const queries = copy.clientState?.queries ?? [];
+      return {
+        days: queries.filter((q) => q.queryKey[1] === "day").map((q) => q.queryKey[2]),
+        recent: JSON.stringify(queries.find((q) => q.queryKey[1] === "recentFoods")?.state.data),
+      };
+    });
+  await expect.poll(async () => (await saved()).days).toContain(yesterday);
+  await expect.poll(async () => (await saved()).recent).toContain("Rye crackers");
 
   // No connection: the app still opens, from what the phone has saved.
   await context.setOffline(true);
@@ -85,7 +96,8 @@ test("with no connection the shell, today and recent days open, and logging wait
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}`));
   await expect(page.getByRole("heading", { level: 2, name: /Breakfast/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Rye crackers/ })).toHaveCount(0);
-  await page.goBack();
+  await page.getByRole("link", { name: "Next day" }).click();
+  await expect(page.getByRole("button", { name: /Rye crackers/ })).toBeVisible();
 
   // Logging says it needs a connection and keeps what was typed.
   await page.getByRole("link", { name: "Add food to Lunch" }).click();

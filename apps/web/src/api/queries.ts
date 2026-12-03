@@ -64,6 +64,26 @@ export const keys = {
     [profileId, "providerSearch", provider, q] as const,
 };
 
+/**
+ * Marks the member's answers stale after a write, so each is asked for
+ * again. A fetch still on its way is stopped first: one that began before
+ * the write (such as one that waited for the connection to come back, T1.21)
+ * would otherwise land after it and be taken as fresh. `keep` chooses which
+ * of the member's keys are refreshed.
+ */
+export async function refreshAfterWrite(
+  queryClient: QueryClient,
+  profileId: string,
+  keep: (key: readonly unknown[]) => boolean = () => true,
+): Promise<void> {
+  const filters = {
+    queryKey: [profileId],
+    predicate: (query: { queryKey: readonly unknown[] }) => keep(query.queryKey),
+  };
+  await queryClient.cancelQueries(filters);
+  await queryClient.invalidateQueries(filters);
+}
+
 export function fetchMe(): Promise<MeResponse> {
   return api("/me", { schema: MeSchema });
 }
