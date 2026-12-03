@@ -12,7 +12,7 @@ import { type PasskeyProblem, PasskeysScreen } from "../account/PasskeysScreen";
 /**
  * The passkey prompt straight after signing up (T0.12): asked once, and it can
  * be put off. A second factor is asked for, never forced (the owner's decision
- * of 30 Nov 2026). Either way it leads to Today.
+ * of 30 Nov 2026). Either way it leads to the first-run profile, then Today.
  */
 export function PasskeyPromptPage() {
   const navigate = useNavigate();
@@ -23,7 +23,8 @@ export function PasskeyPromptPage() {
   const [problem, setProblem] = useState<PasskeyProblem | undefined>(
     passkeysSupported() ? undefined : "unsupported",
   );
-  const done = () => void navigate({ to: "/today" });
+  // Then the first-run profile, offered this once.
+  const done = () => void navigate({ to: "/welcome/profile" });
 
   const add = async () => {
     setAdding(true);

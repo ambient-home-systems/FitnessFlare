@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { expectToday, OWNER } from "./helpers";
+import { expectToday, OWNER, skipProfile } from "./helpers";
 
 // The first person on an empty install sets up the owner's account through
 // the app (T0.12): the sign-in screen hands them to the owner's sign-up, which
@@ -17,6 +17,7 @@ test("the first person on an empty install becomes the owner", async ({ page }) 
 
   await expect(page.getByRole("heading", { level: 1, name: "Add a passkey" })).toBeVisible();
   await page.getByRole("button", { name: "Not now" }).click();
+  await skipProfile(page);
   await expectToday(page);
 
   const me = await page.request.get("/api/v1/me");

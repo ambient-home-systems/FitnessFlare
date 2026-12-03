@@ -1,6 +1,6 @@
 import { convert, formatAmount, KCAL_PER_GRAM, type NutrientKey } from "@fitnessflare/schema";
 import { Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -43,6 +43,7 @@ export function GoalEditorScreen({
   showProblems = false,
   confirmDiscard = false,
   offline,
+  onChange,
   onSave,
   onKeepEditing,
   onDiscard,
@@ -62,6 +63,8 @@ export function GoalEditorScreen({
   showProblems?: boolean;
   confirmDiscard?: boolean;
   offline: boolean;
+  /** Every change to what is typed, so the page knows whether leaving would lose something. */
+  onChange?: (typed: unknown) => void;
   onSave: (change: GoalChange) => void;
   onKeepEditing: () => void;
   onDiscard: () => void;
@@ -88,6 +91,10 @@ export function GoalEditorScreen({
   );
   const [from, setFrom] = useState<"today" | "day">(kind === "day" ? "day" : "today");
   const [tried, setTried] = useState(showProblems);
+  useEffect(
+    () => onChange?.({ name, energyKind, typed, mode, macros, others, water, from }),
+    [name, energyKind, typed, mode, macros, others, water, from, onChange],
+  );
 
   const typedKcal =
     energyKind === "typed" && typed.trim() !== ""

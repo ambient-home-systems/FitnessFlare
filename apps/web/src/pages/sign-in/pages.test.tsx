@@ -166,7 +166,7 @@ describe("accepting an invitation", () => {
 });
 
 describe("the passkey prompt after signing up", () => {
-  it("adds a passkey named for the device, then goes on to Today", async () => {
+  it("adds a passkey named for the device, then goes on to the first-run profile", async () => {
     stubApi({ "GET /me": me });
     vi.mocked(auth.addPasskey).mockResolvedValue(ok(undefined));
     const { router } = await renderAt("/welcome/passkey");
@@ -174,7 +174,7 @@ describe("the passkey prompt after signing up", () => {
     fireEvent.click(await screen.findByRole("button", { name: strings.passkeys.add }));
     expect(await screen.findByText(strings.passkeys.added.title)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: strings.passkeys.continue }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/welcome/profile"));
   });
 
   it("can be put off, and says when the sheet was closed", async () => {
@@ -187,7 +187,7 @@ describe("the passkey prompt after signing up", () => {
       strings.passkeys.problems.cancelled,
     );
     fireEvent.click(screen.getByRole("button", { name: strings.passkeys.notNow }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/welcome/profile"));
   });
 
   it("says when the browser cannot make passkeys", async () => {

@@ -20,14 +20,4 @@ export const shellStrings = {
     body: "Your account did not arrive. Check the connection and try again.",
   },
   back: (to: string) => `Back to ${to}`,
-  /**
-   * What each place shows until Phase 1 builds it (T0.12). Signing in works
-   * from end to end; the diary, foods and goals come next.
-   */
-  upcoming: {
-    today: "Your diary, with what is left to eat today and your water, arrives in the next phase.",
-    foods: "Your foods and the household's arrive in the next phase.",
-    log: "Logging food, with search, recent foods and scanning, arrives in the next phase.",
-    goals: "Your goals and the weekly plan arrive in the next phase.",
-  },
 } as const;

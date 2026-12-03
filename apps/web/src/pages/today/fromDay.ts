@@ -3,6 +3,7 @@ import {
   coach,
   type DayGoal,
   type DayResponse,
+  type EnergyTarget,
   type LocalDate,
   NUTRIENTS,
   type NutrientAmounts,
@@ -138,8 +139,6 @@ export function goalsOf(goal: DayGoal): NutrientAmounts {
  * calculation only when its energy was typed.
  */
 export function breakdownOf(goal: DayGoal): Breakdown | null {
-  const calculation = goal.energy.calculation;
-  if (calculation.kind !== "calculated") return null;
   const typed = goal.values.energy.kind === "typed";
   const source: Breakdown["source"] = !typed
     ? { kind: "calculated" }
@@ -148,6 +147,20 @@ export function breakdownOf(goal: DayGoal): Breakdown | null {
       : goal.source.kind === "weekly"
         ? { kind: "weekly", preset: goal.source.name }
         : { kind: "typed" };
+  return breakdownFrom(goal.energy, source);
+}
+
+/**
+ * The breakdown of any answer of the shared function, with what set the
+ * target: Today's, from the day view, and calculation settings', worked out
+ * live on the phone (T1.19). Null with no calculation to show.
+ */
+export function breakdownFrom(
+  energy: EnergyTarget,
+  source: Breakdown["source"] = { kind: "calculated" },
+): Breakdown | null {
+  const calculation = energy.calculation;
+  if (calculation.kind !== "calculated") return null;
   return {
     source,
     resting: {

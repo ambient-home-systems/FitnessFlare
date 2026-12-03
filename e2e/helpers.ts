@@ -89,6 +89,7 @@ export async function acceptInvitation(
   await expect(page.getByRole("heading", { level: 1, name: "Add a passkey" })).toBeVisible();
   if (then === "not now") {
     await page.getByRole("button", { name: "Not now" }).click();
+    await skipProfile(page);
     // Today drawn, not only its address: going elsewhere sooner races the app's own move there.
     await expectToday(page);
   }
@@ -106,6 +107,13 @@ export async function signOut(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+}
+
+/** The first-run profile, offered once after the passkey prompt (T1.19), put off. */
+export async function skipProfile(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/welcome\/profile$/);
+  await expect(page.getByRole("heading", { level: 1, name: "About you" })).toBeVisible();
+  await page.getByRole("link", { name: "Not now" }).click();
 }
 
 export async function expectToday(page: Page): Promise<void> {

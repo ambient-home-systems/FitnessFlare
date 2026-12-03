@@ -10,7 +10,6 @@ import {
 } from "@tanstack/react-router";
 import { validateScene } from "./mock/scenes";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { PlacePage } from "./pages/PlacePage";
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -140,10 +139,44 @@ const copyMealRoute = createRoute({
   path: "/meals/$mealId/copy",
   component: onDemand(foodsFile, "CopyMealRoute"),
 });
+// Goals (T1.19): the goals, their editor, presets, the weekly plan and calculation settings.
+const goalsFile = () => import("./pages/goals/GoalsRoute");
 const goalsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/goals",
-  component: () => <PlacePage place="goals" />,
+  component: onDemand(goalsFile, "GoalsPage"),
+});
+const editGoalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals/edit",
+  validateSearch: validateDate,
+  component: onDemand(goalsFile, "EditGoalRoute"),
+});
+const newPresetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals/presets/new",
+  component: onDemand(goalsFile, "NewPresetRoute"),
+});
+const presetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals/presets/$presetId",
+  component: onDemand(goalsFile, "PresetRoute"),
+});
+const weeklyPlanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals/plan",
+  component: onDemand(goalsFile, "WeeklyPlanPage"),
+});
+const calculationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/goals/calculation",
+  component: onDemand(goalsFile, "CalculationPage"),
+});
+// The first-run profile, offered once after the passkey prompt that follows signing up.
+const firstRunRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/welcome/profile",
+  component: onDemand(goalsFile, "FirstRunPage"),
 });
 const moreRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -407,6 +440,12 @@ const routeTree = rootRoute.addChildren([
   editMealRoute,
   copyMealRoute,
   goalsRoute,
+  editGoalRoute,
+  newPresetRoute,
+  presetRoute,
+  weeklyPlanRoute,
+  calculationRoute,
+  firstRunRoute,
   moreRoute,
   passkeysRoute,
   authenticatorRoute,

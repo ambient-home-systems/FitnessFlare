@@ -224,6 +224,7 @@ export const goalsStrings = {
     save: "Save",
     saving: "Saving…",
     notNow: "Not now",
+    offline: "You are offline. Saving needs a connection.",
     failed: "This could not be saved. What you typed is still here; try again.",
     heightRange: (low: string, high: string) => `Type a height from ${low} to ${high}.`,
     weightRange: (low: string, high: string) => `Type a weight from ${low} to ${high}.`,
