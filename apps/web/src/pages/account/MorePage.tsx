@@ -33,6 +33,14 @@ export function MorePage() {
             passkeys: { to: "/more/passkeys" },
             twoFactor: { to: "/more/authenticator" },
             passwordResets: { to: "/more/password-resets" },
+            // The Food and units settings (T1.20), the member's own.
+            settings: {
+              profile: { to: "/more/profile" },
+              units: { to: "/more/units" },
+              mealTypes: { to: "/more/meal-types" },
+              nutrients: { to: "/more/nutrients" },
+              containers: { to: "/more/containers" },
+            },
             // The household is for the owner and admins (T0.17).
             ...(me.member.role === "member"
               ? {}

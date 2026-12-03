@@ -41,6 +41,7 @@ export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/install", kind: "public" },
 
   { method: "GET", path: "/api/v1/me", kind: "signedIn" },
+  { method: "PATCH", path: "/api/v1/me", kind: "signedIn" },
   // T1.9: looking a food up online. No profile data; a barcode names a product, not a person.
   { method: "GET", path: "/api/v1/providers/foods/search", kind: "signedIn" },
   {
@@ -138,6 +139,7 @@ export const ROUTES: readonly RouteRow[] = [
   route("DELETE", "/diary-entries/:id", "diary_entries", "write"),
   route("GET", "/meal-types", "meal_types", "read"),
   route("POST", "/meal-types", "meal_types", "write"),
+  route("GET", "/meal-types/:mealTypeId/entries", "diary_entries", "read"),
   route("PATCH", "/meal-types/:id", "meal_types", "write"),
   route("DELETE", "/meal-types/:id", "meal_types", "write"),
 

@@ -47,6 +47,7 @@ export const keys = {
   food: (profileId: string, id: string) => [profileId, "food", id] as const,
   meal: (profileId: string, id: string) => [profileId, "meal", id] as const,
   customNutrients: (profileId: string) => [profileId, "customNutrients"] as const,
+  containers: (profileId: string) => [profileId, "containers"] as const,
   presets: (profileId: string, date: string) => [profileId, "presets", date] as const,
   plan: (profileId: string, date: string) => [profileId, "plan", date] as const,
   calculation: (profileId: string, date: string) => [profileId, "calculation", date] as const,

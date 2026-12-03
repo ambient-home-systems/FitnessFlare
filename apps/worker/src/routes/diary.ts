@@ -9,6 +9,7 @@ import {
   type DiaryEntryResponse,
   Id,
   LocalDate,
+  type MealTypeEntriesResponse,
   type MealTypesResponse,
   RestoreDiaryEntriesRequest,
   UpdateDiaryEntryRequest,
@@ -25,6 +26,7 @@ import {
   deleteDiaryEntry,
   deleteMealType,
   listMealTypes,
+  mealTypeEntryCount,
   restoreDiaryEntries,
   updateDiaryEntry,
   updateMealType,
@@ -142,6 +144,15 @@ export const mealTypeRoutes = new Hono<AppEnv>()
     if ("idTaken" in result) return c.json(errorBody("id_taken", "That ID is already in use"), 409);
     const mealType = "created" in result ? result.created : result.existing;
     return c.json({ mealType }, "created" in result ? 201 : 200);
+  })
+  // How many entries a meal type has, asked before deleting it.
+  .get("/:mealTypeId/entries", profileRoute("diary_entries", "read"), async (c) => {
+    const id = c.req.param("mealTypeId");
+    if (!Id.safeParse(id).success) return notFound(c);
+    const entries = await mealTypeEntryCount(c.get("scope"), id);
+    if (entries === null) return notFound(c);
+    const body: MealTypeEntriesResponse = { entries };
+    return c.json(body);
   })
   .patch(
     "/:id",

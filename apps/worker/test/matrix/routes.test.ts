@@ -144,6 +144,8 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
   // A starred meal likewise names one of the owner's own meals.
   const mealId = row.path.includes(":mealId") ? await CASES.meals.seed(profileId) : "";
+  // A meal type's entry count names one of the owner's own meal types.
+  const mealTypeId = row.path.includes(":mealTypeId") ? await CASES.meal_types.seed(profileId) : "";
   // A preset is named by its own ID, which its versions share: one of the owner's.
   const presetId = row.path.includes(":presetId") ? await seededPresetId(profileId) : "";
   return row.path
@@ -152,6 +154,7 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
     .replace(":id", id)
     .replace(":foodId", foodId)
     .replace(":mealId", mealId)
+    .replace(":mealTypeId", mealTypeId)
     .replace(":presetId", presetId)
     .replace(":date", FIXTURE_DATE)
     .replace(":code", "5012345678900")
@@ -221,7 +224,9 @@ describe.each(ROUTES)("$method $path", (row) => {
       return;
     }
     if (row.kind === "signedIn") {
-      expect(REFUSALS).not.toContain(status);
+      // Every member is let in; a read-only credential only to read, refused every write before the route runs.
+      if (actor.startsWith("readOnly") && row.method !== "GET") expect(status).toBe(403);
+      else expect(REFUSALS).not.toContain(status);
       return;
     }
     if (row.kind === "admin") {

@@ -8,6 +8,6 @@ export const goalsLinks = {
   newPreset: { to: "/goals/presets/new" },
   plan: { to: "/goals/plan" },
   calc: { to: "/goals/calculation" },
-  /** Until More's Profile is connected (T1.20), the first-run profile is where the details go. */
-  profile: { to: "/welcome/profile" },
+  /** The member's details, under More (T1.20). */
+  profile: { to: "/more/profile" },
 };
