@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { acceptInvitation, blocking, invite, newAddress } from "./helpers";
+import { acceptInvitation, blocking, expectToday, invite, newAddress } from "./helpers";
 
 // The Foods place on real data (T1.18): a member makes a food with two
 // portions in the editor, opens it from the library and logs it by its
@@ -18,6 +18,8 @@ test("a member makes a food with two portions, logs it, and is asked before losi
     password: "a long password for kit",
   };
   await acceptInvitation(page, await invite(baseURL ?? "", kit.email, clientAddress), kit);
+  // Signing up ends on Today; going on before it does would race that navigation.
+  await expectToday(page);
 
   await page.goto("/foods");
   await expect(page.getByRole("heading", { level: 1, name: "Foods" })).toBeVisible();
