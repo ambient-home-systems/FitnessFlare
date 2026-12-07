@@ -630,6 +630,14 @@ export const mockStrings = {
         "Reset link made",
         "Sam, signed in: Robin made a reset link for them. The band stays on every screen until Sam presses Got it on this phone. New in T0.19.",
       ],
+      "sign-out-offline": [
+        "Sign out, offline",
+        "More: Sign out pressed with no connection. The member stays signed in, and More says so (T1.23).",
+      ],
+      "sign-out-failed": [
+        "Sign out failed",
+        "More: the server did not end the session. The member stays signed in (T1.23).",
+      ],
     },
     signIn: {
       ready: ["Ready", "As the screen first opens."],

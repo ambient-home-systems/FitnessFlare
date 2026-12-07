@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { ApiError, SignedOutError } from "../api/client";
-import { useMe } from "../api/queries";
+import { forgetOtherMembers, useMe } from "../api/queries";
 import { useSignedOut } from "../api/session";
 import { useOnline } from "../api/useOnline";
 import { strings } from "../strings";
@@ -84,6 +84,12 @@ export function SignedInFrame({
   children: (me: MeResponse) => ReactNode;
 }) {
   const me = useMe();
+  const queryClient = useQueryClient();
+  const memberId = me.data?.member.id;
+  // Another member signed in from another tab: their predecessor's answers go.
+  useEffect(() => {
+    if (memberId) forgetOtherMembers(queryClient, memberId);
+  }, [memberId, queryClient]);
   const signedOut = useSignedOut();
   const online = useOnline();
   const seenId = useResetSeen(me.data?.member.id ?? "");

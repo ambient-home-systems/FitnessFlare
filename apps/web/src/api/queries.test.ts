@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { keys, refreshAfterWrite } from "./queries";
+import { forgetOtherMembers, keys, refreshAfterWrite } from "./queries";
 
 const ID = "0190a000-0000-7000-8000-000000000001";
 const DAY = keys.day(ID, "2026-12-01");
@@ -43,5 +43,25 @@ describe("refreshing after a write", () => {
         .find({ queryKey: keys.providerSearch(ID, "usda", "oats") })
         ?.isStale(),
     ).toBe(false);
+  });
+});
+
+describe("forgetOtherMembers (T1.23)", () => {
+  it("removes every answer under another member's ID, and keeps the member's own", () => {
+    const mine = "0190a000-0000-7000-8000-000000000001";
+    const theirs = "0190a000-0000-7000-8000-000000000002";
+    const client = new QueryClient();
+    client.setQueryData(keys.me, { member: { id: mine } });
+    client.setQueryData(keys.install, { empty: false });
+    client.setQueryData(keys.day(mine, "2026-12-01"), { date: "2026-12-01" });
+    client.setQueryData(keys.day(theirs, "2026-12-01"), { date: "2026-12-01" });
+    client.setQueryData(keys.settings(theirs), { version: 1 });
+
+    forgetOtherMembers(client, mine);
+    expect(client.getQueryData(keys.day(theirs, "2026-12-01"))).toBeUndefined();
+    expect(client.getQueryData(keys.settings(theirs))).toBeUndefined();
+    expect(client.getQueryData(keys.day(mine, "2026-12-01"))).toEqual({ date: "2026-12-01" });
+    expect(client.getQueryData(keys.me)).toBeDefined();
+    expect(client.getQueryData(keys.install)).toBeDefined();
   });
 });

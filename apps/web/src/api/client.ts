@@ -57,6 +57,16 @@ type RequestOptions<T extends z.ZodType> = {
  * Throws `SignedOutError` on 401, `UnreachableError` when the server could not
  * be reached, and `ApiError` for anything else the API refused.
  */
+/**
+ * Whether an answer from this path shows a session is alive: only routes
+ * behind sign-in do. An answer that needed none, such as `/install` on the
+ * sign-in screen, says nothing about the session, so it must not let the
+ * last member's data be saved on the phone again (T1.23, issue #62).
+ */
+export function neededSession(path: string): boolean {
+  return /^\/(me|profiles|admin|providers)(\/|\?|$)/.test(path);
+}
+
 export async function api<T extends z.ZodType>(
   path: string,
   options: RequestOptions<T> = {},
@@ -102,7 +112,7 @@ export async function api<T extends z.ZodType>(
           body,
         );
   }
-  markSignedIn();
+  if (neededSession(path)) markSignedIn();
   if (!options.schema) {
     return undefined as z.output<T>;
   }

@@ -16,6 +16,7 @@ import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
 import { Button } from "../../ui/Button";
 import { Card, Rows, SectionTitle } from "../../ui/Card";
+import { Notice } from "../../ui/Notice";
 import { ProfileInitial } from "../../ui/ProfileInitial";
 
 const t = strings.more;
@@ -63,6 +64,7 @@ export function MoreScreen({
   resetCount = 0,
   links,
   signingOut = false,
+  signOutProblem,
   onSignOut,
 }: {
   name: string;
@@ -82,6 +84,8 @@ export function MoreScreen({
     settings?: Record<"profile" | "units" | "mealTypes" | "nutrients" | "containers", Target>;
   };
   signingOut?: boolean;
+  /** Signing out did not reach the server: the member is still signed in (T1.23). */
+  signOutProblem?: "offline" | "failed";
   onSignOut: () => void;
 }) {
   return (
@@ -166,7 +170,12 @@ export function MoreScreen({
           </Card>
         </>
       ) : null}
-      <div className="pt-3">
+      <div className="flex flex-col gap-3 pt-3">
+        {signOutProblem ? (
+          <Notice problem>
+            {signOutProblem === "offline" ? t.signOutOffline : t.signOutFailed}
+          </Notice>
+        ) : null}
         <Button
           variant="secondary"
           full

@@ -54,6 +54,26 @@ export function keptKey(key: readonly unknown[]): boolean {
   return typeof profileId === "string" && typeof kind === "string" && KEPT_KINDS.has(kind);
 }
 
+/**
+ * Only the answers of the member `/me` names, and `/me` itself (T1.23,
+ * issue #63). Another member's answers can be in memory when a second tab
+ * signed someone else in; they are never written beside the new member's.
+ * With no `/me`, nothing is kept: a copy with no member is never drawn.
+ */
+export function ownOnly(client: PersistedClient): PersistedClient | null {
+  const queries = client.clientState.queries;
+  const me = queries.find((query) => query.queryKey.length === 1 && query.queryKey[0] === "me");
+  const id = (me?.state.data as { member?: { id?: unknown } } | undefined)?.member?.id;
+  if (typeof id !== "string") return null;
+  return {
+    ...client,
+    clientState: {
+      ...client.clientState,
+      queries: queries.filter((query) => query === me || query.queryKey[0] === id),
+    },
+  };
+}
+
 function shouldKeep(query: Query): boolean {
   return query.state.status === "success" && keptKey(query.queryKey);
 }
@@ -73,10 +93,11 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
 
   const write = () => {
     waiting = false;
-    let client = latest;
+    let client = latest ? ownOnly(latest) : null;
+    const had = latest !== null;
     latest = null;
-    if (!client) return;
-    if (isSignedOut()) {
+    if (!had) return;
+    if (isSignedOut() || !client) {
       storage.removeItem(STORAGE_KEY);
       return;
     }

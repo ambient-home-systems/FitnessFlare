@@ -183,12 +183,23 @@ export function resetPassword(token: string, newPassword: string): Promise<AuthR
   return call(() => authClient.resetPassword({ token, newPassword }));
 }
 
-/** Ends the session. Whatever the server answers, the app forgets it was signed in. */
-export async function signOut(): Promise<void> {
+/**
+ * Ends the session. Only an answer from the server ends it: with no
+ * connection the cookie would outlive a sign-out that never arrived, and the
+ * next person to open the app would be signed in as this member. So the
+ * member stays signed in, and More says why (the owner's decision of 7 Dec
+ * 2026, T1.23, issue #64). A session already ended counts as ended.
+ */
+export async function signOut(): Promise<"ended" | "offline" | "failed"> {
+  let answer: LibraryAnswer<unknown>;
   try {
-    await authClient.signOut();
+    answer = (await authClient.signOut()) as LibraryAnswer<unknown>;
   } catch {
-    // The cookie may outlive a sign-out that never arrived; the next request will tell.
+    return "offline";
   }
+  const status = answer?.error?.status;
+  if (status === 0) return "offline";
+  if (answer?.error && status !== 401) return "failed";
   markSignedIn();
+  return "ended";
 }

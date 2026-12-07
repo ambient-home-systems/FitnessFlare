@@ -11,10 +11,18 @@ export function MorePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
+  const [problem, setProblem] = useState<"offline" | "failed" | null>(null);
 
   const leave = async () => {
     setSigningOut(true);
-    await signOut();
+    setProblem(null);
+    const ended = await signOut();
+    if (ended !== "ended") {
+      // The session is still alive: the member stays signed in, and is told so.
+      setSigningOut(false);
+      setProblem(ended);
+      return;
+    }
     // Nothing of this member's stays on the phone for the next person.
     queryClient.clear();
     await navigate({ to: "/sign-in", replace: true });
@@ -50,6 +58,7 @@ export function MorePage() {
                 }),
           }}
           signingOut={signingOut}
+          signOutProblem={problem ?? undefined}
           onSignOut={() => void leave()}
         />
       )}

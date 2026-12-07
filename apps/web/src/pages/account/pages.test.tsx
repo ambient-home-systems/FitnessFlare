@@ -16,7 +16,7 @@ vi.mock("../../api/auth", async (actual) => ({
   startTotp: vi.fn(),
   confirmTotp: vi.fn(),
   stopTotp: vi.fn(),
-  signOut: vi.fn(async () => {}),
+  signOut: vi.fn(async () => "ended" as const),
   passkeysSupported: vi.fn(() => true),
 }));
 
@@ -52,6 +52,19 @@ describe("More", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
     expect(auth.signOut).toHaveBeenCalled();
     expect(queryClient.getQueryData(keys.me)).toBeUndefined();
+  });
+});
+
+describe("signing out with no connection (T1.23)", () => {
+  it("leaves the member signed in, with everything cached, and says why", async () => {
+    vi.mocked(auth.signOut).mockResolvedValueOnce("offline");
+    stubApi({ "GET /me": { status: 200, body: alexMe } });
+    const { router, queryClient } = await renderAt("/more");
+
+    fireEvent.click(await screen.findByRole("button", { name: strings.more.signOut }));
+    expect(await screen.findByText(strings.more.signOutOffline)).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/more");
+    expect(queryClient.getQueryData(keys.me)).toEqual(alexMe);
   });
 });
 
