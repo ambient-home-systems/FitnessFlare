@@ -69,3 +69,21 @@ export function queryParams<T extends z.ZodType, P extends string = string>(
     return parsed.data;
   }) as never;
 }
+
+/**
+ * Says `Cache-Control: no-store` on every answer under `/api/v1` that does
+ * not say otherwise, so nothing between the app and the Worker keeps a
+ * member's answer (T1.23). Asset content sets its own header.
+ */
+export const noStore: MiddlewareHandler = async (c, next) => {
+  await next();
+  if (c.res.headers.has("Cache-Control")) return;
+  try {
+    c.res.headers.set("Cache-Control", "no-store");
+  } catch {
+    // An answer passed through from elsewhere can have headers that cannot change.
+    const answer = new Response(c.res.body, c.res);
+    answer.headers.set("Cache-Control", "no-store");
+    c.res = answer;
+  }
+};

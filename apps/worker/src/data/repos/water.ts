@@ -65,6 +65,7 @@ export async function createWaterEntry(
   scope: Scope,
   input: CreateWaterEntryRequest,
 ): Promise<CreateResult<WaterEntry> | { noContainer: true }> {
+  scope.mustWrite(waterEntries);
   const container =
     typeof input.containerId === "string"
       ? await getWaterContainer(scope, input.containerId)
@@ -106,6 +107,7 @@ export async function updateWaterEntry(
   version: number,
   changes: { localDate?: string | undefined; amountMl?: number | undefined },
 ): Promise<UpdateResult<WaterEntry>> {
+  scope.mustWrite(waterEntries);
   const [updated] = await scope.write([
     scope.update(waterEntries, id, version, {
       ...(changes.localDate !== undefined ? { localDate: changes.localDate } : {}),
@@ -120,6 +122,7 @@ export async function updateWaterEntry(
 
 /** Deletes an entry. Deleting one already gone, or one the scope cannot see, changes nothing. */
 export async function deleteWaterEntry(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(waterEntries);
   await scope.write([scope.remove(waterEntries, id)]);
 }
 
@@ -165,6 +168,7 @@ export async function createWaterContainer(
   scope: Scope,
   input: CreateWaterContainerRequest,
 ): Promise<CreateResult<WaterContainer> | { tooMany: true }> {
+  scope.mustWrite(waterContainers);
   const existing = await listWaterContainers(scope);
   const same = existing.find((container) => container.id === input.id);
   if (same) return { existing: same };
@@ -188,6 +192,7 @@ export async function updateWaterContainer(
   id: string,
   input: UpdateWaterContainerRequest,
 ): Promise<UpdateResult<WaterContainer>> {
+  scope.mustWrite(waterContainers);
   const [updated] = await scope.write([
     scope.update(waterContainers, id, input.version, {
       ...(input.name !== undefined ? { name: input.name } : {}),
@@ -204,5 +209,6 @@ export async function updateWaterContainer(
 
 /** Deletes a container. The entries logged with it stay as they are (feature spec §13.5). */
 export async function deleteWaterContainer(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(waterContainers);
   await scope.write([scope.remove(waterContainers, id)]);
 }

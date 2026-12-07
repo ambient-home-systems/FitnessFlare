@@ -12,6 +12,7 @@ import {
 } from "../../src/auth/middleware";
 import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
+import { noStore } from "../../src/http";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { setProviderDeps } from "../../src/routes/providers";
 import { CASES, type TableCase } from "./cases";
@@ -40,6 +41,7 @@ const MIDDLEWARE = new Map<unknown, string>([
   [openProfileScope, "openProfileScope"],
   [readOnlyReads, "readOnlyReads"],
   [adminOnly, "adminOnly"],
+  [noStore, "noStore"],
 ]);
 
 /** The app's routes, one per method and path, with their handlers in order. Middleware is left out. */
@@ -212,8 +214,12 @@ describe.each(ROUTES)("$method $path", (row) => {
   });
 
   it.each(ACTORS)("as %s", async (actor) => {
-    const { status } = await call(row, actor, cast);
+    const response = await call(row, actor, cast);
+    const { status } = response;
     expect(status).toBeLessThan(500);
+    // Nothing between the app and the Worker keeps an answer (T1.23, issue #65).
+    // Asset content says "private, no-cache" itself: kept, and asked about before each use.
+    expect(response.headers.get("cache-control")).toMatch(/^(no-store|private, no-cache)$/);
 
     if (row.kind === "public") {
       expect(status).not.toBe(401);

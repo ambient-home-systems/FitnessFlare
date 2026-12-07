@@ -27,6 +27,7 @@ import {
   withPlurals,
 } from "@fitnessflare/schema";
 import { asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
+import { IdempotencyKeyTaken } from "../core/errors";
 import {
   calculationSettings,
   customNutrients,
@@ -235,6 +236,7 @@ export async function createMealType(
   scope: Scope,
   input: CreateMealTypeRequest,
 ): Promise<CreateResult<MealType> | MealTypeRefusal> {
+  scope.mustWrite(mealTypes);
   const existing = await listMealTypes(scope);
   const same = existing.find((type) => type.id === input.id);
   if (same) return { existing: same };
@@ -258,6 +260,7 @@ export async function updateMealType(
   id: string,
   input: UpdateMealTypeRequest,
 ): Promise<UpdateResult<MealType> | MealTypeRefusal> {
+  scope.mustWrite(mealTypes);
   const current = await getMealType(scope, id);
   if (!current) return null;
   if (current.systemKey !== null && input.name !== undefined && input.name !== current.name) {
@@ -296,6 +299,7 @@ export async function deleteMealType(
   id: string,
   then: { entries?: "move" | "delete" | undefined; to?: string | undefined },
 ): Promise<{ deleted: true } | MealTypeRefusal | null> {
+  scope.mustWrite(mealTypes);
   const current = await getMealType(scope, id);
   if (!current) {
     // Gone, or not the member's: nothing changes, but a read-only credential is still refused.
@@ -393,6 +397,7 @@ export async function createDiaryEntry(
   scope: Scope,
   input: CreateDiaryEntryRequest,
 ): Promise<CreateResult<DiaryEntry> | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const same = await getDiaryEntry(scope, input.id);
   if (same) return { existing: same };
   const [food, type, count] = await Promise.all([
@@ -436,6 +441,7 @@ export async function updateDiaryEntry(
   id: string,
   input: UpdateDiaryEntryRequest,
 ): Promise<UpdateResult<DiaryEntry> | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const row = await scope.rows(diaryEntries, eq(diaryEntries.id, id)).get();
   if (!row) return null;
   if (input.mealTypeId !== undefined && !(await getMealType(scope, input.mealTypeId))) {
@@ -465,6 +471,7 @@ export async function updateDiaryEntry(
 
 /** Deletes an entry. Deleting one already gone changes nothing. */
 export async function deleteDiaryEntry(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(diaryEntries);
   await scope.write([scope.remove(diaryEntries, id)]);
 }
 
@@ -488,6 +495,7 @@ export async function restoreDiaryEntries(
   scope: Scope,
   entries: RestoreDiaryEntry[],
 ): Promise<DiaryEntry[] | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const ids = entries.map((entry) => entry.id);
   const foodIds = entries.flatMap((entry) => (entry.foodId ? [entry.foodId] : []));
   const mealIds = entries.flatMap((entry) => (entry.meal?.id ? [entry.meal.id] : []));
@@ -729,6 +737,7 @@ export async function copyDay(
   onlyMealTypes: string[] | undefined,
   key: string,
 ): Promise<{ entries: DiaryEntry[] } | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const route = `POST /days/${localDate}/copy`;
   const done = await scope.recall(key, route);
   if (done) return await entriesById(scope, (done.body as { ids: string[] }).ids);
@@ -772,8 +781,31 @@ export async function copyDay(
     ...copies.map((copy) => scope.insert(diaryEntries, copy)),
     scope.remember(key, route, 200, { ids }),
   ];
-  // Cast: a list ending in one write has at least one, as write() needs.
-  await scope.write(all as unknown as [Write, ...Write[]]);
+  return await writeCommand(scope, all, key, route, ids);
+}
+
+/**
+ * Writes a command's rows with its idempotency key's answer, in one batch,
+ * and answers the entries it made. When another send with the same key was
+ * written first, this one wrote nothing: the answer is the first's entries
+ * (T1.23).
+ */
+export async function writeCommand(
+  scope: Scope,
+  all: [...Write[], Write],
+  key: string,
+  route: string,
+  ids: string[],
+): Promise<{ entries: DiaryEntry[] }> {
+  try {
+    // Cast: a list ending in one write has at least one, as write() needs.
+    await scope.write(all as unknown as [Write, ...Write[]]);
+  } catch (error) {
+    if (!(error instanceof IdempotencyKeyTaken)) throw error;
+    const first = await scope.recall(key, route);
+    if (first === null) throw error;
+    return await entriesById(scope, (first.body as { ids: string[] }).ids);
+  }
   return await entriesById(scope, ids);
 }
 

@@ -73,6 +73,7 @@ export async function createCustomNutrient(
   scope: Scope,
   input: CreateCustomNutrientRequest,
 ): Promise<CreateResult<CustomNutrient> | { tooMany: true }> {
+  scope.mustWrite(customNutrients);
   const existing = await listCustomNutrients(scope);
   const same = existing.find((nutrient) => nutrient.id === input.id);
   if (same) return { existing: same };
@@ -95,6 +96,7 @@ export async function updateCustomNutrient(
   id: string,
   input: UpdateCustomNutrientRequest,
 ): Promise<UpdateResult<CustomNutrient>> {
+  scope.mustWrite(customNutrients);
   const [updated] = await scope.write([
     scope.update(customNutrients, id, input.version, {
       ...(input.name !== undefined ? { name: input.name } : {}),
@@ -109,5 +111,6 @@ export async function updateCustomNutrient(
 
 /** Deletes a custom nutrient. Amounts given in it stay stored and are no longer shown. */
 export async function deleteCustomNutrient(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(customNutrients);
   await scope.write([scope.remove(customNutrients, id)]);
 }

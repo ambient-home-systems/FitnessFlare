@@ -457,6 +457,44 @@ describe("the household's meals", () => {
   });
 });
 
+describe("one idempotency key sent twice at once (T1.23)", () => {
+  it("logs the meal once, and both sends answer the same entries", async () => {
+    const oats = await food("owner", "Racing oats", 380);
+    const bowl = await meal("owner", "Racing bowl", [foodItem(oats, 40), foodItem(oats, 10)]);
+    const date = "2026-11-26";
+    const key = newId();
+    const [first, second] = await Promise.all([
+      log("owner", bowl.id, date, 1, key),
+      log("owner", bowl.id, date, 1, key),
+    ]);
+    expect([first.status, second.status]).toEqual([201, 201]);
+    const ids = async (response: Response) =>
+      LogMealResponse.parse(await response.json())
+        .entries.map((entry) => entry.id)
+        .sort();
+    expect(await ids(first)).toEqual(await ids(second));
+    expect((await day("owner", date)).entries).toHaveLength(2);
+  });
+
+  it("copies a day once", async () => {
+    const oats = await food("owner", "Copied oats", 380);
+    const bowl = await meal("owner", "Copied bowl", [foodItem(oats, 40)]);
+    expect((await log("owner", bowl.id, "2026-11-27")).status).toBe(201);
+    const key = newId();
+    const copy = () =>
+      as(
+        "owner",
+        "POST",
+        "/days/2026-11-28/copy",
+        { from: "2026-11-27" },
+        { "Idempotency-Key": key },
+      );
+    const [first, second] = await Promise.all([copy(), copy()]);
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect((await day("owner", "2026-11-28")).entries).toHaveLength(1);
+  });
+});
+
 // T1.23's review: what another member's meal and a member's own diary say
 // about a food that member cannot open.
 describe("a food another member cannot open (T1.23)", () => {
