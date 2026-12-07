@@ -226,8 +226,12 @@ export function EnergyCard({
   coach: CoachFinding | null;
   tense: "past" | "present" | "future";
   links: { profile: Target; goal: Target };
-  /** Opens "How today's target is worked out". */
-  onGoal: () => void;
+  /**
+   * Opens "How today's target is worked out"; absent when there is no
+   * calculation to show (a typed goal and no profile), and the row is then
+   * not a button.
+   */
+  onGoal?: () => void;
 }) {
   const energy = eaten.energy ?? 0;
   const symbol = strings.units[units.energy];
@@ -263,14 +267,18 @@ export function EnergyCard({
         <div className="flex items-center gap-5">
           <EnergyRing eaten={energy} target={target} unit={units.energy} />
           <div className="min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={onGoal}
-              className="transition-ff -mx-2 block min-h-touch w-[calc(100%+16px)] rounded-sm px-2 text-left hover:bg-surface-sunk"
-            >
+            {onGoal ? (
+              <button
+                type="button"
+                onClick={onGoal}
+                className="transition-ff -mx-2 block min-h-touch w-[calc(100%+16px)] rounded-sm px-2 text-left hover:bg-surface-sunk"
+              >
+                <Fact label={t.energy.goal} value={energyNumber(target, units.energy)} />
+                <span className="sr-only">{t.energy.goalHint(symbol)}</span>
+              </button>
+            ) : (
               <Fact label={t.energy.goal} value={energyNumber(target, units.energy)} />
-              <span className="sr-only">{t.energy.goalHint(symbol)}</span>
-            </button>
+            )}
             <Fact label={t.energy.food} value={energyNumber(energy, units.energy)} />
             <Fact label={t.energy.water} value={waterAmount(waterMl, units.water)} />
           </div>

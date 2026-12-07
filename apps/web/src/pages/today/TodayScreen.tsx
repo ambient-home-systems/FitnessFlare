@@ -173,7 +173,7 @@ export function TodayScreen({
         coach={empty ? null : day.coach}
         tense={when}
         links={{ profile: links.profile, goal: links.goal }}
-        onGoal={() => actions.onOpenSheet({ kind: "breakdown" })}
+        onGoal={day.breakdown ? () => actions.onOpenSheet({ kind: "breakdown" }) : undefined}
       />
 
       {day.meals.map((meal) => (

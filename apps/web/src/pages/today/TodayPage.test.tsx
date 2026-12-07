@@ -255,3 +255,14 @@ describe("Today with no connection (T1.21)", () => {
     await waitFor(() => expect(storage.getItem(STORAGE_KEY) ?? "").not.toContain("Porridge oats"));
   });
 });
+
+describe("the Goal row (T1.22)", () => {
+  it("is not a button when there is no calculation to show", async () => {
+    // A typed goal and no profile: nothing to work out, so nothing to open.
+    stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
+    await renderAt(`/today?date=${DATE}`);
+    expect(await screen.findByText("Porridge oats")).toBeTruthy();
+    expect(screen.getAllByText("2,000").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /^Goal/ })).toBeNull();
+  });
+});
