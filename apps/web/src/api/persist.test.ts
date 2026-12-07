@@ -1,0 +1,129 @@
+import { QueryClient } from "@tanstack/react-query";
+import {
+  persistQueryClientRestore,
+  persistQueryClientSave,
+} from "@tanstack/react-query-persist-client";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  CACHE_VERSION,
+  createPersister,
+  keptKey,
+  MAX_AGE_MS,
+  persistOptions,
+  STORAGE_KEY,
+} from "./persist";
+import { keys } from "./queries";
+import { markSignedIn, markSignedOut } from "./session";
+
+afterEach(() => markSignedIn());
+
+const ID = "0190a000-0000-7000-8000-000000000001";
+
+/** A phone's storage, in memory. */
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (i) => [...items.keys()][i] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, value),
+  };
+}
+
+function filled(): QueryClient {
+  const client = new QueryClient();
+  client.setQueryData(keys.me, { member: { id: ID } });
+  client.setQueryData(keys.day(ID, "2026-12-01"), { date: "2026-12-01" });
+  client.setQueryData(keys.settings(ID), { version: 1 });
+  client.setQueryData(keys.foodSearch(ID, "oats"), { foods: [] });
+  client.setQueryData(keys.providerSearch(ID, "usda", "oats"), { foods: [] });
+  client.setQueryData(keys.install, { empty: false });
+  client.setQueryData(keys.invitation("token"), null);
+  return client;
+}
+
+describe("what is kept on the phone", () => {
+  it("keeps the member's own data and who is signed in", () => {
+    expect(keptKey(keys.me)).toBe(true);
+    expect(keptKey(keys.day(ID, "2026-12-01"))).toBe(true);
+    expect(keptKey(keys.settings(ID))).toBe(true);
+    expect(keptKey(keys.usualGoal(ID, "2026-12-01"))).toBe(true);
+  });
+
+  it("never keeps a search, what was asked before sign-in, or an unknown key", () => {
+    expect(keptKey(keys.foodSearch(ID, "oats"))).toBe(false);
+    expect(keptKey(keys.providerSearch(ID, "usda", "oats"))).toBe(false);
+    expect(keptKey(keys.install)).toBe(false);
+    expect(keptKey(keys.invitation("token"))).toBe(false);
+    expect(keptKey(keys.passkeys(ID))).toBe(false);
+    expect(keptKey([ID, "somethingNew"])).toBe(false);
+  });
+
+  it("saves and reads back only what is kept", async () => {
+    const storage = memoryStorage();
+    const persister = createPersister(storage, 0);
+    const options = persistOptions(persister, CACHE_VERSION);
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).not.toContain("oats");
+
+    const back = new QueryClient();
+    await persistQueryClientRestore({ queryClient: back, ...options });
+    expect(back.getQueryData(keys.day(ID, "2026-12-01"))).toEqual({ date: "2026-12-01" });
+    expect(back.getQueryData(keys.me)).toEqual({ member: { id: ID } });
+    expect(back.getQueryData(keys.foodSearch(ID, "oats"))).toBeUndefined();
+    expect(back.getQueryData(keys.install)).toBeUndefined();
+  });
+
+  it("saves nothing, and removes the copy, once a request has found the session ended", async () => {
+    const storage = memoryStorage();
+    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
+
+    markSignedOut();
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("writes at most once a second, and at once when the page is hidden", async () => {
+    const storage = memoryStorage();
+    const persister = createPersister(storage, 60_000);
+    const options = persistOptions(persister, CACHE_VERSION);
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    persister.flush();
+    expect(storage.getItem(STORAGE_KEY)).toContain("2026-12-01");
+  });
+
+  it("drops a copy older than a week, or saved in another shape", async () => {
+    const storage = memoryStorage();
+    const persister = createPersister(storage, 0);
+    await persistQueryClientSave({ queryClient: filled(), ...persistOptions(persister, "0") });
+    const other = new QueryClient();
+    await persistQueryClientRestore({
+      queryClient: other,
+      ...persistOptions(persister, CACHE_VERSION),
+    });
+    expect(other.getQueryData(keys.me)).toBeUndefined();
+
+    await persistQueryClientSave({
+      queryClient: filled(),
+      ...persistOptions(persister, CACHE_VERSION),
+    });
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}") as { timestamp: number };
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...saved, timestamp: Date.now() - MAX_AGE_MS - 1 }),
+    );
+    const old = new QueryClient();
+    await persistQueryClientRestore({
+      queryClient: old,
+      ...persistOptions(persister, CACHE_VERSION),
+    });
+    expect(old.getQueryData(keys.me)).toBeUndefined();
+  });
+});

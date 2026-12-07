@@ -6,6 +6,7 @@ import {
 } from "@fitnessflare/schema";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError, api, SignedOutError } from "./client";
+import { MAX_AGE_MS } from "./persist";
 
 /**
  * The cache of what the API has said (TanStack Query). One per app; signing in
@@ -20,6 +21,9 @@ export function createQueryClient(): QueryClient {
         retry: (failures, error) =>
           failures < 2 && !(error instanceof SignedOutError) && !(error instanceof ApiError),
         staleTime: 30_000,
+        // As long as the copy saved on the phone is used (T1.21): a query
+        // dropped from memory sooner would be dropped from that copy too.
+        gcTime: MAX_AGE_MS,
         refetchOnWindowFocus: true,
       },
     },
@@ -59,6 +63,26 @@ export const keys = {
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,
 };
+
+/**
+ * Marks the member's answers stale after a write, so each is asked for
+ * again. A fetch still on its way is stopped first: one that began before
+ * the write (such as one that waited for the connection to come back, T1.21)
+ * would otherwise land after it and be taken as fresh. `keep` chooses which
+ * of the member's keys are refreshed.
+ */
+export async function refreshAfterWrite(
+  queryClient: QueryClient,
+  profileId: string,
+  keep: (key: readonly unknown[]) => boolean = () => true,
+): Promise<void> {
+  const filters = {
+    queryKey: [profileId],
+    predicate: (query: { queryKey: readonly unknown[] }) => keep(query.queryKey),
+  };
+  await queryClient.cancelQueries(filters);
+  await queryClient.invalidateQueries(filters);
+}
 
 export function fetchMe(): Promise<MeResponse> {
   return api("/me", { schema: MeSchema });

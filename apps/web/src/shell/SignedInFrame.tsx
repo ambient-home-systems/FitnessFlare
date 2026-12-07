@@ -39,6 +39,24 @@ function Refused() {
   return null;
 }
 
+/** When this page was opened: an answer older than this was read back from the phone (T1.21). */
+const OPENED_AT = Date.now();
+
+/**
+ * Clears what was read back from the phone for a session that has since
+ * ended, then shows the sign-in screen, so the last person's saved data is
+ * never drawn for whoever holds the phone now.
+ */
+function EndedSession() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    queryClient.clear();
+    void navigate({ to: "/sign-in", replace: true });
+  }, [navigate, queryClient]);
+  return null;
+}
+
 /**
  * A signed-in page: the shell around it, fed from `/me` (T0.12). The page is
  * drawn once `/me` has answered and is handed it. Until then the shell shows
@@ -47,7 +65,9 @@ function Refused() {
  * session ended keeps what is on screen and shows the band that offers to
  * sign in again. While a reset link made for the member is one they have
  * not said "Got it" to on this phone, every screen carries the band that
- * names it (T0.20).
+ * names it (T0.20). With no connection, the copy saved on the phone is
+ * drawn (T1.21); if that copy's session turns out to have ended, it is
+ * cleared and the sign-in screen shown.
  */
 export function SignedInFrame({
   place,
@@ -71,6 +91,9 @@ export function SignedInFrame({
 
   if (!me.data && me.error instanceof SignedOutError) {
     return <Navigate to="/sign-in" replace />;
+  }
+  if (me.data && me.error instanceof SignedOutError && me.dataUpdatedAt < OPENED_AT) {
+    return <EndedSession />;
   }
   // A sign-in the library knows with no member behind it, or one turned off.
   if (!me.data && me.error instanceof ApiError && me.error.status === 403) {

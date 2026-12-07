@@ -1,17 +1,22 @@
 import {
+  addDays,
   type DayResponse,
   DEFAULT_SETTINGS,
   type DiaryEntry,
+  localDateIn,
   type MeResponse,
   NEW_MEMBER_GOAL,
 } from "@fitnessflare/schema";
 import { alexMe, FIXTURE_TIME, fixtureId, sam } from "@fitnessflare/schema/fixtures";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPersister, STORAGE_KEY } from "../../api/persist";
 import { keys } from "../../api/queries";
 import { markSignedIn } from "../../api/session";
+import { RECENT_DAYS } from "../../api/today";
 import { strings } from "../../strings";
 import { renderAt, type StubAnswer, stubApi } from "../../test-utils";
+import { phoneTimeZone } from "./useToday";
 
 // T1.15's checks: Today on real data; a session that has ended shows
 // "Sign in again" and recovers; another member never sees the last one's data.
@@ -181,5 +186,72 @@ describe("Today on real data", () => {
     await act(() => queryClient.refetchQueries({ queryKey: keys.day(sam.id, DATE) }));
     expect(await screen.findByText("Sam's toast")).toBeTruthy();
     expect(screen.queryByText("Alex's porridge")).toBeNull();
+  });
+});
+
+/** A phone's storage, in memory. */
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (i) => [...items.keys()][i] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, value),
+  };
+}
+
+/** Opens Today once with a connection, so its answers are saved on the phone, and closes it. */
+async function openOnceOnline(storage: Storage) {
+  stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
+  await renderAt(`/today?date=${DATE}`, { persister: createPersister(storage, 0) });
+  expect(await screen.findByText("Porridge oats")).toBeTruthy();
+  await waitFor(() => expect(storage.getItem(STORAGE_KEY)).toContain("Porridge oats"));
+  cleanup();
+}
+
+describe("Today with no connection (T1.21)", () => {
+  it("opens the shell and the day from the copy saved on the phone", async () => {
+    const storage = memoryStorage();
+    await openOnceOnline(storage);
+
+    // Every request now fails, as with no connection.
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    await renderAt(`/today?date=${DATE}`, { persister: createPersister(storage, 0) });
+    expect(await screen.findByText("Porridge oats")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Breakfast/ })).toBeTruthy();
+  });
+
+  it("fetches the days before today ahead, so that they open too", async () => {
+    const calls = stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
+    await renderAt(`/today?date=${DATE}`);
+    expect(await screen.findByText("Porridge oats")).toBeTruthy();
+    const today = localDateIn(phoneTimeZone(), new Date());
+    for (let back = 1; back <= RECENT_DAYS; back++) {
+      const day = addDays(today, -back);
+      await waitFor(() => expect(calls).toContain(`GET /profiles/${alexMe.member.id}/days/${day}`));
+    }
+  });
+
+  it("clears a saved copy whose session has ended and shows the sign-in screen", async () => {
+    const storage = memoryStorage();
+    await openOnceOnline(storage);
+    // Saved before this page was opened, as a copy from an earlier visit is.
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}") as {
+      clientState: { queries: { state: { dataUpdatedAt: number } }[] };
+    };
+    for (const query of saved.clientState.queries) query.state.dataUpdatedAt = 1;
+    storage.setItem(STORAGE_KEY, JSON.stringify(saved));
+
+    stubApi({ "GET /me": signedOut });
+    const { router } = await renderAt(`/today?date=${DATE}`, {
+      persister: createPersister(storage, 0),
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
+    expect(screen.queryByText("Porridge oats")).toBeNull();
+    await waitFor(() => expect(storage.getItem(STORAGE_KEY) ?? "").not.toContain("Porridge oats"));
   });
 });
