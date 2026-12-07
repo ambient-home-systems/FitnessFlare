@@ -53,6 +53,7 @@ export async function createAsset(
   scope: Scope,
   input: CreateAssetRequest,
 ): Promise<CreateResult<Asset>> {
+  scope.mustWrite(assets);
   const [inserted] = await scope.write([
     scope.insert(assets, {
       id: input.id,
@@ -143,6 +144,7 @@ export async function getAssetContent(
  * what may be left under the key in this profile.
  */
 export async function deleteAsset(scope: Scope, id: string): Promise<() => Promise<void>> {
+  scope.mustWrite(assets);
   await scope.write([scope.remove(assets, id)]);
   return () => scope.removeObject(assets, id);
 }

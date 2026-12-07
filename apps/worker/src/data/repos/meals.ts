@@ -16,7 +16,7 @@ import {
 import { asc, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import { diaryEntries, foods, mealFavorites, meals } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
-import { countOn, entriesById, entryOf, getMealType } from "./diary";
+import { countOn, entriesById, entryOf, getMealType, writeCommand } from "./diary";
 import { basisOf, type FoodRow, favouriteIds, portionsOf, toFood } from "./foods";
 import type { CreateResult } from "./water";
 
@@ -250,6 +250,7 @@ export async function createMeal(
   scope: Scope,
   input: CreateMealRequest,
 ): Promise<CreateResult<Meal> | MealRefusal> {
+  scope.mustWrite(meals);
   const same = await getMeal(scope, input.id);
   if (same) return { existing: same };
   const checked = await checkItems(scope, input.id, input.items, []);
@@ -286,6 +287,7 @@ export async function updateMeal(
   id: string,
   input: UpdateMealRequest,
 ): Promise<MealChange> {
+  scope.mustWrite(meals);
   const own = await scope.rows(meals, eq(meals.id, id)).get();
   if (!own) {
     // Not theirs: a read-only credential is still refused, and nothing changes.
@@ -346,6 +348,7 @@ export async function mealsHoldingFood(scope: Scope, foodId: string): Promise<nu
  * with it. Deleting one already gone, or the household's, changes nothing.
  */
 export async function deleteFood(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(foods);
   const own = await scope.rows(foods, eq(foods.id, id)).get();
   const leaving = own ? await leaveOwnMeals(scope, { foodId: id }) : [];
   await scope.write([...leaving, scope.remove(foods, id)] as unknown as [Write, ...Write[]]);
@@ -353,6 +356,7 @@ export async function deleteFood(scope: Scope, id: string): Promise<void> {
 
 /** Deletes a meal the member made, and takes it out of their own meals, in one batch. */
 export async function deleteMeal(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(meals);
   const own = await scope.rows(meals, eq(meals.id, id)).get();
   const leaving = own ? await leaveOwnMeals(scope, { mealId: id }) : [];
   await scope.write([...leaving, scope.remove(meals, id)] as unknown as [Write, ...Write[]]);
@@ -392,6 +396,7 @@ export async function logMeal(
   input: LogMealRequest,
   key: string,
 ): Promise<{ entries: DiaryEntry[] } | LogMealRefusal | null> {
+  scope.mustWrite(diaryEntries);
   const route = `POST /meals/${mealId}/log`;
   const done = await scope.recall(key, route);
   if (done) return await entriesById(scope, (done.body as { ids: string[] }).ids);
@@ -438,9 +443,7 @@ export async function logMeal(
     ),
     scope.remember(key, route, 201, { ids }),
   ];
-  // Cast: a list ending in one write has at least one, as write() needs.
-  await scope.write(all as unknown as [Write, ...Write[]]);
-  return await entriesById(scope, ids);
+  return await writeCommand(scope, all, key, route, ids);
 }
 
 /**
@@ -481,12 +484,14 @@ export async function recentMeals(
 
 /** Stars a meal the member may read. False when they may not see it. */
 export async function starMeal(scope: Scope, mealId: string, id: string): Promise<boolean> {
+  scope.mustWrite(mealFavorites);
   if (!(await scope.library(meals, eq(meals.id, mealId)).get())) return false;
   await scope.write([scope.insert(mealFavorites, { id, mealId }, { onConflict: "any" })]);
   return true;
 }
 
 export async function unstarMeal(scope: Scope, mealId: string): Promise<void> {
+  scope.mustWrite(mealFavorites);
   const row = await scope.rows(mealFavorites, eq(mealFavorites.mealId, mealId)).get();
   if (row) await scope.write([scope.remove(mealFavorites, row.id)]);
 }
@@ -501,5 +506,6 @@ export async function getMealFavourite(scope: Scope, id: string) {
 }
 
 export async function removeMealFavourite(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(mealFavorites);
   await scope.write([scope.remove(mealFavorites, id)]);
 }

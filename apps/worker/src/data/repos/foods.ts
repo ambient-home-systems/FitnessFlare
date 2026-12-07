@@ -226,6 +226,7 @@ export async function createFood(
   scope: Scope,
   input: CreateFoodRequest,
 ): Promise<CreateResult<Food> | { unknownNutrient: string[] }> {
+  scope.mustWrite(foods);
   const foreign = await foreignNutrients(scope, input.nutrients as NutrientAmounts);
   if (foreign.length > 0) return { unknownNutrient: foreign };
   if (input.source !== "custom" && input.sourceId !== null) {
@@ -273,6 +274,7 @@ export async function updateFood(
   id: string,
   input: UpdateFoodRequest,
 ): Promise<FoodChange> {
+  scope.mustWrite(foods);
   const foreign = await foreignNutrients(scope, input.nutrients as NutrientAmounts);
   if (foreign.length > 0) return { unknownNutrient: foreign };
   const [updated] = await scope.write([scope.update(foods, id, input.version, columnsOf(input))]);
@@ -340,12 +342,14 @@ export function measureOfEntry(entry: { unitLabel: string; portionId: string | n
 
 /** Stars a food the member may read. False when they may not see it. */
 export async function starFood(scope: Scope, foodId: string, newId: string): Promise<boolean> {
+  scope.mustWrite(favorites);
   if (!(await foodRow(scope, foodId))) return false;
   await scope.write([scope.insert(favorites, { id: newId, foodId }, { onConflict: "any" })]);
   return true;
 }
 
 export async function unstarFood(scope: Scope, foodId: string): Promise<void> {
+  scope.mustWrite(favorites);
   const row = await scope.rows(favorites, eq(favorites.foodId, foodId)).get();
   if (row) await scope.write([scope.remove(favorites, row.id)]);
 }
@@ -360,5 +364,6 @@ export async function getFavourite(scope: Scope, id: string) {
 }
 
 export async function removeFavourite(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(favorites);
   await scope.write([scope.remove(favorites, id)]);
 }
