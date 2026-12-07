@@ -109,6 +109,30 @@ export const OVERNIGHT_OATS = meal(2, {
   ],
 });
 
+/**
+ * Someone else's household meal holding a food Alex cannot open: the server
+ * gives that item no name and no ID (T1.23).
+ */
+export const PICNIC_BOX = meal(7, {
+  name: "Picnic box",
+  note: null,
+  mark: "household",
+  items: [
+    food(LIBRARY.banana, "Banana", {
+      quantity: 1,
+      measure: { kind: "portion", id: "banana-medium" },
+    }),
+    {
+      kind: "food",
+      id: fixtureId(ITEM_GROUP, 300),
+      foodId: null,
+      name: null,
+      food: null,
+      ...grams(80),
+    },
+  ],
+});
+
 /** A meal holding a meal: two levels. */
 export const SUNDAY_BRUNCH = meal(3, {
   name: "Sunday brunch",

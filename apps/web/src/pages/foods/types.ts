@@ -23,15 +23,16 @@ export type LibraryFood = FoodChoice & {
 /**
  * One item of a meal: a food at an amount, or a meal at a number of
  * servings. Null when it is no longer available (deleted, or made private by
- * another member); its name stays so the editor can say which.
+ * another member); its name stays so the editor can say which. In another
+ * member's meal, one the member cannot open has no name and no ID (T1.23).
  */
 export type MealItem =
   | {
       kind: "food";
       id: string;
-      /** The library food the item is (T1.18). */
-      foodId: string;
-      name: string;
+      /** The library food the item is (T1.18); null when it is not the member's to know. */
+      foodId: string | null;
+      name: string | null;
       food: FoodSnapshot | null;
       quantity: number;
       measure: Measure;
@@ -39,9 +40,9 @@ export type MealItem =
   | {
       kind: "meal";
       id: string;
-      /** The meal the item is (T1.18). */
-      mealId: string;
-      name: string;
+      /** The meal the item is (T1.18); null when it is not the member's to know. */
+      mealId: string | null;
+      name: string | null;
       meal: Meal | null;
       quantity: number;
     };

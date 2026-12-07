@@ -118,8 +118,10 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
  * The shape of what is kept. Raise it in the pull request that changes the
  * shape of a kept answer, so that a copy saved by the release before is
  * dropped instead of drawn by screens that no longer expect it.
+ *
+ * 2 (T1.23): a meal item may have no name and no ID, and an entry no food or meal ID.
  */
-export const CACHE_VERSION = "1";
+export const CACHE_VERSION = "2";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(
