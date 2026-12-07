@@ -158,13 +158,24 @@ export function foodFields(
 /** What saving a meal sends. Two items never share an ID, even one the screen gave twice. */
 export function mealFields(draft: MealDraft, idFor: (local: string) => string) {
   const used = new Set<string>();
-  const items = draft.items.map((item): MealItemInput => {
+  const items = draft.items.flatMap((item): MealItemInput[] => {
+    // An item with no ID is one the member cannot open in another member's
+    // meal; the editors never hold one, and it cannot be sent.
+    if ((item.kind === "food" ? item.foodId : item.mealId) === null) return [];
     let id = idFor(item.id);
     if (used.has(id)) id = newId();
     used.add(id);
     return item.kind === "food"
-      ? { id, kind: "food", foodId: item.foodId, quantity: item.quantity, measure: item.measure }
-      : { id, kind: "meal", mealId: item.mealId, quantity: item.quantity };
+      ? [
+          {
+            id,
+            kind: "food",
+            foodId: item.foodId as string,
+            quantity: item.quantity,
+            measure: item.measure,
+          },
+        ]
+      : [{ id, kind: "meal", mealId: item.mealId as string, quantity: item.quantity }];
   });
   return {
     name: draft.name.trim(),

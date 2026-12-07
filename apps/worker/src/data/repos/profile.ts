@@ -60,6 +60,7 @@ export async function putProfile(
   scope: Scope,
   input: PutProfileRequest,
 ): Promise<CreateResult<Profile> | UpdateResult<Profile>> {
+  scope.mustWrite(profiles);
   const values = {
     effectiveFrom: input.effectiveFrom,
     birthDate: input.birthDate,
@@ -82,6 +83,7 @@ export async function putProfile(
 }
 
 export async function deleteProfile(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(profiles);
   await scope.write([scope.remove(profiles, id)]);
 }
 
@@ -140,6 +142,7 @@ export async function updateSettingsRow(
   version: number,
   settings: Settings,
 ): Promise<StoredSettings | null> {
+  scope.mustWrite(memberSettings);
   const json = JSON.stringify(Settings.parse(settings));
   const [updated] = await scope.write([
     scope.update(memberSettings, id, version, { settings: json }),
@@ -160,6 +163,7 @@ export async function putSettings(
   settings: Settings,
   newId: string,
 ): Promise<{ saved: StoredSettings } | { stale: StoredSettings }> {
+  scope.mustWrite(memberSettings);
   const current = await getSettings(scope);
   if (version !== current.version) return { stale: current };
   const saved =
@@ -170,6 +174,7 @@ export async function putSettings(
 }
 
 export async function deleteSettingsRow(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(memberSettings);
   await scope.write([scope.remove(memberSettings, id)]);
 }
 
@@ -224,6 +229,7 @@ export async function saveWeightEntry(
   scope: Scope,
   input: { id: string; localDate: string; weightKg: number },
 ): Promise<CreateResult<WeightEntry>> {
+  scope.mustWrite(weightEntries);
   const loggedAt = new Date().toISOString();
   const [inserted] = await scope.write([
     scope.insert(
@@ -253,6 +259,7 @@ export async function updateWeightEntry(
   version: number,
   weightKg: number,
 ): Promise<UpdateResult<WeightEntry>> {
+  scope.mustWrite(weightEntries);
   const [updated] = await scope.write([scope.update(weightEntries, id, version, { weightKg })]);
   const row = updated[0];
   if (row) return { updated: toWeight(row) };
@@ -261,5 +268,6 @@ export async function updateWeightEntry(
 }
 
 export async function deleteWeightEntry(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(weightEntries);
   await scope.write([scope.remove(weightEntries, id)]);
 }

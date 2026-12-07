@@ -141,6 +141,7 @@ export async function putGoal(
   scope: Scope,
   input: PutGoalRequest,
 ): Promise<CreateResult<Goal> | UpdateResult<Goal> | GoalRefusal> {
+  scope.mustWrite(goalSets);
   const refusal = await checkNutrients(scope, input.values);
   if (refusal) return refusal;
   if (input.presetId !== null) {
@@ -177,6 +178,7 @@ export async function putDayGoal(
   localDate: string,
   input: PutDayGoalRequest,
 ): Promise<CreateResult<Goal> | UpdateResult<Goal> | GoalRefusal> {
+  scope.mustWrite(goalSets);
   const refusal = await checkNutrients(scope, input.values);
   if (refusal) return refusal;
   const values = {
@@ -205,11 +207,13 @@ export async function putDayGoal(
 
 /** Removes the goal set for a day; the day goes back to the plan or the usual goal. */
 export async function deleteDayGoal(scope: Scope, localDate: string): Promise<void> {
+  scope.mustWrite(goalSets);
   const there = await dayGoalOn(scope, localDate);
   if (there) await scope.write([scope.remove(goalSets, there.id)]);
 }
 
 export async function deleteGoalSet(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(goalSets);
   await scope.write([scope.remove(goalSets, id)]);
 }
 
@@ -280,6 +284,7 @@ export async function putPreset(
   presetId: string,
   input: PutGoalPresetRequest,
 ): Promise<CreateResult<GoalPreset> | UpdateResult<GoalPreset> | GoalRefusal> {
+  scope.mustWrite(goalPresets);
   const refusal = await checkNutrients(scope, input.values);
   if (refusal) return refusal;
   const values = { name: input.name, deleted: false, ...columnsOf(input.values) };
@@ -329,6 +334,7 @@ export async function deletePreset(
   localDate: string,
   newVersionId: string,
 ): Promise<void> {
+  scope.mustWrite(goalPresets);
   const versions = await scope.rows(goalPresets, eq(goalPresets.presetId, presetId));
   const onDay = versions.find((row) => row.effectiveFrom === localDate);
   if (onDay) {
@@ -372,11 +378,13 @@ export async function updatePresetRow(
   version: number,
   name: string,
 ): Promise<GoalPreset | null> {
+  scope.mustWrite(goalPresets);
   const [updated] = await scope.write([scope.update(goalPresets, id, version, { name })]);
   return updated[0] ? toPreset(updated[0]) : null;
 }
 
 export async function removePresetRow(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(goalPresets);
   await scope.write([scope.remove(goalPresets, id)]);
 }
 
@@ -423,6 +431,7 @@ export async function putPlan(
   scope: Scope,
   input: PutWeeklyPlanRequest,
 ): Promise<CreateResult<WeeklyPlan> | UpdateResult<WeeklyPlan> | GoalRefusal> {
+  scope.mustWrite(weeklyGoalPlans);
   const live = new Set((await presetsOn(scope, input.effectiveFrom)).map((preset) => preset.id));
   if (WEEKDAYS.some((day) => input.days[day] !== null && !live.has(input.days[day] as string))) {
     return { refused: "no_preset" };
@@ -450,6 +459,7 @@ export async function putPlan(
 }
 
 export async function deletePlan(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(weeklyGoalPlans);
   await scope.write([scope.remove(weeklyGoalPlans, id)]);
 }
 
@@ -503,6 +513,7 @@ export async function putCalculation(
 ): Promise<
   CreateResult<StoredCalculationSettings> | UpdateResult<StoredCalculationSettings> | GoalRefusal
 > {
+  scope.mustWrite(calculationSettings);
   const profile = await scope
     .rows(profiles, lte(profiles.effectiveFrom, input.effectiveFrom))
     .orderBy(desc(profiles.effectiveFrom), desc(profiles.updatedAt))
@@ -531,6 +542,7 @@ export async function putCalculation(
 }
 
 export async function deleteCalculation(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(calculationSettings);
   await scope.write([scope.remove(calculationSettings, id)]);
 }
 

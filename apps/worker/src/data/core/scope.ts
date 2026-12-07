@@ -14,7 +14,13 @@ import {
 import type { BatchItem } from "drizzle-orm/batch";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { bucket, type Database, type Orm, orm } from "./database";
-import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./errors";
+import {
+  ContentMismatch,
+  Forbidden,
+  IdempotencyKeyReused,
+  IdempotencyKeyTaken,
+  NotFound,
+} from "./errors";
 import {
   isIndexPolicy,
   isProfilePolicy,
@@ -192,6 +198,16 @@ export class Scope {
   /** Whether this scope may write the table's rows: not with a read-only credential. */
   canWrite(table: ProfileTable | string): boolean {
     return this.canRead(table) && !this.readOnly;
+  }
+
+  /**
+   * Throws `Forbidden` unless this scope may write the table. A repository
+   * function that writes calls it before anything else, so a read-only
+   * credential is refused even where nothing would be written: a row already
+   * there, a key already answered, nothing to remove (T1.23).
+   */
+  mustWrite(table: SQLiteTable): void {
+    this.#check(table, "write");
   }
 
   /** The table's policy and columns, once the right has been checked. */
@@ -454,7 +470,12 @@ export class Scope {
       if (scope !== this) throw new Error("A write belongs to the scope that made it");
       return statement;
     });
-    return (await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]])) as Answers<W>;
+    try {
+      return (await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]])) as Answers<W>;
+    } catch (error) {
+      if (takenKey(error)) throw new IdempotencyKeyTaken();
+      throw error;
+    }
   }
 
   /**
@@ -496,7 +517,10 @@ export class Scope {
 
   /**
    * Stores a command's answer under its `Idempotency-Key`, to go in the same
-   * `write()` as the command's rows. A key older than a day is replaced.
+   * `write()` as the command's rows. A key older than a day is replaced. A
+   * key still fresh fails the statement, and so the whole batch, which
+   * `write()` throws as `IdempotencyKeyTaken`: when two sends of one key race
+   * past `recall()`, the second writes nothing (T1.23).
    */
   remember(key: string, route: string, status: number, body: unknown): Write<unknown> {
     if (this.readOnly) throw new Forbidden("A read-only credential cannot write");
@@ -517,11 +541,29 @@ export class Scope {
       .values(values)
       .onConflictDoUpdate({
         target: [idempotencyKeys.memberId, idempotencyKeys.key],
-        set: { route, status, body: values.body, createdAt: values.createdAt },
-        setWhere: sql`${idempotencyKeys.createdAt} <= ${cutoff}`,
+        set: {
+          // A stale key keeps its member and is replaced. A fresh one is set
+          // to no member, which its NOT NULL refuses: the batch fails and
+          // rolls back. SQLite has no other way to make an upsert fail.
+          memberId: sql`CASE WHEN ${idempotencyKeys.createdAt} <= ${cutoff} THEN ${idempotencyKeys.memberId} ELSE NULL END`,
+          route,
+          status,
+          body: values.body,
+          createdAt: values.createdAt,
+        },
       });
     return makeWrite(this, statement);
   }
+}
+
+/** Whether a failed batch failed on a fresh idempotency key (see `remember()`). */
+function takenKey(error: unknown): boolean {
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    if (cause.message.includes("NOT NULL constraint failed: idempotency_keys.member_id")) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Bytes as lower-case hex. */

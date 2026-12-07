@@ -27,6 +27,7 @@ import {
   withPlurals,
 } from "@fitnessflare/schema";
 import { asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
+import { IdempotencyKeyTaken } from "../core/errors";
 import {
   calculationSettings,
   customNutrients,
@@ -99,18 +100,50 @@ function totalsOf(snapshot: EntrySnapshot, factor: number): NutrientAmounts {
   return scaleNutrients(snapshot.nutrients as NutrientAmounts, factor);
 }
 
-function toEntry(row: EntryRow): DiaryEntry {
+/** The foods and meals of the household library that this profile can see now. */
+type Visible = { foods: ReadonlySet<string>; meals: ReadonlySet<string> };
+
+/**
+ * Which of the entries' foods and meals the member can see now (T1.23). An
+ * entry links to its food or meal only then (feature spec §3.5): a food made
+ * private by its maker since is not named, so its ID does not say it is
+ * still there.
+ */
+async function visibleOf(scope: Scope, rows: readonly EntryRow[]): Promise<Visible> {
+  const foodIds = new Set(rows.flatMap((row) => (row.foodId ? [row.foodId] : [])));
+  const mealIds = new Set(rows.flatMap((row) => (row.mealId ? [row.mealId] : [])));
+  const [foodRows, mealRows] = await Promise.all([
+    foodIds.size > 0 ? scope.library(foods, inIds(foods.id, foodIds)) : Promise.resolve([]),
+    mealIds.size > 0 ? scope.library(meals, inIds(meals.id, mealIds)) : Promise.resolve([]),
+  ]);
+  return {
+    foods: new Set(foodRows.map((row) => row.id)),
+    meals: new Set(mealRows.map((row) => row.id)),
+  };
+}
+
+/** Entries as the API gives them, each linked only to a food or meal the member can see. */
+async function linked(scope: Scope, rows: readonly EntryRow[]): Promise<DiaryEntry[]> {
+  const visible = await visibleOf(scope, rows);
+  return rows.map((row) => toEntry(row, visible));
+}
+
+function toEntry(row: EntryRow, visible: Visible): DiaryEntry {
   const snapshot = snapshotOf(row);
   return {
     id: row.id,
     localDate: row.localDate,
     mealTypeId: row.mealTypeId,
     sort: row.sort,
-    foodId: row.foodId,
+    foodId: row.foodId !== null && visible.foods.has(row.foodId) ? row.foodId : null,
     mealLogId: row.mealLogId,
     meal:
       row.mealName !== null
-        ? { id: row.mealId, name: row.mealName, servings: row.mealServings ?? 1 }
+        ? {
+            id: row.mealId !== null && visible.meals.has(row.mealId) ? row.mealId : null,
+            name: row.mealName,
+            servings: row.mealServings ?? 1,
+          }
         : null,
     name: row.name,
     brand: row.brand,
@@ -203,6 +236,7 @@ export async function createMealType(
   scope: Scope,
   input: CreateMealTypeRequest,
 ): Promise<CreateResult<MealType> | MealTypeRefusal> {
+  scope.mustWrite(mealTypes);
   const existing = await listMealTypes(scope);
   const same = existing.find((type) => type.id === input.id);
   if (same) return { existing: same };
@@ -226,6 +260,7 @@ export async function updateMealType(
   id: string,
   input: UpdateMealTypeRequest,
 ): Promise<UpdateResult<MealType> | MealTypeRefusal> {
+  scope.mustWrite(mealTypes);
   const current = await getMealType(scope, id);
   if (!current) return null;
   if (current.systemKey !== null && input.name !== undefined && input.name !== current.name) {
@@ -264,6 +299,7 @@ export async function deleteMealType(
   id: string,
   then: { entries?: "move" | "delete" | undefined; to?: string | undefined },
 ): Promise<{ deleted: true } | MealTypeRefusal | null> {
+  scope.mustWrite(mealTypes);
   const current = await getMealType(scope, id);
   if (!current) {
     // Gone, or not the member's: nothing changes, but a read-only credential is still refused.
@@ -294,7 +330,7 @@ export async function deleteMealType(
 
 export async function getDiaryEntry(scope: Scope, id: string): Promise<DiaryEntry | null> {
   const row = await scope.rows(diaryEntries, eq(diaryEntries.id, id)).get();
-  return row ? toEntry(row) : null;
+  return row ? ((await linked(scope, [row]))[0] ?? null) : null;
 }
 
 /** A day's entries, in the member's order. */
@@ -302,7 +338,7 @@ export async function listDiaryEntries(scope: Scope, localDate: string): Promise
   const rows = await scope
     .rows(diaryEntries, eq(diaryEntries.localDate, localDate))
     .orderBy(asc(diaryEntries.sort), asc(diaryEntries.loggedAt));
-  return rows.map(toEntry);
+  return await linked(scope, rows);
 }
 
 export type EntryRefusal = {
@@ -361,6 +397,7 @@ export async function createDiaryEntry(
   scope: Scope,
   input: CreateDiaryEntryRequest,
 ): Promise<CreateResult<DiaryEntry> | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const same = await getDiaryEntry(scope, input.id);
   if (same) return { existing: same };
   const [food, type, count] = await Promise.all([
@@ -390,7 +427,7 @@ export async function createDiaryEntry(
     }),
   ]);
   const made = inserted[0];
-  if (made) return { created: toEntry(made) };
+  if (made) return { created: (await linked(scope, [made]))[0] as DiaryEntry };
   const existing = await getDiaryEntry(scope, input.id);
   return existing ? { existing } : { idTaken: true };
 }
@@ -404,6 +441,7 @@ export async function updateDiaryEntry(
   id: string,
   input: UpdateDiaryEntryRequest,
 ): Promise<UpdateResult<DiaryEntry> | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const row = await scope.rows(diaryEntries, eq(diaryEntries.id, id)).get();
   if (!row) return null;
   if (input.mealTypeId !== undefined && !(await getMealType(scope, input.mealTypeId))) {
@@ -427,12 +465,13 @@ export async function updateDiaryEntry(
     }),
   ]);
   const changed = updated[0];
-  if (changed) return { updated: toEntry(changed) };
-  return { stale: toEntry(row) };
+  const [entry] = await linked(scope, [changed ?? row]);
+  return changed ? { updated: entry as DiaryEntry } : { stale: entry as DiaryEntry };
 }
 
 /** Deletes an entry. Deleting one already gone changes nothing. */
 export async function deleteDiaryEntry(scope: Scope, id: string): Promise<void> {
+  scope.mustWrite(diaryEntries);
   await scope.write([scope.remove(diaryEntries, id)]);
 }
 
@@ -456,6 +495,7 @@ export async function restoreDiaryEntries(
   scope: Scope,
   entries: RestoreDiaryEntry[],
 ): Promise<DiaryEntry[] | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const ids = entries.map((entry) => entry.id);
   const foodIds = entries.flatMap((entry) => (entry.foodId ? [entry.foodId] : []));
   const mealIds = entries.flatMap((entry) => (entry.meal?.id ? [entry.meal.id] : []));
@@ -520,7 +560,7 @@ export async function restoreDiaryEntries(
   const [first, ...rest] = writes;
   if (first) await scope.write([first, ...rest]);
   const rows = await scope.rows(diaryEntries, inIds(diaryEntries.id, ids));
-  return rows.map(toEntry);
+  return await linked(scope, rows);
 }
 
 // The day
@@ -610,7 +650,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
   // A custom nutrient the member has deleted is not shown again (feature spec §13.4).
   const custom = sortCustomNutrients(customRows as (typeof customNutrients.$inferSelect)[]);
   const own = new Set(custom.map((nutrient) => nutrient.key));
-  const entries = (entryRows as EntryRow[]).map(toEntry).map((entry) => ({
+  const entries = (await linked(scope, entryRows as EntryRow[])).map((entry) => ({
     ...entry,
     totals: keepNutrients(entry.totals, own),
     snapshot: { ...entry.snapshot, nutrients: keepNutrients(entry.snapshot.nutrients, own) },
@@ -697,6 +737,7 @@ export async function copyDay(
   onlyMealTypes: string[] | undefined,
   key: string,
 ): Promise<{ entries: DiaryEntry[] } | EntryRefusal> {
+  scope.mustWrite(diaryEntries);
   const route = `POST /days/${localDate}/copy`;
   const done = await scope.recall(key, route);
   if (done) return await entriesById(scope, (done.body as { ids: string[] }).ids);
@@ -740,8 +781,31 @@ export async function copyDay(
     ...copies.map((copy) => scope.insert(diaryEntries, copy)),
     scope.remember(key, route, 200, { ids }),
   ];
-  // Cast: a list ending in one write has at least one, as write() needs.
-  await scope.write(all as unknown as [Write, ...Write[]]);
+  return await writeCommand(scope, all, key, route, ids);
+}
+
+/**
+ * Writes a command's rows with its idempotency key's answer, in one batch,
+ * and answers the entries it made. When another send with the same key was
+ * written first, this one wrote nothing: the answer is the first's entries
+ * (T1.23).
+ */
+export async function writeCommand(
+  scope: Scope,
+  all: [...Write[], Write],
+  key: string,
+  route: string,
+  ids: string[],
+): Promise<{ entries: DiaryEntry[] }> {
+  try {
+    // Cast: a list ending in one write has at least one, as write() needs.
+    await scope.write(all as unknown as [Write, ...Write[]]);
+  } catch (error) {
+    if (!(error instanceof IdempotencyKeyTaken)) throw error;
+    const first = await scope.recall(key, route);
+    if (first === null) throw error;
+    return await entriesById(scope, (first.body as { ids: string[] }).ids);
+  }
   return await entriesById(scope, ids);
 }
 
@@ -753,5 +817,5 @@ export async function entriesById(scope: Scope, ids: string[]): Promise<{ entrie
       sql`${diaryEntries.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
     )
     .orderBy(asc(diaryEntries.sort));
-  return { entries: rows.map(toEntry) };
+  return { entries: await linked(scope, rows) };
 }

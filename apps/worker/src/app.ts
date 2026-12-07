@@ -11,7 +11,7 @@ import {
 } from "./auth/middleware";
 import type { AppEnv } from "./auth/types";
 import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./data";
-import { errorBody } from "./http";
+import { errorBody, noStore } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
@@ -56,6 +56,8 @@ export type { AppEnv } from "./auth/types";
  */
 export function createApp() {
   const v1 = new Hono<AppEnv>()
+    // No answer under /api/v1 is kept on the way (T1.23).
+    .use(noStore)
     .get("/health", (c) => {
       const body: HealthResponse = { status: "ok" };
       return c.json(body);

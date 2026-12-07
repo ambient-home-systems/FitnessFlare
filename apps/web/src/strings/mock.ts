@@ -426,6 +426,10 @@ export const mockStrings = {
         "Work lunchbox: a granola bar that is no longer available adds nothing and is skipped.",
       ],
       household: ["A household meal", "Overnight oats, made by someone else: Make my own copy."],
+      hidden: [
+        "Not theirs to see",
+        "Someone else's household meal holding a food Alex cannot open: no name, adds nothing (T1.23).",
+      ],
       "log-one": ["Log, whole", "Log pressed: one of it."],
       "log-half": ["Log, a half", "A half: every item at half its amount."],
       "log-nested": [

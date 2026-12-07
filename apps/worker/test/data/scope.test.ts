@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
-import { count } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   appBindings,
@@ -9,6 +9,7 @@ import {
   NotFound,
   openProfile,
 } from "../../src/data";
+import { IdempotencyKeyTaken } from "../../src/data/core/errors";
 import { members, waterEntries } from "../../src/data/core/schema";
 import { type Cast, FIXTURE_DATE, MEMBER_ACTORS, seedCast } from "../matrix/cast";
 
@@ -187,11 +188,18 @@ describe("idempotency keys", () => {
     expect(() => scope.remember(newId(), route, 200, {})).toThrow(Forbidden);
   });
 
-  it("leave a repeat that came too early unchanged", async () => {
+  it("fail a second batch with a fresh key, which writes nothing (T1.23)", async () => {
     const scope = await openProfile(database, cast.owner.actor, "me");
     const key = newId();
+    const id = newId();
     await scope.write([scope.remember(key, route, 200, { first: true })]);
-    await scope.write([scope.remember(key, route, 200, { second: true })]);
+    await expect(
+      scope.write([
+        scope.insert(waterEntries, { id, localDate: FIXTURE_DATE, amountMl: 1, loggedAt: "x" }),
+        scope.remember(key, route, 200, { second: true }),
+      ]),
+    ).rejects.toBeInstanceOf(IdempotencyKeyTaken);
     expect((await stored(key))?.body).toBe('{"first":true}');
+    expect(await scope.rows(waterEntries, eq(waterEntries.id, id)).get()).toBeUndefined();
   });
 });

@@ -33,6 +33,18 @@ export class IdempotencyKeyReused extends Error {
 }
 
 /**
+ * Two sends with one fresh `Idempotency-Key` raced, and this one's batch
+ * came second: it failed, and nothing of it was written. The repository then
+ * answers what the first one stored (T1.23).
+ */
+export class IdempotencyKeyTaken extends Error {
+  constructor() {
+    super("Another request with this idempotency key was written first");
+    this.name = "IdempotencyKeyTaken";
+  }
+}
+
+/**
  * Content that does not match the size or SHA-256 its client declared (§9).
  * Nothing is stored. Answers 422.
  */
