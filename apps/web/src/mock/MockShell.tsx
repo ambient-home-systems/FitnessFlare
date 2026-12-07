@@ -101,6 +101,13 @@ export function MockShell() {
             containers: { to: "/mock/settings/containers" },
           },
         }}
+        signOutProblem={
+          scene === "sign-out-offline"
+            ? "offline"
+            : scene === "sign-out-failed"
+              ? "failed"
+              : undefined
+        }
         onSignOut={() => navigate({ to: "/mock/sign-in", search: {} })}
       />
     ) : (

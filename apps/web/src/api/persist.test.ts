@@ -3,7 +3,8 @@ import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from "@tanstack/react-query-persist-client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "./client";
 import {
   CACHE_VERSION,
   createPersister,
@@ -18,6 +19,7 @@ import { markSignedIn, markSignedOut } from "./session";
 afterEach(() => markSignedIn());
 
 const ID = "0190a000-0000-7000-8000-000000000001";
+const OTHER = "0190a000-0000-7000-8000-000000000002";
 
 /** A phone's storage, in memory. */
 function memoryStorage(): Storage {
@@ -86,6 +88,38 @@ describe("what is kept on the phone", () => {
 
     markSignedOut();
     await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("saves nothing again after the session ended, whatever answers next (T1.23)", async () => {
+    const storage = memoryStorage();
+    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    markSignedOut();
+    // The sign-in screen asks /install, which needs no session.
+    vi.stubGlobal("fetch", async () => Response.json({ empty: false }));
+    await api("/install");
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("saves only the answers of the member /me names (T1.23)", async () => {
+    const storage = memoryStorage();
+    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const client = filled();
+    // Another tab signed someone else in: /me names them, and the earlier member's day is still in memory.
+    client.setQueryData(keys.me, { member: { id: OTHER } });
+    client.setQueryData(keys.day(OTHER, "2026-12-02"), { date: "2026-12-02" });
+    await persistQueryClientSave({ queryClient: client, ...options });
+    const saved = storage.getItem(STORAGE_KEY) ?? "";
+    expect(saved).toContain("2026-12-02");
+    expect(saved).not.toContain(ID);
+    expect(saved).not.toContain("2026-12-01");
+
+    // With no /me, nothing is saved at all.
+    const nobody = filled();
+    nobody.removeQueries({ queryKey: keys.me });
+    await persistQueryClientSave({ queryClient: nobody, ...options });
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });
 

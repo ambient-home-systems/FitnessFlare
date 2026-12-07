@@ -200,6 +200,9 @@ export const moreStrings = {
   on: "On",
   off: "Off",
   signOut: "Sign out",
+  /** Signing out did not reach the server, so the session is still alive (T1.23). */
+  signOutOffline: "Signing out needs a connection. You are still signed in.",
+  signOutFailed: "Signing out did not work. You are still signed in. Try again.",
   /** Shown to the owner and admins (T0.16). */
   household: "Household",
   /** Reset links made for the member in the last 30 days (T0.19). */

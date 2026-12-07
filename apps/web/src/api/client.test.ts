@@ -60,6 +60,21 @@ describe("api()", () => {
     expect(isSignedOut()).toBe(false);
   });
 
+  it("is not marked signed in again by an answer that needed no session (T1.23)", async () => {
+    answer(401, { error: { code: "unauthenticated", message: "No" } });
+    await expect(api("/me")).rejects.toBeInstanceOf(SignedOutError);
+
+    answer(200, { empty: false });
+    await api("/install");
+    await api("/invitations/lookup", { method: "POST", body: { token: "t" } });
+    await api("/health");
+    expect(isSignedOut()).toBe(true);
+
+    answer(204);
+    await api("/profiles/me/days/2026-12-01");
+    expect(isSignedOut()).toBe(false);
+  });
+
   it("hands over a refusal's code, message and issues", async () => {
     answer(409, {
       error: {

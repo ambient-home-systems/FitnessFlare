@@ -1,4 +1,5 @@
 import {
+  Id,
   InstallResponse,
   InvitationLookupResponse,
   type MeResponse,
@@ -91,6 +92,21 @@ export function fetchMe(): Promise<MeResponse> {
 /** Who is signed in: `GET /api/v1/me`. The first request after signing up also makes the member. */
 export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: fetchMe });
+}
+
+/**
+ * Removes every answer kept under another member's ID (T1.23, issue #63):
+ * when a second tab signed someone else in, this tab's cache still holds the
+ * earlier member's answers, which no screen draws but which would otherwise
+ * stay in memory. Keys that are not a member's (`me`, `install`) are kept.
+ */
+export function forgetOtherMembers(client: QueryClient, memberId: string): void {
+  client.removeQueries({
+    predicate: (query) => {
+      const [first] = query.queryKey;
+      return typeof first === "string" && Id.safeParse(first).success && first !== memberId;
+    },
+  });
 }
 
 /** Whether nobody has signed up yet: `GET /api/v1/install`. */

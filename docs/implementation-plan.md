@@ -410,6 +410,20 @@ Family sharing taken out of the server, as the owner decided on 1 Dec 2026. What
 - **The policy snapshot's diff** in this pull request adds eight lines and changes none: six private tables, `foods` as household, `foods_fts` as index. The household kind is a loosening only in the sense the owner decided on 1 Dec 2026 (the household library); it applies to `foods` alone, and the owner approves it in this pull request.
 - **The matrix** has a case for every new table. A household table's case also seeds a household row: `tables.test.ts` checks that every other actor, opening their own profile, reads the owner's household row, never their private one, and changes or deletes neither. An index entry's case is `INDEX`: no scope reads it as a table. A table whose rows are made and removed only (`favorites`) leaves out `update`. The check that every table has an entry leaves out FTS5's own shadow tables (`foods_fts_data`, `_idx`, `_docsize`, `_config`), found from the virtual tables SQLite lists, and an index entry need not be in the Drizzle schema, which cannot model one. The route test fills `:date`, `:code` and `:foodId` as it fills `:id`.
 
+### As built (T1.23, 7 Dec 2026)
+
+The review of everything since T0.13 (two readers: one on `data/`, one on the routes, sign-in, the route table and the phone's saved cache) found no way for one member to read or change another member's diary, goals, weight or water, and no write a read-only credential could make. Every Phase 1 route is in the route table and every table has a matrix case. Its findings are issues #58 to #66, each fixed with a test that fails without the fix:
+
+- **Another member's meal** (#58). An item the member cannot open has no name and no ID in a meal another member made, and is drawn as "No longer available" (the owner's decision of 7 Dec 2026; feature spec §9.2).
+- **Diary links** (#59). An entry links to a food or meal only while the member can see it, so an ID no longer tells "made private" from "deleted". Creating a food with another member's food ID still answers 409 `id_taken` (§6); that needs an ID the member already saw.
+- **Read-only, refused first** (#60): `scope.mustWrite()` opens every repository function that writes.
+- **One key, sent twice at once** (#61): a fresh key fails its batch (§4's idempotency note above).
+- **The phone** (#62 to #64). Only an answer that needed a session marks the app signed in again. The saved copy holds only the answers of the member `/me` names, and a tab drops another member's answers when `/me` names someone new. Signing out needs a connection: without one, More says so and the member stays signed in (the owner's decision of 7 Dec 2026).
+- **On the way** (#65): every answer under `/api/v1` says `Cache-Control: no-store` unless it sets its own.
+- **The matrix** (#66): `test/matrix/cross.test.ts` sends another member's row IDs through the caller's own profile and expects what an unknown ID gets.
+
+One finding needs nothing now: some handlers reach tables beside the one their guard names (logging a meal reads `meals` and `foods` under `diary_entries`). Every profile table has the same rights for the only scope that opens, and each repository checks each table again, so it matters only if a later policy gives tables different rights; the phase that does so checks the guards.
+
 ## 5. Sign-in
 
 ### 5.1 What the probe showed
