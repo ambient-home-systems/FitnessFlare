@@ -193,7 +193,7 @@ export const foodsStrings = {
     },
     privateFood: {
       title: "This meal holds a private food",
-      body: "The household will see its name and nutrients in the meal.",
+      body: "The household will see that the meal holds a food they cannot open.",
       makePrivate: "Make the meal private",
       share: "Share anyway",
     },

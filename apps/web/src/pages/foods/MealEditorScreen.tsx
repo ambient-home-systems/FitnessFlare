@@ -14,7 +14,7 @@ import { energyAmount, measureName } from "../today/format";
 import { measureFromKey, measureKey, measuresFor } from "../today/reading";
 import type { EnergyUnit } from "../today/types";
 import { DiscardSheet, type EditorStatus } from "./FoodEditorScreen";
-import { ItemRow } from "./MealScreen";
+import { ItemRow, itemName } from "./MealScreen";
 import { cannotAdd, isUnavailable, mealTotals } from "./meals";
 import type { LibraryFood, Meal, MealItem } from "./types";
 
@@ -197,7 +197,7 @@ function ItemEditor({
           type="button"
           disabled={index === 0}
           onClick={() => onMove(-1)}
-          aria-label={t.moveUp(item.name)}
+          aria-label={t.moveUp(itemName(item))}
           className={iconButton}
         >
           <ArrowUp aria-hidden="true" size={20} />
@@ -206,7 +206,7 @@ function ItemEditor({
           type="button"
           disabled={index === count - 1}
           onClick={() => onMove(1)}
-          aria-label={t.moveDown(item.name)}
+          aria-label={t.moveDown(itemName(item))}
           className={iconButton}
         >
           <ArrowDown aria-hidden="true" size={20} />
@@ -214,7 +214,7 @@ function ItemEditor({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={t.remove(item.name)}
+          aria-label={t.remove(itemName(item))}
           className={`${iconButton} text-danger`}
         >
           <Trash2 aria-hidden="true" size={20} />

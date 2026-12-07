@@ -114,6 +114,13 @@ describe("meals", () => {
     expect(screen.getAllByText("No longer available").length).toBeGreaterThan(0);
   });
 
+  it("names no item of someone else's meal that the member cannot open (T1.23)", async () => {
+    await renderAt("/mock/meal?scene=hidden");
+
+    expect(screen.getByText("Banana")).toBeTruthy();
+    expect(screen.getAllByText("No longer available").length).toBeGreaterThan(0);
+  });
+
   it("logs a half at half of everything", async () => {
     await renderAt("/mock/meal?scene=log-one");
     const sheet = screen.getByRole("dialog", { name: "Chicken stir-fry" });

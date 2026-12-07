@@ -494,3 +494,123 @@ describe("one idempotency key sent twice at once (T1.23)", () => {
     expect((await day("owner", "2026-11-28")).entries).toHaveLength(1);
   });
 });
+
+// T1.23's review: what another member's meal and a member's own diary say
+// about a food that member cannot open.
+describe("a food another member cannot open (T1.23)", () => {
+  async function makePrivate(who: MemberActorName, foodId: string) {
+    const current = FoodResponse.parse(
+      await (await as(who, "GET", `/foods/${foodId}`)).json(),
+    ).food;
+    const changed = await as(who, "PUT", `/foods/${foodId}`, {
+      version: current.version,
+      name: current.name,
+      brand: null,
+      barcode: null,
+      basis: current.basis,
+      nutrients: current.nutrients,
+      portions: current.portions,
+      note: null,
+      visibility: "private",
+    });
+    expect(changed.status).toBe(200);
+  }
+
+  it("is not named in the maker's household meal, also when made private later", async () => {
+    const secret = await food("owner", "Zanzibar shake", 300, "private");
+    const later = await food("owner", "Quillwort tea", 5);
+    const hiddenMeal = await meal("owner", "Velvet pudding", [foodItem(secret, 20)], "private");
+    const shared = await meal("owner", "Morning tray", [
+      foodItem(secret, 100),
+      foodItem(later, 250),
+      mealItem(hiddenMeal.id),
+    ]);
+
+    const read = async () => {
+      const one = await (await as("otherMember", "GET", `/meals/${shared.id}`)).text();
+      const all = await (await as("otherMember", "GET", "/meals")).text();
+      return { one, all, meal: MealResponse.parse(JSON.parse(one)).meal };
+    };
+    let seen = await read();
+    expect(seen.meal.items[0]).toMatchObject({ foodId: null, name: null, food: null });
+    expect(seen.meal.items[1]).toMatchObject({ foodId: later, name: "Quillwort tea" });
+    expect(seen.meal.items[2]).toMatchObject({ mealId: null, name: null, meal: null });
+    for (const text of [seen.one, seen.all]) {
+      for (const leak of ["Zanzibar", secret, "Velvet", hiddenMeal.id]) {
+        expect(text).not.toContain(leak);
+      }
+    }
+
+    // A household food made private after it went into the meal goes the same way.
+    await makePrivate("owner", later);
+    seen = await read();
+    expect(seen.meal.items[1]).toMatchObject({ foodId: null, name: null, food: null });
+    for (const text of [seen.one, seen.all]) {
+      expect(text).not.toContain("Quillwort");
+      expect(text).not.toContain(later);
+    }
+
+    // Its maker still sees every item by name.
+    const own = MealResponse.parse(
+      await (await as("owner", "GET", `/meals/${shared.id}`)).json(),
+    ).meal;
+    expect(own.items.map((item) => item.name)).toEqual([
+      "Zanzibar shake",
+      "Quillwort tea",
+      "Velvet pudding",
+    ]);
+  });
+
+  it("is not linked from the diary once made private, so its ID says nothing", async () => {
+    const date = "2026-11-24";
+    const oats = await food("owner", "Bramble oats", 380);
+    const tray = await meal("owner", "Bramble tray", [foodItem(oats, 40)]);
+    const theirs = MealTypesResponse.parse(
+      await (await as("otherMember", "GET", "/meal-types")).json(),
+    ).mealTypes[0]?.id;
+    const entryId = newId();
+    expect(
+      (
+        await as("otherMember", "POST", "/diary-entries", {
+          id: entryId,
+          localDate: date,
+          mealTypeId: theirs,
+          foodId: oats,
+          quantity: 40,
+          measure: { kind: "unit", unit: "g" },
+        })
+      ).status,
+    ).toBe(201);
+    expect((await log("otherMember", tray.id, date)).status).toBe(201);
+    let entries = (await day("otherMember", date)).entries;
+    expect(entries.map((entry) => entry.foodId)).toEqual([oats, oats]);
+    expect(entries[1]?.meal?.id).toBe(tray.id);
+
+    // The owner makes both private: the entries stay, linked to nothing.
+    await makePrivate("owner", oats);
+    const current = MealResponse.parse(
+      await (await as("owner", "GET", `/meals/${tray.id}`)).json(),
+    ).meal;
+    expect((await save("owner", current, { visibility: "private" })).status).toBe(200);
+
+    entries = (await day("otherMember", date)).entries;
+    expect(entries.map((entry) => entry.name)).toEqual(["Bramble oats", "Bramble oats"]);
+    expect(entries.map((entry) => entry.foodId)).toEqual([null, null]);
+    expect(entries[1]?.meal).toMatchObject({ id: null, name: "Bramble tray" });
+    const one = await (await as("otherMember", "GET", `/diary-entries/${entryId}`)).text();
+    expect(one).not.toContain(oats);
+
+    // Copying the day gives copies that link to nothing either.
+    const copied = await as(
+      "otherMember",
+      "POST",
+      `/days/2026-11-25/copy`,
+      { from: date },
+      { "Idempotency-Key": newId() },
+    );
+    expect(copied.status).toBe(200);
+    const text = await copied.text();
+    expect(text).not.toContain(oats);
+    expect(text).not.toContain(tray.id);
+  });
+});

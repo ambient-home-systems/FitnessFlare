@@ -24,6 +24,7 @@ import {
   LUNCHBOX,
   MEALS,
   OVERNIGHT_OATS,
+  PICNIC_BOX,
   SNACK_PLATE,
   STIR_FRY,
   SUNDAY_BRUNCH,
@@ -275,7 +276,9 @@ export function MockMeal() {
         ? LUNCHBOX
         : scene === "household"
           ? OVERNIGHT_OATS
-          : STIR_FRY;
+          : scene === "hidden"
+            ? PICNIC_BOX
+            : STIR_FRY;
   const state =
     scene === "loading"
       ? "loading"
