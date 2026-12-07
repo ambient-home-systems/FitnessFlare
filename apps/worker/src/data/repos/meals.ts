@@ -80,26 +80,35 @@ async function resolve(scope: Scope, roots: MealRow[]): Promise<Meal[]> {
   ]);
   const foodsById = new Map(foodRows.map((row) => [row.id, toFood(row, scope, starredFoods)]));
 
-  const build = (row: MealRow, depth: number, above: ReadonlySet<string>): Meal => ({
-    id: row.id,
-    mine: row.ownerMemberId === scope.profileId,
-    visibility: row.visibility === "private" ? "private" : "household",
-    name: row.name,
-    note: row.notes,
-    items: itemsOf(row).map((item): MealItem => {
-      if (item.kind === "food") return { ...item, food: foodsById.get(item.foodId) ?? null };
-      const inner = mealRows.get(item.mealId);
-      const fits = inner && depth < LIMITS.mealDepth && !above.has(item.mealId);
-      return {
-        ...item,
-        meal: fits ? build(inner, depth + 1, new Set([...above, item.mealId])) : null,
-      };
-    }),
-    favourite: starredMeals.has(row.id),
-    version: row.version,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  });
+  const build = (row: MealRow, depth: number, above: ReadonlySet<string>): Meal => {
+    const mine = row.ownerMemberId === scope.profileId;
+    return {
+      id: row.id,
+      mine,
+      visibility: row.visibility === "private" ? "private" : "household",
+      name: row.name,
+      note: row.notes,
+      items: itemsOf(row).map((item): MealItem => {
+        if (item.kind === "food") {
+          const food = foodsById.get(item.foodId) ?? null;
+          // In another member's meal, a food the caller cannot open is not named (T1.23).
+          if (food === null && !mine) return { ...item, foodId: null, name: null, food };
+          return { ...item, food };
+        }
+        const inner = mealRows.get(item.mealId);
+        if (inner === undefined && !mine) return { ...item, mealId: null, name: null, meal: null };
+        const fits = inner && depth < LIMITS.mealDepth && !above.has(item.mealId);
+        return {
+          ...item,
+          meal: fits ? build(inner, depth + 1, new Set([...above, item.mealId])) : null,
+        };
+      }),
+      favourite: starredMeals.has(row.id),
+      version: row.version,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+  };
   return roots.map((row) => build(row, 1, new Set([row.id])));
 }
 

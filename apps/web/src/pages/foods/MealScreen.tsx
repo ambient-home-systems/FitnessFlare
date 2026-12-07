@@ -30,6 +30,11 @@ export function itemLine(item: MealItem): string {
   return "";
 }
 
+/** An item's name; one in another member's meal that the member cannot open has none (T1.23). */
+export function itemName(item: MealItem): string {
+  return item.name ?? t.meal.unavailable;
+}
+
 /** One item row: its name, its amount, its energy; an item no longer available says so. */
 export function ItemRow({ item, unit }: { item: MealItem; unit: EnergyUnit }) {
   const gone = isUnavailable(item);
@@ -38,14 +43,20 @@ export function ItemRow({ item, unit }: { item: MealItem; unit: EnergyUnit }) {
     <div className="flex min-h-touch items-center gap-3 py-3">
       {gone ? <CircleSlash aria-hidden="true" size={20} className="flex-none text-warn" /> : null}
       <span className="min-w-0 flex-1">
-        <span className={`block text-body ${gone ? "text-ink-secondary line-through" : ""}`}>
-          {item.name}
-        </span>
-        <span
-          className={`block text-footnote ${gone ? "font-semibold text-warn" : "text-ink-secondary"}`}
-        >
-          {itemLine(item)}
-        </span>
+        {item.name === null ? (
+          <span className="block text-body font-semibold text-warn">{t.meal.unavailable}</span>
+        ) : (
+          <>
+            <span className={`block text-body ${gone ? "text-ink-secondary line-through" : ""}`}>
+              {item.name}
+            </span>
+            <span
+              className={`block text-footnote ${gone ? "font-semibold text-warn" : "text-ink-secondary"}`}
+            >
+              {itemLine(item)}
+            </span>
+          </>
+        )}
       </span>
       {gone ? null : (
         <span className="flex-none text-body text-ink-secondary">

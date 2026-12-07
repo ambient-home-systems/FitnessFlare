@@ -330,7 +330,7 @@ The Foods place. A member's foods and meals, and the household's.
 Rules:
 
 - **Private.** A food or meal marked private is seen by its creator alone. The owner of the install and admins do not see it.
-- **Making a household food private** takes it out of every other member's library, favourites and recent list. Their diary entries are untouched, because an entry is a snapshot.
+- **Making a household food private** takes it out of every other member's library, favourites and recent list, and its name out of the maker's household meals as other members see them ([§9.2](#92-the-meal-editor)). Their diary entries are untouched, because an entry is a snapshot; an entry no longer links to it.
 - **Deleting a food** asks first and says what happens: "Your diary keeps what you logged. This food leaves 2 of your meals." It is removed from the member's own meals. In another member's meal it becomes an item that is no longer available ([§9.2](#92-the-meal-editor)).
 - **Editing a household food** changes it for everyone from then on. Entries already logged do not change.
 
@@ -369,7 +369,7 @@ Its name, its note, its items with their amounts, and its totals for energy and 
 - **Name** (required), **note**, and the **Private** switch, as for a food.
 - **Items.** "Add food" opens the same search as Add food, without online providers' unsaved results: an item is a food in the library. Each item has an amount and a unit or portion, set as on the log sheet. Items can be reordered and removed.
 - **A meal inside a meal.** "Add meal" lists the meals the member can see. A meal may hold meals to a depth of three and never itself, directly or through another. The editor does not offer a meal that would break either rule, and the server refuses one.
-- **A private food in a household meal.** Saving says: "This meal holds a private food. The household will see its name and nutrients in the meal." with "Make the meal private" and "Share anyway".
+- **A private food in a household meal.** Saving says: "This meal holds a private food. The household will see that the meal holds a food they cannot open." with "Make the meal private" and "Share anyway". In a meal another member made, an item the member cannot open is shown as "No longer available" with no name: its name, amount and nutrients stay its maker's, also when a household food is made private after it went into a household meal (Decided, the owner's decision of 7 Dec 2026, after the T1.23 review).
 - **An item that is no longer available** (its food or meal was deleted, or made private by another member) is shown as such, adds nothing to the totals, and is skipped when the meal is logged. The editor offers to remove it.
 - **Editing a meal** changes what it logs from then on. Entries already logged do not change.
 

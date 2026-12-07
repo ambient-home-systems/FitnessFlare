@@ -30,10 +30,23 @@ export type MealItemInput = z.infer<typeof MealItemInput>;
  * saved, and the food or the meal as it is now. `food` or `meal` is null when
  * the item is no longer available: deleted, or made private by another
  * member. It then adds nothing and is skipped when the meal is logged.
+ *
+ * In a meal another member made, an item the caller cannot open is given
+ * with no name and no ID (`name`, and `foodId` or `mealId`, null): a private
+ * food's name stays its maker's, also when it was made private after it went
+ * into a household meal (the owner's decision of 7 Dec 2026, T1.23).
  */
 export type MealItem =
-  | (Extract<MealItemInput, { kind: "food" }> & { name: string; food: Food | null })
-  | (Extract<MealItemInput, { kind: "meal" }> & { name: string; meal: Meal | null });
+  | (Omit<Extract<MealItemInput, { kind: "food" }>, "foodId"> & {
+      foodId: string | null;
+      name: string | null;
+      food: Food | null;
+    })
+  | (Omit<Extract<MealItemInput, { kind: "meal" }>, "mealId"> & {
+      mealId: string | null;
+      name: string | null;
+      meal: Meal | null;
+    });
 
 /** A meal as the API gives it. It never names who made it, only whether it is the caller's own. */
 export type Meal = {
@@ -54,18 +67,18 @@ export const MealItem: z.ZodType<MealItem> = z.lazy(() =>
     z.object({
       id: Id,
       kind: z.literal("food"),
-      foodId: Id,
+      foodId: Id.nullable(),
       quantity: z.number(),
       measure: Measure,
-      name: z.string(),
+      name: z.string().nullable(),
       food: Food.nullable(),
     }),
     z.object({
       id: Id,
       kind: z.literal("meal"),
-      mealId: Id,
+      mealId: Id.nullable(),
       quantity: z.number(),
-      name: z.string(),
+      name: z.string().nullable(),
       meal: Meal.nullable(),
     }),
   ]),
