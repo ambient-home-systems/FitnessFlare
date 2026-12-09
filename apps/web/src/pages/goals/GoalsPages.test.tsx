@@ -322,6 +322,28 @@ describe("the first-run profile on real data", () => {
     );
   });
 
+  it("opened again with a weight kept, counts that weight when the field is left empty (T1.24)", async () => {
+    // Today's "Set up your profile" and Goals' "Add them" lead here; a weight
+    // already kept is not asked for again, nor saved twice.
+    const posted: unknown[] = [];
+    stubApi(
+      base({
+        [`PUT ${P}/profile`]: ({ body }) =>
+          ok({ profile: { ...PROFILE, ...(body as PutProfileRequest) } }),
+        [`POST ${P}/weight-entries`]: ({ body }) => {
+          posted.push(body);
+          return ok({ entry: WEIGHT });
+        },
+        [`PUT ${P}/calculation-settings`]: () => ok({ calculation: null }),
+      }),
+    );
+    await renderAt("/welcome/profile");
+    fireEvent.click(await screen.findByRole("button", { name: g.firstRun.save }));
+    const target = dayOf(TODAY).goal.energy.target as number;
+    expect(await screen.findByText(g.firstRun.resultIs(energyAmount(target, "kcal")))).toBeTruthy();
+    expect(posted).toEqual([]);
+  });
+
   it("under 18, saves the formula offered under 18", async () => {
     let sent: PutCalculationSettingsRequest | null = null;
     stubApi(

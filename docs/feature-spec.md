@@ -551,7 +551,7 @@ After signing up, and after the passkey prompt Phase 0 already shows, one screen
 
 - The member's time zone is taken from the phone and saved with the profile.
 - "Save" shows the target it comes to, with "How this is worked out", and then Today.
-- "Not now" goes to Today. Nothing is asked again; Today's energy card and Goals say how to finish it ([§3.2](#32-the-energy-card)).
+- "Not now" goes to Today. Nothing is asked again; Today's energy card and Goals say how to finish it ([§3.2](#32-the-energy-card)), and their links lead back to this screen, which keeps what is saved and counts the weight already kept when its field is left empty. More, Profile has no weight field, so it cannot finish a target that lacks one (found at the T1.24 gate).
 - Any field may be left out. Without a birth date, height or weight, or with "Rather not say", there is no Calculated target until a goal is typed, and the screen says which is missing.
 - Everything here can be changed later under More, Profile ([§13.1](#131-profile)) and Goals, Body.
 

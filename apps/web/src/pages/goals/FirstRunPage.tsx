@@ -14,6 +14,7 @@ import {
   putProfile,
   saveWeight,
   useCalculation,
+  useLatestWeight,
   useProfile,
 } from "../../api/goals";
 import { useMe } from "../../api/queries";
@@ -53,13 +54,16 @@ function FirstRunContent({ profileId }: { profileId: string }) {
   const profile = useProfile(profileId, today);
   const calculation = useCalculation(profileId, today);
   const settings = useSettings(profileId);
+  // Opened again from Today or Goals, a weight already kept counts: the
+  // field is for a new one, and left empty, the target uses the kept one.
+  const latest = useLatestWeight(profileId, today);
   const [status, setStatus] = useState<"ready" | "saving" | "failed">("ready");
   const [energy, setEnergy] = useState<EnergyTarget | null>(null);
   const [how, setHow] = useState(false);
   // Made once, so saving again after a dropped answer makes one of each.
   const ids = useRef({ profile: newId(), weight: newId(), calculation: newId() });
 
-  const parts = [profile, calculation, settings];
+  const parts = [profile, calculation, settings, latest];
   if (parts.some((part) => part.isError && part.data === undefined)) {
     return (
       <ItemState
@@ -91,7 +95,7 @@ function FirstRunContent({ profileId }: { profileId: string }) {
         heightCm: values.heightCm,
         goalWeightKg: current?.goalWeightKg ?? null,
       });
-      let weight: WeightEntry | null = null;
+      let weight: WeightEntry | null = latest.data ?? null;
       if (values.weightKg !== null) {
         ({ entry: weight } = await saveWeight(profileId, {
           id: ids.current.weight,
