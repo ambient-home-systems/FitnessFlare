@@ -266,3 +266,32 @@ describe("the runtime's fetch", () => {
     expect(off.foods.length).toBeGreaterThan(0);
   });
 });
+
+describe("a provider that is down", () => {
+  it("is logged with the reason and never the search (T1.24)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setProviderDeps({
+      fetch: fakeFetch({ off: () => new Response("<html>busy</html>", { status: 503 }) }),
+      cache: null,
+    });
+    await ask("/search?provider=off&q=secretfood");
+    setProviderDeps({
+      fetch: fakeFetch({
+        off: () =>
+          new Response("<html>busy</html>", {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          }),
+      }),
+      cache: null,
+    });
+    await ask("/search?provider=off&q=secretfood");
+    const lines = warn.mock.calls.map((call) => String(call[0]));
+    warn.mockRestore();
+    expect(lines).toEqual([
+      "food provider unavailable: off search: HTTP 503",
+      "food provider unavailable: off search: not JSON (text/html)",
+    ]);
+    expect(lines.join(" ")).not.toContain("secretfood");
+  });
+});
