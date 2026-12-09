@@ -107,7 +107,7 @@ function foods(answer: unknown): UsdaFood[] {
 
 async function search(ctx: ProviderContext, query: string): Promise<ProviderFood[]> {
   // No key, no USDA: the install's owner adds one (docs/operations.md).
-  if (!ctx.usdaKey) throw new ProviderUnavailable();
+  if (!ctx.usdaKey) throw new ProviderUnavailable("no key");
   const url = new URL(SEARCH);
   url.searchParams.set("query", query);
   url.searchParams.set("pageSize", String(PAGE_SIZE));

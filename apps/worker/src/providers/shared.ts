@@ -26,8 +26,16 @@ export const PROVIDER_TIMEOUT_MS = 8000;
 /** Results a search asks a provider for. */
 export const PAGE_SIZE = 20;
 
-/** A provider that did not answer, or answered with something that is not a list of foods. */
-export class ProviderUnavailable extends Error {}
+/**
+ * A provider that did not answer, or answered with something that is not a
+ * list of foods. Its message says which, in a few words with no search text
+ * (an HTTP status, a timeout, not JSON), so the Worker's log can say why.
+ */
+export class ProviderUnavailable extends Error {
+  constructor(reason = "not a list of foods") {
+    super(reason);
+  }
+}
 
 /**
  * The user agent providers are asked with (Open Food Facts asks for
@@ -51,15 +59,19 @@ export async function getJson(
       headers: { "User-Agent": ctx.userAgent, Accept: "application/json", ...headers },
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
-  } catch {
-    throw new ProviderUnavailable();
+  } catch (error) {
+    throw new ProviderUnavailable(
+      error instanceof Error && error.name === "TimeoutError" ? "timed out" : "no answer",
+    );
   }
   if (response.status === 404) return null;
-  if (!response.ok) throw new ProviderUnavailable();
+  if (!response.ok) throw new ProviderUnavailable(`HTTP ${response.status}`);
   try {
     return (await response.json()) as unknown;
   } catch {
-    throw new ProviderUnavailable();
+    throw new ProviderUnavailable(
+      `not JSON (${response.headers.get("Content-Type")?.split(";")[0] ?? "no type"})`,
+    );
   }
 }
 

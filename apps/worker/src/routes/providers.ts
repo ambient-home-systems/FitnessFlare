@@ -85,7 +85,11 @@ async function ask(
     foods =
       kind === "search" ? await source.search(ctx, query) : await source.byBarcode(ctx, query);
   } catch (error) {
-    if (error instanceof ProviderUnavailable) return { provider, status: "unavailable", foods: [] };
+    if (error instanceof ProviderUnavailable) {
+      // Why, for the Worker's log: the provider and the reason, never the search.
+      console.warn(`food provider unavailable: ${provider} ${kind}: ${error.message}`);
+      return { provider, status: "unavailable", foods: [] };
+    }
     throw error;
   }
   const body: ProviderFoodsResponse = { provider, status: "ok", foods };
