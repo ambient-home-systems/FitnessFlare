@@ -295,3 +295,41 @@ describe("a provider that is down", () => {
     expect(lines.join(" ")).not.toContain("secretfood");
   });
 });
+
+describe("a busy provider (T1.24)", () => {
+  it("is asked once more, so a 503 then an answer finds foods", async () => {
+    const calls: string[] = [];
+    let n = 0;
+    setProviderDeps({
+      fetch: fakeFetch(
+        { off: () => (n++ === 0 ? new Response("", { status: 503 }) : offSearch()) },
+        calls,
+      ),
+      cache: null,
+    });
+    const off = ProviderFoodsResponse.parse(await (await ask("/search?provider=off&q=oat")).json());
+    expect(off.status).toBe("ok");
+    expect(off.foods.length).toBeGreaterThan(0);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("is asked only twice, and a wrong request is not asked again", async () => {
+    const calls: string[] = [];
+    setProviderDeps({
+      fetch: fakeFetch({ off: () => new Response("", { status: 503 }) }, calls),
+      cache: null,
+    });
+    const busy = ProviderFoodsResponse.parse(
+      await (await ask("/search?provider=off&q=oat")).json(),
+    );
+    expect(busy.status).toBe("unavailable");
+    expect(calls).toHaveLength(2);
+    calls.length = 0;
+    setProviderDeps({
+      fetch: fakeFetch({ off: () => new Response("", { status: 400 }) }, calls),
+      cache: null,
+    });
+    await ask("/search?provider=off&q=oat");
+    expect(calls).toHaveLength(1);
+  });
+});

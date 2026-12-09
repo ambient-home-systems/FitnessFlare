@@ -47,15 +47,15 @@ export function userAgent(contact: string | undefined): string {
   return trimmed ? `FitnessFlare/1.0 (${trimmed})` : "FitnessFlare/1.0";
 }
 
-/** A provider's JSON, or `ProviderUnavailable` for anything else: an error, a timeout, a 5xx. */
-export async function getJson(
-  ctx: ProviderContext,
-  url: string,
-  headers: Record<string, string> = {},
-) {
-  let response: Response;
+/** Statuses that say a provider is busy for a moment, not that the request was wrong. */
+const BUSY = new Set([502, 503, 504]);
+
+/** How long to wait before asking a busy provider once more. */
+export const RETRY_AFTER_MS = 400;
+
+async function ask(ctx: ProviderContext, url: string, headers: Record<string, string>) {
   try {
-    response = await ctx.fetch(url, {
+    return await ctx.fetch(url, {
       headers: { "User-Agent": ctx.userAgent, Accept: "application/json", ...headers },
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
@@ -63,6 +63,24 @@ export async function getJson(
     throw new ProviderUnavailable(
       error instanceof Error && error.name === "TimeoutError" ? "timed out" : "no answer",
     );
+  }
+}
+
+/**
+ * A provider's JSON, or `ProviderUnavailable` for anything else: an error, a
+ * timeout, a 5xx. A provider that answers busy (502, 503, 504) is asked once
+ * more after a short wait: Open Food Facts' search often answers 503 to the
+ * first request and the same search a moment later (found at the T1.24 gate).
+ */
+export async function getJson(
+  ctx: ProviderContext,
+  url: string,
+  headers: Record<string, string> = {},
+) {
+  let response = await ask(ctx, url, headers);
+  if (BUSY.has(response.status)) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    response = await ask(ctx, url, headers);
   }
   if (response.status === 404) return null;
   if (!response.ok) throw new ProviderUnavailable(`HTTP ${response.status}`);
