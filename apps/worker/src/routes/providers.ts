@@ -17,6 +17,7 @@ import {
   type ProviderContext,
   type ProviderSource,
   ProviderUnavailable,
+  runtimeFetch,
   userAgent,
 } from "../providers/shared";
 import { usda } from "../providers/usda";
@@ -52,7 +53,7 @@ async function contextFor(c: Context<AppEnv>): Promise<ProviderContext> {
       )
     : { usdaKey: null, contact: null };
   return {
-    fetch: deps.fetch ?? fetch,
+    fetch: deps.fetch ?? runtimeFetch,
     userAgent: userAgent(inApp.contact ?? undefined),
     usdaKey: inApp.usdaKey ?? undefined,
   };

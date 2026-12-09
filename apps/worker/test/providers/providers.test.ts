@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { ProviderFoodsResponse } from "@fitnessflare/schema";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { mapProduct } from "../../src/providers/openFoodFacts";
-import { userAgent } from "../../src/providers/shared";
+import { runtimeFetch, userAgent } from "../../src/providers/shared";
 import { mapUsdaFood } from "../../src/providers/usda";
 import { setProviderDeps } from "../../src/routes/providers";
 import { type Cast, seedCast } from "../matrix/cast";
@@ -20,7 +20,10 @@ beforeAll(async () => {
   cast = await seedCast("providers");
 });
 
-afterEach(() => setProviderDeps({}));
+afterEach(() => {
+  setProviderDeps({});
+  vi.unstubAllGlobals();
+});
 
 describe("Open Food Facts' products", () => {
   it("map per 100 g, sodium from grams to milligrams, and leave out what is not stated", () => {
@@ -233,5 +236,33 @@ describe("searching online", () => {
     });
     const none = ProviderFoodsResponse.parse(await (await ask("/barcode/5012345678917")).json());
     expect(none).toEqual({ provider: "off", status: "ok", foods: [] });
+  });
+});
+
+// On production every search answered "unavailable" at once: Workers refuses
+// its global fetch called as a method of another object, and the providers
+// call `ctx.fetch(...)`. These run with no fetch handed in, as the Worker does.
+describe("the runtime's fetch", () => {
+  it("can be called as a method of the provider context", async () => {
+    const ctx = { fetch: runtimeFetch };
+    const outcome = await ctx.fetch("https://example.invalid/").then(
+      () => "answered",
+      (error: unknown) => String(error),
+    );
+    expect(outcome).not.toMatch(/Illegal invocation/);
+  });
+
+  it("is what a search uses when no fetch is handed in", async () => {
+    // The runtime's rule, imitated: a fetch called with another `this` is refused.
+    vi.stubGlobal("fetch", function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Illegal invocation: function called with incorrect `this` reference");
+      }
+      return Promise.resolve(offSearch());
+    });
+    setProviderDeps({ cache: null });
+    const off = ProviderFoodsResponse.parse(await (await ask("/search?provider=off&q=oat")).json());
+    expect(off.status).toBe("ok");
+    expect(off.foods.length).toBeGreaterThan(0);
   });
 });
