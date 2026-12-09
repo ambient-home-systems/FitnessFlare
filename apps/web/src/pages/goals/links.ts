@@ -8,6 +8,11 @@ export const goalsLinks = {
   newPreset: { to: "/goals/presets/new" },
   plan: { to: "/goals/plan" },
   calc: { to: "/goals/calculation" },
-  /** The member's details, under More (T1.20). */
-  profile: { to: "/more/profile" },
+  /**
+   * Where Today's "Set up your profile" and Goals' "Add them" lead: the
+   * first-run profile, the one screen that asks for everything the target
+   * needs, weight included. More, Profile has no weight field, so a member
+   * who skipped weight at first run could not finish there (T1.24).
+   */
+  profile: { to: "/welcome/profile" },
 };

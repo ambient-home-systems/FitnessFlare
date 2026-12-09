@@ -266,3 +266,23 @@ describe("the Goal row (T1.22)", () => {
     expect(screen.queryByRole("button", { name: /^Goal/ })).toBeNull();
   });
 });
+
+describe("no target yet (T1.24)", () => {
+  it("leads to the first-run profile, which asks for the weight the target needs", async () => {
+    // A profile with no weight and no typed goal: the gate found More, Profile
+    // could not finish it, as it has no weight field.
+    const day = dayOf(alexMe.member.id, "Porridge oats");
+    const noTarget: DayResponse = {
+      ...day,
+      goal: {
+        ...day.goal,
+        values: NEW_MEMBER_GOAL,
+        energy: { ...day.goal.energy, typed: null, target: null, setBy: null },
+      },
+    };
+    stubApi(answersFor(alexMe, () => ok(noTarget)));
+    await renderAt(`/today?date=${DATE}`);
+    const link = await screen.findByRole("link", { name: strings.today.energy.setUpProfile });
+    expect(link.getAttribute("href")).toBe("/welcome/profile");
+  });
+});
