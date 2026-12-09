@@ -13,6 +13,13 @@ export type ProviderContext = {
   usdaKey?: string | undefined;
 };
 
+/**
+ * The runtime's own fetch, called as a plain function. Workers refuses its
+ * global `fetch` called as a method of another object ("Illegal invocation"),
+ * which `ctx.fetch(...)` would be, so the context holds this wrapper.
+ */
+export const runtimeFetch: Fetch = (input, init) => fetch(input, init);
+
 /** How long a provider's answer is waited for: one that does not answer in time is down. */
 export const PROVIDER_TIMEOUT_MS = 8000;
 
