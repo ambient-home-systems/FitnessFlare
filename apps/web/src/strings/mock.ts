@@ -88,7 +88,8 @@ export const mockStrings = {
     },
     unitsSettings: {
       name: "Units, under More",
-      detail: "Body weight, height, water, energy, the week and dates. New in T1.5.",
+      detail:
+        "Body weight, height, water, energy, the week and dates; tape, temperature and glucose added in T2.10. New in T1.5.",
     },
     mealTypesSettings: {
       name: "Meal types, under More",
@@ -187,6 +188,36 @@ export const mockStrings = {
       name: "What to show, under More",
       detail:
         "The eight Check-in rows, their order, and what Measurements, Vitals and Fasting open to. New in T2.9.",
+    },
+    fasting: {
+      name: "Fasting",
+      detail:
+        "Starting a fast, a fast under way and past its target, ending and changing it, and every fast. New in T2.10.",
+    },
+    mood: {
+      name: "Mood",
+      detail:
+        "Mood and energy in words, tags, a note and the time; a day's entries and every entry. New in T2.10.",
+    },
+    mindfulness: {
+      name: "Mindfulness",
+      detail:
+        "A session typed in, the plain timer from start to save, and every session. New in T2.10.",
+    },
+    sleep: {
+      name: "Sleep",
+      detail:
+        "The sleep sheet, a night with stages and one without, and every sleep by the day woken. New in T2.10.",
+    },
+    photos: {
+      name: "Progress photos",
+      detail:
+        "A day's three poses, sending, a photo opened, all photos and comparing two days. New in T2.10.",
+    },
+    moodTags: {
+      name: "Mood tags, under More",
+      detail:
+        "The member's tags: rename, reorder, remove, the starting list, at the cap. New in T2.10.",
     },
     categories: {
       name: "Measurement categories, under More",
@@ -608,8 +639,14 @@ export const mockStrings = {
       offline: ["Offline", "No connection: Save waits."],
     },
     unitsSettings: {
-      us: ["A new member's", "The US set: pounds, feet and inches, fluid ounces, kilocalories."],
-      metric: ["Metric and kJ", "Kilograms, centimetres, millilitres and kilojoules."],
+      us: [
+        "A new member's",
+        "The US set: pounds, feet and inches, fluid ounces, kilocalories; inches, °F and mg/dL.",
+      ],
+      metric: [
+        "Metric and kJ",
+        "Kilograms, centimetres, millilitres and kilojoules; centimetres, °C and mmol/L.",
+      ],
       saving: ["Saving", "Save pressed and waiting."],
       offline: ["Offline", "No connection: Save waits."],
     },
@@ -815,6 +852,153 @@ export const mockStrings = {
       ],
       invalid: ["Unusable", "The link is expired, used, or replaced."],
       offline: ["Offline", "No connection: nothing can be saved until it is back."],
+    },
+    fasting: {
+      start: ["Start a fast", "The start sheet on Today: now, and Alex's usual 16 h target."],
+      "start-earlier": ["Started earlier", "Begun at 20:30 last night, typed as a local time."],
+      "start-other": ["Other target", "A target typed in whole hours: 36 h."],
+      "start-none": ["No target", "A fast with no target: it counts, with no bar."],
+      "start-later": [
+        "Later than now",
+        "A start time after now is refused: nothing in Check-in is logged ahead.",
+      ],
+      already: [
+        "Already under way",
+        "Start pressed with a fast open, as from a second phone: the open one is shown.",
+      ],
+      "in-progress": ["Under way", "13 h 20 min of 16 h, worked out from the start time."],
+      near: ["Near the target", "15 h 50 min of 16 h: it reaches 16 h at 12:50."],
+      "past-target": [
+        "Past the target",
+        "16 h 40 min: target reached at 12:00, and the count goes on.",
+      ],
+      "no-target": ["No target", "The time gone alone, and no bar."],
+      end: ["End fast", "Ending now: its length is shown before it is saved."],
+      "end-earlier": ["Ended earlier", "Ending at 11:30, after the start and before now."],
+      "end-before-start": ["End before start", "An end before the fast began is refused."],
+      change: ["Change", "The start time, the target and a note."],
+      history: [
+        "Every fast",
+        "The newest first, each with its length and target; one short of it, and none marked failed.",
+      ],
+      "history-empty": ["No fasts", "Nothing yet, and Add a past fast."],
+      "add-past": ["Add a past fast", "A start and an end, typed afterwards."],
+      "history-error": [
+        "Did not load",
+        "The fasts did not arrive: the screen says so and offers to try again.",
+      ],
+      "under-18": ["Under 18", "Sam: fasting is listed and not offered, with the one line."],
+      offline: ["Offline", "The count goes on; End fast and Change are turned off."],
+    },
+    mood: {
+      empty: ["Empty", "The mood sheet on today, with no entries yet."],
+      "mood-only": ["Only a mood", "Good chosen, nothing else: that is enough to save."],
+      everything: ["Everything", "Mood, energy, two tags and a note."],
+      nothing: ["Nothing chosen", "Save pressed with nothing: an entry needs at least one part."],
+      three: ["Three entries", "A new entry, with the day's three under the form."],
+      opened: [
+        "An entry opened",
+        "The 12:20 entry carries Gym, a tag since renamed: it keeps the word.",
+      ],
+      "tags-cap": ["Ten tags", "Ten tags on one entry: the rest are turned off."],
+      "other-day": ["Another day", "Saturday: the time is asked for."],
+      history: [
+        "Every entry",
+        "By day, the newest first, each with its time, words, tags and note.",
+      ],
+      "history-empty": ["No entries", "Nothing logged yet."],
+      offline: ["Offline", "No connection: Save is turned off."],
+    },
+    moodTags: {
+      list: ["Alex's tags", "Ten tags, one of Alex's own, in Alex's order."],
+      starting: ["A new member's", "The ten FitnessFlare starts with."],
+      empty: ["None", "Every tag removed: add one or use the starting list."],
+      "at-cap": ["At the cap", "Thirty tags: adding is turned off until one is removed."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed: the list stays as changed."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
+    mindfulness: {
+      typing: ["Typing a session", "The sheet on today, with the day's two sessions under it."],
+      opened: ["A session opened", "The 12:00 breathing session, to change or delete."],
+      range: ["Out of range", "Zero minutes: a session is 1 to 1,440."],
+      "other-day": ["Another day", "Saturday: the start time is asked for, and no timer."],
+      timer: ["Timer, before", "A length of 10 minutes, the kind, and the tone."],
+      "timer-cannot": [
+        "Timer, on a phone that cannot",
+        "Where the tone or keeping the screen awake does not work, the timer says so first.",
+      ],
+      "tone-off": ["Tone off", "No sound: the screen alone says when it is done."],
+      running: ["Running", "4:12 gone and 5:48 left of 10 minutes: Pause and End, nothing else."],
+      "running-open": ["No set length", "7:40 gone, and no time left shown."],
+      paused: ["Paused", "Stopped at 4:12, with Resume."],
+      "found-again": [
+        "Found again",
+        "The app was left and opened again: the timer was still running.",
+      ],
+      done: ["Done", "10 minutes reached: the session filled in, to add a note and save."],
+      short: ["Under a minute", "Ended at 0:40: save 1 minute or discard."],
+      "save-failed": ["Could not save", "The save failed: the session is still here."],
+      waiting: ["Waiting to save", "No connection: the timed session waits on this screen."],
+      history: ["Every session", "By day, the newest first, each with its time, length and kind."],
+      "history-empty": ["No sessions", "Nothing logged yet."],
+      offline: ["Offline", "No connection: the sheet's Save is turned off."],
+    },
+    sleep: {
+      first: ["A first sleep", "The sheet on today, starting at 23:00 and 07:00."],
+      "last-times": ["Last session's times", "Starting at 23:10 and 06:50, as the last session."],
+      nap: ["A nap", "11:30 to 12:10 today: a session of its own."],
+      "wake-before": ["Wake before bed", "A wake time before the bedtime is refused."],
+      "too-long": ["Over 24 hours", "A day typed wrong: a sleep is at most 24 hours."],
+      overlap: [
+        "An overlap",
+        "It overlaps last night's sleep: it says which, and can still be saved.",
+      ],
+      "night-stages": [
+        "A night with stages",
+        "From an import: time asleep and awake, each stage's minutes, the strip and its table.",
+      ],
+      "night-plain": ["A night without", "Typed: its times, its length and Change."],
+      "change-stages": [
+        "Changing a night with stages",
+        "Bedtime moved: the sheet says the stages will be removed.",
+      ],
+      "two-sessions": ["A day with two", "Sunday's nap opened, with the night before it listed."],
+      history: [
+        "Every sleep",
+        "By the day woken, the newest first; Sunday's two sessions with their total.",
+      ],
+      "history-empty": ["No sleep", "Nothing logged yet."],
+      offline: ["Offline", "No connection: Save is turned off."],
+    },
+    photos: {
+      none: ["None", "A day with no photos: three places, each with Add."],
+      one: ["One of three", "Front added; side and back still empty."],
+      all: ["All three", "Front, side and back."],
+      sending: ["Sending", "The side photo at 45%, with Cancel."],
+      "send-failed": [
+        "Could not send",
+        "The place is empty again, with what went wrong and Try again.",
+      ],
+      "wrong-type": [
+        "A type not taken",
+        "A file that is not a photo: the place says which kinds are taken.",
+      ],
+      "too-large": ["Too large", "A photo over the size limit."],
+      opened: ["A photo opened", "Across the screen, with Replace and Delete."],
+      "replace-ask": ["Replace, asking", "The old photo cannot be brought back, so it asks first."],
+      "delete-ask": ["Delete, asking", "No Undo here: it asks first."],
+      "all-photos": [
+        "All photos",
+        "The days with photos, the newest first, small copies in pose order.",
+      ],
+      "all-empty": ["No photos", "Nothing yet."],
+      compare: ["Compare", "Front, the first day and the latest, side by side at the same size."],
+      "compare-one": ["Only one day", "One day has the pose: nothing to compare yet."],
+      offline: [
+        "Offline",
+        "Photos are never saved on the phone: one card says they need a connection.",
+      ],
     },
     checkIn: {
       usual: [

@@ -307,3 +307,70 @@ export function rowValue(day: CheckInDay, thing: CheckInThing): string | null {
       return day.photos.count > 0 ? t.card.photosOf(day.photos.count) : null;
   }
 }
+
+// Moments and the phone's local times (§18.2): a fast and a sleep are typed
+// as local times and stored as moments; a length is always between moments.
+
+const PARTS = new Map<string, Intl.DateTimeFormat>();
+
+/** A moment as the phone's local date and time in a zone: "2026-11-29T23:10". */
+export function localOf(moment: string, timeZone: string): string {
+  let format = PARTS.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    PARTS.set(timeZone, format);
+  }
+  const part = Object.fromEntries(
+    format.formatToParts(new Date(moment)).map((p) => [p.type, p.value]),
+  );
+  return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}`;
+}
+
+/**
+ * The moment a local date and time names in a zone. A time a clock change
+ * skips is moved on by the change; one it repeats is the first of the two.
+ */
+export function momentOf(local: string, timeZone: string): string {
+  const asUtc = Date.parse(`${local}:00Z`);
+  const offset = (at: number) =>
+    Date.parse(`${localOf(new Date(at).toISOString(), timeZone)}:00Z`) - at;
+  const first = asUtc - offset(asUtc);
+  const second = asUtc - offset(first);
+  const named = [first, second].filter(
+    (at) => localOf(new Date(at).toISOString(), timeZone) === local,
+  );
+  // No moment names a skipped time: the later guess is the time moved on by the change.
+  const at = named.length > 0 ? Math.min(...named) : Math.max(first, second);
+  return new Date(at).toISOString();
+}
+
+/** The local date of a moment in a zone. */
+export function dateIn(moment: string, timeZone: string): string {
+  return localOf(moment, timeZone).slice(0, 10);
+}
+
+/** A moment as its short day and time: "Sun 29 Nov, 23:10". */
+export function dayTime(moment: string, timeZone: string): string {
+  const local = localOf(moment, timeZone);
+  return t.at(strings.today.shortDay(local.slice(0, 10)), local.slice(11));
+}
+
+/** How far a fast has gone towards its target, from 0 to 1; a fast past it is full. */
+export function fastShare(fast: FastSummary, now: string): number {
+  if (fast.targetHours === null) return 0;
+  return Math.min(1, Math.max(0, fastMinutes(fast, now) / (fast.targetHours * 60)));
+}
+
+/** When a fast reaches its target, as a moment. */
+export function fastTargetAt(fast: FastSummary): string | null {
+  if (fast.targetHours === null) return null;
+  return new Date(Date.parse(fast.startedAt) + fast.targetHours * 3_600_000).toISOString();
+}

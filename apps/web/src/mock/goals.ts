@@ -174,6 +174,9 @@ export const US_UNITS: UnitSettings = {
   height: "ftin",
   weekStart: "sunday",
   dates: "dayMonth",
+  tape: "in",
+  temperature: "f",
+  glucose: "mgdl",
 };
 
 export const METRIC_UNITS: UnitSettings = {
@@ -183,6 +186,9 @@ export const METRIC_UNITS: UnitSettings = {
   height: "cm",
   weekStart: "monday",
   dates: "dayMonth",
+  tape: "cm",
+  temperature: "c",
+  glucose: "mmol",
 };
 
 export const MEAL_TYPES: MealTypeSetting[] = [

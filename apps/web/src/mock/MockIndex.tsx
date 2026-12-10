@@ -49,9 +49,15 @@ const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "checkIn", target: { to: "/mock/check-in" } },
   { key: "checkInSheets", target: { to: "/mock/check-in/sheets" } },
   { key: "checkInHistory", target: { to: "/mock/check-in/history" } },
+  { key: "fasting", target: { to: "/mock/check-in/fasting" } },
+  { key: "mood", target: { to: "/mock/check-in/mood" } },
+  { key: "mindfulness", target: { to: "/mock/check-in/mindfulness" } },
+  { key: "sleep", target: { to: "/mock/check-in/sleep" } },
+  { key: "photos", target: { to: "/mock/check-in/photos" } },
   { key: "placement", target: { to: "/mock/placement" } },
   { key: "whatToShow", target: { to: "/mock/settings/check-in" } },
   { key: "categories", target: { to: "/mock/settings/categories" } },
+  { key: "moodTags", target: { to: "/mock/settings/mood-tags" } },
 ];
 
 /** A card of links to mock screens. */
