@@ -80,6 +80,18 @@ const WRITERS = [
   "saveMeasurementDay",
   "updateCategory",
   "updateMeasurement",
+  "createFast",
+  "deleteFast",
+  "updateFast",
+  "createMoodEntry",
+  "deleteMoodEntry",
+  "updateMoodEntry",
+  "createMindfulSession",
+  "deleteMindfulSession",
+  "updateMindfulSession",
+  "createSleepSession",
+  "deleteSleepSession",
+  "updateSleepSession",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */

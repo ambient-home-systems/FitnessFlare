@@ -14,6 +14,7 @@ import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./da
 import { errorBody, noStore } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
+import { fastRoutes, mindfulRoutes, moodRoutes, sleepRoutes } from "./routes/checkin";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
 import { favouriteRoutes, foodRoutes } from "./routes/foods";
 import {
@@ -105,7 +106,11 @@ export function createApp() {
     .route("/profiles/:profileId/jobs", jobRoutes)
     .route("/profiles/:profileId/measurement-categories", measurementCategoryRoutes)
     .route("/profiles/:profileId/measurements", measurementRoutes)
-    .route("/profiles/:profileId/check-in", checkInRoutes);
+    .route("/profiles/:profileId/check-in", checkInRoutes)
+    .route("/profiles/:profileId/fasts", fastRoutes)
+    .route("/profiles/:profileId/mood-entries", moodRoutes)
+    .route("/profiles/:profileId/mindful-sessions", mindfulRoutes)
+    .route("/profiles/:profileId/sleep-sessions", sleepRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

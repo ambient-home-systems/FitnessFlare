@@ -25,8 +25,13 @@ import {
 } from "@fitnessflare/schema";
 import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, ne, sql } from "drizzle-orm";
 import { IdempotencyKeyTaken, RowMoved } from "../core/errors";
-import { measurementCategories, measurements, profiles, weightEntries } from "../core/schema";
+import { measurementCategories, measurements, weightEntries } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
+import { birthDateOn } from "./checkin";
+import { fastsOnQuery, openFastQuery, toFast } from "./fasts";
+import { mindfulnessOnQuery, toMindfulSession } from "./mindfulness";
+import { moodOnQuery, toMoodEntry } from "./mood";
+import { sleepOnQuery, toSleepSession } from "./sleep";
 import type { CreateResult, UpdateResult } from "./water";
 
 // Measurements (T2.5, Phase 2 plan §5 and §6.1, feature spec §22 and §29.2):
@@ -263,11 +268,8 @@ const READING_PROBLEM: Record<string, string> = {
  */
 async function estimateAllowed(scope: Scope, method: string | null, localDate: string) {
   if (method === null) return true;
-  const profile = await scope
-    .rows(profiles, lte(profiles.effectiveFrom, localDate))
-    .orderBy(desc(profiles.effectiveFrom), desc(profiles.updatedAt))
-    .get();
-  return profile?.birthDate != null && ageOn(profile.birthDate, localDate) >= 18;
+  const birthDate = await birthDateOn(scope, localDate);
+  return birthDate !== null && ageOn(birthDate, localDate) >= 18;
 }
 
 /** Everything a reading must pass before it is written, on its day. */
@@ -569,11 +571,23 @@ export async function saveMeasurementDay(
 /**
  * Everything Check-in shows for a day (Phase 2 plan §5), in one batch of
  * reads: the day's weight and the one before it, the day's readings, the
- * latest reading before the day of each kind taken once a day, and the
- * member's categories.
+ * latest reading before the day of each kind taken once a day, the
+ * member's categories, and (T2.6) the fasts that started on the day, the
+ * open fast, and the day's mood, mindfulness and sleep.
  */
 export async function checkInDay(scope: Scope, localDate: string): Promise<CheckInDayResponse> {
-  const [weightRows, lastWeightRows, readingRows, lastRows, categoryRows] = await scope.read([
+  const [
+    weightRows,
+    lastWeightRows,
+    readingRows,
+    lastRows,
+    categoryRows,
+    fastRows,
+    openRows,
+    moodRows,
+    mindfulRows,
+    sleepRows,
+  ] = await scope.read([
     scope.rows(weightEntries, eq(weightEntries.localDate, localDate)).limit(1),
     scope
       .rows(weightEntries, lt(weightEntries.localDate, localDate))
@@ -582,6 +596,11 @@ export async function checkInDay(scope: Scope, localDate: string): Promise<Check
     dayRows(scope, localDate),
     lastBefore(scope, localDate),
     scope.rows(measurementCategories),
+    fastsOnQuery(scope, localDate),
+    openFastQuery(scope),
+    moodOnQuery(scope, localDate),
+    mindfulnessOnQuery(scope, localDate),
+    sleepOnQuery(scope, localDate),
   ]);
   const categories = new Set(categoryRows.map((row) => row.id));
   return {
@@ -591,6 +610,11 @@ export async function checkInDay(scope: Scope, localDate: string): Promise<Check
     measurements: shown(readingRows, categories).map(toMeasurement),
     last: shown(lastRows as LastReading[], categories),
     categories: sortCategories(categoryRows),
+    fasts: fastRows.map(toFast),
+    openFast: openRows[0] ? toFast(openRows[0]) : null,
+    mood: moodRows.map(toMoodEntry),
+    mindfulness: mindfulRows.map(toMindfulSession),
+    sleep: sleepRows.map(toSleepSession),
   };
 }
 

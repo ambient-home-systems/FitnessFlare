@@ -725,3 +725,115 @@ export const measurements = sqliteTable(
     ),
   ],
 );
+
+/**
+ * A fast (T2.6, Phase 2 plan §5 and §6.3, feature spec §24): a start, an end
+ * and a target in hours. `local_date` is the day it started, as the phone
+ * saw it. `ended_at` is null while it is open, and the partial unique index
+ * keeps one open a member, so two phones starting at once leave one.
+ * `import_job_id` names the import that wrote it (T2.14), with no foreign key.
+ */
+export const fasts = sqliteTable(
+  "fasts",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    startedAt: text("started_at").notNull(),
+    endedAt: text("ended_at"),
+    targetHours: real("target_hours"),
+    note: text("note"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("fasts_member_date_idx").on(table.memberId, table.localDate),
+    uniqueIndex("fasts_member_open_unique").on(table.memberId).where(sql`${table.endedAt} IS NULL`),
+  ],
+);
+
+/**
+ * A mood entry (T2.6, feature spec §25): a time, a mood and an energy level
+ * from 1 to 5, tags as words (a JSON list) and a note, at least one of them.
+ * An entry keeps its tags as words, so changing the member's list changes none.
+ */
+export const moodEntries = sqliteTable(
+  "mood_entries",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    localTime: text("local_time").notNull(),
+    mood: integer("mood"),
+    energy: integer("energy"),
+    tags: text("tags").notNull().default("[]"),
+    note: text("note"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("mood_entries_member_date_idx").on(table.memberId, table.localDate)],
+);
+
+/**
+ * A mindfulness session (T2.6, feature spec §26): minutes, a kind checked by
+ * the shared schema, the time it started and a note.
+ */
+export const mindfulSessions = sqliteTable(
+  "mindful_sessions",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    localTime: text("local_time").notNull(),
+    minutes: real("minutes").notNull(),
+    kind: text("kind").notNull(),
+    note: text("note"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("mindful_sessions_member_date_idx").on(table.memberId, table.localDate)],
+);
+
+/**
+ * A sleep session (T2.6, Phase 2 plan §6.5, feature spec §27): a bedtime and
+ * a wake time, on the day the member woke (`local_date`). The summary
+ * minutes and the stages (a JSON list of spans) come only from an import;
+ * the summaries let Trends sum in SQL, and the spans are drawn on a night's
+ * own screen. Changing either time removes them.
+ */
+export const sleepSessions = sqliteTable(
+  "sleep_sessions",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    startedAt: text("started_at").notNull(),
+    endedAt: text("ended_at").notNull(),
+    asleepMinutes: real("asleep_minutes"),
+    awakeMinutes: real("awake_minutes"),
+    lightMinutes: real("light_minutes"),
+    deepMinutes: real("deep_minutes"),
+    remMinutes: real("rem_minutes"),
+    stages: text("stages"),
+    note: text("note"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("sleep_sessions_member_date_idx").on(table.memberId, table.localDate)],
+);
