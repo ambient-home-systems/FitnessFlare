@@ -2,7 +2,7 @@
 
 10 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md), whose authorization layer, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 2 section this replaces. This document turns Phase 2 into buildable work.
 
-**Status: approved, then amended for a fresh start.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). Later that day the owner said the household never got the old instance to work well enough to use, so there is no history to bring over, and chose to start fresh ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This amendment takes out the history import, the ten sampled dates and the move, keeps the CSV importers, and proposes a new gate in [section 10](#10-the-gate). **The new gate and decisions 13 to 15 wait for the owner's approval; nothing else is reopened.** T2.0 is done, T2.1, T2.15, T2.24 and T2.26 are dropped, and T2.2, T2.3 and T2.4 are in hand. Phase 1's gate passed on 10 Dec 2026.
+**Status: approved, then amended for a fresh start.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). Later that day the owner said the household never got the old instance to work well enough to use, so there is no history to bring over, and chose to start fresh ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This amendment takes out the history import, the ten sampled dates and the move, keeps the CSV importers, and proposes a new gate in [section 10](#10-the-gate). The owner decided on 10 Dec 2026 that the app stays on the address it has (decision 15). **The new gate and decisions 13 and 14 wait for the owner's approval; nothing else is reopened.** T2.0 is done, T2.1, T2.15, T2.24 and T2.26 are dropped, and T2.2, T2.3 and T2.4 are in hand. Phase 1's gate passed on 10 Dec 2026.
 
 ## Contents
 
@@ -77,7 +77,7 @@ None reopens a decision. Each is a fact found while planning, with the reading t
 8. **The gate and where it runs.** The owner ran Phase 1's gate on staging. Phase 2's gate ends in the move, which is production taking the old address, so the history has to be in production's database. **Reading:** the import is rehearsed on staging, and the gate is recorded when production holds the history. Decision 2.
 9. **The Phase 1 gate's "without touching the old instance".** If the household has logged here since, some days exist in both places. **Reading:** an import skips a day that already has entries here unless the member says otherwise ([§8.3](#83-review)).
 10. **"Nightly export to R2"** stays in Phase 7 ([conflict 6](implementation-plan.md#conflicts-with-the-build-plan) of the first plan). The export here is a member's own, asked for by them.
-11. **There is no history to import** (the owner, 10 Dec 2026, after approving this plan). The household never got the old instance to work well enough to use, which is why this app is being built. So the build plan's gate for Phase 2 cannot be met: the old instance holds no daily totals worth matching. The owner chose to start fresh. **Reading:** the one-time importer is not built, and nothing is brought from the old instance (the old §8.4, T2.1 and T2.15 go). The ten sampled dates go, and so does the move onto the old instance's address, which was planned as the end of that gate (T2.24 and T2.26 go). The CSV importers stay as [§8](#8-importing) describes them, because a member may still have a file from somewhere else, and this app's own export has to be readable back. Conflict 9's rule stays for any import: a day that already has entries here is skipped unless the member says otherwise. The adaptive target is tried on invented histories instead of an imported one ([§9](#9-the-adaptive-target)). The gate becomes one about this app's own use ([§10](#10-the-gate)), which is the owner's to approve, as are decisions 13 to 15.
+11. **There is no history to import** (the owner, 10 Dec 2026, after approving this plan). The household never got the old instance to work well enough to use, which is why this app is being built. So the build plan's gate for Phase 2 cannot be met: the old instance holds no daily totals worth matching. The owner chose to start fresh. **Reading:** the one-time importer is not built, and nothing is brought from the old instance (the old §8.4, T2.1 and T2.15 go). The ten sampled dates go, and so does the move onto the old instance's address, which was planned as the end of that gate (T2.24 and T2.26 go). The CSV importers stay as [§8](#8-importing) describes them, because a member may still have a file from somewhere else, and this app's own export has to be readable back. Conflict 9's rule stays for any import: a day that already has entries here is skipped unless the member says otherwise. The adaptive target is tried on invented histories instead of an imported one ([§9](#9-the-adaptive-target)). The gate becomes one about this app's own use ([§10](#10-the-gate)), which is the owner's to approve, as is decision 14. The owner has decided decision 15: the app stays on its address.
 
 ## 4. Jobs
 
@@ -292,7 +292,7 @@ This project's own design. The reference product has one; only the idea, that ex
 
 ## 10. The gate
 
-Amended on 10 Dec 2026 ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This section held the ten sampled dates, the order of the import and the move. What follows replaces it, and **waits for the owner's approval** (decisions 13 and 15).
+Amended on 10 Dec 2026 ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This section held the ten sampled dates, the order of the import and the move. What follows replaces it. The gate **waits for the owner's approval** (decision 13); the address is decided (decision 15).
 
 ### 10.1 What the gate is
 
@@ -314,7 +314,7 @@ Not part of the gate: the adaptive target, which has nothing to go on until abou
 
 ### 10.3 The address
 
-**Proposed (decision 15): the app stays on the address it has.** That address was called temporary because the app was to take over the old instance's address after the gate, bringing the household's history with it. With no history to bring, a move would only cost each member a new sign-in, a new passkey and a new install. T2.24 and T2.26 are dropped, and the old instance is the owner's to switch off when they like, outside this repository.
+**Decided by the owner on 10 Dec 2026 (decision 15): the app stays on the address it has.** That address was called temporary because the app was to take over the old instance's address after the gate, bringing the household's history with it. With no history to bring, a move would only cost each member a new sign-in, a new passkey and a new install. T2.24 and T2.26 are dropped, and the old instance is the owner's to switch off when they like, outside this repository.
 
 The address can still change later, to the old one or any other: it is the production hostname secret and a deploy, with nothing in the repository changed. What follows a change of address, whenever it happens:
 
@@ -325,7 +325,7 @@ The address can still change later, to the old one or any other: it is the produ
 
 ## 11. Decisions for the owner
 
-Each has a default. Approving the plan with no other word accepts them. **Decided 10 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions). **Amended the same day** ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)): decisions 1, 3 and 11 no longer have anything to decide, decision 2 follows the new gate, and decisions 13 to 15 are new and **wait for the owner**.
+Each has a default. Approving the plan with no other word accepts them. **Decided 10 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions). **Amended the same day** ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)): decisions 1, 3 and 11 no longer have anything to decide, decision 2 follows the new gate, and decisions 13 to 15 are new. The owner decided 15 that day; **13 and 14 wait for the owner**.
 
 | # | Decision | Default |
 | --- | --- | --- |
@@ -343,7 +343,7 @@ Each has a default. Approving the plan with no other word accepts them. **Decide
 | 12 | **Who builds.** The first plan's split stands unless you say otherwise: this plan, the feature spec and the authorization review by Fable, every other task by Opus | As the first plan |
 | 13 | **The new gate** (proposed 10 Dec 2026), in place of the ten sampled dates: a week of Check-in, Trends reading it back, a file in and undone, and the data out, by one member on a phone with no workaround | As [§10.1](#101-what-the-gate-is) writes it. A shorter week, or fewer kinds of check-in, is yours to say |
 | 14 | **What the adaptive target is tried on**, now that there is no imported history. (a) Invented histories with a known answer before the setting is offered, and your own days once there are eight weeks of them, which does not hold the gate. (b) The setting stays out of the app until it has been tried on your own days | (a) ([§9](#9-the-adaptive-target)). The setting is off unless chosen, and gives nothing until a member has four weeks of days, so nobody is steered by it early either way |
-| 15 | **The address** (proposed 10 Dec 2026). (a) The app stays where it is. (b) It still moves to the old instance's address, as a task after the gate | (a) ([§10.3](#103-the-address)). It can change later by a setting and a deploy |
+| 15 | **The address.** (a) The app stays where it is. (b) It still moves to the old instance's address, as a task after the gate | (a) ([§10.3](#103-the-address)). It can change later by a setting and a deploy. **Decided 10 Dec 2026: (a), the app stays on the address it has** |
 
 Things only the owner can do: give the deploy token leave to manage Queues, and turn on image transformations if the account needs it (T2.3, T2.7); approve the mock screens on a phone (T2.13); look at the adaptive target tried on invented histories (T2.16); the gate (T2.25).
 
@@ -377,7 +377,7 @@ Each task is one pull request with its ID in the title, built by Opus unless the
 | T2.21 | **Importing, export and the adaptive setting** on real data | A file is imported from a phone start to finish; a failed job says why and can be tried again; an export is asked for and downloaded | M | Opus |
 | T2.22 | **End-to-end run and polish.** | The run, in Chromium and WebKit, checks in a week, imports a file and reads Trends; axe finds nothing serious or critical on any new screen in either theme; the load-time guard still passes with Check-in on Today | M | Opus |
 | T2.23 | **Authorization review** of everything since T1.23: `data/`, `auth/`, `src/jobs/`, every new route, the sweep, the photos' addresses, the phone's saved copy | As T1.23. In particular: a queue message cannot be made to run in another member's scope; the sweep cannot be made to read one member's rows into another's; no export holds another member's row | M | Fable |
-| T2.24 | **The move, written out.** Dropped on 10 Dec 2026: the app keeps its address (decision 15, proposed). `docs/operations.md` points at [§10.3](#103-the-address) for what follows a change of address. The ID is not used again | — | — | — |
+| T2.24 | **The move, written out.** Dropped on 10 Dec 2026: the app keeps its address (decision 15). `docs/operations.md` points at [§10.3](#103-the-address) for what follows a change of address. The ID is not used again | — | — | — |
 | T2.25 | **Gate.** One member, the owner unless they name another, does the four steps of [§10.1](#101-what-the-gate-is) on a phone | Recorded in the pull request that closes the phase, with every workaround and what became of it; an issue is opened for the second look at the adaptive target on real days | S | Needs owner |
 | T2.26 | **The move.** Dropped on 10 Dec 2026, with T2.24. The ID is not used again | — | — | — |
 
