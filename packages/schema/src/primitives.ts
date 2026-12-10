@@ -106,6 +106,8 @@ export const Note = z.string().trim().max(LIMITS.noteLength);
 export const FieldIssue = z.object({
   path: z.array(z.union([z.string(), z.number()])),
   message: z.string(),
+  /** What is wrong, as a word a screen can match, where the API has one (T2.5's readings). */
+  code: z.string().optional(),
 });
 export type FieldIssue = z.infer<typeof FieldIssue>;
 

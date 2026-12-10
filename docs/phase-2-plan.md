@@ -185,6 +185,37 @@ Rules the tables depend on:
 - `LIMITS` gains the caps of the list above, the feature spec's tag list and tag length, a custom unit label (12) and custom text (200), and the CSV reader's two. A fast's target (1 to 168 hours), a fast's length (30 days) and a mindfulness session (1 to 1,440 minutes) are in `checkin.ts`, from the same table.
 - The fixtures gain `alexTransfer`, a few invented days of every file, and `alexWaterCsvByHand`, a file written as another program might.
 
+**As built (T2.5, 10 Dec 2026): measurements on the server.** One migration (`measurements`).
+
+- **`measurement_categories`** and **`measurements`** as the table above says, both private (`{ owner: "member_id" }`), with their matrix cases. The repository is `apps/worker/src/data/repos/measurements.ts`; the routes are `src/routes/measurements.ts`.
+- **A reading is checked** by the shared package's `checkReading()` or `checkCustomReading()` before anything is written. A refusal is 422 `invalid_reading` with an issue for each problem, its `code` the shared package's word (`valueNeeded`, `pairOrder` and so on) and its path the field. `FieldIssue` gains an optional `code` for this.
+- **Once a day**: saving a kind taken once a day on a day that has one replaces it in place and keeps its ID (200, as weight does); several a day adds a reading, at most `LIMITS.readingsPerKindPerDay` (`day_full`). Moving a once-a-day reading to a day that has one is 409 `day_taken`.
+- **Undo** sends the deleted reading again with its own ID; a delete removes the row, so the create makes it again.
+- **Not logged ahead** (feature spec §18.2): a reading, the sheet's Save and a weight on a day more than one day after the server's UTC date are refused, 422 `day_ahead` (`isAhead()` in `measurements.ts`).
+- **A body fat estimate** (a reading with a `method`) is refused, 422 `estimate_not_offered`, unless the profile in force on the day has a birth date and the member is 18 by then. A typed figure is anyone's. Only body fat takes a method. The server stores the estimate the phone worked out with `estimateBodyFat()`; it does not work it out again.
+- **Categories**: at most 30, archived ones counted; the unit is a label of at most 12 characters (`LIMITS.customUnitLength`) and a text reading at most 200 (`LIMITS.customTextLength`). An archived category keeps its readings, which can be changed, and takes no new ones (`category_archived`). A deleted category's readings stay stored and are read as none; a new one in it is `unknown_category`, as is another member's category and one never made.
+- **The sheet's Save** is one batch with an `Idempotency-Key`: each kind set (once a day only, else `not_once_a_day`) replaces the day's reading with `updateOrFail()` or is made with the ID given, and each ID in `remove` is deleted. A reading changed between the read and the write fails the batch, and the answer is 409 `version_conflict` with the day's readings.
+- **`GET /check-in/:date`** is one batch of reads: the day's weight, the latest weight before it, the day's readings, the member's categories, and for each kind taken once a day its latest reading before the day. That last is the first use of `scope.query()`: a window (`row_number()` over each kind) on the profile's own rows, held to the profile by `own()`, with its matrix case in `test/measurements/measurements.test.ts`.
+- **Body fat reaches `energyTarget()`**: the day view reads the latest body fat on or before the day in its batch, so Katch-McArdle and Cunningham give a target once one exists, and a day before it is unchanged. The day view's shape is unchanged. The Calculation screen still works its breakdown out with no body fat, and says a figure arrives later, until T2.18 connects Check-in.
+- **Weight history** needed no new route: `GET /weight-entries?from&to`, and `PATCH` and `DELETE` on an earlier day's weight, were built in T1.7.
+- **Not yet built, for the task that first shows them**: the member's choice of the tape, temperature and glucose units and of which rows and kinds Check-in shows, in `member_settings.settings` (feature spec §18.3 and §29.1). No screen reads them before T2.9's mocks, and adding them changes what a stored settings row must hold and the phone's saved copy, so they go with the first screen that does.
+
+API as built:
+
+| Route | Does |
+| --- | --- |
+| `GET /profiles/:profileId/measurement-categories` | The member's categories, archived ones included, in their order |
+| `POST /profiles/:profileId/measurement-categories` | Makes one with the client's ID; at most 30 (`too_many`) |
+| `PATCH /profiles/:profileId/measurement-categories/:id` | The name, the order, archived; naming the version read |
+| `DELETE /profiles/:profileId/measurement-categories/:id` | Deletes it; its readings stay stored, unread |
+| `GET /profiles/:profileId/measurement-categories/:id/readings` | `{ count }`, asked before deleting one |
+| `GET /profiles/:profileId/measurements?kind&from&to` | One kind's readings between two days, newest first |
+| `POST /profiles/:profileId/measurements` | One reading, with the client's ID: 201 made, 200 replaced (once a day) or sent again |
+| `POST /profiles/:profileId/measurements/days/:date` | The measurements sheet's Save, with an `Idempotency-Key`: `{ set, remove }`, all or nothing |
+| `PATCH /profiles/:profileId/measurements/:id` | The values (sent whole), the day, the time or the note, naming the version read |
+| `DELETE /profiles/:profileId/measurements/:id` | Deletes a reading |
+| `GET /profiles/:profileId/check-in/:date` | The day's weight and the one before it, the day's readings, the last reading of each once-a-day kind, the categories |
+
 The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-planned): every route under `/api/v1/profiles/:profileId/`, declared with `profileRoute(table, access)`, with its row in the matrix's route table and a probe in `cross.test.ts` where it takes an ID. Each task adds its rows to an "API as built" table in this document. The one read that joins the new tables to Today is `GET /check-in/:date`: everything Check-in shows for a day, in one batch of reads. The day view's own shape does not change, so the phone's saved copy of a day stays good.
 
 ## 6. Check-in

@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { addDays, LocalDate, LocalTime } from "./dates";
 import { Id } from "./id";
-import { LIMITS } from "./primitives";
+import { LIMITS, Name, Note, Timestamp } from "./primitives";
+import { WeightEntry } from "./profile";
 
 /*
  * Measurement kinds (Phase 2 plan §5 and §6.1 to §6.2; built in T2.4): every
@@ -414,3 +416,191 @@ export function checkCustomReading(
   if (values.method !== null) out.push("methodNotTaken");
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// The API (T2.5): categories, readings and a day of Check-in.
+
+/** The latest day a check-in row may be logged on, from the server's clock (feature spec §18.2). */
+export function latestCheckInDay(now: Date): LocalDate {
+  // No time zone is more than a day ahead of UTC, so a day after the UTC
+  // date is the furthest any phone's today can honestly be.
+  return addDays(now.toISOString().slice(0, 10), 1);
+}
+
+/** True when a check-in row on this day would be logged ahead (feature spec §18.2). */
+export function isAhead(localDate: LocalDate, now: Date): boolean {
+  return localDate > latestCheckInDay(now);
+}
+
+/** A custom category's unit: a label the member types, which may be empty. */
+export const CategoryUnit = z.string().trim().max(LIMITS.customUnitLength);
+
+/** A member's own thing to measure (feature spec §29.2). */
+export const MeasurementCategory = z.object({
+  id: Id,
+  /** `custom:<id>`: the kind its readings carry. */
+  kind: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  valueType: CategoryValueType,
+  perDay: PerDay,
+  sort: z.number().int(),
+  archived: z.boolean(),
+  version: z.number().int(),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+});
+export type MeasurementCategory = z.infer<typeof MeasurementCategory>;
+
+export const MeasurementCategoriesResponse = z.object({
+  categories: z.array(MeasurementCategory),
+});
+export type MeasurementCategoriesResponse = z.infer<typeof MeasurementCategoriesResponse>;
+
+export const MeasurementCategoryResponse = z.object({ category: MeasurementCategory });
+export type MeasurementCategoryResponse = z.infer<typeof MeasurementCategoryResponse>;
+
+/** `POST /measurement-categories` with the client's ID. The unit, type and per-day are set here for good. */
+export const CreateMeasurementCategoryRequest = z
+  .object({
+    id: Id,
+    name: Name,
+    unit: CategoryUnit,
+    valueType: CategoryValueType,
+    perDay: PerDay,
+    sort: z.number().int().min(0).max(1000),
+  })
+  .strict();
+export type CreateMeasurementCategoryRequest = z.infer<typeof CreateMeasurementCategoryRequest>;
+
+/** `PATCH /measurement-categories/:id`: the name, the order, archived. Nothing else changes. */
+export const UpdateMeasurementCategoryRequest = z
+  .object({
+    version: z.number().int().positive(),
+    name: Name.optional(),
+    sort: z.number().int().min(0).max(1000).optional(),
+    archived: z.boolean().optional(),
+  })
+  .strict();
+export type UpdateMeasurementCategoryRequest = z.infer<typeof UpdateMeasurementCategoryRequest>;
+
+/** A custom category's text reading. */
+export const ReadingText = z.string().trim().min(1).max(LIMITS.customTextLength);
+
+/** A reading, as the API gives it. Values are in the kind's stored unit. */
+export const Measurement = z.object({
+  id: Id,
+  localDate: LocalDate,
+  localTime: LocalTime.nullable(),
+  kind: z.string(),
+  value: z.number().nullable(),
+  value2: z.number().nullable(),
+  text: z.string().nullable(),
+  method: BodyFatMethod.nullable(),
+  note: z.string().nullable(),
+  version: z.number().int(),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+});
+export type Measurement = z.infer<typeof Measurement>;
+
+export const MeasurementResponse = z.object({ measurement: Measurement });
+export type MeasurementResponse = z.infer<typeof MeasurementResponse>;
+
+export const MeasurementsResponse = z.object({ measurements: z.array(Measurement) });
+export type MeasurementsResponse = z.infer<typeof MeasurementsResponse>;
+
+/** `GET /measurements`: one kind's readings between two days, both included, newest first. */
+export const MeasurementsQuery = z
+  .object({ kind: MeasurementKind, from: LocalDate, to: LocalDate })
+  .strict();
+export type MeasurementsQuery = z.infer<typeof MeasurementsQuery>;
+
+const readingFields = {
+  value: z.number().nullable().default(null),
+  value2: z.number().nullable().default(null),
+  text: ReadingText.nullable().default(null),
+  method: BodyFatMethod.nullable().default(null),
+};
+
+/**
+ * `POST /measurements` with the client's ID: one reading. A kind taken once a
+ * day replaces that day's reading and keeps its ID; sending a deleted
+ * reading's ID again puts it back (Undo).
+ */
+export const CreateMeasurementRequest = z
+  .object({
+    id: Id,
+    localDate: LocalDate,
+    localTime: LocalTime.nullable().default(null),
+    kind: MeasurementKind,
+    ...readingFields,
+    note: Note.nullable().default(null),
+  })
+  .strict();
+export type CreateMeasurementRequest = z.infer<typeof CreateMeasurementRequest>;
+
+/**
+ * `PATCH /measurements/:id`, naming the version read. The values are sent
+ * whole, so an estimate changed by hand says it is no longer one; the day,
+ * the time and the note only when they change.
+ */
+export const UpdateMeasurementRequest = z
+  .object({
+    version: z.number().int().positive(),
+    localDate: LocalDate.optional(),
+    localTime: LocalTime.nullable().optional(),
+    values: z.object(readingFields).strict().optional(),
+    note: Note.nullable().optional(),
+  })
+  .strict();
+export type UpdateMeasurementRequest = z.infer<typeof UpdateMeasurementRequest>;
+
+/**
+ * `POST /measurements/days/:date`, with an `Idempotency-Key`: the
+ * measurements sheet's Save (feature spec §22.2). Every kind it sets is taken
+ * once a day; each replaces the day's reading of its kind or is made with the
+ * ID given. `remove` names readings to delete. All of it is written, or none.
+ */
+export const SaveMeasurementDayRequest = z
+  .object({
+    set: z
+      .array(z.object({ id: Id, kind: MeasurementKind, ...readingFields }).strict())
+      .max(MEASUREMENT_KINDS.length + LIMITS.measurementCategories),
+    remove: z.array(Id).max(MEASUREMENT_KINDS.length + LIMITS.measurementCategories),
+  })
+  .strict()
+  .refine(
+    (body) => new Set(body.set.map((item) => item.kind)).size === body.set.length,
+    "A kind is there twice",
+  );
+export type SaveMeasurementDayRequest = z.infer<typeof SaveMeasurementDayRequest>;
+
+/** A reading's latest value before a day, for "Last: 34.5 in, 3 Dec" (feature spec §22.2). */
+export const LastReading = z.object({
+  kind: z.string(),
+  localDate: LocalDate,
+  value: z.number().nullable(),
+  value2: z.number().nullable(),
+  text: z.string().nullable(),
+});
+export type LastReading = z.infer<typeof LastReading>;
+
+/**
+ * `GET /check-in/:date`: everything Check-in shows for a day, in one answer
+ * (Phase 2 plan §5). T2.6 and T2.7 add their rows to it.
+ */
+export const CheckInDayResponse = z.object({
+  date: LocalDate,
+  /** The day's weight, or null. */
+  weight: WeightEntry.nullable(),
+  /** The latest weight before the day, for the empty row's "Last:". */
+  lastWeight: WeightEntry.nullable(),
+  /** The day's readings, of every kind, oldest time first. A deleted category's are left out. */
+  measurements: z.array(Measurement),
+  /** For each kind taken once a day, its latest reading before the day. */
+  last: z.array(LastReading),
+  /** The member's categories, archived ones included, in their order. */
+  categories: z.array(MeasurementCategory),
+});
+export type CheckInDayResponse = z.infer<typeof CheckInDayResponse>;

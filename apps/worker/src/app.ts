@@ -29,6 +29,7 @@ import { invitationLookupRoutes } from "./routes/invitations";
 import { jobRoutes } from "./routes/jobs";
 import { meRoutes } from "./routes/me";
 import { mealFavouriteRoutes, mealRoutes } from "./routes/meals";
+import { checkInRoutes, measurementCategoryRoutes, measurementRoutes } from "./routes/measurements";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
 import { providerRoutes } from "./routes/providers";
@@ -101,7 +102,10 @@ export function createApp() {
     .route("/profiles/:profileId/meal-types", mealTypeRoutes)
     .route("/profiles/:profileId/meals", mealRoutes)
     .route("/profiles/:profileId/meal-favorites", mealFavouriteRoutes)
-    .route("/profiles/:profileId/jobs", jobRoutes);
+    .route("/profiles/:profileId/jobs", jobRoutes)
+    .route("/profiles/:profileId/measurement-categories", measurementCategoryRoutes)
+    .route("/profiles/:profileId/measurements", measurementRoutes)
+    .route("/profiles/:profileId/check-in", checkInRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

@@ -35,6 +35,8 @@ const own = {
   nutrient: "",
   preset: "",
   job: "",
+  category: "",
+  measurement: "",
 };
 
 const as = (
@@ -156,6 +158,27 @@ beforeAll(async () => {
       values: VALUES,
     }),
   );
+  own.category = newId();
+  await made(
+    as("owner", "POST", "/measurement-categories", {
+      id: own.category,
+      name: "Owner's grip",
+      unit: "kg",
+      valueType: "number",
+      perDay: "one",
+      sort: 0,
+    }),
+  );
+  own.measurement = newId();
+  await made(
+    as("owner", "POST", "/measurements", {
+      id: own.measurement,
+      localDate: DATE,
+      kind: "waist",
+      value: 86,
+      note: "Owner's waist",
+    }),
+  );
   // Jobs are made by the routes of their kinds (from T2.14): seeded here.
   own.job = newId();
   const at = new Date().toISOString();
@@ -181,6 +204,8 @@ async function ownersRows(): Promise<string[]> {
     "/foods/recent",
     "/meals/recent",
     `/jobs/${own.job}`,
+    "/measurement-categories",
+    `/check-in/${DATE}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -465,6 +490,62 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.job,
     request: (id) => as("otherMember", "POST", `/jobs/${id}/cancel`),
   },
+  {
+    name: "PATCH a measurement category",
+    ref: () => own.category,
+    request: (id) =>
+      as("otherMember", "PATCH", `/measurement-categories/${id}`, { version: 1, archived: true }),
+  },
+  {
+    name: "DELETE a measurement category",
+    ref: () => own.category,
+    request: (id) => as("otherMember", "DELETE", `/measurement-categories/${id}`),
+  },
+  {
+    name: "a category's readings",
+    ref: () => own.category,
+    request: (id) => as("otherMember", "GET", `/measurement-categories/${id}/readings`),
+  },
+  {
+    name: "log into a category",
+    ref: () => own.category,
+    request: (id) =>
+      as("otherMember", "POST", "/measurements", {
+        id: newId(),
+        localDate: day(27),
+        kind: `custom:${id}`,
+        value: 40,
+      }),
+  },
+  {
+    name: "a category's history",
+    ref: () => own.category,
+    request: (id) =>
+      as("otherMember", "GET", `/measurements?kind=custom:${id}&from=2026-01-01&to=2026-12-31`),
+  },
+  {
+    name: "PATCH a measurement",
+    ref: () => own.measurement,
+    request: (id) =>
+      as("otherMember", "PATCH", `/measurements/${id}`, { version: 1, values: { value: 99 } }),
+  },
+  {
+    name: "DELETE a measurement",
+    ref: () => own.measurement,
+    request: (id) => as("otherMember", "DELETE", `/measurements/${id}`),
+  },
+  {
+    name: "remove a measurement from a day",
+    ref: () => own.measurement,
+    request: (id) =>
+      as(
+        "otherMember",
+        "POST",
+        `/measurements/days/${DATE}`,
+        { set: [], remove: [id] },
+        { "Idempotency-Key": newId() },
+      ),
+  },
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -505,6 +586,10 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/custom-nutrients",
       `/goal-presets?date=${DATE}`,
       "/jobs",
+      "/measurement-categories",
+      `/check-in/${DATE}`,
+      `/check-in/${day(28)}`,
+      `/measurements?kind=waist&from=2026-01-01&to=2026-12-31`,
     ];
     for (const path of reads) {
       const text = await (await as("otherMember", "GET", path)).text();

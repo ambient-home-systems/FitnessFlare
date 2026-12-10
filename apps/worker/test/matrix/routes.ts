@@ -182,4 +182,16 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/jobs", "jobs", "read"),
   route("GET", "/jobs/:id", "jobs", "read"),
   route("POST", "/jobs/:id/cancel", "jobs", "write"),
+
+  route("GET", "/measurement-categories", "measurement_categories", "read"),
+  route("POST", "/measurement-categories", "measurement_categories", "write"),
+  route("GET", "/measurement-categories/:id/readings", "measurement_categories", "read"),
+  route("PATCH", "/measurement-categories/:id", "measurement_categories", "write"),
+  route("DELETE", "/measurement-categories/:id", "measurement_categories", "write"),
+  route("GET", "/measurements", "measurements", "read"),
+  route("POST", "/measurements", "measurements", "write"),
+  route("POST", "/measurements/days/:date", "measurements", "write"),
+  route("PATCH", "/measurements/:id", "measurements", "write"),
+  route("DELETE", "/measurements/:id", "measurements", "write"),
+  route("GET", "/check-in/:date", "measurements", "read"),
 ];

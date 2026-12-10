@@ -12,16 +12,19 @@ import { expect } from "vitest";
 import {
   cancelJob,
   createAsset,
+  createCategory,
   createCustomNutrient,
   createDiaryEntry,
   createFood,
   createJob,
   createMeal,
   createMealType,
+  createMeasurement,
   createWaterContainer,
   createWaterEntry,
   deleteAsset,
   deleteCalculation,
+  deleteCategory,
   deleteCustomNutrient,
   deleteDiaryEntry,
   deleteFood,
@@ -29,6 +32,7 @@ import {
   deleteJob,
   deleteMeal,
   deleteMealType,
+  deleteMeasurement,
   deletePlan,
   deleteProfile,
   deleteSettingsRow,
@@ -37,6 +41,7 @@ import {
   deleteWeightEntry,
   getAsset,
   getCalculation,
+  getCategory,
   getCustomNutrient,
   getDiaryEntry,
   getFavourite,
@@ -46,6 +51,7 @@ import {
   getMeal,
   getMealFavourite,
   getMealType,
+  getMeasurement,
   getPlan,
   getPresetRow,
   getProfile,
@@ -56,6 +62,7 @@ import {
   insertSettings,
   listAssets,
   listCalculations,
+  listCategories,
   listCustomNutrients,
   listDiaryEntries,
   listFavourites,
@@ -65,6 +72,7 @@ import {
   listMealFavourites,
   listMeals,
   listMealTypes,
+  listMeasurements,
   listPlans,
   listPresetRows,
   listProfiles,
@@ -85,11 +93,13 @@ import {
   starFood,
   starMeal,
   storeAssetContent,
+  updateCategory,
   updateCustomNutrient,
   updateDiaryEntry,
   updateFood,
   updateMeal,
   updateMealType,
+  updateMeasurement,
   updatePresetRow,
   updateSettingsRow,
   updateWaterContainer,
@@ -557,7 +567,8 @@ export const CASES = {
     get: (scope, id) => getWeightEntry(scope, id),
     async create(scope, id) {
       weightDay += 1;
-      const day = addDays(FIXTURE_DATE, 1000 + weightDay);
+      // In the past: nothing in Check-in is logged ahead (T2.5).
+      const day = addDays(FIXTURE_DATE, -(1000 + weightDay));
       expect(await saveWeightEntry(scope, { id, localDate: day, weightKg: 81 })).toHaveProperty(
         "created",
       );
@@ -767,5 +778,76 @@ export const CASES = {
       await cancelJob(scope, id);
       await deleteJob(scope, id);
     },
+  },
+
+  // T2.5. A member's own categories and readings. Readings here are of a kind
+  // taken several times a day, so any number stand on one day.
+  measurement_categories: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO measurement_categories (id, member_id, name, unit, value_type, per_day, sort, archived, version, created_at, updated_at)
+         VALUES (?, ?, 'Matrix grip', 'kg', 'number', 'one', 0, 0, 1, ?, ?)`,
+      )
+        .bind(id, profileId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listCategories(scope),
+    get: (scope, id) => getCategory(scope, id),
+    async create(scope, id) {
+      const result = await createCategory(scope, {
+        id,
+        name: "Matrix reach",
+        unit: "cm",
+        valueType: "number",
+        perDay: "many",
+        sort: 1,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateCategory(scope, id, { version: 1, archived: true })).toHaveProperty(
+        "updated",
+      );
+    },
+    remove: (scope, id) => deleteCategory(scope, id),
+  },
+
+  measurements: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO measurements (id, member_id, local_date, local_time, kind, value, value2, text, method, note, once_key, import_job_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, '07:30', 'restingHeartRate', 60, NULL, NULL, NULL, NULL, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listMeasurements(scope, "restingHeartRate", "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getMeasurement(scope, id),
+    async create(scope, id) {
+      const result = await createMeasurement(scope, {
+        id,
+        localDate: FIXTURE_DATE,
+        localTime: "08:00",
+        kind: "restingHeartRate",
+        value: 62,
+        value2: null,
+        text: null,
+        method: null,
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateMeasurement(scope, id, {
+        version: 1,
+        values: { value: 58, value2: null, text: null, method: null },
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteMeasurement(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;
