@@ -208,6 +208,13 @@ export function ProfileSettingsScreen({
 export type UnitSettings = TodayUnits & {
   weekStart: "sunday" | "monday";
   dates: "dayMonth" | "monthDay";
+  /**
+   * The three Phase 2 adds (feature spec §18.3). Drawn only when given: the
+   * mock gives them (T2.10), and the page does once Check-in is connected.
+   */
+  tape?: "in" | "cm";
+  temperature?: "f" | "c";
+  glucose?: "mgdl" | "mmol";
 };
 
 export function UnitsScreen({
@@ -230,7 +237,7 @@ export function UnitsScreen({
   ) => (
     <Select
       label={label}
-      value={draft[key]}
+      value={draft[key] ?? ""}
       onChange={(value) => setDraft((d) => ({ ...d, [key]: value }))}
       options={Object.entries(names).map(([value, name]) => ({ value, label: name }))}
     />
@@ -249,6 +256,9 @@ export function UnitsScreen({
           {row("height", u.height, u.heights)}
           {row("water", u.water, u.waters)}
           {row("energy", u.energy, u.energies)}
+          {draft.tape ? row("tape", u.tape, u.tapes) : null}
+          {draft.temperature ? row("temperature", u.temperature, u.temperatures) : null}
+          {draft.glucose ? row("glucose", u.glucose, u.glucoses) : null}
           {row("weekStart", u.weekStart, u.weekStarts)}
           {row("dates", u.dates, u.dateStyles)}
         </div>
