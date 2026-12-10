@@ -1149,7 +1149,7 @@ Questions 1 to 9 and 12 were answered by the owner on 30 Nov 2026 and are record
 7. **Writing offline in Phase 1.** Settled: no; reading only.
 8. **Whose foods a new custom food belongs to.** Settled: visible to the household by default, private by choice.
 9. **The household's devices and services.** Settled: iPhones; Apple Watch; Recipeflare.
-10. **The Phase 2 importer's route** ([conflict 10](#conflicts-with-the-build-plan)). Default: the reference product's own exports first. Answer in the Phase 2 plan.
+10. **The Phase 2 importer's route** ([conflict 10](#conflicts-with-the-build-plan)). Default: the reference product's own exports first. Answer in the Phase 2 plan. **The [Phase 2 plan](phase-2-plan.md) (10 Dec 2026, waiting for the owner) proposes it as its decision 1:** through the exports, with the mapping from their columns made on screen and kept in the install, so the repository names none of them.
 11. **Drizzle 1.0** is still a release candidate, pinned as Recipeflare pins it. Move both repositories together when it is released.
 12. **Passkeys across the change of address.** Settled 30 Nov 2026: a passkey belongs to the app's own host, and members add a passkey again after the move. The owner uses the domain for many things, some with passkeys of their own, so the relying-party ID is never widened to the parent domain.
 13. **The Phase 4 gate.** It asks for two providers syncing unattended for a week, and the household uses none of the device providers on the build plan's list. The Phase 4 plan has to propose a gate that can be met with what the household uses; the owner agreed on 30 Nov 2026 to settle it there. See [later-phases.md](later-phases.md#phase-4--sharing-and-sync).
