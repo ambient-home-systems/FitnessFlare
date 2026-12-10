@@ -201,3 +201,56 @@ export function toStonesAndPounds(
 export function fromStonesAndPounds(stones: number, pounds: number): number {
   return convert(stones * 14 + pounds, "lb", "kg");
 }
+
+// ---------------------------------------------------------------------------
+// Temperature and blood glucose (Phase 2 plan §6.2, T2.4). Neither fits the
+// table above: a temperature scale has its own zero, and glucose's two units
+// differ by the molar mass of the molecule, not by a factor of length or mass.
+// Each is stored in one unit (Celsius, mg/dL) and converted only for display.
+
+export const TEMPERATURE_UNITS = ["c", "f"] as const;
+export const TemperatureUnit = z.enum(TEMPERATURE_UNITS);
+export type TemperatureUnit = z.infer<typeof TemperatureUnit>;
+
+/** A temperature in `from`, expressed in `to`. Unrounded. */
+export function convertTemperature(
+  value: number,
+  from: TemperatureUnit,
+  to: TemperatureUnit,
+): number {
+  if (from === to) return value;
+  return from === "c" ? (value * 9) / 5 + 32 : ((value - 32) * 5) / 9;
+}
+
+export const GLUCOSE_UNITS = ["mgdl", "mmoll"] as const;
+export const GlucoseUnit = z.enum(GLUCOSE_UNITS);
+export type GlucoseUnit = z.infer<typeof GlucoseUnit>;
+
+/**
+ * Milligrams per decilitre in one millimole per litre of glucose: its molar
+ * mass, 180.156 g/mol (C6H12O6 from the IUPAC standard atomic weights of
+ * carbon 12.011, hydrogen 1.008 and oxygen 15.999), divided by ten.
+ */
+export const MGDL_PER_MMOLL = 18.0156;
+
+/** A blood glucose in `from`, expressed in `to`. Unrounded. */
+export function convertGlucose(value: number, from: GlucoseUnit, to: GlucoseUnit): number {
+  if (from === to) return value;
+  return from === "mmoll" ? value * MGDL_PER_MMOLL : value / MGDL_PER_MMOLL;
+}
+
+const READING_DECIMALS = { c: 1, f: 1, mgdl: 0, mmoll: 1 } as const;
+
+/**
+ * A temperature or a glucose in its unit as the screen shows its number:
+ * one decimal place, or none for mg/dL ("36.8", "98.2", "104", "5.8").
+ */
+export function formatReading(value: number, unit: TemperatureUnit | GlucoseUnit): string {
+  const decimals = READING_DECIMALS[unit];
+  let formatter = formatters.get(decimals);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: decimals });
+    formatters.set(decimals, formatter);
+  }
+  return formatter.format(roundTo(value, decimals));
+}
