@@ -11,6 +11,7 @@ goal_sets             private  owner member_id
 idempotency_keys      system
 install_settings      system
 invitations           system
+jobs                  private  owner member_id
 meal_favorites        private  owner member_id
 meal_types            private  owner member_id
 meals                 household  owner owner_member_id  household when visibility = 'household', else its owner alone

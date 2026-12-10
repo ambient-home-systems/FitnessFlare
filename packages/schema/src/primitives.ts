@@ -82,6 +82,8 @@ export const LIMITS = {
    */
   csvCellLength: 100_000,
   csvRecordCells: 1_000,
+  /** Jobs listed at once, newest first (T2.3). */
+  jobsListed: 50,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

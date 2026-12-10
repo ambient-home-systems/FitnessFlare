@@ -20,6 +20,7 @@ import {
   IdempotencyKeyReused,
   IdempotencyKeyTaken,
   NotFound,
+  RowMoved,
 } from "./errors";
 import {
   isIndexPolicy,
@@ -137,8 +138,12 @@ function checkValues(info: ProfileTableInfo, values: Record<string, unknown>) {
 
 type BatchStatement = BatchItem<"sqlite">;
 
-let statementOf: (write: Write) => { scope: Scope; statement: BatchStatement };
-let makeWrite: <R>(scope: Scope, statement: BatchStatement) => Write<R>;
+let statementOf: (write: Write) => {
+  scope: Scope;
+  statement: BatchStatement;
+  failsOn: string | undefined;
+};
+let makeWrite: <R>(scope: Scope, statement: BatchStatement, failsOn?: string) => Write<R>;
 
 /**
  * One statement made by a scope's helper, to be run by that scope's
@@ -148,17 +153,24 @@ let makeWrite: <R>(scope: Scope, statement: BatchStatement) => Write<R>;
 export class Write<R = unknown> {
   readonly #scope: Scope;
   readonly #statement: BatchStatement;
+  /** For `updateOrFail()`: the `table.column` whose NOT NULL failure means the row moved. */
+  readonly #failsOn: string | undefined;
   /** Never set: carries the answer's type. */
   declare readonly answer: R;
 
-  private constructor(scope: Scope, statement: BatchStatement) {
+  private constructor(scope: Scope, statement: BatchStatement, failsOn: string | undefined) {
     this.#scope = scope;
     this.#statement = statement;
+    this.#failsOn = failsOn;
   }
 
   static {
-    statementOf = (write) => ({ scope: write.#scope, statement: write.#statement });
-    makeWrite = (scope, statement) => new Write(scope, statement);
+    statementOf = (write) => ({
+      scope: write.#scope,
+      statement: write.#statement,
+      failsOn: write.#failsOn,
+    });
+    makeWrite = (scope, statement, failsOn) => new Write(scope, statement, failsOn);
   }
 }
 
@@ -365,12 +377,62 @@ export class Scope {
     return makeWrite(this, statement);
   }
 
-  /** Deletes a row of the profile. Deleting one already gone changes nothing. */
-  remove<T extends SQLiteTable>(table: T, id: string): Write<unknown> {
+  /**
+   * Changes a row of the profile as `update()` does, for a write the rest of
+   * its batch depends on: when the row has moved past `version`, the whole
+   * batch fails, `write()` throws `RowMoved`, and nothing in it is written.
+   * A job's stage writes its rows and moves its job on this way (T2.3), so a
+   * stage that runs twice writes once. A row that is not there changes
+   * nothing, as with `update()`.
+   */
+  updateOrFail<T extends SQLiteTable>(
+    table: T,
+    id: string,
+    version: number,
+    values: Partial<Omit<InferInsertModel<T>, ManagedKeys | "id">>,
+  ): Write<InferSelectModel<T>[]> {
+    const info = this.#check(table, "write");
+    const given = values as Record<string, unknown>;
+    checkValues(info, given);
+    if (info.id.key in given) throw new Error(`${info.name}: an update cannot change the ID`);
+    if (info.version === undefined || info.updatedAt === undefined) {
+      throw new Error(`${info.name} is not versioned`);
+    }
+    if (info.owner.column.notNull !== true) {
+      throw new Error(`${info.name}: updateOrFail() needs an owner column that cannot be null`);
+    }
+
+    const statement = this.#orm
+      .update(table as SQLiteTable)
+      // Cast: the caller's values plus the owner, version and time set here.
+      .set({
+        ...given,
+        // SET reads the row as it was. A row still at `version` keeps its
+        // owner; one that has moved on is given none, which NOT NULL refuses,
+        // and the batch fails and rolls back, as `remember()` does.
+        [info.owner.key]:
+          sql`CASE WHEN ${info.version.column} = ${version} THEN ${info.owner.column} ELSE NULL END`,
+        [info.version.key]: sql`${info.version.column} + 1`,
+        [info.updatedAt.key]: new Date().toISOString(),
+      } as never)
+      .where(and(eq(info.id.column, id), this.#own(info)))
+      .returning();
+    return makeWrite(this, statement, `${info.name}.${info.owner.column.name}`);
+  }
+
+  /**
+   * Deletes a row of the profile, if it also meets any further conditions.
+   * Deleting one already gone changes nothing.
+   */
+  remove<T extends SQLiteTable>(
+    table: T,
+    id: string,
+    ...where: (SQL | undefined)[]
+  ): Write<unknown> {
     const info = this.#check(table, "write");
     const statement = this.#orm
       .delete(table as SQLiteTable)
-      .where(and(eq(info.id.column, id), this.#own(info)));
+      .where(and(eq(info.id.column, id), this.#own(info), ...where));
     return makeWrite(this, statement);
   }
 
@@ -460,20 +522,47 @@ export class Scope {
   }
 
   /**
+   * The IDs of the objects kept beside a table's rows in this profile, a
+   * page at a time, for the daily sweep (T2.3). Only this profile's keys are
+   * listed: the prefix is derived from the scope, as every key is. `cursor`
+   * is the previous page's, and is null after the last. Throws `Forbidden`
+   * if the scope may not read the table.
+   */
+  async listObjects<T extends SQLiteTable>(
+    table: T,
+    page: { readonly cursor?: string; readonly limit?: number } = {},
+  ): Promise<{ ids: string[]; cursor: string | null }> {
+    const info = this.#check(table, "read");
+    const prefix = `${info.name}/${this.profileId}/`;
+    const listed = await this.#bucket.list({
+      prefix,
+      limit: page.limit ?? 1000,
+      ...(page.cursor === undefined ? {} : { cursor: page.cursor }),
+    });
+    return {
+      ids: listed.objects.map((object) => object.key.slice(prefix.length)),
+      cursor: listed.truncated ? listed.cursor : null,
+    };
+  }
+
+  /**
    * Runs writes made by this scope's helpers as one batch: one transaction,
    * which rolls back whole if a statement fails (§3.1). Answers what each
    * write answered, in order.
    */
   async write<const W extends readonly [Write, ...Write[]]>(writes: W): Promise<Answers<W>> {
+    const failsOn = new Set<string>();
     const items = writes.map((write) => {
-      const { scope, statement } = statementOf(write);
+      const { scope, statement, failsOn: column } = statementOf(write);
       if (scope !== this) throw new Error("A write belongs to the scope that made it");
+      if (column !== undefined) failsOn.add(column);
       return statement;
     });
     try {
       return (await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]])) as Answers<W>;
     } catch (error) {
       if (takenKey(error)) throw new IdempotencyKeyTaken();
+      if ([...failsOn].some((column) => failedNotNull(error, column))) throw new RowMoved();
       throw error;
     }
   }
@@ -558,10 +647,13 @@ export class Scope {
 
 /** Whether a failed batch failed on a fresh idempotency key (see `remember()`). */
 function takenKey(error: unknown): boolean {
+  return failedNotNull(error, "idempotency_keys.member_id");
+}
+
+/** Whether a failed batch failed on NOT NULL for this `table.column`. */
+function failedNotNull(error: unknown, column: string): boolean {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    if (cause.message.includes("NOT NULL constraint failed: idempotency_keys.member_id")) {
-      return true;
-    }
+    if (cause.message.includes(`NOT NULL constraint failed: ${column}`)) return true;
   }
   return false;
 }
