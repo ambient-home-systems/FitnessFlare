@@ -2,7 +2,7 @@
 
 10 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md), whose authorization layer, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 2 section this replaces. This document turns Phase 2 into buildable work.
 
-**Status: approved.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). T2.0 is done; T2.1 and T2.2 are next, and T2.3 and T2.4 may run beside them. Phase 1's gate passed on 10 Dec 2026.
+**Status: approved, then amended for a fresh start.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). Later that day the owner said the household never got the old instance to work well enough to use, so there is no history to bring over, and chose to start fresh ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This amendment takes out the history import, the ten sampled dates and the move, keeps the CSV importers, and proposes a new gate in [section 10](#10-the-gate). **The new gate and decisions 13 to 15 wait for the owner's approval; nothing else is reopened.** T2.0 is done, T2.1, T2.15, T2.24 and T2.26 are dropped, and T2.2, T2.3 and T2.4 are in hand. Phase 1's gate passed on 10 Dec 2026.
 
 ## Contents
 
@@ -15,7 +15,7 @@
 - [7. Trends, tables and export](#7-trends-tables-and-export)
 - [8. Importing](#8-importing)
 - [9. The adaptive target](#9-the-adaptive-target)
-- [10. The gate and the move](#10-the-gate-and-the-move)
+- [10. The gate](#10-the-gate)
 - [11. Decisions for the owner](#11-decisions-for-the-owner)
 - [12. Task list](#12-task-list)
 - [What was read](#what-was-read)
@@ -35,12 +35,10 @@ From the build plan's scope table and phase table, and the outline:
 | Progress photos | Front, side and back for a day, kept private, compared across days |
 | Reports | Called Trends here: charts over a range, each also as a table, with a comparison against the range before; a CSV download per table; an export of the whole profile |
 | CSV importers | Diary and check-ins, each a job that ends in a review and writes nothing before it |
-| The one-time importer | The household's history from its existing instance, through that product's own exports |
 | Adaptive target | Energy expenditure worked out from logged food and the weight trend, and a measured resting energy, now that weight history exists |
 | Jobs | The first background work: a queue, a dead-letter queue and a daily sweep |
-| The move | The app takes over the old instance's address after the gate |
 
-**Gate (the build plan's):** history from the household's existing instance is loaded, and daily totals match the old instance on ten sampled dates. [Section 10](#10-the-gate-and-the-move) says how the dates are chosen and what counts as a match.
+**Gate (amended 10 Dec 2026, proposed):** the build plan's gate was that history from the household's existing instance is loaded, and daily totals match the old instance on ten sampled dates. There is no such history ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)), so that gate cannot be met as written. In its place: one member checks in for a week on a phone, reads the week back in Trends, brings a file in and takes their data out, with no workaround. [Section 10](#10-the-gate) says it in full. The build plan's table also lists a one-time importer from the existing instance; it is not built.
 
 **Not in Phase 2**, though the reference product's check-in page lists them: oral care and symptoms (Phase 5, with the health modules), anything synced from a wearable (Phase 4, and Apple Health after Phase 7), exercise reports (Phase 3), medication reports (Phase 5). A missing one is not a bug in Phase 2.
 
@@ -61,24 +59,25 @@ Checked on 10 Dec 2026 against the live Cloudflare docs, npm, the household's Re
 | The policy table has three kinds and an index kind; every profile table is private; the callers of `openProfile(`, `systemScope(` and `adminScope(` are listed in `scripts/check-data-access.mjs` | `apps/worker/src/data/core/policy.ts`, that script | Every Phase 2 table is private. Jobs add one named caller of `openProfile(`, which the owner sees in T2.3's pull request |
 | Chart libraries on npm today: `recharts` 3.11.3 (MIT, ten dependencies, a React component per chart part); `d3-scale` 4.0.3 and `d3-shape` 3.2.1 (ISC; arithmetic only, no drawing); `uplot` 1.6.32 (MIT, canvas); `@observablehq/plot` 0.6.19 (ISC, draws outside React) | npm registry | [§7.3](#73-charts) and decision 4 |
 | `fflate` 0.8.4 (MIT, no dependencies) writes a zip as a stream | npm registry | The whole-profile export ([§7.5](#75-the-whole-profile-export)) |
-| The reference product's public pages describe three generic CSV importers and a whole-account CSV export. They do not say what the export holds, and describe no way to import its own export | Its data import and sharing pages, read 10 Dec 2026 | The export has to be looked at before the importer is designed past [§8](#8-importing): T2.1 |
+| The reference product's public pages describe three generic CSV importers and a whole-account CSV export. They do not say what the export holds, and describe no way to import its own export | Its data import and sharing pages, read 10 Dec 2026 | It mattered to the history import, which is dropped ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). The importers of [§8](#8-importing) read this app's own format or a mapping the member makes, and do not depend on it |
 
-**Not verified, and who checks:** what the old instance's export holds (T2.1, the owner's file); HEIC through the Images binding (T2.7); R2 multipart upload in the local simulator (T2.17); how a custom domain moves from one thing to another in the owner's Cloudflare zone (T2.24, in the dashboard).
+**Not verified, and who checks:** HEIC through the Images binding (T2.7); R2 multipart upload in the local simulator (T2.17).
 
 ## 3. Conflicts with the build plan and the outline
 
-None reopens a decision. Each is a fact found while planning, with the reading this plan takes so that the owner can object.
+None reopens a decision. Each is a fact found while planning, with the reading this plan takes so that the owner can object. Conflicts 1, 2 and 8 are left as they were written on 10 Dec 2026 and no longer apply: conflict 11, found after the plan was approved, replaces them.
 
-1. **"One-time importer from the existing SparkyFitness database."** Reading that database means writing code against its table and column names, which this project's licensing rule forbids opening. **Reading:** the history comes through that product's own documented exports, which each member downloads from their own account ([conflict 10](implementation-plan.md#conflicts-with-the-build-plan) of the first plan, and its question 10). [Section 8.4](#84-the-history-import) goes one step further: this repository never names a column of that export either. Decision 1.
+1. **"One-time importer from the existing SparkyFitness database."** Reading that database means writing code against its table and column names, which this project's licensing rule forbids opening. **Reading:** the history comes through that product's own documented exports, which each member downloads from their own account ([conflict 10](implementation-plan.md#conflicts-with-the-build-plan) of the first plan, and its question 10). [Section 8.4](#84-no-history-import) goes one step further: this repository never names a column of that export either. Decision 1.
 2. **Nobody opens another member's profile** (the owner's decision of 1 Dec 2026). So nobody, the owner included, can import another member's history for them. **Reading:** each member exports their own data from the old instance and imports it into their own profile here. The gate's ten dates are checked on the owner's own profile. Decision 3.
 3. **The outline gives Phase 2's tables family policies and calls `import_jobs` a system table.** Family sharing is gone, and the outline already says to read those as private. **Reading:** every Phase 2 table is private, the job table included: a job is its member's, read by them through their own scope, and run by a consumer that opens that member's profile ([§4.2](#42-whose-a-job-is)). That is tighter than a system table, which code holding a system scope could read across members.
 4. **"Sleep with stages."** A stage needs a device. The household's only wearable is the Apple Watch, and Apple Health waits until after Phase 7. **Reading:** a member types a bedtime and a wake time. A sleep session can hold stages, and they arrive only where an import brings them. Trends draws stages when a night has them.
 5. **Vitals.** The reference product's public pages describe no vitals screen, only readings synced from devices. **Reading:** this project designs its own: a short list of readings a member types ([§6.2](#62-vitals)).
 6. **"Reports."** The reference product's reports are a desktop page of many charts, and `PRODUCT.md` says this app must not become a wall of charts and tiles. **Reading:** Trends is designed for a phone: one range, one section at a time, each chart with its table ([§7](#7-trends-tables-and-export)). It matches what can be read, not how it is laid out.
-7. **"Workflows for multi-step imports."** Settled by [conflict 5](implementation-plan.md#conflicts-with-the-build-plan) of the first plan: its default is Recipeflare's queue stages. **Reading:** taken. Nothing found while planning needs more: the longest job is a history import, which is a few hundred short stages.
+7. **"Workflows for multi-step imports."** Settled by [conflict 5](implementation-plan.md#conflicts-with-the-build-plan) of the first plan: its default is Recipeflare's queue stages. **Reading:** taken. Nothing found while planning needs more: the longest job is a large import, which is a few hundred short stages.
 8. **The gate and where it runs.** The owner ran Phase 1's gate on staging. Phase 2's gate ends in the move, which is production taking the old address, so the history has to be in production's database. **Reading:** the import is rehearsed on staging, and the gate is recorded when production holds the history. Decision 2.
 9. **The Phase 1 gate's "without touching the old instance".** If the household has logged here since, some days exist in both places. **Reading:** an import skips a day that already has entries here unless the member says otherwise ([§8.3](#83-review)).
 10. **"Nightly export to R2"** stays in Phase 7 ([conflict 6](implementation-plan.md#conflicts-with-the-build-plan) of the first plan). The export here is a member's own, asked for by them.
+11. **There is no history to import** (the owner, 10 Dec 2026, after approving this plan). The household never got the old instance to work well enough to use, which is why this app is being built. So the build plan's gate for Phase 2 cannot be met: the old instance holds no daily totals worth matching. The owner chose to start fresh. **Reading:** the one-time importer is not built, and nothing is brought from the old instance (the old §8.4, T2.1 and T2.15 go). The ten sampled dates go, and so does the move onto the old instance's address, which was planned as the end of that gate (T2.24 and T2.26 go). The CSV importers stay as [§8](#8-importing) describes them, because a member may still have a file from somewhere else, and this app's own export has to be readable back. Conflict 9's rule stays for any import: a day that already has entries here is skipped unless the member says otherwise. The adaptive target is tried on invented histories instead of an imported one ([§9](#9-the-adaptive-target)). The gate becomes one about this app's own use ([§10](#10-the-gate)), which is the owner's to approve, as are decisions 13 to 15.
 
 ## 4. Jobs
 
@@ -120,7 +119,7 @@ The sweep is the first code that walks every member. It holds no profile data in
 
 | Kind | Stages | Ends in |
 | --- | --- | --- |
-| `import_csv` (diary, check-ins, the history) | `read`, `match`, `review` (waits), `write` (many), `done` | Rows in the member's profile, each naming the job |
+| `import_csv` (diary, check-ins) | `read`, `match`, `review` (waits), `write` (many), `done` | Rows in the member's profile, each naming the job |
 | `import_undo` | `remove` (many), `done` | Every row a named import wrote, gone |
 | `export` | `write` (one per file), `pack`, `done` | A zip the member downloads for seven days |
 
@@ -260,21 +259,21 @@ Most are not. After the file is read, the member is shown its columns and maps e
 Nothing is written before the member has seen what will be. Review shows: how many rows of each kind and over which days; a sample; every row that cannot be imported, with why, and a file of them to download; which days already have entries here.
 
 - **A day that already has diary entries here is skipped** by default ([conflict 9](#3-conflicts-with-the-build-plan-and-the-outline)). The member can choose to add to those days anyway.
-- **A range** can be set: only days from one date to another. That is how the last days before the move are brought over without importing everything twice.
-- **Foods.** An imported diary entry is a snapshot, like any entry, and needs no food. Where the import also has the member's foods, or the member asks, a food is made for each distinct food so that Recent and search find it; an entry is linked to the food it names. Imported foods are **private** by default (decision 5), since four members importing their histories would otherwise fill the household library with four of everything.
+- **A range** can be set: only days from one date to another, so a file that runs past what the member wants is brought in part.
+- **Foods.** An imported diary entry is a snapshot, like any entry, and needs no food. Where the import also has the member's foods, or the member asks, a food is made for each distinct food so that Recent and search find it; an entry is linked to the food it names. Imported foods are **private** by default (decision 5), since members importing the same foods from their own files would otherwise fill the household library with several of everything.
 - **Meal types.** A meal name the member does not have is mapped by them to one they do, or made as a new meal type, up to the cap.
 - **Writing** is the `write` stage, many times: each message writes a few hundred rows in one batch, with IDs that were made when the file was read, so a stage delivered twice writes once. Every row names its job.
 - **Undo.** An import that has finished can be removed whole: every row that names it and has not been changed since. Rows the member has edited are kept and counted.
 
-### 8.4 The history import
+### 8.4 No history import
 
-The one-time importer is §8.1 to §8.3 used on the old instance's exports, with a saved mapping. Nothing more is built for it unless T2.1 shows something is needed.
+Dropped on 10 Dec 2026 ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This section planned a one-time import of each member's history from the old instance's exports, after a survey of one export (T2.1) and a rehearsal on staging (T2.15). The household has no history there worth bringing, and the owner chose to start fresh, so none of it is built.
 
-- **Each member does their own**: signs in to the old instance, downloads their whole-account export and, if needed, its per-table downloads, and imports them here.
-- **No column of that export is named in this repository** (decision 1). The mapping from its headers to this app's is made once, by the owner, on the mapping screen, saved in the install, and picked by each other member. This repository's code, tests, fixtures and documents hold only this app's own names and the generic words of §8.2. That keeps the licensing rule whole without asking whether a header in an export file is one of "its column names".
-- **T2.1 comes first.** Nobody working on this project has seen that export. The owner downloads one; a script in this repository, run on the owner's machine, reports for each file its number of columns and rows, its span of dates, and which columns match this app's names or the generic words of §8.2. It lists the other headers on the owner's own screen, prints no cell, sends nothing anywhere and writes no file. From that the owner and the planner work out which of this app's fields the export can fill. What is found is recorded here in this app's words, without the export's own names. If the export lacks what the gate needs, which is each entry's energy and macros by day, this section is rewritten before T2.14 is built.
-- **What may be missing.** Photos, sleep stages, goals as they were on past days, and the foods library may not be in a CSV export. The default is to do without and say so at review. A script that reads a database dump on the owner's machine and writes this app's format stays the fallback of the first plan's conflict 10; it would be kept out of this repository, and it needs the owner's word first.
-- **Never committed**: the export, anything from it, the saved mapping, a screenshot of the old instance. Test files for the importers are invented.
+What stays true:
+
+- §8.1 to §8.3 are built as written. A member who has a CSV from anywhere maps its columns on screen and reviews it before anything is written.
+- **No column of another product's export is named in this repository.** The generic words of §8.2 are this project's own list. A saved mapping lives in the install and is never committed.
+- Test files for the importers are invented.
 
 ## 9. The adaptive target
 
@@ -286,49 +285,53 @@ This project's own design. The reference product has one; only the idea, that ex
 - **Off unless chosen.** It is a calculation setting, dated like the rest, so turning it on changes today onward. The goal mode, the safety floor and a typed goal apply after it exactly as they do after the formula. **Not offered under 18**, like the goal modes that lose weight.
 - **A past day** uses the 28 days before that day, so the figure for a day does not move when later days are logged. It does move if an old weight or entry is changed, since nothing is stored.
 - **A measured resting energy** (a reading of the `resting_energy` kind, from a clinic or a scale) is used in place of the formula's when the member has turned that on and has one from the 90 days before the day.
-- **Every number above is a Default of this project's own**, named as a constant. **It is tried before it steers anyone** (T2.16): run over the owner's imported history week by week, its estimate at each point is set beside what the weight then did, and the owner sees that as a chart before the setting is offered in the app. If it does badly, the constants change or the setting stays out, and the plan says which.
+- **Every number above is a Default of this project's own**, named as a constant.
+- **It is tried before it steers anyone** (T2.16). There is no imported history to try it on ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)), and a member who starts fresh gets no estimate for about four weeks, since it needs 20 days that count. So it is tried on invented histories, each made from an expenditure that is known, which a real history never tells: a steady weight, a steady loss, a gain, a change of course halfway, a scale that wanders a kilogram either way, days missed and days half logged. For each, week by week, the estimate is set beside the figure the history was made from, and the owner sees that as a chart before the setting is offered in the app. If it does badly, the constants change or the setting stays out, and the plan says which.
+- **It is looked at again on real days.** Once this app holds eight weeks of the owner's own logging with weights, which is four for a first estimate and four more to judge it by, the same chart is drawn from those days and the outcome recorded here. That is an issue opened at the gate. It does not hold the gate (decision 14).
 - **Cost.** The day view gains one aggregate over 28 days, in its existing batch of reads, through `scope.query()` with its own matrix case.
 
-## 10. The gate and the move
+## 10. The gate
 
-### 10.1 The ten dates
+Amended on 10 Dec 2026 ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This section held the ten sampled dates, the order of the import and the move. What follows replaces it, and **waits for the owner's approval** (decisions 13 and 15).
 
-- **Which.** The app picks them from the days the import wrote, by rule, so they can be picked again: the first day, the last day, the day with the most entries, and seven more at even steps through the days in between. The screen that lists them is the import's own result screen.
-- **What is compared.** For each date, the day's energy, protein, carbs and fat as this app totals them, against the old instance's own screen for that date, read by the owner.
-- **A match** is energy within 2 kcal or half a percent, whichever is more, and each macro within 1 g or one percent. The two apps round at different points, and this allows for that and no more. Water is compared where the import brought it, to the nearest 10 ml.
-- **A date that does not match** is looked into and written up as an issue. The gate passes when all ten match, or when each that does not has a cause the owner accepts in writing.
-- **Whose.** The owner's own profile (decision 3). Every other member imports their own and tells the owner it is in.
+### 10.1 What the gate is
 
-### 10.2 The order of things
+Phase 1's gate was a day of food logged with no workaround. Phase 2's is the same idea for what Phase 2 adds. One member, the owner unless they name another, does four things on a phone, in the app installed to the home screen:
 
-1. The import is rehearsed on staging with the owner's export, and the ten dates checked there. Undo makes a second try cheap.
-2. Each member imports into production.
-3. The owner checks the ten dates on production. **The gate is recorded.**
-4. The move, on a day the owner picks.
+1. **A week of Check-in.** On seven days in a row: a weight on at least five of them, and at least once in the week a tape measurement, a vital, a mood, a mindfulness session, a night's sleep, a fast started and ended, and a progress photo taken with the phone. Food and water are logged on those days as usual.
+2. **Trends reads the week back.** Over those seven days, every section with something in it shows it, and each chart agrees with its table. On three days the member picks, the energy and macros in Trends equal Today's for that day, and the weight, one measurement and the night's sleep equal what was typed.
+3. **A file in.** A CSV that is not in this app's format, holding a few days from before the week, made in a spreadsheet or taken from another app, goes through mapping and review and is written. Those days' totals here equal the file's own, as the app shows them. Then the import is undone, and those days are empty again.
+4. **The data out.** The member asks for the whole-profile export, downloads it, opens it, and finds the week in its files.
 
-### 10.3 The move
+The gate passes when all four are done with no workaround. A workaround is written up as an issue, and is fixed, or accepted by the owner in writing, as at Phase 1's gate.
 
-Written out in full in `docs/operations.md` by T2.24, with every setting by name and no value. In outline:
+Not part of the gate: the adaptive target, which has nothing to go on until about four weeks of logging ([§9](#9-the-adaptive-target)); and the other members, who start using Check-in when they like.
 
-1. Each member makes sure they can sign in to this app with a password, or is sent a fresh invitation.
-2. Each member imports the days since their first import, with the range of §8.3.
-3. The old instance is moved to another address or switched off; that is the owner's, outside this repository.
-4. The production hostname secret is changed to the old address and production is deployed. `APP_ORIGIN` follows from it. Nothing in the repository changes.
-5. Every session ends, because a session's cookie belongs to a host. Each member signs in on the new address by password and adds a passkey again: a passkey belongs to the app's own host, and the relying-party ID is never widened (the owner's decision of 30 Nov 2026).
-6. Each member removes the old home screen icon and installs from the new address. The phone's saved copy belongs to the old address and is not carried over.
-7. Open invitation and reset links made before the move point at the old temporary address; they are made again.
+### 10.2 Where and when
 
-The temporary address is then retired, by the owner.
+- **Where** is the owner's choice, as it was for Phase 1's gate, which ran on staging (decision 2, amended). Both run the same code. What is checked in on staging stays in staging's database; the export's CSV files and the importers can carry a diary and check-ins from one to the other afterwards, though not goals, settings or photos.
+- **When.** The gate is recorded after the authorization review (T2.23). The week of step 1 may begin as soon as T2.18 to T2.20 are connected, so that the seven days are not spent waiting; a fix that lands during the week does not start it again unless it changes what was already logged.
+
+### 10.3 The address
+
+**Proposed (decision 15): the app stays on the address it has.** That address was called temporary because the app was to take over the old instance's address after the gate, bringing the household's history with it. With no history to bring, a move would only cost each member a new sign-in, a new passkey and a new install. T2.24 and T2.26 are dropped, and the old instance is the owner's to switch off when they like, outside this repository.
+
+The address can still change later, to the old one or any other: it is the production hostname secret and a deploy, with nothing in the repository changed. What follows a change of address, whenever it happens:
+
+1. Before it, each member makes sure they can sign in with a password, or is sent a fresh invitation afterwards.
+2. Every session ends, because a session's cookie belongs to a host. Each member signs in on the new address by password and adds a passkey again: a passkey belongs to the app's own host, and the relying-party ID is never widened (the owner's decision of 30 Nov 2026).
+3. Each member removes the old home screen icon and installs from the new address. The phone's saved copy belongs to the old address and is not carried over.
+4. Open invitation and reset links made before the change point at the old address; they are made again.
 
 ## 11. Decisions for the owner
 
-Each has a default. Approving the plan with no other word accepts them. **Decided 10 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions).
+Each has a default. Approving the plan with no other word accepts them. **Decided 10 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions). **Amended the same day** ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)): decisions 1, 3 and 11 no longer have anything to decide, decision 2 follows the new gate, and decisions 13 to 15 are new and **wait for the owner**.
 
 | # | Decision | Default |
 | --- | --- | --- |
-| 1 | **The importer's route** (the first plan's question 10). (a) Through the old instance's own exports, with the mapping from its columns made on screen and kept in the install, so this repository names none of them. (b) The same, with the mapping written into this repository as code. (c) A script that reads a database dump on your machine | (a). It gives up nothing the gate needs if the export has each entry's nutrients, which T2.1 finds out. (b) is less work for other households one day, and asks whether an export's headers are "its column names"; that is the legal view the build plan already asks you to get. (c) only for what the exports lack, and only on your word |
-| 2 | **Where the gate runs.** Phase 1's ran on staging | Rehearsed on staging; recorded when production holds the history, because the move makes production the household's app |
-| 3 | **Whose history the gate checks**, since nobody opens another member's profile | Yours. Each other member imports their own |
+| 1 | **The importer's route** (the first plan's question 10). (a) Through the old instance's own exports, with the mapping from its columns made on screen and kept in the install, so this repository names none of them. (b) The same, with the mapping written into this repository as code. (c) A script that reads a database dump on your machine | (a). It gives up nothing the gate needs if the export has each entry's nutrients, which T2.1 finds out. (b) is less work for other households one day, and asks whether an export's headers are "its column names"; that is the legal view the build plan already asks you to get. (c) only for what the exports lack, and only on your word. **Dropped 10 Dec 2026:** no history is imported |
+| 2 | **Where the gate runs.** Phase 1's ran on staging | Rehearsed on staging; recorded when production holds the history, because the move makes production the household's app. **Amended 10 Dec 2026:** with no history and no move, where the gate runs is your choice, as at Phase 1 ([§10.2](#102-where-and-when)) |
+| 3 | **Whose history the gate checks**, since nobody opens another member's profile | Yours. Each other member imports their own. **Dropped 10 Dec 2026:** the gate checks no history. It is done by one member, you unless you name another |
 | 4 | **Charts**: this app's own components on `d3-scale` and `d3-shape`, or `recharts` | Its own ([§7.3](#73-charts)) |
 | 5 | **Imported foods**: private to the member who imported them, or the household's | Private. A member can share one afterwards |
 | 6 | **Where Check-in and Trends live.** The tab bar has five places: Today, Foods, Log food, Goals, More | Check-in is a section of Today, under Water, with a row for each thing the member has turned on (weight on, the rest off, chosen under More). Trends takes Goals' place in the tab bar, and Goals moves under More and stays one tap from Today's energy card. Drawn both ways for you in T2.9 before anything is connected |
@@ -336,10 +339,13 @@ Each has a default. Approving the plan with no other word accepts them. **Decide
 | 8 | **Vitals with no judgement**: no ranges, colours or warnings on a reading | Yes, none. The app is a record |
 | 9 | **The adaptive target under 18** | Not offered |
 | 10 | **Photos in the export** | Left out unless ticked |
-| 11 | **How long the old instance stays** after the move, at another address | Yours to choose. Four weeks, read-only if it can be, is a reasonable margin |
+| 11 | **How long the old instance stays** after the move, at another address | Yours to choose. Four weeks, read-only if it can be, is a reasonable margin. **Dropped 10 Dec 2026:** there is no move; the old instance is yours to switch off when you like |
 | 12 | **Who builds.** The first plan's split stands unless you say otherwise: this plan, the feature spec and the authorization review by Fable, every other task by Opus | As the first plan |
+| 13 | **The new gate** (proposed 10 Dec 2026), in place of the ten sampled dates: a week of Check-in, Trends reading it back, a file in and undone, and the data out, by one member on a phone with no workaround | As [§10.1](#101-what-the-gate-is) writes it. A shorter week, or fewer kinds of check-in, is yours to say |
+| 14 | **What the adaptive target is tried on**, now that there is no imported history. (a) Invented histories with a known answer before the setting is offered, and your own days once there are eight weeks of them, which does not hold the gate. (b) The setting stays out of the app until it has been tried on your own days | (a) ([§9](#9-the-adaptive-target)). The setting is off unless chosen, and gives nothing until a member has four weeks of days, so nobody is steered by it early either way |
+| 15 | **The address** (proposed 10 Dec 2026). (a) The app stays where it is. (b) It still moves to the old instance's address, as a task after the gate | (a) ([§10.3](#103-the-address)). It can change later by a setting and a deploy |
 
-Things only the owner can do: download an export from the old instance and run the survey script (T2.1); give the deploy token leave to manage Queues, and turn on image transformations if the account needs it (T2.3, T2.7); approve the mock screens on a phone (T2.13); look at the adaptive target tried on your history (T2.16); the import, the ten dates and the move (T2.24 to T2.26).
+Things only the owner can do: give the deploy token leave to manage Queues, and turn on image transformations if the account needs it (T2.3, T2.7); approve the mock screens on a phone (T2.13); look at the adaptive target tried on invented histories (T2.16); the gate (T2.25).
 
 ## 12. Task list
 
@@ -348,8 +354,8 @@ Each task is one pull request with its ID in the title, built by Opus unless the
 | ID | Task | Acceptance checks | Size | Who |
 | --- | --- | --- | --- | --- |
 | T2.0 | **This plan.** | The owner approves it, with their answers to [§11](#11-decisions-for-the-owner) recorded in it and in the first plan's Decisions | M | Fable; needs owner |
-| T2.1 | **The export survey.** `scripts/survey-export.mjs`: given a folder of CSV files, reports each file's columns and rows by count, its span of dates and the columns that match this app's names, and lists the other headers on the screen; prints no cell and writes no file. The owner runs it on their own export | Its test runs it on invented files; the owner's run is recorded in [§8.4](#84-the-history-import) in this app's words; §8 is confirmed or rewritten | S | Opus; needs owner (the export) |
-| T2.2 | **Feature spec, Phase 2.** New sections of `docs/feature-spec.md` for every screen of [§6](#6-check-in) to [§10](#10-the-gate-and-the-move): states, rules, decisions, caps | Every screen has its states and rules; every Default is marked; the reference product's pages read are listed, and nothing of its design is taken | M | Fable; needs owner |
+| T2.1 | **The export survey.** Dropped on 10 Dec 2026: there is no export to survey ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). The ID is not used again | — | — | — |
+| T2.2 | **Feature spec, Phase 2.** New sections of `docs/feature-spec.md` for every screen of [§6](#6-check-in) to [§10](#10-the-gate): states, rules, decisions, caps | Every screen has its states and rules; every Default is marked; the reference product's pages read are listed, and nothing of its design is taken | M | Fable; needs owner |
 | T2.3 | **Jobs.** The queues and the trigger in both configurations; `scripts/deploy.mjs` makes a queue that is missing; `jobs` with its policy entry and matrix case; `src/jobs/` with the runner and the job actor; the daily sweep of [§4.3](#43-the-daily-sweep); a job route to list, read and cancel; `docs/operations.md` | A stage delivered twice writes once; a message for another member's job is dropped and writes nothing; a failed message ends on the dead-letter queue and fails its job; the sweep removes a stale pending asset and an object with no row for each of two members and touches each only in its own scope; `pnpm check:data` allows `openProfile(` in the runner and refuses it in a handler; both dry runs pass with no credentials | L | Opus; needs owner (the token's Queues permission) |
 | T2.4 | **Shared package.** `measurements.ts` (kinds, units, ranges), temperature and glucose units, `bodyfat.ts` (the two methods), `csv.ts` (reader and writer), `transfer.ts` (this app's CSV format, a schema per file), fixtures | Each body fat method matches hand-worked cases from its publication, for both sexes; the CSV reader passes RFC 4180's cases, quoted line breaks included, a chunk at a time; every fixture validates | M | Opus |
 | T2.5 | **Measurements on the server.** `measurement_categories`, `measurements`, weight history, `GET /check-in/:date`; body fat reaching `energyTarget()` | A once-a-day kind saved twice on a day leaves one; a several-a-day kind keeps both; a pair needs both numbers; an archived category's readings stay; Katch-McArdle gives a target once a body fat exists and the day before stays as it was; the matrix passes | M | Opus |
@@ -359,11 +365,11 @@ Each task is one pull request with its ID in the title, built by Opus unless the
 | T2.9 | **Mock: Check-in and measurements.** Today's Check-in section, the sheets for weight, measurements and vitals, histories, categories and what-to-show under More. Both placements of decision 6 | Every state at `/mock` on staging | M | Opus |
 | T2.10 | **Mock: fasting, mood, mindfulness, sleep, photos.** | As above; a fast in progress, a night with stages and one without, a day with one pose of three | M | Opus |
 | T2.11 | **Mock: Trends.** The chart components, the house style in `DESIGN.md`, every section, comparing, a table, an empty range | As above; every chart colour is a token with its contrast pairing tested in both themes; each chart has its table and its spoken summary; axe finds nothing serious | L | Opus |
-| T2.12 | **Mock: importing, export, and the adaptive target.** Upload, mapping, review, progress, the result with its ten dates, undo; the export; the calculation setting and its breakdown | As above; a file with bad rows, a day that already has entries, a job that failed | M | Opus |
+| T2.12 | **Mock: importing, export, and the adaptive target.** Upload, mapping, review, progress, the result, undo; the export; the calculation setting and its breakdown | As above; a file with bad rows, a day that already has entries, a job that failed | M | Opus |
 | T2.13 | **Design gate.** The owner reviews T2.9 to T2.12 on a phone on staging | Approval recorded in the pull request; no screen is connected before it | S | Needs owner |
 | T2.14 | **The importers.** `import_csv` and `import_undo`: upload, reading as a stream, mapping and saved mappings, review, the range, skipped days, foods and meal types, writing in stages, undo; the `import_job_id` columns | An export of a full invented profile imports into an empty one and the two read equal; a 25 MB file is read without being held whole; nothing is written before review is accepted; a write stage delivered twice writes once; an import delivered whole twice makes no second row; undo removes what the import wrote and keeps an edited row; a day with entries is skipped unless asked; hostile cells (formulas, long text, odd encodings) are stored as text or refused, never run | L | Opus |
-| T2.15 | **The history import, rehearsed.** The owner makes the mapping for the old export on staging and imports their own history there | The ten dates are listed; what the export lacked is written into [§8.4](#84-the-history-import); every workaround is an issue | S | Needs owner; Opus fixes |
-| T2.16 | **The adaptive target.** `adaptive.ts`; the measured resting energy; the setting; the day view's aggregate; the trial on the owner's history | Hand-worked cases: steady weight gives the mean intake, a steady loss adds its energy, too little to go on gives none, the blend and the 25% hold; a past day's figure does not move when a later day is logged; under 18 it is refused; the trial's chart is shown to the owner and its outcome recorded here | M | Opus; needs owner (the trial) |
+| T2.15 | **The history import, rehearsed.** Dropped on 10 Dec 2026: no history is imported ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). The ID is not used again | — | — | — |
+| T2.16 | **The adaptive target.** `adaptive.ts`; the measured resting energy; the setting; the day view's aggregate; the trial on invented histories | Hand-worked cases: steady weight gives the mean intake, a steady loss adds its energy, too little to go on gives none, the blend and the 25% hold; a past day's figure does not move when a later day is logged; under 18 it is refused; the invented histories of [§9](#9-the-adaptive-target) are fixtures, each made from a known expenditure; the trial's chart is shown to the owner and its outcome recorded here, before the setting is offered | M | Opus; needs owner (the trial) |
 | T2.17 | **The whole-profile export.** The `export` job, the multipart helper, the zip | The zip opens and holds every file of [§7.5](#75-the-whole-profile-export); photos only when ticked; nothing of another member's, a household food included; it is gone after seven days; memory stays flat on a profile of 100,000 entries | M | Opus |
 | T2.18 | **Check-in and measurements** on real data | A weight, a waist and a blood pressure are logged from Today on a phone; an estimate fills body fat; a custom category is made and logged; last week's weight is corrected | M | Opus |
 | T2.19 | **Fasting, mood, mindfulness, sleep and photos** on real data | A fast is started, left overnight and ended; a photo taken on an iPhone is stored and compared with another day's; nothing of a photo is in the phone's saved copy | M | Opus; needs owner (phone check) |
@@ -371,16 +377,16 @@ Each task is one pull request with its ID in the title, built by Opus unless the
 | T2.21 | **Importing, export and the adaptive setting** on real data | A file is imported from a phone start to finish; a failed job says why and can be tried again; an export is asked for and downloaded | M | Opus |
 | T2.22 | **End-to-end run and polish.** | The run, in Chromium and WebKit, checks in a week, imports a file and reads Trends; axe finds nothing serious or critical on any new screen in either theme; the load-time guard still passes with Check-in on Today | M | Opus |
 | T2.23 | **Authorization review** of everything since T1.23: `data/`, `auth/`, `src/jobs/`, every new route, the sweep, the photos' addresses, the phone's saved copy | As T1.23. In particular: a queue message cannot be made to run in another member's scope; the sweep cannot be made to read one member's rows into another's; no export holds another member's row | M | Fable |
-| T2.24 | **The move, written out.** `docs/operations.md` gains the steps of [§10.3](#103-the-move), checked against the Cloudflare dashboard as it is | The owner reads it and says it can be followed; nothing in it names an address | S | Opus; needs owner |
-| T2.25 | **Gate.** Each member imports into production; the owner checks the ten dates | Recorded in the pull request that closes the phase, with any date that did not match and why | S | Needs owner |
-| T2.26 | **The move.** | The app answers on the old address; each member has signed in there and added a passkey | S | Needs owner |
+| T2.24 | **The move, written out.** Dropped on 10 Dec 2026: the app keeps its address (decision 15, proposed). `docs/operations.md` points at [§10.3](#103-the-address) for what follows a change of address. The ID is not used again | — | — | — |
+| T2.25 | **Gate.** One member, the owner unless they name another, does the four steps of [§10.1](#101-what-the-gate-is) on a phone | Recorded in the pull request that closes the phase, with every workaround and what became of it; an issue is opened for the second look at the adaptive target on real days | S | Needs owner |
+| T2.26 | **The move.** Dropped on 10 Dec 2026, with T2.24. The ID is not used again | — | — | — |
 
-T2.1 and T2.2 start as soon as the plan is approved. T2.3 and T2.4 can run beside them, and T2.5 to T2.8 follow T2.3 and T2.4, one migration at a time. The mock tasks T2.9 to T2.12 need T2.2 and can run beside the server tasks. T2.14 needs T2.1, T2.3, T2.4 and T2.8's CSV writer. T2.15 needs T2.14 and T2.21, since the owner imports through the app. T2.16 needs T2.5 and is tried once T2.15 has put a history on staging. T2.18 to T2.21 need T2.13. T2.23 follows T2.22. T2.25 follows T2.23, and T2.26 follows T2.25 and T2.24.
+T2.2 starts as soon as the plan is approved. T2.3 and T2.4 can run beside it, and T2.5 to T2.8 follow T2.3 and T2.4, one migration at a time. The mock tasks T2.9 to T2.12 need T2.2 and can run beside the server tasks. T2.14 needs T2.3, T2.4 and T2.8's CSV writer. T2.16 needs T2.5 and waits for nothing else, since its trial is on invented histories. T2.18 to T2.21 need T2.13. T2.23 follows T2.22, and T2.25 follows T2.23; the gate's week may begin once T2.18 to T2.20 are connected ([§10.2](#102-where-and-when)).
 
 ## What was read
 
 The reference product's public feature pages, on its documentation site, on 10 Dec 2026: the feature index; check-in; measurements; reports; importing your data; sharing (for its export); calculation settings. They were read for what the product does. No text, name, threshold of its own design, image or layout was taken from them, its repository was not opened, and the two pages that list its schema were not read.
 
-Where this plan and that product do the same thing, it is because the build plan asks for the same behaviour: measurements with custom categories, fasts against a target, several moods a day, sleep sessions, three photo poses, charts over a range with a CSV for each table, importers that map columns by name and end in a review, a target that adapts to weight. Where the behaviour is a matter of design, this project's own is used: the list of measurement kinds and vitals, the mood and energy scales and tags, every size cap, the layout of Trends and its chart style, this app's CSV format and its column names, the import's review, range, skipped days and undo, the adaptive estimate and every number in it, and how the ten dates are picked and matched.
+Where this plan and that product do the same thing, it is because the build plan asks for the same behaviour: measurements with custom categories, fasts against a target, several moods a day, sleep sessions, three photo poses, charts over a range with a CSV for each table, importers that map columns by name and end in a review, a target that adapts to weight. Where the behaviour is a matter of design, this project's own is used: the list of measurement kinds and vitals, the mood and energy scales and tags, every size cap, the layout of Trends and its chart style, this app's CSV format and its column names, the import's review, range, skipped days and undo, the adaptive estimate, every number in it and the invented histories it is tried on, and the gate.
 
 The two body fat methods are implemented from their publications: Hodgdon and Beckett, Naval Health Research Center reports 84-11 and 84-29 (1984); Deurenberg, Weststrate and Seidell, British Journal of Nutrition 65 (1991).
