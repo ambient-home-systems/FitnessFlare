@@ -43,7 +43,10 @@ describe("the kinds", () => {
     expect(new Set(BUILT_IN_MEASUREMENT_KINDS).size).toBe(BUILT_IN_MEASUREMENT_KINDS.length);
   });
 
-  it("store each in the plan's stored unit, with a range that holds a real person's value", () => {
+  it("store each in the plan's stored unit, with the feature spec's range (§18.7)", () => {
+    expect(measurementKind("steps").range).toEqual([0, 200_000]);
+    expect(measurementKind("bodyTemperature").range).toEqual([25, 45]);
+    expect(measurementKind("boneMass").range).toEqual([0.1, 20]);
     expect(measurementKind("waist").storedUnit).toBe("cm");
     expect(measurementKind("muscleMass").storedUnit).toBe("kg");
     expect(measurementKind("bodyTemperature").storedUnit).toBe("c");
@@ -94,10 +97,29 @@ describe("onceKey", () => {
 
 describe("checkReading", () => {
   it("takes a value in range, at either end", () => {
-    expect(checkReading("waist", { ...none, value: 30 })).toEqual([]);
+    expect(checkReading("waist", { ...none, value: 1 })).toEqual([]);
     expect(checkReading("waist", { ...none, value: 300 })).toEqual([]);
-    expect(checkReading("waist", { ...none, value: 29.9 })).toEqual(["valueOutOfRange"]);
+    expect(checkReading("waist", { ...none, value: 0.9 })).toEqual(["valueOutOfRange"]);
+    expect(checkReading("waist", { ...none, value: 300.1 })).toEqual(["valueOutOfRange"]);
     expect(checkReading("waist", none)).toEqual(["valueNeeded"]);
+  });
+
+  it("leaves out both ends of a percentage of the body: more than 0 and under 100", () => {
+    expect(checkReading("bodyFat", { ...none, value: 0.1 })).toEqual([]);
+    expect(checkReading("bodyFat", { ...none, value: 99.9 })).toEqual([]);
+    expect(checkReading("bodyFat", { ...none, value: 0 })).toEqual(["valueOutOfRange"]);
+    expect(checkReading("bodyWater", { ...none, value: 100 })).toEqual(["valueOutOfRange"]);
+    expect(checkReading("oxygenSaturation", { ...none, value: 100 })).toEqual([]);
+  });
+
+  it("checks blood pressure's two numbers against their own ranges", () => {
+    expect(checkReading("bloodPressure", { ...none, value: 40, value2: 20 })).toEqual([]);
+    expect(checkReading("bloodPressure", { ...none, value: 39, value2: 20 })).toEqual([
+      "valueOutOfRange",
+    ]);
+    expect(checkReading("bloodPressure", { ...none, value: 300, value2: 201 })).toEqual([
+      "value2OutOfRange",
+    ]);
   });
 
   it("needs whole numbers where a kind counts", () => {
@@ -150,6 +172,10 @@ describe("checkCustomReading", () => {
       "value2NotTaken",
       "methodNotTaken",
     ]);
-    expect(checkCustomReading("number", { ...none, value: 1e12 })).toEqual(["valueOutOfRange"]);
+    expect(checkCustomReading("number", { ...none, value: 1_000_001 })).toEqual([
+      "valueOutOfRange",
+    ]);
+    expect(checkCustomReading("number", { ...none, value: -1_000_000 })).toEqual([]);
+    expect(checkCustomReading("text", { ...none, text: "x".repeat(201) })).toEqual(["textTooLong"]);
   });
 });

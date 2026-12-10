@@ -279,6 +279,24 @@ describe("a row that cannot be read", () => {
     expect(issues.map((i) => i.column)).toEqual(["ended_at"]);
   });
 
+  it("keeps a fast within 30 days and its target to 1 to 168 hours, and a session to at least a minute", () => {
+    const fast = { date: "2026-11-01", started_at: "2026-11-01T20:00:00.000Z" };
+    expect(issuesOf("fasts", { ...fast, ended_at: "2026-12-01T20:00:00.000Z" })).toEqual([]);
+    expect(
+      issuesOf("fasts", { ...fast, ended_at: "2026-12-01T20:01:00.000Z" }).map((i) => i.column),
+    ).toEqual(["ended_at"]);
+    expect(issuesOf("fasts", { ...fast, target_hours: "169" }).map((i) => i.column)).toEqual([
+      "target_hours",
+    ]);
+    expect(issuesOf("fasts", { ...fast, target_hours: "0.5" }).map((i) => i.column)).toEqual([
+      "target_hours",
+    ]);
+    const session = { date: "2026-11-01", time: "07:00", kind: "other" };
+    expect(issuesOf("mindfulness", { ...session, minutes: "0.5" }).map((i) => i.column)).toEqual([
+      "minutes",
+    ]);
+  });
+
   it("needs a counted food's label and plural, and only for a counted food", () => {
     const food = { id: "f1", name: "Egg", basis_amount: "1", energy_kcal: "72" };
     expect(issuesOf("foods", { ...food, basis_unit: "count" }).map((i) => i.column)).toEqual([

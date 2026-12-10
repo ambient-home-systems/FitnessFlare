@@ -60,7 +60,7 @@ export const LIMITS = {
   searchLength: 100,
   /** A barcode, in digits. */
   barcodeDigits: 14,
-  /** Measurement categories a member makes (Phase 2 plan §5). */
+  /** Measurement categories a member makes, archived ones included (Phase 2 plan §5). */
   measurementCategories: 30,
   /** Readings of one kind on one day, for a kind taken several times a day. */
   readingsPerKindPerDay: 50,
@@ -68,6 +68,12 @@ export const LIMITS = {
   moodEntriesPerDay: 50,
   /** Tags on one mood entry. */
   moodTags: 10,
+  /** Tags in a member's own list, and a tag's length in characters (feature spec §18.7). */
+  moodTagList: 30,
+  moodTagLength: 30,
+  /** A custom category's unit label, and a reading's text in a text category, in characters. */
+  customUnitLength: 12,
+  customTextLength: 200,
   /** Sleep sessions on one day. */
   sleepSessionsPerDay: 10,
   /** Stage spans in one sleep session. */
