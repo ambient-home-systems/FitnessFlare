@@ -55,19 +55,54 @@ export const NUTRIENT_COLUMNS = [
   ["alcohol", "g"],
 ];
 
-/** What a matched header fills in this app, by its own name. */
-const FIELDS = [
+/**
+ * This app's own column names (§8.1), as the shared package's transfer format
+ * (T2.4) names them, besides the nutrient columns. "energy" (a mood's) is left
+ * out, so that a header of that word is read as the nutrient. A name fills the
+ * field of the same name, except the two below.
+ */
+export const OWN_COLUMNS = [
   "date",
   "time",
+  "logged_at",
   "meal",
   "food",
   "brand",
   "amount",
   "unit",
+  "food_id",
   "note",
-  "water",
-  "weight",
+  "amount_ml",
+  "weight_kg",
+  "kind",
+  "category",
+  "value",
+  "value2",
+  "text",
+  "method",
+  "started_at",
+  "ended_at",
+  "asleep_minutes",
+  "awake_minutes",
+  "light_minutes",
+  "deep_minutes",
+  "rem_minutes",
+  "stages",
+  "mood",
+  "tags",
+  "target_hours",
+  "minutes",
+  "id",
+  "name",
+  "barcode",
+  "basis_amount",
+  "basis_unit",
+  "basis_label",
+  "basis_plural",
+  "portions",
 ];
+
+const FIELD_OF = { amount_ml: "water", weight_kg: "weight" };
 
 /** What the gate needs from a file: each entry's energy and macros by day. */
 export const GATE_FIELDS = ["date", "energy", "protein", "carbs", "fat"];
@@ -79,7 +114,7 @@ function snake(key) {
 /** A header reduced to lower-case letters and digits, without a unit in brackets. */
 export function normalise(header) {
   return header
-    .replace(/^﻿/, "")
+    .replace(/^\uFEFF/, "")
     .replace(/[([{][^)\]}]*[)\]}]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
@@ -88,9 +123,7 @@ export function normalise(header) {
 /** This app's own column names (§8.1), normalised, to the field each fills. */
 export const APP_NAMES = new Map(
   [
-    ...FIELDS.map((field) => [field, field]),
-    ["water_ml", "water"],
-    ["weight_kg", "weight"],
+    ...OWN_COLUMNS.map((name) => [name, FIELD_OF[name] ?? name]),
     ...NUTRIENT_COLUMNS.map(([key, unit]) => [`${snake(key)}_${unit}`, key]),
   ].map(([name, field]) => [normalise(name), field]),
 );
@@ -215,7 +248,7 @@ export async function surveyFile(path) {
   const stream = createReadStream(path, { encoding: "utf8" });
   for await (let chunk of stream) {
     if (first) {
-      chunk = chunk.replace(/^﻿/, "");
+      chunk = chunk.replace(/^\uFEFF/, "");
       delimiter = delimiterOf(chunk.split(/\r?\n/, 1)[0] ?? "");
       first = false;
     }

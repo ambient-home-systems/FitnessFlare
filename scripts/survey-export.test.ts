@@ -58,6 +58,8 @@ describe("the script's lists", () => {
 
   it("matches this app's names and the generic words, by name only", () => {
     expect(match("energy_kcal")).toEqual({ field: "energy", by: "name" });
+    expect(match("amount_ml")).toEqual({ field: "water", by: "name" });
+    expect(match("asleep_minutes")).toEqual({ field: "asleep_minutes", by: "name" });
     expect(match("vitamin_b12_ug")).toEqual({ field: "vitaminB12", by: "name" });
     expect(match("Date")).toEqual({ field: "date", by: "name" });
     expect(match("Calories")).toEqual({ field: "energy", by: "word" });
