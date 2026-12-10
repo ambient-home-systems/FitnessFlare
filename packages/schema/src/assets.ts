@@ -53,7 +53,13 @@ export const CreateAssetRequest = z
     bytes: z.number().int().positive().max(LIMITS.assetBytes),
     sha256: Sha256,
   })
-  .strict();
+  .strict()
+  // A photo larger than the image service takes could never be made smaller
+  // (T2.7), so it is refused before a byte of it is sent.
+  .refine((asset) => asset.kind !== "photo" || asset.bytes <= LIMITS.photoBytes, {
+    path: ["bytes"],
+    message: "A photo is at most 20 MB",
+  });
 export type CreateAssetRequest = z.infer<typeof CreateAssetRequest>;
 
 /** One asset: the answer to a create and to storing its content. */

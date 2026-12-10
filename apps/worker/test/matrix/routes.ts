@@ -211,4 +211,10 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/sleep-sessions", "sleep_sessions", "write"),
   route("PATCH", "/sleep-sessions/:id", "sleep_sessions", "write"),
   route("DELETE", "/sleep-sessions/:id", "sleep_sessions", "write"),
+  route("GET", "/progress-photos", "progress_photos", "read"),
+  route("POST", "/progress-photos", "progress_photos", "write"),
+  route("GET", "/progress-photos/:id", "progress_photos", "read"),
+  route("POST", "/progress-photos/:id/copies", "progress_photos", "write"),
+  route("GET", "/progress-photos/:id/image", "progress_photos", "read"),
+  route("DELETE", "/progress-photos/:id", "progress_photos", "write"),
 ];

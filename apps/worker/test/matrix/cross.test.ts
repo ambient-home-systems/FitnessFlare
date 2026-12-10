@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
+import { SMALL_JPEG } from "../photos/images";
 import { type Cast, seedCast } from "./cast";
 import { asMember } from "./request";
 
@@ -41,6 +42,8 @@ const own = {
   mood: "",
   mindful: "",
   sleep: "",
+  photo: "",
+  photoAsset: "",
 };
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
@@ -228,6 +231,26 @@ beforeAll(async () => {
       note: "Owner's sleep",
     }),
   );
+  // A progress photo, seeded with its asset and object: an upload's body is
+  // not JSON, which this file's requests send.
+  own.photoAsset = newId();
+  own.photo = newId();
+  const sha256 = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", SMALL_JPEG)),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+  const seededAt = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO assets (id, member_id, kind, content_type, bytes, sha256, status, version, created_at, updated_at)
+       VALUES (?, ?, 'photo', 'image/jpeg', ?, ?, 'stored', 1, ?, ?)`,
+    ).bind(own.photoAsset, cast.owner.id, SMALL_JPEG.length, sha256, seededAt, seededAt),
+    env.DB.prepare(
+      `INSERT INTO progress_photos (id, member_id, local_date, pose, asset_id, version, created_at, updated_at)
+       VALUES (?, ?, ?, 'front', ?, 1, ?, ?)`,
+    ).bind(own.photo, cast.owner.id, DATE, own.photoAsset, seededAt, seededAt),
+  ]);
+  await env.BLOBS.put(`assets/${cast.owner.id}/${own.photoAsset}`, SMALL_JPEG);
   // Jobs are made by the routes of their kinds (from T2.14): seeded here.
   own.job = newId();
   const at = new Date().toISOString();
@@ -260,6 +283,9 @@ async function ownersRows(): Promise<string[]> {
     `/mood-entries?from=${DATE}&to=${DATE}`,
     `/mindful-sessions?from=${DATE}&to=${DATE}`,
     `/sleep-sessions?from=${DATE}&to=${DATE}`,
+    "/progress-photos",
+    `/progress-photos/${own.photo}`,
+    `/progress-photos/${own.photo}/image`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -646,6 +672,42 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.sleep,
     request: (id) => as("otherMember", "DELETE", `/sleep-sessions/${id}`),
   },
+  {
+    name: "GET a progress photo",
+    ref: () => own.photo,
+    request: (id) => as("otherMember", "GET", `/progress-photos/${id}`),
+  },
+  {
+    name: "GET a progress photo's image",
+    ref: () => own.photo,
+    request: (id) => as("otherMember", "GET", `/progress-photos/${id}/image?size=original`),
+  },
+  {
+    name: "make a progress photo's copies",
+    ref: () => own.photo,
+    request: (id) => as("otherMember", "POST", `/progress-photos/${id}/copies`),
+  },
+  {
+    name: "DELETE a progress photo",
+    ref: () => own.photo,
+    request: (id) => as("otherMember", "DELETE", `/progress-photos/${id}`),
+  },
+  {
+    name: "place a progress photo from another member's asset",
+    ref: () => own.photoAsset,
+    request: (assetId) =>
+      as("otherMember", "POST", "/progress-photos", {
+        id: newId(),
+        localDate: DATE,
+        pose: "back",
+        assetId,
+      }),
+  },
+  {
+    name: "GET a photo's asset",
+    ref: () => own.photoAsset,
+    request: (id) => as("otherMember", "GET", `/assets/${id}/content`),
+  },
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -695,6 +757,7 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/mood-entries?from=${DATE}&to=${DATE}`,
       `/mindful-sessions?from=${DATE}&to=${DATE}`,
       `/sleep-sessions?from=${DATE}&to=${DATE}`,
+      "/progress-photos",
     ];
     for (const path of reads) {
       const text = await (await as("otherMember", "GET", path)).text();

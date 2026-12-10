@@ -15,6 +15,7 @@ export * from "./meal";
 export * from "./measurements";
 export * from "./members";
 export * from "./nutrients";
+export * from "./photos";
 export * from "./plural";
 export * from "./primitives";
 export * from "./profile";
