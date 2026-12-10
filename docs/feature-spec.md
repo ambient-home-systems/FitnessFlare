@@ -1,8 +1,10 @@
-# FitnessFlare — Feature spec (Phase 1)
+# FitnessFlare — Feature spec (Phases 1 and 2)
 
 2 Dec 2026. Task T1.1 of the [implementation plan](implementation-plan.md). This document says how each Phase 1 screen behaves: what it shows, its states, its rules, and the decisions behind them. The mock tasks (T1.2 to T1.5) draw from it, the server tasks (T1.7 to T1.14) hold its rules, and the owner's review of the mocks (T1.6) sends its changes back into it.
 
 It was written from the [build plan](build-plan.md), the implementation plan, `PRODUCT.md`, `apps/web/DESIGN.md`, the reference product's public feature pages (read 2 Dec 2026, see [What was read](#what-was-read)), and the owner's answers of 2 Dec 2026.
+
+**Phase 2 begins at [section 17](#17-phase-2-how-this-part-is-read)**, added on 10 Dec 2026 by task T2.2 of the [Phase 2 plan](phase-2-plan.md). Sections 1 to 16 are Phase 1 as it was built and are changed only where a Phase 2 section says so.
 
 How to read it:
 
@@ -31,6 +33,30 @@ How to read it:
 - [15. The plan's open questions](#15-the-plans-open-questions)
 - [16. What this changes in the plan](#16-what-this-changes-in-the-plan)
 - [What was read](#what-was-read)
+
+Phase 2:
+
+- [17. Phase 2: how this part is read](#17-phase-2-how-this-part-is-read)
+- [18. Rules every Phase 2 screen follows](#18-rules-every-phase-2-screen-follows)
+- [19. Where things are in Phase 2](#19-where-things-are-in-phase-2)
+- [20. Check-in on Today](#20-check-in-on-today)
+- [21. Weight](#21-weight)
+- [22. Measurements](#22-measurements)
+- [23. Vitals](#23-vitals)
+- [24. Fasting](#24-fasting)
+- [25. Mood](#25-mood)
+- [26. Mindfulness](#26-mindfulness)
+- [27. Sleep](#27-sleep)
+- [28. Progress photos](#28-progress-photos)
+- [29. Check-in settings](#29-check-in-settings)
+- [30. Trends](#30-trends)
+- [31. Importing](#31-importing)
+- [32. Export](#32-export)
+- [33. The adaptive target and a measured resting energy](#33-the-adaptive-target-and-a-measured-resting-energy)
+- [34. The gate and the address](#34-the-gate-and-the-address)
+- [35. Not in Phase 2](#35-not-in-phase-2)
+- [36. What this changes in the Phase 2 plan](#36-what-this-changes-in-the-phase-2-plan)
+- [What was read for Phase 2](#what-was-read-for-phase-2)
 
 ## Decisions
 
@@ -652,3 +678,641 @@ Recorded in the implementation plan in this pull request.
 The reference product's public feature pages, on its documentation site, on 2 Dec 2026: the feature index; daily calorie goal; meals; nutrition summary; water intake; custom food form; food database manager; food search; goals; searching; calculation settings; nutrient display settings; preferences; user settings. They were read for what the product does. No text, name, threshold of its own design, image or layout was taken from them, its repository was not opened, and the two pages that list its schema were not read.
 
 Where this spec and that product do the same thing, it is because the build plan asks for the same behaviour: a suggested meal by time of day, portions as multiples of a label's basis, barcode sources compared without saving, entries as snapshots, goal directions, presets and a weekly plan, a safety floor. Where the behaviour is a matter of design, this project's own is used and marked: the coach's line, the goal modes and their steps, the limits on a weekly change, the under-18 rule, the activity levels' names, the energy check in the food editor, the 5% reading of "on target", and every cap.
+
+## 17. Phase 2: how this part is read
+
+10 Dec 2026. Task T2.2 of the [Phase 2 plan](phase-2-plan.md). Sections 17 to 36 say how each Phase 2 screen behaves: Check-in, Trends, importing, the export and the adaptive target. The mock tasks (T2.9 to T2.12) draw from them, the server tasks (T2.5 to T2.8, T2.14, T2.16 and T2.17) hold their rules, and the owner's review of the mocks (T2.13) sends its changes back here.
+
+They were written from the Phase 2 plan as amended on 10 Dec 2026 for a fresh start (no history is imported, and the app keeps its address), whose sections 4 to 10 fix what the server holds, from `PRODUCT.md`, `apps/web/DESIGN.md`, sections 1 to 16 above, and the owner's answer of 10 Dec 2026. Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§36](#36-what-this-changes-in-the-phase-2-plan) lists what this part adds to the plan.
+
+**Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T2.13.
+
+### 17.1 Decisions
+
+Made by the owner on 10 Dec 2026. All but the last two are the Phase 2 plan's [section 11](phase-2-plan.md#11-decisions-for-the-owner), approved with the plan; the fresh start came later that day and amended the plan; the last was asked for this spec.
+
+| Decision | Choice | Where it shows |
+| --- | --- | --- |
+| Where Check-in and Trends live | Check-in is a section of Today, under Water, with a row for each thing the member has turned on: weight on, the rest off. Trends takes Goals' place in the tab bar; Goals moves under More and stays one tap from Today's energy card. Both placements are drawn in T2.9 before anything is connected | [§19](#19-where-things-are-in-phase-2), [§20](#20-check-in-on-today) |
+| Vitals with no judgement | No range, colour or warning on a reading. The app is a record | [§18.4](#184-a-record-not-advice), [§23](#23-vitals) |
+| Paced breathing | Not in Phase 2. A plain timer and typed sessions | [§26](#26-mindfulness) |
+| Charts | This app's own components, drawn as SVG | [§30.3](#303-reading-a-chart) |
+| Importing | A member brings in a CSV file of their own, with the mapping from its columns made on screen. A mapping can be saved in the install; this repository names no column of another product's export. Nobody imports for another member | [§31](#31-importing) |
+| Imported foods | Private to the member who imported them. They can share one afterwards | [§31.4](#314-review) |
+| Photos in the export | Left out unless ticked | [§32](#32-export) |
+| The adaptive target under 18 | Not offered | [§33](#33-the-adaptive-target-and-a-measured-resting-energy) |
+| A fresh start | No history is brought from the household's old instance, which never worked well enough to hold one. There are no ten sampled dates and no move: the app stays on the address it has. The gate is a week of this app's own use | [§31](#31-importing), [§34](#34-the-gate-and-the-address) |
+| Check-in under 18 | Fasting is listed and not offered under 18, with the one plain line. Photos, measurements, vitals, mood, mindfulness and sleep are offered to every member. Body fat estimates stay adults only, as the plan says | [§18.5](#185-members-under-18), [§24](#24-fasting) |
+
+## 18. Rules every Phase 2 screen follows
+
+[Section 1](#1-rules-every-screen-follows) holds on every Phase 2 screen: its states, days, numbers, and whose things. This section adds what Phase 2 needs.
+
+### 18.1 States
+
+Beyond [§1.1](#11-states):
+
+| State | What the member sees |
+| --- | --- |
+| A job at work | What it is doing and how far it has got ("Reading your file", "Imported 1,200 of 4,212"). The member can leave the screen; the job goes on, and the screen picks it up when they return |
+| A job waiting for the member | What it waits for and the button that answers it ("Review your import") |
+| A job that failed | What failed in plain words, what was and was not written, and "Try again" where trying again can help |
+| Needs a connection | For what is never saved on the phone (Trends, photos, importing, the export): one card saying so, in place of the content |
+
+Deleting a check-in row removes it at once and offers "Undo" for five seconds in the band at the foot, as deleting a diary entry does ([§3.5](#35-the-entry-sheet)). Undo sends the same row again with its own ID. A photo is the exception ([§28](#28-progress-photos)).
+
+### 18.2 Days and times
+
+- A check-in row belongs to a day the phone chose ([§1.2](#12-days)). Opened from Today, a sheet logs to the day on screen.
+- A row that has a time takes the phone's time now when it is logged on today, and asks for one on any other day. The time can always be changed.
+- A fast and a sleep session are spans between two moments. The member types them as the phone's local times; they are stored as moments and shown in the phone's zone as it is when read. A length is always the time between the two moments, so a night that crosses a clock change is as long as it really was.
+- **Nothing in Check-in is logged ahead.** A sheet opened on a day after the phone's today says the day has not come yet and offers nothing to save; a time later than now is refused (Default). The diary's planning rule ([§1.2](#12-days)) stays the diary's. The server cannot know the phone's today, so it refuses only a day more than one day after its own UTC date, which no time zone can reach honestly.
+
+### 18.3 Units
+
+Three settings join Units ([§13.2](#132-units)), each chosen on its own. A new member's are the US set (Decided for Phase 1's units, and carried here).
+
+| What | Choices | A new member's | Stored as |
+| --- | --- | --- | --- |
+| Tape measurements | in; cm | in | Centimetres |
+| Temperature | °F; °C | °F | Celsius |
+| Blood glucose | mg/dL; mmol/L | mg/dL | mg/dL |
+
+- Muscle mass and bone mass follow the body weight unit. Height keeps its own.
+- Glucose converts at glucose's molar mass, 180.16 g/mol (1 mmol/L is 18.016 mg/dL). T2.4 cites the source it takes the figure from.
+- Shown to (Default): a weight, a length, a percentage and a temperature to one decimal place; glucose whole in mg/dL and to one decimal place in mmol/L; heart rate, blood pressure, oxygen saturation, steps and kilocalories whole. Nothing is rounded before it is stored.
+- A length of time is shown in hours and minutes ("7 h 40 min"), never as a decimal.
+- A custom category's unit is a label. Nothing in it is converted.
+
+### 18.4 A record, not advice
+
+Decided for vitals, and carried by this spec to the whole of Check-in (Default for the rest):
+
+- No reading has a colour, a range, an arrow that means good or bad, or a word like "high", "normal" or "poor". A change is said as a plain number with its sign ("−0.6 lb").
+- A fast, a mood, a night's sleep and a photo get no comment, praise or warning. A fast that passes its target says "Target reached", and that is the only such word.
+- The coach's line on Today ([§3.3](#33-the-coachs-line)) reads food alone in Phase 2. Nothing in Check-in feeds it.
+- There are no streaks, badges or reminders, and the app sends no notification.
+
+### 18.5 Members under 18
+
+For a day on which the member is under 18, beyond [§11.6](#116-members-under-18):
+
+| Thing | Under 18 | By |
+| --- | --- | --- |
+| Fasting | Listed in Check-in's settings and not offered. A fast cannot be started, typed or imported | Decided, 10 Dec 2026 |
+| Body fat estimates | Not offered. The figure can be typed | The plan, §6.1 |
+| The adaptive target | Listed and not offered | Decided (the plan's decision 9) |
+| A measured resting energy in place of the formula | Listed and not offered: under 18 the formula is fixed ([§11.6](#116-members-under-18)). The reading itself can be logged | Default |
+| Everything else in Check-in, Trends, importing and the export | As for anyone | Decided, 10 Dec 2026 |
+
+- Wherever something is not offered, the one line of §11.6 says why. Nothing is hidden, and weight, measurements and photos are not treated differently.
+- Each rule is in the shared package and checked by the server on every save, not only by the screen.
+- On the member's 18th birthday the choices open. The importer refuses a fast on a day the member was under 18, and says so at review.
+
+### 18.6 Whose things
+
+Everything in Phase 2 is the signed-in member's own. Check-in has no household part. Two things are the install's and hold nobody's data: a saved mapping ([§31.3](#313-mapping)), and the food library's household foods, which an import does not add to (Decided).
+
+### 18.7 Size caps and ranges
+
+Each guards against a typo or an abusive request. None is a health rule, and none is shown as one: a number outside its range says "Check this number", not that it is unhealthy. The task that builds each adds it to `LIMITS`. All are Defaults; those the plan's §5 already names are marked.
+
+| Thing | Cap or range |
+| --- | --- |
+| Measurement categories, archived ones included | 30 (the plan) |
+| Readings of one kind on one day | 50 (the plan) |
+| Mood entries on one day | 50 (the plan) |
+| Tags on a mood entry; tags in a member's own list; a tag's length | 10 (the plan); 30; 30 characters |
+| Sleep sessions ending on one day; stage spans in a session | 10; 500 (the plan) |
+| An import file; rows in one import | 25 MB; 200,000 (the plan) |
+| Imports a member has that are not finished, failed, cancelled or undone | 1 |
+| A tape measurement | 1 to 300 cm |
+| Body fat; body water | More than 0 and under 100% |
+| Muscle mass; bone mass | 1 to 300 kg; 0.1 to 20 kg |
+| A measured resting energy | 300 to 10,000 kcal |
+| Steps | 0 to 200,000 |
+| Resting heart rate | 20 to 250 beats a minute |
+| Blood pressure | Systolic 40 to 300, diastolic 20 to 200, and systolic above diastolic |
+| Blood glucose | 10 to 1,000 mg/dL |
+| Oxygen saturation | 50 to 100% |
+| Body temperature | 25 to 45 °C |
+| A custom number; a custom text | Between −1,000,000 and 1,000,000; 200 characters |
+| A custom category's unit label | 12 characters |
+| A fast; its target | More than 0 and at most 30 days; 1 to 168 hours |
+| A mindfulness session | 1 to 1,440 minutes |
+| A sleep session | More than 0 and at most 24 hours |
+| A note on any check-in row | 2,000 characters, as elsewhere |
+
+## 19. Where things are in Phase 2
+
+Decided: Check-in on Today, Trends in the tab bar, Goals under More. This changes [§2](#2-where-things-are).
+
+| Place | Address | Holds |
+| --- | --- | --- |
+| Today | `/today` | As before, with the Check-in section under Water ([§20](#20-check-in-on-today)), and a "Goals" link in the energy card's header |
+| Check-in's own screens | Under `/check-in/`: `weight`, `measurements/:kind`, `vitals/:kind`, `fasting`, `mood`, `mindfulness`, `sleep`, `photos` | A history for each thing, opened from its sheet or its row. Each has a back link to Today (addresses are a Default) |
+| Foods, Log | As before | |
+| Trends | `/trends`, a section's table at `/trends/:section` | [§30](#30-trends) |
+| More | `/more` | Three new sections. **Goals**: one row to `/goals`, whose screens and addresses do not change. **Check-in**: What to show, Measurement categories, Mood tags ([§29](#29-check-in-settings)). **Your data**: Import, Export ([§31](#31-importing), [§32](#32-export)). Units gains its three settings ([§18.3](#183-units)) |
+
+- **Goals from Today.** The energy card's header gains "Goals" on its right, which opens `/goals`; that is the one tap. The Goal row still opens the breakdown, and "Goal for this day" still opens the goal editor. Inside Goals, back links lead to where the member came from: Today or More.
+- **Both placements are drawn** (T2.9), so the owner chooses at the design gate with both in hand. The other one: the tab bar stays as it is with Goals in it, Trends is a screen under More, and Check-in is one row on Today, under Water, that opens a Check-in screen for the day holding the same rows. Nothing is connected until one is approved, and this section is corrected to the one that is.
+
+## 20. Check-in on Today
+
+A card under Water and above Nutrients, titled "Check-in". It keeps Today a glance: one row per thing, words and a number, no chart.
+
+### 20.1 The rows
+
+One row for each thing the member has turned on ([§29.1](#291-what-to-show)), in their order. A new member has Weight alone. A row shows its name, what the day holds, and opens its sheet or screen when pressed.
+
+| Row | With nothing on the day | With something |
+| --- | --- | --- |
+| Weight | "Add", and under it the last weight and its day ("Last: 182.4 lb, Mon 7 Dec") | The day's weight |
+| Measurements | "Add" | The names of what was logged ("Waist, body fat"); more than three reads "Waist, hips and 2 more" |
+| Vitals | "Add" | The latest reading with its time ("118/76 at 07:40"), and "and 2 more" when there are others |
+| Fasting | "Start a fast" | On today, a fast in progress: "13 h 20 min of 16 h". Otherwise the fasts that started on the day: "16 h 40 min" |
+| Mood | "Add" | The latest entry's mood word, and the count when more than one ("Good · 2 entries") |
+| Mindfulness | "Add" | The day's minutes ("15 min") |
+| Sleep | "Add" | The sleep that ended on the day ("7 h 40 min"), and the count when more than one session |
+| Photos | "Add" | "1 of 3" |
+
+Rules:
+
+- A row's value is plain ink ([§18.4](#184-a-record-not-advice)).
+- A thing that is turned off but has something on the day on screen still shows its row on that day, as a hidden meal type does.
+- A fast in progress shows on today's Today whichever day it started on, and counts on. The time gone is to the minute and is worked out from the start time each time the screen is drawn.
+- "Set up Check-in" at the foot of the card leads to What to show. It is the only thing on the card when every row is turned off.
+- On a day after today the card shows its rows with nothing to add ([§18.2](#182-days-and-times)).
+- Under 18 the Fasting row is never shown.
+- The card's rows arrive in one answer for the day, apart from Today's own. If it does not arrive, the card alone shows the error state and the rest of Today stands.
+- Check-in for today and the six days before is saved on the phone, as Today is. Photos are not.
+
+### 20.2 Check-in's states on Today
+
+Beyond [§1.1](#11-states): a new member's card with Weight alone and nothing logged; Weight logged; every row on and empty; every row on and full; a fast in progress, before and past its target; a turned-off thing with something on the day; the card failing alone; a day in the past; a day in the future; every row turned off; a member under 18; offline, with every "Add" turned off.
+
+## 21. Weight
+
+Built on the weight entries of Phase 1 ([§10.5](#105-body)). Phase 2 adds the history, and changing or removing an earlier day's weight.
+
+- **The sheet**: one field in the member's weight unit, or two for stones and pounds, for the day it was opened on. Saving again on a day replaces that day's weight. "Delete" removes it, with Undo.
+- **The history** (`/check-in/weight`): at the top, the weight chart of Trends for the last 90 days ([§30.2](#302-the-sections)), with "See in Trends". Under it every weight, the newest first, grouped by month: the day, the weight, and the change from the entry before it as a plain signed number. Pressing one opens the sheet for that day. "Add for another day" opens the iPhone's date picker, then the sheet.
+- **Changing an earlier weight** changes the energy target of the days that used it, which are the days from it until the next weight. The sheet says so in one line before saving on any day but today. This is the rule of §10.5 seen from the other side: a target is worked out, never stored.
+- The Body card on Goals keeps "Update", which opens the same sheet for today, and gains "History". The goal weight stays there.
+- The first-run profile's weight is the first entry in the history.
+
+States drawn: the sheet empty, filled, with stones and pounds, and out of range; the history with one weight, with many, and empty; changing an earlier day, with its line; changed elsewhere; offline.
+
+## 22. Measurements
+
+### 22.1 The kinds
+
+Built in, each taken once a day. A member turns on the ones they want ([§29.1](#291-what-to-show)).
+
+| Kind | Shown in |
+| --- | --- |
+| Neck, waist, hips, chest, upper arm, thigh | The tape unit |
+| Body fat, body water | Percent |
+| Muscle mass, bone mass | The body weight unit |
+| Resting energy (measured) | The energy unit |
+| Steps | A whole number |
+
+After them come the member's own categories ([§29.2](#292-measurement-categories)).
+
+### 22.2 The sheet
+
+One sheet for the day, listing every kind the member has turned on, each with a field.
+
+- A field holds the day's value when there is one. Under an empty field, the last value and its day ("Last: 34.5 in, 3 Dec").
+- "Save" writes every field that changed, together or not at all. A once-a-day kind saved again on a day replaces that day's value.
+- Clearing a field that held a value and saving removes that day's reading (Default). The button then reads "Save and remove 1".
+- Each kind has "History" beside it. A note can be added to a reading from its history, not from this sheet (Default), which keeps the sheet to one field a row.
+- A category taken several times a day shows the day's readings with their times and "Add another".
+- Steps are typed. Nothing else uses them in Phase 2: activity is still the level the member chose ([§11.2](#112-activity-level)).
+
+### 22.3 Estimating body fat
+
+Beside the body fat field, "Estimate". It opens a sheet:
+
+- **The method**, one of two, each named by what it uses and where it comes from: "From tape measurements (Hodgdon and Beckett, 1984)" and "From body mass index (Deurenberg, Weststrate and Seidell, 1991)".
+- **What goes in**, listed with each value and the day it is from: height and sex from the profile, age on the day, and the latest weight, neck, waist and hips on or before the day, as the method needs. Hips are used for a female member only.
+- **Something missing** is named, with the way to add it. With "Rather not say" for sex, neither method is offered and the sheet says both need it.
+- A tape measurement or weight more than 30 days older than the day gets one line ("Your waist is from 2 Oct. Measure again for a closer estimate.") and is still used (Default).
+- **The result**, to one decimal place, with one line: "An estimate. Methods like this can be several points out." Then "Use as today's body fat", which fills the field; it is saved with the sheet, with its method.
+- An estimate is a reading like any other from then on. It is not worked out again when a later measurement changes.
+- In the history and in Trends an estimated figure is marked "Estimated" and a typed one is not.
+- Under 18 "Estimate" is listed and not offered ([§18.5](#185-members-under-18)).
+
+Once a body fat reading exists, Katch-McArdle and Cunningham ([§11.1](#111-resting-energy)) use the latest on or before the day. The breakdown names the figure and its day. Before one exists they say "Needs a body fat reading", with the way here; that replaces §11.1's note about Phase 2.
+
+### 22.4 A kind's history
+
+`/check-in/measurements/:kind`: the kind's chart for the last 90 days with "See in Trends", then every reading, the newest first: the day, the time when it has one, the value, "Estimated" where it is, and the note. Pressing one opens it to change the value, the note or the day, or delete it. "Add for another day" as for weight. A text category has no chart.
+
+States drawn: the sheet with one kind and with many; a value out of range; a field cleared; the estimate sheet with everything present, with something missing, with an old measurement, with no sex given, and under 18; a custom number, a custom text, and a category taken several times a day; a history full and empty; changed elsewhere; offline.
+
+## 23. Vitals
+
+This project's own short list: resting heart rate, blood pressure, blood glucose, oxygen saturation, body temperature. Each is a reading with a time, several a day.
+
+- **The sheet** lists the vitals the member has turned on. Each has "Add reading" and, under it, the day's readings with their times.
+- **A reading**: the value, a time, and a note. Blood pressure is two fields read as one ("118 / 76"), and needs both.
+- Pressing a reading opens it to change or delete.
+- **No judgement** (Decided): what was typed is shown as typed. No colour, range, average-with-a-verdict or word about the number, here, in the history or in Trends.
+- Where vitals are turned on, one line says what the app does with them: "FitnessFlare keeps these readings for you. It does not interpret them." (Default).
+- **A vital's history** (`/check-in/vitals/:kind`) is as a measurement's ([§22.4](#224-a-kinds-history)), with each day's readings together.
+
+States drawn: one vital on and empty; several on with a day's readings; adding a blood pressure with one number missing; glucose in each unit; temperature in each unit; a reading on another day asking for its time; a history; offline.
+
+## 24. Fasting
+
+A fast is a start, an end and a target length. One is open at a time. Not offered under 18 (Decided).
+
+### 24.1 Starting
+
+"Start a fast" opens a sheet:
+
+- **Started**: now, or an earlier time. Not a later one.
+- **Target**: the member's usual target to begin with (16 hours for a new member, Default); the steps 12, 14, 16, 18, 20 and 24 hours; "Other", in whole hours; or "No target". The steps and the usual target are this project's own.
+- "Start". The Fasting row on Today then counts.
+
+Starting while a fast is open is not offered: the row and the screen show the open one. If two phones start at once, the second is told a fast is already under way and shows it.
+
+### 24.2 A fast in progress
+
+Pressing the row opens the fast:
+
+- The time gone, in hours and minutes, and the target ("13 h 20 min of 16 h"), with a plain bar. It is worked out from the start time, so it is right after the phone has slept, and it updates each minute. No seconds are shown (Default).
+- When it started, and when the target will be reached ("Reaches 16 h at 11:40").
+- Past the target: "16 h 40 min. Target reached at 11:40." The bar is full and the count goes on until the fast is ended.
+- **"End fast"**: now, or an earlier time after the start.
+- **"Change"**: the start time and the target.
+- **"Delete"**, with Undo.
+
+There are no stages, zones, tips or warnings, and nothing is sent to the phone when the target is reached.
+
+### 24.3 History and past fasts
+
+`/check-in/fasting`: every fast, the newest first: the day it started, its length, and its target ("16 h 40 min of 16 h"). No fast is marked as failed or short. Pressing one opens it to change its times, target or note, or delete it. "Add a past fast" takes a start and an end.
+
+Rules: a fast ends after it starts and is at most 30 days long; a fast belongs to the day it started; fasts are not checked against each other for overlap (Default), beyond the one that is open; a note is optional.
+
+States drawn: no fast; the start sheet with each kind of target; in progress, early and near the target; past the target; no target; ending at an earlier time; an end before the start refused; a second start met by the open fast; the history full and empty; under 18, where the settings row says it is not offered; offline, where the count goes on and "End fast" is turned off.
+
+## 25. Mood
+
+An entry is a time, a mood, an energy level, tags and a note. Any may be left out, but not all. Several a day.
+
+- **Mood**, five buttons, each a number with its word: 1 "Very low", 2 "Low", 3 "Okay", 4 "Good", 5 "Very good".
+- **Energy**, the same way: 1 "Drained", 2 "Tired", 3 "Steady", 4 "Energetic", 5 "Full of energy".
+- The scales, the words and the choice of words over faces are this project's own (Default). A face would add a look the design does not have, and the words have to suit a teenager and an adult alike.
+- **Tags**: the member's list, shown as buttons that switch on and off; at most 10 on an entry. A new member's list (Default, this project's own): Work, School, Family, Friends, Exercise, Outdoors, Rest, Travel, Unwell, Stress. "Edit tags" leads to Mood tags ([§29.3](#293-mood-tags)).
+- **A note** and **the time** ([§18.2](#182-days-and-times)).
+- "Save" with nothing chosen and nothing typed says an entry needs at least one of them.
+- Under the form, the day's entries with their times. Pressing one opens it to change or delete.
+- An entry keeps its tags as words. Renaming or removing a tag from the list changes no entry.
+- **History** (`/check-in/mood`): by day, the newest first, each entry with its time, words, tags and note.
+
+States drawn: empty; only a mood; everything filled; nothing chosen; a day with three entries; ten tags reached; a tag on an entry that is no longer in the list; the history; offline.
+
+## 26. Mindfulness
+
+A session is a length in minutes, a kind (Meditation, Breathing, Other) and a note. Typed in afterwards, or timed.
+
+### 26.1 Typing a session
+
+Minutes, kind, the time it started and a note. The Mindfulness row on Today sums the day's minutes.
+
+### 26.2 The timer
+
+A plain timer (Decided: no paced breathing).
+
+- **Before**: a length, from 5, 10, 15 and 20 minutes or one the member types, or "No set length"; and the kind.
+- **Running**: the time gone, and the time left when there is a set length; "Pause" and "End". Nothing else is on the screen.
+- The time is worked out from the clock, not counted in ticks, so it is right after the phone has slept. The screen is kept awake while the timer runs where the browser allows it.
+- **At the set length** the timer stops itself and the screen says the session is done. A single soft tone plays, made by the app with no sound file, unless the member has turned it off on this screen (Default). T2.19 checks on an iPhone, installed to the home screen, whether the tone plays and whether the screen stays awake; where either does not, the timer says so before it starts instead of failing silently.
+- If the phone was locked or the app left past the set length, the session is its set length.
+- **"End"** early, or with no set length, makes a session of the time gone, to the nearest minute. Under one minute it asks: "Save 1 minute" or "Discard".
+- **Then** the session is shown, filled in, to add a note to and save. Nothing is saved before that.
+- A running timer is kept on the phone only. Opening the app again finds it. It is not on the server and not on another device.
+- Offline, the timer runs, and the session waits on that screen with what was timed until there is a connection to save it. That is a form kept open, not logging offline.
+
+### 26.3 History
+
+`/check-in/mindfulness`: sessions by day, the newest first, each with its time, length, kind and note; change or delete.
+
+States drawn: typing a session; the timer before, running with and without a set length, paused, and done; ended under a minute; the tone turned off; a timer found again after leaving; could not save; the history; offline.
+
+## 27. Sleep
+
+A session is a bedtime and a wake time, with a note. A nap is a session of its own.
+
+- **The sheet**: bedtime and wake time, each a day and a time, and a note. Opened from a day on Today, the wake day is that day, and the bedtime's day is the day before when its time is later than the wake time. The times begin as those of the member's last session, or 23:00 and 07:00 for a first one (Default).
+- The length is shown as the times change ("7 h 40 min").
+- **Rules**: the wake time is after the bedtime, not later than now, and at most 24 hours after it. A session belongs to the day the member woke, in the phone's zone.
+- A session that overlaps another gets a line saying which ("This overlaps your sleep from 23:10 to 06:50.") and can still be saved (Default).
+- **On Today** the row shows the total of the sessions that ended on the day.
+- **Time asleep** is the whole span for a typed session. A member does not type time awake or stages (Default).
+- **A night with stages**, which only an import brings: its screen shows time asleep and awake, the minutes of light, deep and REM sleep, and the night as a strip of its spans, with the same figures as a table under it. The stages are named in words and by position in the strip, not by colour alone. They cannot be edited; the bedtime, wake time and note can, and changing either time removes the stages, which the sheet says before saving.
+- **History** (`/check-in/sleep`): by the day woken, the newest first: bedtime, wake time, length; a day with several sessions lists each and their total.
+
+States drawn: the sheet for a first session and with the last session's times; a nap; a wake time before the bedtime; a session over 24 hours; an overlap; a night with stages and one without; changing the times of a night with stages; a day with two sessions; the history; offline.
+
+## 28. Progress photos
+
+Three poses for a day: front, side and back. The member's alone, always (the plan's §6.6).
+
+- **A day's photos**, opened from the row: three places, each named. An empty one has "Add", which opens the iPhone's own chooser, to take a photo or pick one.
+- **Adding**: the photo is sent, with its progress shown, then appears. Sending needs a connection and can be cancelled. A failure leaves the place empty with what went wrong and "Try again". The types taken are JPEG, PNG and, if T2.7's check on staging passes, HEIC as the iPhone sends it; if it does not pass, the chooser asks the phone for JPEG. The largest size is T2.7's to set, at or under what the image service takes.
+- While the smaller copies are being made, or where the install cannot make them, the photo is shown as it was sent. The member sees no difference but speed.
+- **Looking**: pressing a photo opens it across the screen, with "Replace" and "Delete".
+- **"Replace"** and **"Delete"** ask first, because the old photo is removed for good: "Delete this photo? It cannot be brought back." There is no Undo here.
+- **One line on the screen** says who sees them: "Only you can see your photos. They are left out of an export unless you tick them."
+- **All photos** (`/check-in/photos`): the days that have any, the newest first, each with its small copies in pose order.
+- **Compare**: a pose, and two days that have it, side by side at the same size, the earlier on the left, each under its date. The days begin as the first and the latest. That is all of comparing (Default): no slider, overlay or outline.
+- **Never saved on the phone.** With no connection the places say "Photos need a connection." and nothing is drawn. The count on Today's row is saved; the pictures are not.
+- The app offers no way to share or post a photo, and no photo appears on any other screen, in Trends or to any other member, the owner and admins included.
+- Offered to every member (Decided, 10 Dec 2026).
+
+States drawn: a day with none, with one of three, with all; sending, with progress; could not send; a type not taken; too large; a photo opened; replace and delete asking; all photos, full and empty; compare with two days, and with only one day to choose; needs a connection.
+
+## 29. Check-in settings
+
+Under More, in the section "Check-in".
+
+### 29.1 What to show
+
+- The eight rows of [§20.1](#201-the-rows), each with a switch, in the member's order, moved with the up and down buttons Phase 1's lists use. A new member has Weight on and the rest off (Decided).
+- **Measurements** opens to its kinds, each with a switch, the member's own categories after the built-in ones. Turning Measurements on for the first time turns on Waist and Body fat (Default).
+- **Vitals** opens to its five, each with a switch, and the line of [§23](#23-vitals). Turning Vitals on for the first time turns on Resting heart rate and Blood pressure (Default).
+- **Fasting** opens to the usual target. Under 18 it is listed, cannot be turned on, and carries the line of [§18.5](#185-members-under-18).
+- Turning something off hides its row and deletes nothing. Its history stays reachable from Trends and comes back with the switch.
+
+### 29.2 Measurement categories
+
+The member's own things to measure, at most 30.
+
+- **New**: a name; a unit, which is a label and may be empty; a number or text; once a day or several times a day.
+- The unit, the type and how often are set when a category is made and are shown, not changed, afterwards. The name, the order and whether it is archived can change.
+- **Archive** takes a category out of the sheet and keeps its readings and history. It can be brought back. It is offered first, as the choice that loses nothing.
+- **Delete** asks first: "Its 42 readings will no longer be shown." They are not shown again, as with a deleted custom nutrient ([§13.4](#134-nutrients)).
+
+### 29.3 Mood tags
+
+The member's list, in their order: add, rename, remove, reorder; at most 30. Changing the list changes no entry already logged. "Use the starting list" puts the ten of [§25](#25-mood) back beside the member's own.
+
+### 29.4 Settings' states
+
+Beyond [§1.1](#11-states): a new member's What to show; everything on; Measurements and Vitals opened; Fasting under 18; categories empty, full, at the cap, and one archived; a delete asking; mood tags at the cap.
+
+## 30. Trends
+
+The Trends place: what the member's own numbers have done over a range. One range, one section under another, each chart with its table. It is designed for a phone and is this project's own layout.
+
+### 30.1 The screen and the range
+
+- **The range**, at the top: 7 days, 30 days, 90 days, Year, All, and "Custom", which takes two dates. A named range ends on the phone's today. Trends opens on 30 days (Default), and on the range last used while the app stays open.
+- A custom range is at most ten years; "All" starts at the member's first row of any kind.
+- **"Compare"**, a switch beside the range ([§30.4](#304-comparing)).
+- **The sections**, each a card, in the fixed order of [§30.2](#302-the-sections). A section shows only when the range has something for it. The member does not reorder or hide them (Default); what is not logged is not there.
+- **A card**: the section's name; a headline in words and one number; the chart; "Show as table".
+- **Nothing in the range**: one card: "Nothing logged in these 30 days.", with the next longer range to try.
+- **Changing the range** keeps what is on screen, dimmed, until the new answer arrives. The screen is never blank between two ranges.
+- Each section loads and fails alone. One that fails shows the error state in its own card and hides nothing else.
+- **Needs a connection.** Trends is not saved on the phone in Phase 2.
+
+### 30.2 The sections
+
+A day with nothing logged is a gap, never a zero, and is left out of every average (Default). An average says how many days it is over.
+
+| Section | Chart | Headline | Notes |
+| --- | --- | --- | --- |
+| Energy and macros | A bar a day for energy, with that day's goal as a quiet stepped line. Under it, three smaller charts, protein, carbs and fat, each in its fixed colour against its goal | "2,140 kcal a day, over 28 days logged" | In the member's energy unit. The goal line is the goal each day really had. A day with no goal has a bar and no line |
+| Nutrients | Bars a day for one nutrient, picked from those the member shows, custom ones included, against its goal | The average, read by the nutrient's direction in the words of [§1.4](#14-goals-and-directions) | The picker remembers the last one chosen while the app stays open |
+| Water | A bar a day against that day's goal | The average a day | In the member's water unit |
+| Weight | Each weight as a point, and a smoothed line through them. The goal weight as a quiet line when it is set and within the chart | The latest weight, and the change in the smoothed line across the range ("−2.4 lb in 30 days") | The smoothed line at a day with a weight is the mean of the weights in the seven days ending on it (Default, this project's own). The axis fits the weights and does not start at zero. The adaptive target does not use this line ([§33](#33-the-adaptive-target-and-a-measured-resting-energy)) |
+| Measurements and vitals | One kind, picked from those with anything in the range: a line with points. A kind taken several times a day: each day's mean as the point, with a bar from that day's lowest to highest. Blood pressure: a bar a day from the mean diastolic to the mean systolic | The latest reading and its day | An estimated body fat is a hollow point, a typed one solid. A text category has a table and no chart. No range band or line of any kind is drawn behind a vital (Decided) |
+| Sleep | A bar a day woken, the total of its sessions. A night with stages is stacked by stage | The average a night, over the nights logged | The stages are told apart by pattern and order as well as colour, and are named in the table |
+| Mood and energy | Two small charts, one each: the day's mean as a line with points, on a scale of 1 to 5 with the scale's end words at its ends | The average of each, as a number to one decimal place | No word is put on an average |
+| Fasting | A bar a fast, with a mark at its target | How many fasts, and their average length | Not shown under 18, where there is nothing to show |
+| Mindfulness | A bar a day of minutes | The total, and on how many days | |
+
+**Long ranges** (Default): up to 90 days a bar or point is a day. Beyond that and up to two years it is a week, the mean of that week's logged days, a week beginning on the member's first day of the week ([§13.2](#132-units)); beyond two years it is a month. Weight, measurements and vitals keep every reading as a point up to a year, then the same weeks and months. The server answers a row a day whatever the range; the phone groups them, and the table is always by day.
+
+### 30.3 Reading a chart
+
+The house style is the plan's §7.3, written into `apps/web/DESIGN.md` by T2.11. What it means for behaviour:
+
+- **Under a finger.** Pressing or dragging along a chart marks the nearest day and shows its date and value in the line above the chart, where the headline was. Lifting the finger returns the headline. No box floats over the chart.
+- Dragging along a chart does not scroll the page sideways, and dragging up or down on it still scrolls the page.
+- **From a keyboard**, the chart takes focus as one thing and the arrow keys move the mark a day at a time.
+- **Axes**: at most three lines across, with their values; the first, middle and last dates along the foot.
+- **Colour**: the accent for the member's own values, a quiet line for a goal, the three macro colours for the macros and nothing else. Everything a colour says is also said by shape, position or words.
+- **Motion**: a chart is drawn at once. Nothing animates in a way that delays reading it, and nothing moves when the phone asks for reduced motion.
+- **Spoken**: to a screen reader a chart is one image with a summary in a sentence or two ("Energy, last 30 days. On average 2,140 kilocalories a day over 28 days logged, against a goal of 2,200. Lowest 1,650 on 3 Dec, highest 2,900 on 28 Nov."), followed by "Show as table", which holds every value.
+- A summary describes; it does not judge ([§18.4](#184-a-record-not-advice)). Against a goal it uses the words of §1.4 and no others.
+
+### 30.4 Comparing
+
+With "Compare" on, each headline gains the same figure for the range of the same length just before, and the difference: "2,140 kcal a day · 2,230 in the 30 days before · −90".
+
+- The difference is a signed number in plain ink. No arrow or colour says whether it is good.
+- The chart does not change: the earlier range is not drawn over it (Default).
+- With nothing logged in the earlier range: "Nothing logged in the 30 days before."
+- "Compare" is not offered on "All", which has no range before it.
+
+### 30.5 Tables and CSV
+
+"Show as table" opens the section's table (`/trends/:section`, with the same range):
+
+- A row a day, the newest first, with the section's columns; for a section with a picker, the kind picked. A foot row with the averages or totals the headline uses.
+- Values are in the member's units, rounded for display.
+- **"Download CSV"** saves the section's file for the range, in this app's own format (the plan's §7.4 and §8.1): this app's column names, ISO dates, stored units named in the header, full precision. One line says so: "The file holds exact values in grams, millilitres and kilocalories." Its name says what and when (`fitnessflare-energy-2026-11-11-to-2026-12-10.csv`).
+- The download needs a connection. On an iPhone it goes to Files through Safari's own download, which T2.20 checks from the installed app as well.
+
+### 30.6 Trends' states
+
+Beyond [§1.1](#11-states) and [§18.1](#181-states): every section full at 30 days; a member who logs only food and weight; nothing in the range; each range, with weeks at a year and months at "All"; a custom range, and one over ten years refused; a range changing; one section failing beside the others; compare on, and with nothing before; each picker; blood pressure; a kind taken several times a day; estimated and typed body fat together; a night with stages among nights without; a day under a finger; a table, short and long; a text category's table; needs a connection.
+
+## 31. Importing
+
+Under More, Your data, "Import". A member brings a CSV file's rows into their own profile. Nothing is written before they have seen what will be (the plan's §8.3). The steps, the review and undo are this project's own design.
+
+### 31.1 The Import screen
+
+- "Import a file".
+- The member's imports, the newest first: the file's name, what it held, when, and where it stands: Reading, Needs your answers, Ready to review, Importing (with how far), Done, Failed, Cancelled, Undone. Pressing one opens it at the step it is on.
+- A member has one import at a time that is not finished ([§18.7](#187-size-caps-and-ranges)). While one is open, "Import a file" leads to it. Several files are brought in one after another.
+
+### 31.2 Choosing a file
+
+- **What it holds**: Diary, Water, Weight, Measurements and vitals, Sleep, Mood, Fasts, Mindfulness, or Foods.
+- **The file**: one CSV, at most 25 MB, picked with the iPhone's own chooser. Where its first row is this app's own, what it holds is filled in. An export's zip is opened on the phone first and its files imported one at a time (Default).
+- "Read file" sends it and starts the job. A file that is not CSV, is empty or is too large is refused there, with which.
+- Under 18, Fasts is listed and not offered.
+
+### 31.3 Mapping
+
+Shown when the file is not wholly in this app's format. A file in the format goes straight to review.
+
+- **Columns.** Each of the file's columns is a row: its header, its first three values so the member can tell columns apart (they are the member's own data, shown to them alone), and a picker: one of this app's fields for that kind of file, or "Leave out". A column whose header is one of this app's names or one of the plan's generic words is filled in; every other starts at "Leave out". Matching is by header only.
+- **What the kind needs** is said at the top and marked when missing: a date for every kind; for a diary, a food's or a meal's name and energy; for weight, the weight; and so on, from the shared format. "Continue" waits for them.
+- **Questions the file cannot answer**, asked only when they arise: the date order when it is unclear ("03/04/2026: 3 April or 4 March?"), the decimal mark, and the unit of each mapped column that has one (weight, lengths, energy, water, glucose, temperature).
+- **Meal names** (a diary): each name in the file that is not one of the member's meal types is set to one of theirs or to "New meal type", up to the cap of 12. A name that matches is filled in.
+- **A saved mapping.** When the install has any, "Use a saved mapping" lists them by name; choosing one fills the columns and answers. Headers it names that the file lacks are listed, and the rest still apply. The owner and admins also see "Save this mapping for the household", with a name; it keeps the header pairs and the answers and no value from the file. They can rename and delete saved mappings from the same list.
+- A diary file with a total for each meal and no foods is imported as one entry a row, named after its meal, and the screen says that is what will happen.
+
+### 31.4 Review
+
+What will be written, before anything is.
+
+- **Counts**: rows of each kind, and the days they span.
+- **A sample**: the first ten rows as they will be stored, in the member's units.
+- **Rows that cannot be imported**: how many, the first few with the reason for each in plain words (a date that cannot be read, a number out of range, a required value missing, text too long), and "Download these rows", a CSV of them with the reason added.
+- **Days that already have something.** "38 of these days already have diary entries here. They will be skipped." with the switch "Add to those days as well". The same rule holds for every kind, by kind: a day that already has a weight, water, a reading of that kind, a mood entry, a sleep session, a fast or a mindfulness session is skipped for that kind unless the switch is on (Default; the plan states it for the diary). With the switch on, a once-a-day value already here is still kept and the file's is skipped, since undo could not put the old one back.
+- **A range**: "Only days from" and "to", empty to begin with.
+- **Foods** (a diary): "Also make a food for each different food (214)", off to begin with (Default). Imported foods are private (Decided), and the screen says so and that one can be shared afterwards from the food editor. A Foods file makes foods, private the same way.
+- **Under 18**: fasts on days the member was under 18 are among the rows that cannot be imported.
+- "Import" starts the writing. "Cancel import" ends the job and removes the file; nothing was written.
+- A review left for seven days is cancelled and its file removed, and the Import screen says so (Default).
+
+### 31.5 Importing and the result
+
+- **Importing**: how many rows are written of how many. The member can leave. "Stop" ends the job after the rows already written, which stay and can be undone.
+- **Done**: how many rows were written, skipped (with why: a day that had something, outside the range) and could not be imported; the first and the last day written, each a link to that day on Today, so the member can set what arrived beside the file (Default). "Undo this import".
+- **Failed**: what failed in plain words for each code the job can end with, how many rows had been written, and "Try again", which starts a new import from the same file while the file is kept (seven days) and writes no row twice. "Undo this import" when anything was written.
+- Imported rows look like any others everywhere in the app. An imported diary entry is a snapshot and links to a food only where the import made one.
+
+### 31.6 Undo
+
+"Undo this import" asks first: "Remove the 4,212 rows this import added? Rows you have changed since are kept." It runs as a job with its own progress, and ends with how many were removed and how many were kept because they had changed. Foods the import made are removed the same way; diary entries logged from them since are untouched, being snapshots. An undone import is marked Undone and can be imported again from its file while the file is kept.
+
+### 31.7 What a file cannot do
+
+- A cell is text or a number and is never run. Text is stored and shown as text, whatever it begins with.
+- A row is one member's: a file has no way to name another member or a household food.
+- A file's rows are never in the job's own record, in a log, or in an error shown to anyone but the member.
+
+### 31.8 Importing's states
+
+Beyond [§1.1](#11-states) and [§18.1](#181-states): no imports yet; choosing a file; a file refused; reading; mapping with everything matched, with a needed field missing, with the date question, with meal names, with a saved mapping that lacks two headers, and as the owner saving one; review clean; review with bad rows, with days that already have entries, with a range, and with foods; importing; stopped; done; done with one day; failed before anything was written and after; undo asking, running and done with rows kept; a review that ran out; under 18 with fasts; needs a connection.
+
+## 32. Export
+
+Under More, Your data, "Export". The member's whole profile as one zip (the plan's §7.5).
+
+- **What it holds**, listed on the screen: a CSV for each kind of thing the member has logged, their foods and meals, and their goals and settings. It holds only what is theirs: a household food is in it only if they made it.
+- **"Include progress photos"**, off (Decided), with how many there are.
+- **"Make export"** starts the job. The screen says it can be left.
+- **Ready**: its size, when it was made, and the day it will be removed, seven days on; "Download"; "Delete now", which asks first.
+- **One at a time.** Making another replaces the one that is ready, and asks first.
+- **Failed**: what failed, and "Try again".
+- One line under "Download": "This file holds your data as plain text. Keep it somewhere you trust."
+- Nothing is sent anywhere: the app has no email, and the member comes back for the file. Downloading needs a connection and a full sign-in; a read-only sign-in cannot make an export.
+
+States drawn: nothing made; with photos ticked; making; ready; ready with one day left; replace asking; failed; removed after seven days; needs a connection.
+
+## 33. The adaptive target and a measured resting energy
+
+Two additions to calculation settings ([§11](#11-calculation-settings)). The estimate itself is the plan's §9 and this project's own; this section is how it is offered and explained. **It is offered in the app only after T2.16's trial has been shown to the owner.** With no imported history, the trial runs on invented histories made from a known expenditure (the plan's §9); it is looked at again on the owner's own days once there are eight weeks of them, which does not hold the gate. If the trial fails, the first setting stays out and §33.1 is withdrawn. A member who starts fresh gets no estimate for about four weeks, and the screen's count of days and weights ([§33.1](#331-energy-you-use)) is what tells them so.
+
+### 33.1 Energy you use
+
+A new choice above the goal mode, "Energy you use":
+
+| Choice | Means |
+| --- | --- |
+| From the formula | Resting energy times activity, as in Phase 1. The default |
+| From your food and weight | The estimate of the plan's §9, blended with the formula's figure |
+
+- Under the second, what it has to go on, always shown: "Needs 20 logged days and 6 weights across 14 days in the last 28. You have 12 days and 3 weights." With enough: "Using 24 logged days and 9 weights."
+- It can be chosen before there is enough. Until there is, the formula's figure is used and the breakdown says so.
+- One line says what a logged day is: a day counts when its food comes to at least half of that day's resting energy.
+- It is dated like every calculation setting: it applies from today, and earlier days keep what they had.
+- The goal mode, the safety floor and a typed goal apply after it exactly as before.
+- Under 18 it is listed and not offered (Decided).
+
+### 33.2 The breakdown
+
+With "From your food and weight" chosen, "How today's target is worked out" ([§11.5](#115-the-breakdown)) reads:
+
+1. Resting energy, as before.
+2. Activity, giving "The formula's figure".
+3. "From your food and weight": the estimate. It opens to show the mean energy logged and over how many days, the weight trend as a change a week in the member's weight unit, and that change turned into energy at 7,700 kcal a kilogram.
+4. "Used today": the blend, with how much of it is the estimate as a percentage, and, when it applied, "Held within 25% of the formula's figure."
+5. Goal mode.
+6. Safety floor, only when it moved the target.
+7. Today's target.
+
+With too little to go on, lines 3 and 4 are one line: "Not enough to go on yet. Using the formula's figure.", with what is needed. The screen calls every figure here an estimate. A past day's breakdown uses the 28 days before that day.
+
+### 33.3 A measured resting energy
+
+A switch, "Use my measured resting energy", off by default.
+
+- On, a day uses the latest reading of the resting energy kind ([§22.1](#221-the-kinds)) from the 90 days before it, in place of the formula's. Line 1 of the breakdown then reads "Measured on 2 Nov", with the figure, and still opens to show the formula's for comparison.
+- With no reading in those 90 days, the formula is used and line 1 says the measured figure has run out, with the way to add one.
+- The switch names the reading it would use now, or says there is none yet and where to add one.
+- Under 18 it is listed and not offered (Default, [§18.5](#185-members-under-18)).
+
+### 33.4 States
+
+Beyond [§11.7](#117-calculation-settings-states): the new choice at its default; chosen with too little to go on; chosen with enough; the blend held at 25%; a measured figure in use, run out, and none yet; both together; a member under 18; a past day.
+
+## 34. The gate and the address
+
+**The gate** (the plan's §10, amended for a fresh start) adds no screen. One member checks in for a week on a phone, reads the week back in Trends, brings a file in and undoes it, and takes their data out, with no workaround. What it leans on in this spec:
+
+- Trends' charts agree with their tables, and a day in Trends equals that day on Today ([§30](#30-trends)): both read the same rows, and a table shows every value its chart draws.
+- An import's result leads to the days it wrote ([§31.5](#315-importing-and-the-result)), and undo leaves them as they were ([§31.6](#316-undo)).
+- The export holds what the member logged ([§32](#32-export)).
+
+There are no ten sampled dates: nothing is compared with another product, and no screen names one.
+
+**The address** does not change (Decided, 10 Dec 2026), so there is no move and nothing for a member to do. If the owner changes it later, each step a member then takes is on a screen Phase 0 built: signing in by password, adding a passkey, installing to the home screen.
+
+## 35. Not in Phase 2
+
+None is a bug in Phase 2.
+
+| Thing | When |
+| --- | --- |
+| Oral care and symptoms; medication reports | Phase 5 |
+| Anything synced from a wearable or a scale; sleep stages from a device | Phase 4, and Apple Health after Phase 7 |
+| Exercise, and steps changing the energy target | Phase 3 |
+| Paced breathing with patterns | Phase 7 if wanted (Decided) |
+| Ranges, colours, warnings or advice on a reading; fasting zones | Not planned (Decided for vitals) |
+| Reminders and notifications of any kind | Not planned for Phase 2 |
+| Logging check-ins offline | Phase 3, with logging offline |
+| Trends saved on the phone | Not in Phase 2 |
+| Typing sleep stages or time awake | Not planned. Stages come only from an import |
+| Sharing a photo, or a photo anywhere but its own screens | Not planned |
+| A nightly export | Phase 7 |
+| Importing a zip whole, or files of other formats | Not planned for Phase 2 |
+| Bringing history from the household's old instance | Not built: the owner chose a fresh start on 10 Dec 2026 |
+| One member importing for another | Never: each member's data is theirs alone |
+
+## 36. What this changes in the Phase 2 plan
+
+What this part adds to or settles in the [Phase 2 plan](phase-2-plan.md), for the tasks that build it. It is recorded there in this pull request. Nothing here loosens a policy entry or adds a table.
+
+- **Fasting under 18** (Decided) is refused by the server on every write of a fast and by the importer (T2.6, T2.14), from a rule in the shared package.
+- **A measured resting energy under 18** is not used (Default); the under-18 rule in `energy.ts` holds it (T2.16).
+- **Check-in is not logged ahead** ([§18.2](#182-days-and-times)): the check-in routes refuse a day more than one day after the server's UTC date (T2.5, T2.6, T2.7).
+- **Undo after a delete** on check-in rows sends the row again with its own ID, so each create must accept a row that was deleted (T2.5, T2.6).
+- **Ranges and caps** of [§18.7](#187-size-caps-and-ranges) join `LIMITS` and `measurements.ts` (T2.4).
+- **`member_settings.settings`** also holds the member's mood tags, which measurement and vital kinds are on, and the timer's tone (T2.5, T2.6).
+- **The skipped-day rule holds for every kind**, by kind, not only the diary ([§31.4](#314-review)) (T2.14).
+- **One unfinished import a member**, and a review left seven days is cancelled by the daily sweep (T2.3, T2.14).
+- **Trends answers a row a day**; weeks and months are grouped on the phone ([§30.2](#302-the-sections)), so the plan's routes stand (T2.8, T2.11).
+- **Today's energy card gains a "Goals" link** (T2.9), which is the "one tap" of decision 6.
+- **Sleep overlap** is said on the screen and not refused by the server (T2.6 is unchanged).
+
+## What was read for Phase 2
+
+No page of the reference product was read for this part. It was written from the Phase 2 plan, which read that product's public feature pages on 10 Dec 2026 and lists them (the feature index; check-in; measurements; reports; importing your data; sharing; calculation settings), and records what it took from them: that these features exist. Its repository was not opened, and the two pages that list its schema were not read.
+
+Everything that is a matter of design in sections 17 to 36 is this project's own and marked where it is a Default: the Check-in card and its rows; the sheets and histories; every range and cap; the estimate sheet for body fat; the vitals list and its one line; the fasting targets and the absence of zones; the mood and energy words and the starting tags; the timer; how sleep is typed; the photo screens and comparing; the layout of Trends, its headlines, smoothing, long ranges, comparing and spoken summaries; the import's steps, review, skipped days and undo; the export screen; and how the adaptive target is offered and explained.
+
+The two body fat methods are named from their publications, as the plan cites them.
