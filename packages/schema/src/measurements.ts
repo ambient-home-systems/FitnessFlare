@@ -13,7 +13,8 @@ import { WeightEntry } from "./profile";
  * Each built-in kind is stored in one unit and shown in the member's: a
  * length in centimetres, a body mass in kilograms, energy in kilocalories, a
  * temperature in Celsius and a blood glucose in mg/dL. The list, the ranges
- * and which kinds are taken once a day are this project's own. A range is a
+ * (feature spec §18.7) and which kinds are taken once a day are this
+ * project's own. A range is a
  * guard against a typo, as `LIMITS` is, and never a health rule: the app
  * gives no reading a colour, a range or a word like "high" (the plan's
  * decision 8).
@@ -49,8 +50,15 @@ export type MeasurementDefinition = {
   readonly group: MeasurementGroup;
   /** The unit it is stored in, by name. */
   readonly storedUnit: "cm" | "kg" | "percent" | "kcal" | "count" | "bpm" | "mmHg" | "mgdl" | "c";
-  /** The lowest and highest value accepted, in the stored unit, both included. */
+  /**
+   * The lowest and highest value accepted, in the stored unit: both included,
+   * or both left out where `openEnds` is set (a percentage of the body is
+   * more than 0 and under 100).
+   */
   readonly range: readonly [number, number];
+  readonly openEnds?: boolean;
+  /** A pair's second number's range: blood pressure's diastolic. */
+  readonly range2?: readonly [number, number];
   readonly perDay: PerDay;
   /** A pair: blood pressure's systolic over diastolic. The second number is `value2`. */
   readonly pair: boolean;
@@ -66,7 +74,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [10, 100],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -76,7 +84,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [30, 300],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -86,7 +94,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [30, 300],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -96,7 +104,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [30, 300],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -106,7 +114,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [10, 100],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -116,7 +124,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "length",
     group: "tape",
     storedUnit: "cm",
-    range: [10, 150],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -127,7 +135,8 @@ export const MEASUREMENT_KINDS = [
     quantity: "percent",
     group: "composition",
     storedUnit: "percent",
-    range: [1, 75],
+    range: [0, 100],
+    openEnds: true,
     perDay: "one",
     pair: false,
     whole: false,
@@ -137,7 +146,8 @@ export const MEASUREMENT_KINDS = [
     quantity: "percent",
     group: "composition",
     storedUnit: "percent",
-    range: [10, 90],
+    range: [0, 100],
+    openEnds: true,
     perDay: "one",
     pair: false,
     whole: false,
@@ -147,7 +157,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "bodyMass",
     group: "composition",
     storedUnit: "kg",
-    range: [5, 250],
+    range: [1, 300],
     perDay: "one",
     pair: false,
     whole: false,
@@ -157,7 +167,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "bodyMass",
     group: "composition",
     storedUnit: "kg",
-    range: [0.5, 20],
+    range: [0.1, 20],
     perDay: "one",
     pair: false,
     whole: false,
@@ -179,7 +189,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "count",
     group: "activity",
     storedUnit: "count",
-    range: [0, 300_000],
+    range: [0, 200_000],
     perDay: "one",
     pair: false,
     whole: true,
@@ -200,7 +210,8 @@ export const MEASUREMENT_KINDS = [
     quantity: "pressure",
     group: "vital",
     storedUnit: "mmHg",
-    range: [20, 300],
+    range: [40, 300],
+    range2: [20, 200],
     perDay: "many",
     pair: true,
     whole: true,
@@ -230,7 +241,7 @@ export const MEASUREMENT_KINDS = [
     quantity: "temperature",
     group: "vital",
     storedUnit: "c",
-    range: [30, 45],
+    range: [25, 45],
     perDay: "many",
     pair: false,
     whole: false,
@@ -314,6 +325,17 @@ export type ReadingValues = {
   method: string | null;
 };
 
+/** Whether a value, or a pair's second number, is within a kind's range, in its stored unit. */
+export function withinRange(
+  definition: MeasurementDefinition,
+  value: number,
+  second = false,
+): boolean {
+  const [min, max] = second && definition.range2 ? definition.range2 : definition.range;
+  if (!Number.isFinite(value)) return false;
+  return definition.openEnds ? value > min && value < max : value >= min && value <= max;
+}
+
 /** What is wrong with a reading's values, by field, for a built-in kind. Empty when it may be saved. */
 export type ReadingProblem =
   | "valueNeeded"
@@ -338,15 +360,15 @@ export function checkReading(
   values: ReadingValues,
 ): ReadingProblem[] {
   const definition = measurementKind(kind);
-  const [min, max] = definition.range;
   const out: ReadingProblem[] = [];
-  const inRange = (n: number) => Number.isFinite(n) && n >= min && n <= max;
+  const inRange = (n: number) => withinRange(definition, n);
+  const inRange2 = (n: number) => withinRange(definition, n, true);
   if (values.value === null) out.push("valueNeeded");
   else if (!inRange(values.value)) out.push("valueOutOfRange");
   else if (definition.whole && !Number.isInteger(values.value)) out.push("wholeNumber");
   if (definition.pair) {
     if (values.value2 === null) out.push("value2Needed");
-    else if (!inRange(values.value2)) out.push("value2OutOfRange");
+    else if (!inRange2(values.value2)) out.push("value2OutOfRange");
     else if (definition.whole && !Number.isInteger(values.value2)) out.push("wholeNumber");
     else if (values.value !== null && values.value <= values.value2) out.push("pairOrder");
   } else if (values.value2 !== null) {
@@ -362,8 +384,8 @@ export function checkReading(
   return [...new Set(out)];
 }
 
-/** The largest number a custom category takes either way: a guard against a typo. */
-export const CUSTOM_VALUE_LIMIT = 1_000_000_000;
+/** The largest number a custom category takes either way: a guard against a typo (feature spec §18.7). */
+export const CUSTOM_VALUE_LIMIT = 1_000_000;
 
 /** Checks a reading in a custom category: a number or a text, as the category holds, and nothing else. */
 export function checkCustomReading(
@@ -373,6 +395,7 @@ export function checkCustomReading(
   | "valueNeeded"
   | "valueOutOfRange"
   | "textNeeded"
+  | "textTooLong"
   | "textNotTaken"
   | "value2NotTaken"
   | "methodNotTaken"
@@ -386,6 +409,7 @@ export function checkCustomReading(
     if (values.text !== null) out.push("textNotTaken");
   } else {
     if (values.text === null || values.text.trim() === "") out.push("textNeeded");
+    else if (values.text.length > LIMITS.customTextLength) out.push("textTooLong");
     if (values.value !== null) out.push("valueOutOfRange");
   }
   if (values.value2 !== null) out.push("value2NotTaken");
@@ -409,7 +433,7 @@ export function isAhead(localDate: LocalDate, now: Date): boolean {
 }
 
 /** A custom category's unit: a label the member types, which may be empty. */
-export const CategoryUnit = z.string().trim().max(LIMITS.categoryUnitLength);
+export const CategoryUnit = z.string().trim().max(LIMITS.customUnitLength);
 
 /** A member's own thing to measure (feature spec §29.2). */
 export const MeasurementCategory = z.object({
@@ -461,7 +485,7 @@ export const UpdateMeasurementCategoryRequest = z
 export type UpdateMeasurementCategoryRequest = z.infer<typeof UpdateMeasurementCategoryRequest>;
 
 /** A custom category's text reading. */
-export const ReadingText = z.string().trim().min(1).max(LIMITS.readingTextLength);
+export const ReadingText = z.string().trim().min(1).max(LIMITS.customTextLength);
 
 /** A reading, as the API gives it. Values are in the kind's stored unit. */
 export const Measurement = z.object({

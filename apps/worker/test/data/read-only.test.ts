@@ -66,6 +66,7 @@ const WRITERS = [
   "updateWaterEntry",
   "sweepAssets",
   "cancelJob",
+  "cancelStaleReviews",
   "claimJob",
   "createJob",
   "deleteJob",

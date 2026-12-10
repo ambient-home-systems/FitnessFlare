@@ -52,7 +52,7 @@ The account policy cannot yet be narrowed to the Workers, the database and the b
 
 ### 2. Choose two hostnames
 
-Pick a staging hostname and a production hostname, in a domain that is on Cloudflare. Production starts on a temporary hostname and moves at the Phase 2 gate (see the plan's Decisions); the move is a change to the secret and a deploy, not a code change.
+Pick a staging hostname and a production hostname, in a domain that is on Cloudflare. The production hostname can be changed later: that is a change to the secret and a deploy, not a code change. The [Phase 2 plan](phase-2-plan.md#103-the-address) says what follows for each member when it does. (It was planned to move at the Phase 2 gate; the owner decided on 10 Dec 2026 that it stays.)
 
 Neither hostname may already have a DNS record. Nothing needs creating: the deploy attaches the hostname to the Worker as a custom domain, and Cloudflare adds the DNS record and the certificate.
 
@@ -166,7 +166,7 @@ Searching online asks Open Food Facts and USDA FoodData Central; looking up a ba
 
 Jobs are work that runs outside a request: from T2.14, imports and exports. Each is a row in `jobs`, its member's own, and runs a stage per message on the jobs queue, which this same Worker consumes. A message that fails is tried again three times; then it moves to the dead-letter queue, whose consumer (the same Worker) marks the job failed with `retries_exhausted`. A member sees their own jobs at `/api/v1/profiles/me/jobs` and can cancel one.
 
-The daily sweep runs at 10:00 UTC. It deletes idempotency keys older than a day; for each active member, through their own scope, it removes pending uploads older than a day, a job's files older than seven days, objects in the bucket with no row, and marks jobs that have not moved for an hour as failed (`stuck`); then it removes objects under the ID of a member who no longer exists. It logs only counts.
+The daily sweep runs at 10:00 UTC. It deletes idempotency keys older than a day; for each active member, through their own scope, it removes pending uploads older than a day, a job's files older than seven days, objects in the bucket with no row, marks jobs that have not moved for an hour as failed (`stuck`), and cancels jobs left waiting for review for seven days; then it removes objects under the ID of a member who no longer exists. It logs only counts.
 
 **Checking them.** In the dashboard, **Storage & Databases** > **Queues** should list both queues of the environment, with the Worker as the consumer of each. The Worker's **Settings** > **Trigger Events** should show the cron. The Worker's logs show `sweep: done` once a day. To run the sweep on a local Worker, after `pnpm db:migrate:local`: start `pnpm dev:worker`, then open `http://localhost:8787/cdn-cgi/local/scheduled` (Wrangler never runs a cron by itself locally).
 

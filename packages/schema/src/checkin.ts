@@ -12,7 +12,7 @@ export const MoodLevel = z.number().int().min(1).max(5);
 export type MoodLevel = z.infer<typeof MoodLevel>;
 
 /** One tag on a mood entry: a short word or two. */
-export const MoodTag = Name.max(50);
+export const MoodTag = Name.max(LIMITS.moodTagLength);
 
 /** A mood entry's tags: at most `LIMITS.moodTags`, none twice. */
 export const MoodTags = z
@@ -27,10 +27,10 @@ export const MoodTags = z
 export const MindfulKind = z.enum(["meditation", "breathing", "other"]);
 export type MindfulKind = z.infer<typeof MindfulKind>;
 
-/** A mindfulness session's length in minutes: more than 0, at most a day. */
+/** A mindfulness session's length in minutes: 1 to a day's (feature spec §18.7). */
 export const MindfulMinutes = z
   .number()
-  .positive()
+  .min(1)
   .max(24 * 60);
 
 /** A stage of sleep, where an import brings them (plan §3, conflict 4). */
@@ -56,8 +56,11 @@ export const SleepStages = z.array(SleepStageSpan).max(LIMITS.sleepStageSpans);
 /** A sleep session is at most this long, in hours: a guard against a typo in a date. */
 export const SLEEP_SESSION_MAX_HOURS = 24;
 
-/** A fast's target is at most this many hours: a guard against a typo. */
-export const FAST_TARGET_MAX_HOURS = 24 * 30;
+/** A fast's target, in hours: 1 to a week (feature spec §18.7). */
+export const FAST_TARGET_HOURS = [1, 168] as const;
+
+/** A fast is at most this many hours long: 30 days (feature spec §18.7). */
+export const FAST_MAX_HOURS = 24 * 30;
 
 /** Minutes between two timestamps. */
 export function minutesBetween(from: Timestamp, to: Timestamp): number {

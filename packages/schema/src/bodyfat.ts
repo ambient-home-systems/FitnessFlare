@@ -1,5 +1,5 @@
 import type { BodyFatMethod } from "./measurements";
-import { measurementKind } from "./measurements";
+import { measurementKind, withinRange } from "./measurements";
 import type { Sex } from "./profile";
 
 /*
@@ -145,8 +145,7 @@ export function estimateBodyFat(method: BodyFatMethod, input: BodyFatInput): Bod
           waistCm: input.waistCm as number,
           hipsCm: input.hipsCm,
         });
-  const [min, max] = measurementKind("bodyFat").range;
-  if (percent === null || !Number.isFinite(percent) || percent < min || percent > max) {
+  if (percent === null || !withinRange(measurementKind("bodyFat"), percent)) {
     return { ok: false, method, reason: "noAnswer" };
   }
   return { ok: true, method, percent };

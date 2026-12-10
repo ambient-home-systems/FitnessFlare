@@ -60,18 +60,22 @@ export const LIMITS = {
   searchLength: 100,
   /** A barcode, in digits. */
   barcodeDigits: 14,
-  /** Measurement categories a member makes (Phase 2 plan §5). */
+  /** Jobs listed at once, newest first (T2.3). */
+  jobsListed: 50,
+  /** Measurement categories a member makes, archived ones included (Phase 2 plan §5). */
   measurementCategories: 30,
-  /** A measurement category's unit label (feature spec §18.7). */
-  categoryUnitLength: 12,
-  /** A text reading in a custom category (feature spec §18.7). */
-  readingTextLength: 200,
   /** Readings of one kind on one day, for a kind taken several times a day. */
   readingsPerKindPerDay: 50,
   /** Mood entries on one day. */
   moodEntriesPerDay: 50,
   /** Tags on one mood entry. */
   moodTags: 10,
+  /** Tags in a member's own list, and a tag's length in characters (feature spec §18.7). */
+  moodTagList: 30,
+  moodTagLength: 30,
+  /** A custom category's unit label, and a reading's text in a text category, in characters. */
+  customUnitLength: 12,
+  customTextLength: 200,
   /** Sleep sessions on one day. */
   sleepSessionsPerDay: 10,
   /** Stage spans in one sleep session. */
@@ -86,8 +90,6 @@ export const LIMITS = {
    */
   csvCellLength: 100_000,
   csvRecordCells: 1_000,
-  /** Jobs listed at once, newest first (T2.3). */
-  jobsListed: 50,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

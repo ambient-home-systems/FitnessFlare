@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
-  FAST_TARGET_MAX_HOURS,
+  FAST_MAX_HOURS,
+  FAST_TARGET_HOURS,
   MindfulKind,
   MindfulMinutes,
   MoodLevel,
@@ -273,7 +274,7 @@ export const MeasurementRow = z
     time: LocalTime.nullable(),
     kind: BuiltInMeasurementKind.nullable(),
     category: Name.nullable(),
-    unit: z.string().trim().max(50).nullable(),
+    unit: z.string().trim().max(LIMITS.customUnitLength).nullable(),
     value: z.number().nullable(),
     value2: z.number().nullable(),
     text: Note.nullable(),
@@ -374,14 +375,21 @@ export const FastRow = z
     date: LocalDate,
     startedAt: Timestamp,
     endedAt: Timestamp.nullable(),
-    targetHours: Positive(FAST_TARGET_MAX_HOURS).nullable(),
+    targetHours: z.number().min(FAST_TARGET_HOURS[0]).max(FAST_TARGET_HOURS[1]).nullable(),
     note: Note.nullable(),
   })
   .strict()
-  .refine((row) => row.endedAt === null || minutesBetween(row.startedAt, row.endedAt) > 0, {
-    message: "Must end after it starts",
-    path: ["endedAt"],
-  });
+  .refine(
+    (row) => {
+      if (row.endedAt === null) return true;
+      const minutes = minutesBetween(row.startedAt, row.endedAt);
+      return minutes > 0 && minutes <= FAST_MAX_HOURS * 60;
+    },
+    {
+      message: "Must end after it starts, within 30 days",
+      path: ["endedAt"],
+    },
+  );
 export type FastRow = z.infer<typeof FastRow>;
 
 export const MindfulnessRow = z
