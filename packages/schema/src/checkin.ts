@@ -76,7 +76,7 @@ export function minutesBetween(from: Timestamp, to: Timestamp): number {
  * Whether fasting is offered on a day (feature spec §18.5, the owner's
  * decision of 10 Dec 2026: not under 18). As with the energy target's rules,
  * a member with no birth date on the profile in force on the day is not
- * treated as under 18.
+ * treated as under 18 (the owner's decision of 10 Dec 2026).
  */
 export function fastingOffered(birthDate: LocalDate | null, day: LocalDate): boolean {
   return birthDate === null || ageOn(birthDate, day) >= 18;
