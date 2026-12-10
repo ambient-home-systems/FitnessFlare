@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { ProviderFoodsResponse } from "@fitnessflare/schema";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { mapProduct } from "../../src/providers/openFoodFacts";
+import { mapProduct, plainQuery } from "../../src/providers/openFoodFacts";
 import { runtimeFetch, userAgent } from "../../src/providers/shared";
 import { mapUsdaFood } from "../../src/providers/usda";
 import { setProviderDeps } from "../../src/routes/providers";
@@ -130,15 +130,20 @@ function fakeFetch(answers: { off?: () => Response; usda?: () => Response }, cal
   }) as typeof fetch;
 }
 
+// Search-a-licious' answer: its hits, as written by hand for these tests.
 const offSearch = () =>
   Response.json({
-    products: [
+    hits: [
       {
         code: "5012345678900",
         product_name: "Invented oat bar",
+        brands: ["xx:Fieldmill", "xx:Fieldmill Foods"],
         nutriments: { "energy-kcal_100g": 412 },
       },
     ],
+    page: 1,
+    page_size: 20,
+    count: 1,
   });
 const usdaSearch = () =>
   Response.json({
@@ -331,5 +336,55 @@ describe("a busy provider (T1.24)", () => {
     });
     await ask("/search?provider=off&q=oat");
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("Open Food Facts' text search (T1.24)", () => {
+  it("asks Search-a-licious, not the legacy search, and maps its hits", async () => {
+    const calls: string[] = [];
+    setProviderDeps({ fetch: fakeFetch({ off: offSearch }, calls), cache: null });
+    const off = ProviderFoodsResponse.parse(
+      await (await ask("/search?provider=off&q=Oat%20bar")).json(),
+    );
+    const url = new URL(calls[0] ?? "");
+    expect(url.origin + url.pathname).toBe("https://search.openfoodfacts.org/search");
+    expect(url.searchParams.get("q")).toBe("oat bar");
+    expect(off.foods).toMatchObject([
+      { sourceId: "5012345678900", name: "Invented oat bar", brand: "Fieldmill" },
+    ]);
+  });
+
+  it("reads a name keyed by language", async () => {
+    setProviderDeps({
+      fetch: fakeFetch({
+        off: () =>
+          Response.json({
+            hits: [{ code: "5012345678917", product_name: { en: "Invented rye bar" } }],
+          }),
+      }),
+      cache: null,
+    });
+    const off = ProviderFoodsResponse.parse(await (await ask("/search?provider=off&q=rye")).json());
+    expect(off.foods.map((f) => f.name)).toEqual(["Invented rye bar"]);
+  });
+
+  it("answers unavailable when Search-a-licious answers errors and no hits", async () => {
+    setProviderDeps({
+      fetch: fakeFetch({
+        off: () => Response.json({ errors: [{ title: "Invented error" }], debug: {} }),
+      }),
+      cache: null,
+    });
+    const off = ProviderFoodsResponse.parse(await (await ask("/search?provider=off&q=rye")).json());
+    expect(off.status).toBe("unavailable");
+  });
+
+  it("sends what was typed as plain words, never as a Lucene query", () => {
+    expect(plainQuery("Oat milk")).toBe("oat milk");
+    // AND, OR and NOT are Lucene's operators in capitals only.
+    expect(plainQuery("Bread AND butter")).toBe("bread and butter");
+    expect(plainQuery('brands:"x" (a) [b] {c} a+b-c !d ^e ~f *g ?h \\i /j &k |l')).toBe(
+      'brands\\:\\"x\\" \\(a\\) \\[b\\] \\{c\\} a\\+b\\-c \\!d \\^e \\~f \\*g \\?h \\\\i \\/j \\&k \\|l',
+    );
   });
 });

@@ -15,11 +15,16 @@ import {
 //
 // The barcode lookup is API v2's product route, whose `nutriments` hold flat
 // `<nutrient>_100g` fields: v3 is recommended, but v3.5 changed the nutrition
-// structure and marks it as still under development. Text search is the
-// `cgi/search.pl` route, the only full-text search the API has (Search-a-licious
-// is still being built). Both are asked only when a member asks.
+// structure and marks it as still under development. Text search is
+// Search-a-licious (search.openfoodfacts.org, its OpenAPI read on 10 Dec 2026),
+// the successor Open Food Facts names for full-text search: the legacy
+// `cgi/search.pl` answered 503 to most searches from Workers, whose shared
+// addresses meet its 10-searches-a-minute limit per address (T1.24). Its hits
+// carry the same flat `_100g` nutriments; `brands` is a list of tagged names.
+// Both are asked only when a member asks.
 
 const ORIGIN = "https://world.openfoodfacts.org";
+const SEARCH = "https://search.openfoodfacts.org/search";
 
 const FIELDS = [
   "code",
@@ -103,25 +108,51 @@ export function mapProduct(product: Product): ProviderFood | null {
   };
 }
 
-function products(answer: unknown): Product[] {
+/** Search-a-licious' hits; an answer with `errors` and no hits is a provider that could not answer. */
+function hits(answer: unknown): Product[] {
   if (typeof answer !== "object" || answer === null) throw new ProviderUnavailable();
-  const list = (answer as { products?: unknown }).products;
+  const list = (answer as { hits?: unknown }).hits;
   if (!Array.isArray(list)) throw new ProviderUnavailable();
-  return list.filter((p): p is Product => typeof p === "object" && p !== null);
+  return list.filter((p): p is Product => typeof p === "object" && p !== null).map(fromHit);
+}
+
+/**
+ * A hit in the product route's shape: its `brands` is a list of tagged names
+ * (`xx:Fieldmill`), the first the one on the pack, and `product_name` may be
+ * keyed by language.
+ */
+function fromHit(hit: Product): Product {
+  const brand = Array.isArray(hit.brands) ? hit.brands.find((b) => typeof b === "string") : null;
+  const name =
+    typeof hit.product_name === "object" && hit.product_name !== null
+      ? (hit.product_name as Record<string, unknown>).en
+      : hit.product_name;
+  return {
+    ...hit,
+    product_name: name,
+    brands: typeof brand === "string" ? brand.replace(/^[a-z]{2}:/, "") : hit.brands,
+  };
+}
+
+/**
+ * What a member typed, as plain words for Search-a-licious, which reads its
+ * `q` as a Lucene query: lower case, so AND, OR and NOT are words, and every
+ * character Lucene gives a meaning to escaped.
+ */
+export function plainQuery(text: string): string {
+  return text.toLowerCase().replace(/[+\-!(){}[\]^"~*?:\\/&|]/g, (c) => `\\${c}`);
 }
 
 export const openFoodFacts: ProviderSource = {
   async search(ctx: ProviderContext, query: string) {
-    const url = new URL("/cgi/search.pl", ORIGIN);
-    url.searchParams.set("search_terms", query);
-    url.searchParams.set("search_simple", "1");
-    url.searchParams.set("action", "process");
-    url.searchParams.set("json", "1");
+    const url = new URL(SEARCH);
+    url.searchParams.set("q", plainQuery(query));
+    url.searchParams.set("langs", "en");
     url.searchParams.set("page_size", String(PAGE_SIZE));
     url.searchParams.set("fields", FIELDS);
     const answer = await getJson(ctx, url.toString());
     if (answer === null) return [];
-    return products(answer)
+    return hits(answer)
       .map(mapProduct)
       .filter((food) => food !== null);
   },
