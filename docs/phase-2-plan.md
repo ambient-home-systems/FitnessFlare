@@ -2,7 +2,7 @@
 
 10 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md), whose authorization layer, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 2 section this replaces. This document turns Phase 2 into buildable work.
 
-**Status: a draft, waiting for the owner.** No Phase 2 task starts until the owner has approved this plan. [Section 11](#11-decisions-for-the-owner) lists what the owner is asked; each question has a default, and approving the plan with no other word accepts the defaults. Phase 1's gate passed on 10 Dec 2026.
+**Status: approved.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). T2.0 is done; T2.1 and T2.2 are next, and T2.3 and T2.4 may run beside them. Phase 1's gate passed on 10 Dec 2026.
 
 ## Contents
 
@@ -322,7 +322,7 @@ The temporary address is then retired, by the owner.
 
 ## 11. Decisions for the owner
 
-Each has a default. Approving the plan with no other word accepts them.
+Each has a default. Approving the plan with no other word accepts them. **Decided 10 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions).
 
 | # | Decision | Default |
 | --- | --- | --- |
