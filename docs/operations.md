@@ -12,6 +12,8 @@ How the app is deployed and what has to be set up by hand. Written for T0.3 of t
 | Wrangler config | `env.staging` in `wrangler.jsonc` | Top level of `wrangler.jsonc` |
 | D1 database (binding `DB`) | `fitnessflare-staging` | `fitnessflare` |
 | R2 bucket (binding `BLOBS`) | `fitnessflare-staging-blobs` | `fitnessflare-blobs` |
+| Jobs queue (binding `JOBS`) and its dead-letter queue | `fitnessflare-staging-jobs`, `fitnessflare-staging-jobs-dlq` | `fitnessflare-jobs`, `fitnessflare-jobs-dlq` |
+| Daily sweep (Cron Trigger) | `0 10 * * *`, UTC | `0 10 * * *`, UTC |
 | Hostname | The `APP_HOSTNAME` secret of the `staging` environment | The `APP_HOSTNAME` secret of the `production` environment |
 | Deployed | Automatically, on every merge to `main`, after CI passes | By hand from the Actions tab, from `main` only |
 | GitHub environment | `staging` | `production` |
@@ -39,12 +41,14 @@ Make the token under **My Profile** > **API Tokens** > **Create Token**. Startin
 
 | Policy scope (the dropdown at the top of the policy) | Permissions |
 | --- | --- |
-| **Entire Account** | **Workers Scripts** Edit, **D1** Edit, **Workers R2 Storage** Edit, **Account Settings** Read |
+| **Entire Account** | **Workers Scripts** Edit, **D1** Edit, **Workers R2 Storage** Edit, **Queues** Edit, **Account Settings** Read |
 | **Specified Domains**, with the domain the hostnames are in | **Workers Routes** Edit |
 
-Remove anything else the template brings: Workers KV Storage, Workers Tail, User Details and User Memberships. The deploys pass `CLOUDFLARE_ACCOUNT_ID`, so Wrangler does not need to look the account up. The box under the scope dropdown searches permissions by name; it does not choose a domain. Some permissions are labelled Write instead of Edit; they are the same level. The **Continue to summary** page should list the five permissions above and nothing more.
+Remove anything else the template brings: Workers KV Storage, Workers Tail, User Details and User Memberships. The deploys pass `CLOUDFLARE_ACCOUNT_ID`, so Wrangler does not need to look the account up. The box under the scope dropdown searches permissions by name; it does not choose a domain. Some permissions are labelled Write instead of Edit; they are the same level. The **Continue to summary** page should list the six permissions above and nothing more.
 
-The account policy cannot yet be narrowed to the Workers, the database and the bucket, because the first deploys create them. These are the permissions Recipeflare's first deploys needed to create a database and a bucket and attach a custom domain; this app needs no Queues permission until Phase 2.
+The account policy cannot yet be narrowed to the Workers, the database and the bucket, because the first deploys create them. These are the permissions Recipeflare's first deploys needed to create a database and a bucket and attach a custom domain, with **Queues** Edit added for the jobs queues of Phase 2 (T2.3).
+
+**Adding Queues to the token you already have (T2.3, the owner's step).** Under **My Profile** > **API Tokens**, open the deploy token's **...** menu > **Edit**, add **Queues** Edit to the **Entire Account** policy, and save. The token's value does not change, so the GitHub secret stays as it is. Until this is done, the first deploy after T2.3 merges fails at "create queue" with an authentication error, and changes nothing else. The Docs did not say on 10 Dec 2026 which permission `wrangler queues create` needs; the first staging deploy confirms Queues Edit is enough.
 
 ### 2. Choose two hostnames
 
@@ -85,8 +89,9 @@ Both run the same script, `scripts/deploy.mjs`, which:
 1. fails at once if `APP_HOSTNAME` is missing or is not a plain hostname, without printing it;
 2. builds the web app;
 3. applies any database migrations to that environment's remote database, with `wrangler d1 migrations apply DB --remote`;
-4. sets the Worker secrets: `AUTH_SECRET` from the environment, and `APP_ORIGIN`, which it makes from `APP_HOSTNAME` as `https://<hostname>`;
-5. deploys the Worker with the hostname as its custom domain.
+4. makes each queue the Wrangler file names for that environment if it does not exist yet (`wrangler queues info`, then `wrangler queues create`), since Wrangler will not deploy a consumer of a missing queue (T2.3);
+5. sets the Worker secrets: `AUTH_SECRET` from the environment, and `APP_ORIGIN`, which it makes from `APP_HOSTNAME` as `https://<hostname>`;
+6. deploys the Worker with the hostname as its custom domain, its queue consumers and its Cron Trigger.
 
 Everything Wrangler prints passes through the script, which replaces anything shaped like a Cloudflare ID, the hostname, and every domain above the hostname. GitHub masks the secrets themselves.
 
@@ -137,6 +142,7 @@ Every setting the deploys read. Later tasks add theirs here.
 | `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
 | `AUTH_MODE`, `DEV_MEMBER_EMAIL`, `DEV_CREDENTIAL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
 | `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
+| `JOBS` | Queue binding, in `wrangler.jsonc`; made by the deploy | — | `apps/worker/src/jobs/` only |
 
 ## Local sign-in
 
@@ -155,6 +161,16 @@ Searching online asks Open Food Facts and USDA FoodData Central; looking up a ba
 - Neither is a deploy setting: each install, staging and production included, keeps its own in its own database. For local work, save them on the same screen of the local app.
 
 **What stays a deploy setting, and why.** Every other setting in the table above has to: `APP_HOSTNAME` puts the Worker on its address before the app can run; `APP_ORIGIN` is what passkeys and the same-origin check trust, so the app must not be able to change it; `AUTH_SECRET` signs sessions and seals the USDA key, so it cannot sit in the database it protects; and the Cloudflare token and account ID are GitHub's to deploy with, never the app's.
+
+## Jobs and the daily sweep (T2.3)
+
+Jobs are work that runs outside a request: from T2.14, imports and exports. Each is a row in `jobs`, its member's own, and runs a stage per message on the jobs queue, which this same Worker consumes. A message that fails is tried again three times; then it moves to the dead-letter queue, whose consumer (the same Worker) marks the job failed with `retries_exhausted`. A member sees their own jobs at `/api/v1/profiles/me/jobs` and can cancel one.
+
+The daily sweep runs at 10:00 UTC. It deletes idempotency keys older than a day; for each active member, through their own scope, it removes pending uploads older than a day, a job's files older than seven days, objects in the bucket with no row, and marks jobs that have not moved for an hour as failed (`stuck`); then it removes objects under the ID of a member who no longer exists. It logs only counts.
+
+**Checking them.** In the dashboard, **Storage & Databases** > **Queues** should list both queues of the environment, with the Worker as the consumer of each. The Worker's **Settings** > **Trigger Events** should show the cron. The Worker's logs show `sweep: done` once a day. To run the sweep on a local Worker, after `pnpm db:migrate:local`: start `pnpm dev:worker`, then open `http://localhost:8787/cdn-cgi/local/scheduled` (Wrangler never runs a cron by itself locally).
+
+**A job that failed** shows its code on the job (`GET /api/v1/profiles/me/jobs/<id>`). `retries_exhausted` means a stage kept failing: the Worker's logs at that time say why. `stuck` means a stage stopped for an hour. `not_queued` means a stage's next message could not be sent. In each case the member starts the job again.
 
 ## Members, invitations and reset links
 

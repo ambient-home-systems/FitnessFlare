@@ -60,6 +60,8 @@ export const LIMITS = {
   searchLength: 100,
   /** A barcode, in digits. */
   barcodeDigits: 14,
+  /** Jobs listed at once, newest first (T2.3). */
+  jobsListed: 50,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

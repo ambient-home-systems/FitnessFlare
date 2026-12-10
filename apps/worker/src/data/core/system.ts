@@ -1,5 +1,8 @@
-import { type Database, type Orm, orm } from "./database";
+import { lte } from "drizzle-orm";
+import { bucket, type Database, type Orm, orm } from "./database";
 import { Forbidden } from "./errors";
+import { isProfilePolicy, POLICY, type ProfileTable } from "./policy";
+import { idempotencyKeys, members } from "./schema";
 import type { ScopeActor } from "./scope";
 
 // The way into system tables: members, invitations and the sign-in
@@ -9,6 +12,7 @@ import type { ScopeActor } from "./scope";
 // allowed to make each.
 
 let systemOrmOf: (scope: SystemScope) => Orm;
+let systemBucketOf: (scope: SystemScope) => R2Bucket;
 let adminOrmOf: (scope: AdminScope) => Orm;
 
 /**
@@ -19,19 +23,22 @@ let adminOrmOf: (scope: AdminScope) => Orm;
 export class SystemScope {
   readonly reason: string;
   readonly #orm: Orm;
+  readonly #bucket: R2Bucket;
 
-  private constructor(db: Orm, reason: string) {
+  private constructor(db: Orm, blobs: R2Bucket, reason: string) {
     this.#orm = db;
+    this.#bucket = blobs;
     this.reason = reason;
   }
 
   static {
     systemOrmOf = (scope) => scope.#orm;
+    systemBucketOf = (scope) => scope.#bucket;
   }
 
   /** @internal Use `systemScope()`. */
   static open(database: Database, reason: string): SystemScope {
-    return new SystemScope(orm(database), reason);
+    return new SystemScope(orm(database), bucket(database), reason);
   }
 }
 
@@ -85,4 +92,60 @@ export function systemOrm(scope: SystemScope | AdminScope, access: "read" | "wri
     throw new Forbidden("A read-only credential cannot write");
   }
   return adminOrmOf(scope);
+}
+
+/** How long an idempotency key's answer is kept: a day, as `Scope.recall()` reads it (§3.1). */
+const IDEMPOTENCY_KEY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes every idempotency key older than a day (the daily sweep, T2.3).
+ * `recall()` already ignores them; this only stops the table growing. A
+ * system table, so one statement for the install.
+ */
+export async function forgetOldIdempotencyKeys(scope: SystemScope, now: Date): Promise<void> {
+  const cutoff = new Date(now.getTime() - IDEMPOTENCY_KEY_MS).toISOString();
+  await systemOrmOf(scope).delete(idempotencyKeys).where(lte(idempotencyKeys.createdAt, cutoff));
+}
+
+/**
+ * Deletes the objects kept under the ID of a member who no longer exists
+ * (the daily sweep, T2.3, Phase 2 plan §4.3). Keys are
+ * `<table>/<profile ID>/<row ID>`; a member's own objects are swept through
+ * their own scope, and this reaches only the prefixes no member row names.
+ * Answers how many objects went.
+ */
+export async function removeObjectsOfFormerMembers(
+  scope: SystemScope,
+  table: ProfileTable,
+): Promise<number> {
+  const policy = POLICY[table];
+  if (!isProfilePolicy(policy)) throw new Error(`${table} is not a profile table`);
+  const blobs = systemBucketOf(scope);
+  const db = systemOrmOf(scope);
+
+  const profiles: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const listed = await blobs.list({ prefix: `${table}/`, delimiter: "/", cursor });
+    for (const prefix of listed.delimitedPrefixes) {
+      profiles.push(prefix.slice(table.length + 1, -1));
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor !== undefined);
+  if (profiles.length === 0) return 0;
+
+  const known = new Set((await db.select({ id: members.id }).from(members)).map((row) => row.id));
+  let removed = 0;
+  for (const profileId of profiles) {
+    if (known.has(profileId)) continue;
+    let page: string | undefined;
+    do {
+      const listed = await blobs.list({ prefix: `${table}/${profileId}/`, cursor: page });
+      const keys = listed.objects.map((object) => object.key);
+      if (keys.length > 0) await blobs.delete(keys);
+      removed += keys.length;
+      page = listed.truncated ? listed.cursor : undefined;
+    } while (page !== undefined);
+  }
+  return removed;
 }

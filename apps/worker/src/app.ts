@@ -26,6 +26,7 @@ import {
 } from "./routes/goals";
 import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
+import { jobRoutes } from "./routes/jobs";
 import { meRoutes } from "./routes/me";
 import { mealFavouriteRoutes, mealRoutes } from "./routes/meals";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
@@ -99,7 +100,8 @@ export function createApp() {
     .route("/profiles/:profileId/diary-entries", diaryEntryRoutes)
     .route("/profiles/:profileId/meal-types", mealTypeRoutes)
     .route("/profiles/:profileId/meals", mealRoutes)
-    .route("/profiles/:profileId/meal-favorites", mealFavouriteRoutes);
+    .route("/profiles/:profileId/meal-favorites", mealFavouriteRoutes)
+    .route("/profiles/:profileId/jobs", jobRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

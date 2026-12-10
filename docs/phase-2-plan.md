@@ -124,6 +124,27 @@ The sweep is the first code that walks every member. It holds no profile data in
 | `import_undo` | `remove` (many), `done` | Every row a named import wrote, gone |
 | `export` | `write` (one per file), `pack`, `done` | A zip the member downloads for seven days |
 
+### 4.5 As built (T2.3, 10 Dec 2026)
+
+- **The queues and the trigger** are in `wrangler.jsonc` for production and, repeated, for staging: `fitnessflare-jobs` (binding `JOBS`, batches of 4, three retries) and `fitnessflare-jobs-dlq`, with `-staging-` in staging's names; the cron is `0 10 * * *` (UTC), the small hours across the United States. `scripts/deploy.mjs` makes any queue the environment names that does not exist yet. The deploy token needs **Queues** Edit (`docs/operations.md`).
+- **`src/jobs/`**: `runner.ts` (the message, the job actor, `asJobMember()`, `runJob()`, `giveUpJob()`, `handleJobBatch()`), `handlers.ts` (the kinds' handlers, none yet: a job of a kind with no handler fails as `unsupported`), `queue.ts` (`runnerTools()`, and `queueJob()` for the routes that make jobs from T2.14) and `sweep.ts`. The Worker's default export has `queue` and `scheduled` beside `fetch`.
+- **The job actor** is `JobActor` in `runner.ts`: the member, `method: "job"`, the job's ID (null for the sweep) and `limit: "full"`. It is not a `SignInMethod`, since no request is ever made with it. `asJobMember()` is the one place in `src/jobs/` that checks the member is active (`activeMember()`, through a system scope) and calls `openProfile()`; the runner and the sweep both go through it.
+- **A handler** is `(job, { scope, input, data, cursor, lastAttempt, tools }) => StageAnswer`, and answers `stage.next(stage, { cursor, data, writes })`, `stage.review(result, data)` or `stage.done(result, writes)`. `writes` are `Write`s made by the scope's helpers; the runner puts them in one batch with the job's row.
+- **A stage delivered twice writes once** through a new scope helper, `updateOrFail()`: an update that, when the row has moved past the version read, sets its owner column to NULL, which NOT NULL refuses, so the whole batch fails and `write()` throws `RowMoved` (the trick `remember()` already used). The runner claims a stage with a versioned update (`claimJob()`), and ends it with `endStage()`, an `updateOrFail()` in the stage's batch. A member cancelling a job while a stage runs moves the row, so that stage writes nothing.
+- **`work`** is `{ cursor, steps, data }`: the runner keeps the cursor and a count of stages (at most 10,000; a stage that asks for itself with the same cursor fails the job as `looping`), and `data` is the handler's. `attempts` counts the tries of the current stage and goes back to 0 when the job moves on.
+- **Error codes** a job can end with: `unsupported`, `retries_exhausted` (the dead-letter queue), `not_queued` (the next message could not be sent), `looping`, `stuck` (the sweep), and a handler's own through `PermanentJobError`.
+- **The sweep** (`sweepMember()` per member, `runSweep()` for the install) uses `sweepAssets()` and `failStuckJobs()` through the member's scope, a new scope helper `listObjects(table)` that lists only the profile's own keys, and two functions in `data/core/system.ts`: `forgetOldIdempotencyKeys()` and `removeObjectsOfFormerMembers()`. A `SystemScope` now holds the bucket too, reached only by those functions. It walks active members only, as the plan says; a disabled member's leftovers wait until they are active again or gone. The asset kinds `import`, `import_work` and `export` are swept after seven days (`TEMPORARY_ASSET_KINDS`); they join `ASSET_KINDS` with T2.14 and T2.17.
+- **`pnpm check:data`** allows `openProfile(` in `src/jobs/runner.ts` and `systemScope(` in `runner.ts` and `sweep.ts`, and gains a rule: only `src/jobs/` names the `JOBS` binding, so every message is the Worker's own word. `systemBucket` joins the names held to `data/core/`.
+- **`scope.remove()`** takes further conditions, as `rows()` does: `deleteJob()` removes a job only once it has finished.
+
+API as built:
+
+| Route | Does |
+| --- | --- |
+| `GET /profiles/:profileId/jobs` | The member's latest 50 jobs, newest first (`LIMITS.jobsListed`). A job shows its kind, status, stage, result, error, attempts and times; never its input or work |
+| `GET /profiles/:profileId/jobs/:id` | One job |
+| `POST /profiles/:profileId/jobs/:id/cancel` | Cancels a job that has not finished; cancelled again answers it again; one that is done or failed answers 409 `job_finished` with the job |
+
 ## 5. Data model
 
 This project's own tables, designed from what the app must do, with the conventions of [§6 of the first plan](implementation-plan.md#6-data-model): `id` (UUIDv7 text) and `created_at` on every table; "versioned" adds `version` and `updated_at`; a day is a `local_date` the client chose; values are stored unrounded in one unit each. **Every table here is private** (`{ owner: "member_id" }`), and each ships with its policy entry and its matrix case.
