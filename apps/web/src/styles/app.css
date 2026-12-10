@@ -33,6 +33,9 @@
   --color-qr-ground: var(--ff-qr-ground);
   --color-camera: var(--ff-camera);
   --color-on-camera: var(--ff-on-camera);
+  --color-sleep-deep: var(--ff-sleep-deep);
+  --color-sleep-rem: var(--ff-sleep-rem);
+  --color-sleep-awake: var(--ff-sleep-awake);
   --color-transparent: transparent;
 
   --font-sans: var(--ff-font);

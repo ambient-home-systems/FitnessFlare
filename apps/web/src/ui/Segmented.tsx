@@ -14,7 +14,8 @@ export function Segmented<V extends string>({
   /** Names the group for assistive technology. */
   label: string;
   value: V;
-  options: readonly { value: V; label: string }[];
+  /** `spoken` is said in place of a short label, such as "30 days" for "30D". */
+  options: readonly { value: V; label: string; spoken?: string }[];
   onChange: (value: V) => void;
 }) {
   const name = useId();
@@ -39,7 +40,14 @@ export function Segmented<V extends string>({
             onChange={() => onChange(option.value)}
             className="sr-only"
           />
-          {option.label}
+          {option.spoken ? (
+            <>
+              <span aria-hidden="true">{option.label}</span>
+              <span className="sr-only">{option.spoken}</span>
+            </>
+          ) : (
+            option.label
+          )}
         </label>
       ))}
     </fieldset>

@@ -74,6 +74,12 @@ const GRAPHIC_PAIRS: [mark: string, background: string][] = [
   ["--ff-focus", "--ff-ground"],
   ["--ff-focus", "--ff-surface-sunk"],
   ["--ff-qr-ink", "--ff-qr-ground"],
+  // Trends' charts (T2.11): the member's values in the accent (above), a goal as a
+  // quiet line in secondary ink, the macros (above), and the sleep stages.
+  ["--ff-ink-secondary", "--ff-surface"],
+  ["--ff-sleep-deep", "--ff-surface"],
+  ["--ff-sleep-rem", "--ff-surface"],
+  ["--ff-sleep-awake", "--ff-surface"],
 ];
 
 describe.each([
@@ -124,6 +130,19 @@ describe("the two themes", () => {
     for (const theme of [light, dark]) {
       const hues = ["--ff-protein", "--ff-carbs", "--ff-fat"].map((t) => theme.get(t));
       expect(new Set(hues).size).toBe(3);
+    }
+  });
+});
+
+describe("the sleep stages", () => {
+  it("are four colours apart from each other and from the macros, in both themes", () => {
+    for (const theme of [light, dark]) {
+      const stages = ["--ff-sleep-deep", "--ff-sleep-rem", "--ff-sleep-awake", "--ff-accent"].map(
+        (t) => theme.get(t),
+      );
+      const macros = ["--ff-protein", "--ff-carbs", "--ff-fat"].map((t) => theme.get(t));
+      expect(new Set(stages).size).toBe(4);
+      for (const stage of stages) expect(macros).not.toContain(stage);
     }
   });
 });

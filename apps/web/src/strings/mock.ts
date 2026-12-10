@@ -219,6 +219,15 @@ export const mockStrings = {
       detail:
         "The member's tags: rename, reorder, remove, the starting list, at the cap. New in T2.10.",
     },
+    trends: {
+      name: "Trends",
+      detail:
+        "The range, Compare, and every section with its chart: under a finger, weeks and months, a picker, a section failing, nothing logged. New in T2.11, for review.",
+    },
+    trendsTable: {
+      name: "A Trends table",
+      detail: "Show as table: a row a day, the foot row, and Download CSV. New in T2.11.",
+    },
     categories: {
       name: "Measurement categories, under More",
       detail:
@@ -1156,6 +1165,92 @@ export const mockStrings = {
       saving: ["Saving", "Save pressed and waiting."],
       failed: ["Not saved", "The save failed: the switches stay as set."],
       offline: ["Offline", "No connection: nothing can be changed."],
+    },
+    trends: {
+      full: [
+        "30 days",
+        "Every section, from Alex's invented days: the range ends on the mock's today.",
+      ],
+      "7-days": ["7 days", "A bar a day; fasts and readings as they fall."],
+      "90-days": ["90 days", "Still a bar a day, at its thinnest."],
+      year: [
+        "Year",
+        "Bars by the week, beginning on Sunday; weight and readings still a point a day.",
+      ],
+      all: ["All", "From Alex's first day, past two years: by the month. Compare is not offered."],
+      custom: ["Custom", "Two dates chosen: 1 Sep to today."],
+      "custom-too-long": [
+        "Over ten years",
+        "A custom range of more than ten years is refused and says why.",
+      ],
+      changing: [
+        "Changing range",
+        "90 days pressed: the 30 days stay on screen, dimmed, until the answer comes.",
+      ],
+      compare: [
+        "Compare",
+        "Each headline gains the 30 days before and the difference, a plain signed number.",
+      ],
+      "compare-nothing": [
+        "Compare, nothing before",
+        "Alex's first 30 days: nothing logged before them.",
+      ],
+      "food-weight": [
+        "Food and weight only",
+        "A member who logs only food and weight: four sections.",
+      ],
+      nothing: [
+        "Nothing logged",
+        "Nothing in the range: one card, and the next longer range to try.",
+      ],
+      nutrient: [
+        "A limit picked",
+        "Sodium under Nutrients: its average read against the limit in words.",
+      ],
+      "measure-bp": ["Blood pressure", "A bar a day from the mean diastolic to the mean systolic."],
+      "measure-several": [
+        "Several a day",
+        "Resting heart rate: each day's mean, with a bar from its lowest to highest.",
+      ],
+      "measure-body-fat": [
+        "Body fat",
+        "Estimated readings hollow, typed ones solid, over 90 days.",
+      ],
+      "measure-text": ["A text category", "Knee: a table and no chart."],
+      marked: [
+        "Under a finger",
+        "24 Nov marked on every chart: its date and value in the line above.",
+      ],
+      metric: ["Metric", "kJ, ml, kg, cm, °C and mmol/L, and weeks beginning on Monday."],
+      "section-failed": ["A section failed", "Sleep and Mood did not load; the rest show."],
+      loading: ["Loading", "Each section on its way."],
+      offline: [
+        "Offline",
+        "Trends is not saved on the phone: one card says it needs a connection.",
+      ],
+    },
+    trendsTable: {
+      energy: [
+        "Energy, 30 days",
+        "Energy, goal and the macros, a row a day, the averages at the foot.",
+      ],
+      short: ["Water, 7 days", "A short table."],
+      long: ["Energy, 90 days", "A long table: every day, never grouped."],
+      weight: ["Weight", "Each weight and its smoothed value; the change at the foot."],
+      "measure-several": [
+        "Several a day",
+        "Resting heart rate: mean, lowest, highest and readings.",
+      ],
+      text: ["A text category", "Knee: what was written each day."],
+      sleep: ["Sleep", "Time asleep, and the stages where a night has them."],
+      mood: ["Mood and energy", "Each day's means."],
+      fasting: ["Fasting", "Each fast's length and target."],
+      mindfulness: ["Mindfulness", "Minutes a day, the total at the foot."],
+      nutrient: ["A nutrient", "Fibre against its goal."],
+      downloading: ["Downloading", "Download CSV pressed and waiting."],
+      loading: ["Loading", "While the table arrives."],
+      failed: ["Error", "The table did not load."],
+      offline: ["Offline", "Downloading needs a connection."],
     },
     categories: {
       list: ["Categories", "Three of Alex's own, and one archived."],
