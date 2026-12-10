@@ -62,6 +62,10 @@ export const LIMITS = {
   barcodeDigits: 14,
   /** Measurement categories a member makes (Phase 2 plan §5). */
   measurementCategories: 30,
+  /** A measurement category's unit label (feature spec §18.7). */
+  categoryUnitLength: 12,
+  /** A text reading in a custom category (feature spec §18.7). */
+  readingTextLength: 200,
   /** Readings of one kind on one day, for a kind taken several times a day. */
   readingsPerKindPerDay: 50,
   /** Mood entries on one day. */
@@ -100,6 +104,8 @@ export const Note = z.string().trim().max(LIMITS.noteLength);
 export const FieldIssue = z.object({
   path: z.array(z.union([z.string(), z.number()])),
   message: z.string(),
+  /** What is wrong, as a word a screen can match, where the API has one (T2.5's readings). */
+  code: z.string().optional(),
 });
 export type FieldIssue = z.infer<typeof FieldIssue>;
 

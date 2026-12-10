@@ -96,6 +96,9 @@ export const weightRoutes = new Hono<AppEnv>()
     jsonBody(CreateWeightEntryRequest),
     async (c) => {
       const result = await saveWeightEntry(c.get("scope"), c.req.valid("json"));
+      if ("ahead" in result) {
+        return c.json(errorBody("day_ahead", "That day has not come yet"), 422);
+      }
       if ("idTaken" in result)
         return c.json(errorBody("id_taken", "That ID is already in use"), 409);
       const body: WeightEntryResponse = {

@@ -72,6 +72,13 @@ const WRITERS = [
   "endStage",
   "failJob",
   "failStuckJobs",
+  "createCategory",
+  "createMeasurement",
+  "deleteCategory",
+  "deleteMeasurement",
+  "saveMeasurementDay",
+  "updateCategory",
+  "updateMeasurement",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */

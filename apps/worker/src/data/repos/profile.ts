@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  isAhead,
   type Profile,
   type PutProfileRequest,
   Settings,
@@ -228,8 +229,10 @@ export async function weightOn(scope: Scope, localDate: string): Promise<WeightE
 export async function saveWeightEntry(
   scope: Scope,
   input: { id: string; localDate: string; weightKg: number },
-): Promise<CreateResult<WeightEntry>> {
+): Promise<CreateResult<WeightEntry> | { ahead: true }> {
   scope.mustWrite(weightEntries);
+  // Nothing in Check-in is logged ahead (feature spec §18.2, T2.5).
+  if (isAhead(input.localDate, new Date())) return { ahead: true };
   const loggedAt = new Date().toISOString();
   const [inserted] = await scope.write([
     scope.insert(

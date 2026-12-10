@@ -173,6 +173,23 @@ export {
   updateMeal,
 } from "./repos/meals";
 export {
+  checkInDay,
+  countCategoryReadings,
+  createCategory,
+  createMeasurement,
+  deleteCategory,
+  deleteMeasurement,
+  getCategory,
+  getMeasurement,
+  listCategories,
+  listMeasurements,
+  type MeasurementRefusal,
+  measurementsOn,
+  saveMeasurementDay,
+  updateCategory,
+  updateMeasurement,
+} from "./repos/measurements";
+export {
   createCustomNutrient,
   deleteCustomNutrient,
   getCustomNutrient,
