@@ -14,6 +14,7 @@ export const mockStrings = {
     themeDark: "Dark",
     phase0: "Phase 0",
     phase1: "Phase 1",
+    phase2: "Phase 2",
   },
   screens: {
     today: {
@@ -161,6 +162,36 @@ export const mockStrings = {
       name: "Choose a new password",
       detail:
         "What a reset link opens. New in T0.12, for review: not connected until it is approved.",
+    },
+    checkIn: {
+      name: "Check-in on Today",
+      detail:
+        "The Check-in card under Water, in every state, with Trends in Goals' place and Goals in the energy card. New in T2.9, for review.",
+    },
+    checkInSheets: {
+      name: "Weight, measurements and vitals",
+      detail:
+        "The sheets Check-in's rows open, estimating body fat, and a vital reading. New in T2.9.",
+    },
+    checkInHistory: {
+      name: "A history",
+      detail:
+        "Weight, a measurement, a category or a vital: the last 90 days and every value. New in T2.9.",
+    },
+    placement: {
+      name: "Where Check-in and Trends live",
+      detail:
+        "Both placements of decision 6, side by side: Trends in the tab bar, or Trends under More and Check-in as its own screen. New in T2.9.",
+    },
+    whatToShow: {
+      name: "What to show, under More",
+      detail:
+        "The eight Check-in rows, their order, and what Measurements, Vitals and Fasting open to. New in T2.9.",
+    },
+    categories: {
+      name: "Measurement categories, under More",
+      detail:
+        "The member's own things to measure: new, archived, at the cap, and deleting. New in T2.9.",
     },
   },
   controls: {
@@ -784,6 +815,181 @@ export const mockStrings = {
       ],
       invalid: ["Unusable", "The link is expired, used, or replaced."],
       offline: ["Offline", "No connection: nothing can be saved until it is back."],
+    },
+    checkIn: {
+      usual: [
+        "Usual day",
+        "Alex's rows as most days start: weight, measurements and vitals, nothing logged yet. Weight shows the last one and its day.",
+      ],
+      "new-member": ["New member", "Weight alone, as a new member starts, and no weight yet."],
+      "weight-logged": ["Weight logged", "This morning's weight is in; the rest still say Add."],
+      "all-empty": ["Everything on, empty", "All eight rows turned on, and nothing on the day."],
+      "all-full": [
+        "Everything on, full",
+        "Something in every row: four measurements read as two and 2 more, vitals as the latest with its time, a fast under way.",
+      ],
+      "fast-early": [
+        "Fast under way",
+        "A fast begun last night: 13 h 20 min of 16 h, counted from its start.",
+      ],
+      "fast-past": [
+        "Fast past its target",
+        "16 h 40 min of 16 h. No praise or warning, the number alone.",
+      ],
+      "turned-off": [
+        "Turned off, with a reading",
+        "Vitals is turned off, but the day has two readings, so its row still shows.",
+      ],
+      "card-failed": [
+        "Check-in failed",
+        "Check-in did not arrive: the card alone says so, and the rest of Today stands.",
+      ],
+      past: ["A day before", "Yesterday: last night's fast as its length, two sleeps, one mood."],
+      future: ["A day after", "Tomorrow: the rows, with nothing to add."],
+      "all-off": ["Everything off", "Nothing turned on: the card holds Set up Check-in alone."],
+      "under-18": [
+        "Under 18",
+        "Sam's rows: Fasting is turned on in an old setting but never shown under 18.",
+      ],
+      offline: ["Offline", "No connection: the saved rows, and every Add turned off."],
+      deleted: [
+        "Deleted, with Undo",
+        "A weight was deleted: the band at the foot offers Undo for five seconds.",
+      ],
+    },
+    checkInSheets: {
+      weight: ["Weight", "The weight sheet on today, empty, in pounds."],
+      "weight-filled": [
+        "Weight, filled",
+        "Opened on today's weight: Save replaces it, Delete removes it.",
+      ],
+      "weight-stones": ["Stones and pounds", "Two fields for a member who weighs in stones."],
+      "weight-range": [
+        "Out of range",
+        "A typo: the field says to check the number, not that it is unhealthy.",
+      ],
+      "weight-earlier": [
+        "An earlier day",
+        "Last Sunday's weight: one line says it changes the target of the days after it.",
+      ],
+      "weight-conflict": [
+        "Changed elsewhere",
+        "Saved on another phone first: the sheet shows what was saved there.",
+      ],
+      "weight-future": ["A day to come", "Opened on tomorrow: nothing can be added."],
+      "measures-one": ["Measurements, one", "Waist alone, with the last value under the field."],
+      "measures-many": [
+        "Measurements, many",
+        "Eight kinds, some logged today, in the member's units.",
+      ],
+      "measures-range": ["Out of range", "A waist typed as 3.65 in: check this number."],
+      "measures-cleared": [
+        "A field cleared",
+        "Today's waist cleared: Save reads Save and remove 1.",
+      ],
+      "measures-custom": [
+        "Own categories",
+        "A number in kg, push-ups taken several times a day with Add another, and a text one.",
+      ],
+      "measures-estimated": [
+        "Estimate used",
+        "The estimate fills body fat, marked Estimated, to save with the rest.",
+      ],
+      "measures-metric": [
+        "Metric",
+        "Centimetres, kilograms and kilojoules: nothing stored changes.",
+      ],
+      estimate: [
+        "Estimate, from the tape",
+        "Everything present: height and sex from the profile, the latest weight, neck and waist with their days, and the result.",
+      ],
+      "estimate-bmi": ["Estimate, from BMI", "The other method: height, weight and age."],
+      "estimate-missing": [
+        "Something missing",
+        "No neck measurement: named, with the way to add it.",
+      ],
+      "estimate-old": [
+        "An old measurement",
+        "The waist is from October: one line says so, and it is still used.",
+      ],
+      "estimate-no-sex": [
+        "No sex given",
+        "Rather not say: neither method is offered, and the sheet says why.",
+      ],
+      "estimate-under-18": ["Under 18", "Estimates are not offered; the figure can be typed."],
+      "vitals-one": [
+        "Vitals, one on",
+        "Resting heart rate alone, nothing on the day, and the one line about readings.",
+      ],
+      "vitals-several": ["Vitals, several", "Four on, with the day's readings and their times."],
+      "vital-new": ["A new reading", "Blood pressure on today: the time starts at now."],
+      "vital-bp-missing": ["One number missing", "Blood pressure with the bottom number left out."],
+      "vital-open": ["A reading opened", "To change or delete, with its note."],
+      "vital-glucose-mmol": ["Glucose in mmol/L", "A member who reads glucose in mmol/L."],
+      "vital-temp-c": ["Temperature in °C", "Body temperature in Celsius."],
+      "vital-other-day": ["Another day", "A reading on Saturday: the time is asked for."],
+      offline: ["Offline", "The weight sheet with no connection: saving waits."],
+    },
+    checkInHistory: {
+      weight: ["Weight", "Three months of weights by month, each with its plain change."],
+      "weight-one": ["One weight", "A single weight: the chart starts with the second."],
+      "weight-empty": ["No weights", "Nothing logged yet."],
+      waist: ["Waist", "Every two weeks, with a note on one."],
+      "body-fat": ["Body fat", "Two typed, one marked Estimated."],
+      grip: ["A number category", "Grip strength in its own unit, a label."],
+      knee: ["A text category", "Words, so no chart."],
+      "push-ups": ["Several a day", "Push-ups with their times."],
+      "blood-pressure": ["Blood pressure", "Each day's readings together, as typed."],
+      "measure-empty": ["Empty", "Chest, never measured."],
+      loading: ["Loading", "While the history arrives."],
+      error: ["Error", "The history did not load."],
+      offline: ["Offline", "The saved history: Trends and adding need a connection."],
+    },
+    placement: {
+      "a-today": [
+        "A: Today",
+        "The recommended placement: Check-in as a card under Water, Trends in the tab bar, and Goals in the energy card's header.",
+      ],
+      "a-more": ["A: More", "Goals moves under More, beside Check-in's settings and Your data."],
+      "b-today": [
+        "B: Today",
+        "The other placement: the tab bar as it is, and Check-in as one row under Water.",
+      ],
+      "b-check-in": ["B: Check-in", "The row opens Check-in for the day, holding the same rows."],
+      "b-more": ["B: More", "Trends is a screen under More, with Check-in's settings."],
+    },
+    whatToShow: {
+      "new-member": ["New member", "Weight on, the rest off."],
+      "everything-on": ["Everything on", "All eight on, in Alex's own order."],
+      measurements: [
+        "Measurements opened",
+        "The twelve built-in kinds, then Alex's own categories.",
+      ],
+      vitals: ["Vitals opened", "The five, and the line about readings."],
+      fasting: ["Fasting opened", "The usual target."],
+      "under-18": ["Under 18", "Fasting is listed, cannot be turned on, and says why."],
+      "fasting-under-18": ["Fasting, under 18", "What Fasting opens to for Sam."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed: the switches stay as set."],
+      offline: ["Offline", "No connection: nothing can be changed."],
+    },
+    categories: {
+      list: ["Categories", "Three of Alex's own, and one archived."],
+      empty: ["None yet", "No categories."],
+      "at-cap": [
+        "At the cap",
+        "Thirty, archived ones included: New category is turned off and says why.",
+      ],
+      new: ["New category", "Name, unit label, number or text, how often."],
+      "delete-ask": [
+        "Delete asks",
+        "Its 42 readings will no longer be shown; Archive instead is offered first.",
+      ],
+      "delete-archived": ["Delete an archived one", "Already archived: Delete or Cancel."],
+      saving: ["Saving", "A new category being added."],
+      loading: ["Loading", "While the list arrives."],
+      error: ["Error", "The list did not load."],
+      offline: ["Offline", "No connection: nothing can be changed."],
     },
   },
 } as const;

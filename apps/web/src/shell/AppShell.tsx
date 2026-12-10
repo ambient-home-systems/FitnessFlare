@@ -5,7 +5,7 @@ import { AppLink, type Target } from "../ui/AppLink";
 import { Notice } from "../ui/Notice";
 import { ProfileInitial } from "../ui/ProfileInitial";
 import { Skeleton } from "../ui/Skeleton";
-import type { Place } from "./nav";
+import type { Place, TabPlace } from "./nav";
 import { TabBar } from "./TabBar";
 
 const t = strings.shell;
@@ -63,9 +63,10 @@ export function AppShell({
   signInAgain,
   offline = false,
   resetNotice,
+  trends,
   children,
 }: {
-  place: Place;
+  place: TabPlace;
   /** The screen's large title. */
   title: string;
   /** For a screen inside a place, such as Passkeys inside More: where back leads. */
@@ -80,6 +81,8 @@ export function AppShell({
   offline?: boolean;
   /** A reset link made for the member: the band stays until they acknowledge it on this phone. */
   resetNotice?: ResetNotice;
+  /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; mock screens only). */
+  trends?: Target;
   children: ReactNode;
 }) {
   return (
@@ -171,7 +174,7 @@ export function AppShell({
         {children}
       </main>
 
-      <TabBar place={place} links={links} />
+      <TabBar place={place} links={links} trends={trends} />
     </div>
   );
 }

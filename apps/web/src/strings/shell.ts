@@ -7,6 +7,8 @@ export const shellStrings = {
     foods: "Foods",
     log: "Log food",
     goals: "Goals",
+    /** Phase 2's place (decision 6), drawn in Goals' slot on the mock screens until it is approved. */
+    trends: "Trends",
     more: "More",
   },
   /** The member's initial in the header: its accessible name. */

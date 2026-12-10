@@ -1,4 +1,5 @@
 import { formatAmount, type NutrientAmounts, type NutrientKey } from "@fitnessflare/schema";
+import { ChevronRight } from "lucide-react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
 import { Card } from "../../ui/Card";
@@ -225,7 +226,8 @@ export function EnergyCard({
   nutrients: NutrientSetting[];
   coach: CoachFinding | null;
   tense: "past" | "present" | "future";
-  links: { profile: Target; goal: Target };
+  /** `goals`: Phase 2's link to Goals in the card's header (feature spec §19), once Goals is under More. */
+  links: { profile: Target; goal: Target; goals?: Target };
   /**
    * Opens "How today's target is worked out"; absent when there is no
    * calculation to show (a typed goal and no profile), and the row is then
@@ -237,6 +239,17 @@ export function EnergyCard({
   const symbol = strings.units[units.energy];
   return (
     <Card label={t.energy.label}>
+      {links.goals ? (
+        <div className="-mt-2 -mr-2 flex justify-end">
+          <AppLink
+            link={links.goals}
+            className="transition-ff inline-flex min-h-touch items-center gap-1 px-2 text-subhead font-semibold no-underline"
+          >
+            <span>{strings.shell.places.goals}</span>
+            <ChevronRight aria-hidden="true" size={18} />
+          </AppLink>
+        </div>
+      ) : null}
       {target === null ? (
         <div>
           <p>
