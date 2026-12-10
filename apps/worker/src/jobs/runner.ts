@@ -177,8 +177,8 @@ export type RunOutcome = { ack: true } | { ack: false; delaySeconds: number };
 export const LAST_ATTEMPT = 4;
 
 /**
- * No job has this many stages. The longest planned, a history import, is a
- * few hundred; one that asks for more is going round in circles.
+ * No job has this many stages. The longest planned, a CSV import at its cap of
+ * rows, is a few thousand; one that asks for more is going round in circles.
  */
 export const MAX_STEPS = 10_000;
 

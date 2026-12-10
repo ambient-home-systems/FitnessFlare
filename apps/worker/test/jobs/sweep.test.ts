@@ -100,6 +100,7 @@ async function seedFor(memberId: string) {
     stuckJob: await job(memberId, "running", hoursAgo(2)),
     busyJob: await job(memberId, "running", hoursAgo(0.5)),
     waitingJob: await job(memberId, "review", hoursAgo(48)),
+    staleReview: await job(memberId, "review", hoursAgo(24 * 8)),
   };
 }
 
@@ -115,6 +116,7 @@ async function expectSwept(memberId: string, scope: Scope, seeded: Seeded) {
     status: "failed",
     error: { code: "stuck" },
   });
+  expect(await getJob(scope, seeded.staleReview)).toMatchObject({ status: "cancelled" });
   await expectKept(memberId, scope, seeded);
 }
 
@@ -124,6 +126,7 @@ async function expectUntouched(memberId: string, scope: Scope, seeded: Seeded) {
   expect(await row(seeded.oldExport)).not.toBeNull();
   expect(await object(memberId, seeded.stray)).toBe(true);
   expect(await getJob(scope, seeded.stuckJob)).toMatchObject({ status: "running" });
+  expect(await getJob(scope, seeded.staleReview)).toMatchObject({ status: "review" });
   await expectKept(memberId, scope, seeded);
 }
 
@@ -144,7 +147,13 @@ describe("the daily sweep (T2.3)", () => {
 
     const swept = await sweepMember(owner, NOW);
 
-    expect(swept).toEqual({ stalePending: 1, temporary: 1, strayObjects: 1, stuckJobs: 1 });
+    expect(swept).toEqual({
+      stalePending: 1,
+      temporary: 1,
+      strayObjects: 1,
+      stuckJobs: 1,
+      staleReviews: 1,
+    });
     await expectSwept(cast.owner.id, owner, mine);
     // Nothing of the other member's moved: the owner's scope cannot reach it.
     await expectUntouched(cast.otherMember.id, other, theirs);

@@ -1,5 +1,6 @@
 import {
   activeMemberIds,
+  cancelStaleReviews,
   type Database,
   failStuckJobs,
   forgetOldIdempotencyKeys,
@@ -21,13 +22,15 @@ export type MemberSweep = {
   temporary: number;
   strayObjects: number;
   stuckJobs: number;
+  staleReviews: number;
 };
 
 /** One member's part of the sweep, entirely inside their own scope. */
 export async function sweepMember(scope: Scope, now: Date): Promise<MemberSweep> {
   const assets = await sweepAssets(scope, now);
   const stuckJobs = await failStuckJobs(scope, now);
-  return { ...assets, stuckJobs };
+  const staleReviews = await cancelStaleReviews(scope, now);
+  return { ...assets, stuckJobs, staleReviews };
 }
 
 /**

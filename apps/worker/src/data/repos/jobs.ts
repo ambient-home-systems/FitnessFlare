@@ -20,6 +20,9 @@ export type JobWork = { cursor: string | null; steps: number; data: unknown };
 
 const NEW_WORK: JobWork = { cursor: null, steps: 0, data: null };
 
+/** A job left waiting for its member's review this long is cancelled (§8.3). */
+export const STALE_REVIEW_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** A running job whose row has not moved for this long is taken as stuck (§4.3). */
 export const STUCK_JOB_MS = 60 * 60 * 1000;
 
@@ -230,4 +233,27 @@ export async function failStuckJobs(scope: Scope, now: Date): Promise<number> {
     if (updated[0]) failed++;
   }
   return failed;
+}
+
+/**
+ * Cancels the member's jobs that have waited for review for seven days (the
+ * daily sweep, Phase 2 plan §8.3). Answers how many.
+ */
+export async function cancelStaleReviews(scope: Scope, now: Date): Promise<number> {
+  scope.mustWrite(jobs);
+  const cutoff = new Date(now.getTime() - STALE_REVIEW_MS).toISOString();
+  const waiting = await scope
+    .rows(jobs, and(eq(jobs.status, "review"), lte(jobs.updatedAt, cutoff)))
+    .orderBy(jobs.id);
+  let cancelled = 0;
+  for (const row of waiting) {
+    const [updated] = await scope.write([
+      scope.update(jobs, row.id, row.version, {
+        status: "cancelled",
+        finishedAt: now.toISOString(),
+      }),
+    ]);
+    if (updated[0]) cancelled++;
+  }
+  return cancelled;
 }

@@ -140,6 +140,7 @@ export {
 } from "./repos/goals";
 export {
   cancelJob,
+  cancelStaleReviews,
   claimJob,
   createJob,
   deleteJob,
@@ -153,6 +154,7 @@ export {
   listJobs,
   loadJobRun,
   type NewJob,
+  STALE_REVIEW_MS,
   STUCK_JOB_MS,
 } from "./repos/jobs";
 export {
