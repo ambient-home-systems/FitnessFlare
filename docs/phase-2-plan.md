@@ -216,6 +216,42 @@ API as built:
 | `DELETE /profiles/:profileId/measurements/:id` | Deletes a reading |
 | `GET /profiles/:profileId/check-in/:date` | The day's weight and the one before it, the day's readings, the last reading of each once-a-day kind, the categories |
 
+**As built (T2.6, 10 Dec 2026): fasting, mood, mindfulness and sleep on the server.** One migration (`checkin`).
+
+- **`fasts`**, **`mood_entries`**, **`mindful_sessions`** and **`sleep_sessions`** as the table above says, each private (`{ owner: "member_id" }`), with their matrix cases and cross-member probes. The repositories are `src/data/repos/fasts.ts`, `mood.ts`, `mindfulness.ts` and `sleep.ts`, with what they share in `checkin.ts`; the routes are `src/routes/checkin.ts`. `minutes`, `target_hours` and the sleep summaries are real, so nothing an import brings is rounded before it is stored.
+- **The rules are in the shared package** (`checkin.ts`): `fastingOffered()`, `checkFast()`, `checkSleep()`, `isEmptyMood()`, `isLater()` and `couldBeDayOf()`, beside the request and answer schemas, so the importer (T2.14) holds the same ones.
+- **One open fast**: a partial unique index on `member_id` where `ended_at` is null. A second start answers 409 `fast_open` with the open fast, also when two starts race (the loser's insert does nothing and the open one is read back), and so does opening an ended fast again while another is open. A past fast, ended, can be added at any time.
+- **A fast's times**: it ends after it starts and lasts at most 30 days (`invalid_fast`, issues `endsBeforeStart`, `tooLong`); an open fast that started more than 30 days ago is too long already, since it could never be ended. Its day is the day it started.
+- **No fast under 18** (the owner's decision of 10 Dec 2026): every create and change of a fast is refused, 422 `fasting_not_offered`, when the profile in force on the fast's day gives a birth date and the member is not 18 by then. With no birth date the member is not treated as under 18, as `energy.ts`'s rules do (the owner's decision of 10 Dec 2026). A delete is allowed at any age.
+- **Times**: a moment (a fast's start or end, a bedtime or a wake time) later than the server's clock, beyond five minutes for a phone's clock (`MOMENT_ALLOWANCE_MINUTES`), is 422 `in_future`. The day the phone names must be one the moment falls on in some zone from UTC−12 to UTC+14 (`wrong_day`): the start's for a fast, the wake time's for a night, so a night is listed on the day it ended. A day more than one past the server's UTC date is `day_ahead`, as in T2.5.
+- **Mood**: an entry with no mood, no energy, no tag and a blank note is 422 `empty_entry`, on a create and on a change that would empty it. Tags are words (`MoodTags`: at most 10, none twice, case ignored), kept as a JSON list; nothing checks them against the member's list, so renaming a tag changes no entry. At most 50 a day (`day_full`).
+- **Mindfulness**: minutes from 1 to 1,440 and a kind, checked by the shared schema. No cap a day, as the spec names none.
+- **Sleep**: a session ends after it starts, within 24 hours; no summary is longer than the session, light, deep and REM together not longer than time asleep, asleep and awake together not longer than the session, and every stage span inside it (`invalid_sleep`, with the field each issue is about). The create takes the summaries and the stages, which only an import brings, so the importer and the API hold the same rules. Changing either time removes the summaries and the stages; a new note or day keeps them. At most 10 sessions ending on a day (`day_full`). Overlapping sessions are not refused.
+- **Undo**: each create with a deleted row's ID makes it again, as T2.5's do; the same ID sent again answers 200 with the row as it is.
+- **`GET /check-in/:date`** gains, in the same batch: `fasts` (those that started on the day), `openFast` (the open one, whichever day it started on), `mood`, `mindfulness` and `sleep` (those that ended on the day), each the earliest first. No new use of `scope.query()`.
+- **Not yet built, for the task that first shows them**, as T2.5 left the units: the member's mood tags, the usual fasting target and the timer's tone in `member_settings.settings` (feature spec §24.1, §26.2, §29.3), for the same reason.
+
+API as built (T2.6). Each list takes `?from&to`, two days, both included, and answers the newest first.
+
+| Route | Does |
+| --- | --- |
+| `GET /profiles/:profileId/fasts?from&to` | The fasts that started between two days |
+| `POST /profiles/:profileId/fasts` | Starts one (no `endedAt`) or adds a past one, with the client's ID: 201, 200 sent again, 409 `fast_open` with the open fast |
+| `PATCH /profiles/:profileId/fasts/:id` | Ends it, or changes its day, times, target or note, naming the version read |
+| `DELETE /profiles/:profileId/fasts/:id` | Deletes a fast |
+| `GET /profiles/:profileId/mood-entries?from&to` | Mood entries between two days |
+| `POST /profiles/:profileId/mood-entries` | One entry, with the client's ID |
+| `PATCH /profiles/:profileId/mood-entries/:id` | What changes, naming the version read |
+| `DELETE /profiles/:profileId/mood-entries/:id` | Deletes an entry |
+| `GET /profiles/:profileId/mindful-sessions?from&to` | Mindfulness sessions between two days |
+| `POST /profiles/:profileId/mindful-sessions` | One session, with the client's ID |
+| `PATCH /profiles/:profileId/mindful-sessions/:id` | What changes, naming the version read |
+| `DELETE /profiles/:profileId/mindful-sessions/:id` | Deletes a session |
+| `GET /profiles/:profileId/sleep-sessions?from&to` | Sleep sessions that ended between two days |
+| `POST /profiles/:profileId/sleep-sessions` | One session, with the client's ID, its summaries and stages where an import brings them |
+| `PATCH /profiles/:profileId/sleep-sessions/:id` | The day, the times (which remove the summaries and stages) or the note, naming the version read |
+| `DELETE /profiles/:profileId/sleep-sessions/:id` | Deletes a session |
+
 The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-planned): every route under `/api/v1/profiles/:profileId/`, declared with `profileRoute(table, access)`, with its row in the matrix's route table and a probe in `cross.test.ts` where it takes an ID. Each task adds its rows to an "API as built" table in this document. The one read that joins the new tables to Today is `GET /check-in/:date`: everything Check-in shows for a day, in one batch of reads. The day view's own shape does not change, so the phone's saved copy of a day stays good.
 
 ## 6. Check-in

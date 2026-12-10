@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Fast, MindfulSession, MoodEntry, SleepSession } from "./checkin";
 import { addDays, LocalDate, LocalTime } from "./dates";
 import { Id } from "./id";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
@@ -588,7 +589,7 @@ export type LastReading = z.infer<typeof LastReading>;
 
 /**
  * `GET /check-in/:date`: everything Check-in shows for a day, in one answer
- * (Phase 2 plan §5). T2.6 and T2.7 add their rows to it.
+ * (Phase 2 plan §5). T2.6 added fasts, mood, mindfulness and sleep; T2.7 adds photos.
  */
 export const CheckInDayResponse = z.object({
   date: LocalDate,
@@ -602,5 +603,15 @@ export const CheckInDayResponse = z.object({
   last: z.array(LastReading),
   /** The member's categories, archived ones included, in their order. */
   categories: z.array(MeasurementCategory),
+  /** The fasts that started on the day, the earliest first (T2.6). */
+  fasts: z.array(Fast),
+  /** The fast that is open, whichever day it started on, or null (feature spec §20.1). */
+  openFast: Fast.nullable(),
+  /** The day's mood entries, the earliest first. */
+  mood: z.array(MoodEntry),
+  /** The day's mindfulness sessions, the earliest first. */
+  mindfulness: z.array(MindfulSession),
+  /** The sleep sessions that ended on the day, the earliest first. */
+  sleep: z.array(SleepSession),
 });
 export type CheckInDayResponse = z.infer<typeof CheckInDayResponse>;

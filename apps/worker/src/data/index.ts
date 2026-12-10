@@ -78,6 +78,7 @@ export {
   TEMPORARY_ASSET_KINDS,
   TEMPORARY_ASSET_MS,
 } from "./repos/assets";
+export type { CheckInRefusal } from "./repos/checkin";
 export {
   copyDay,
   createDiaryEntry,
@@ -95,6 +96,14 @@ export {
   updateDiaryEntry,
   updateMealType,
 } from "./repos/diary";
+export {
+  createFast,
+  deleteFast,
+  type FastOpen,
+  getFast,
+  listFasts,
+  updateFast,
+} from "./repos/fasts";
 export {
   createFood,
   foodsByBarcode,
@@ -192,6 +201,20 @@ export {
   updateMeasurement,
 } from "./repos/measurements";
 export {
+  createMindfulSession,
+  deleteMindfulSession,
+  getMindfulSession,
+  listMindfulSessions,
+  updateMindfulSession,
+} from "./repos/mindfulness";
+export {
+  createMoodEntry,
+  deleteMoodEntry,
+  getMoodEntry,
+  listMoodEntries,
+  updateMoodEntry,
+} from "./repos/mood";
+export {
   createCustomNutrient,
   deleteCustomNutrient,
   getCustomNutrient,
@@ -219,6 +242,13 @@ export {
   updateWeightEntry,
   weightOn,
 } from "./repos/profile";
+export {
+  createSleepSession,
+  deleteSleepSession,
+  getSleepSession,
+  listSleepSessions,
+  updateSleepSession,
+} from "./repos/sleep";
 export {
   type CreateResult,
   createWaterContainer,

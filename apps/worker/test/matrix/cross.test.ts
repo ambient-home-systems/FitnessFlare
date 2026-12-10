@@ -37,7 +37,14 @@ const own = {
   job: "",
   category: "",
   measurement: "",
+  fast: "",
+  mood: "",
+  mindful: "",
+  sleep: "",
 };
+
+/** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
+const FAST_DATE = new Date().toISOString().slice(0, 10);
 
 const as = (
   who: "owner" | "otherMember",
@@ -179,6 +186,48 @@ beforeAll(async () => {
       note: "Owner's waist",
     }),
   );
+  own.fast = newId();
+  await made(
+    as("owner", "POST", "/fasts", {
+      id: own.fast,
+      localDate: FAST_DATE,
+      startedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      targetHours: 16,
+      note: "Owner's fast",
+    }),
+  );
+  own.mood = newId();
+  await made(
+    as("owner", "POST", "/mood-entries", {
+      id: own.mood,
+      localDate: DATE,
+      localTime: "08:00",
+      mood: 4,
+      tags: ["Owner's tag"],
+      note: "Owner's mood",
+    }),
+  );
+  own.mindful = newId();
+  await made(
+    as("owner", "POST", "/mindful-sessions", {
+      id: own.mindful,
+      localDate: DATE,
+      localTime: "07:00",
+      minutes: 10,
+      kind: "meditation",
+      note: "Owner's session",
+    }),
+  );
+  own.sleep = newId();
+  await made(
+    as("owner", "POST", "/sleep-sessions", {
+      id: own.sleep,
+      localDate: DATE,
+      startedAt: "2026-11-19T23:00:00.000Z",
+      endedAt: `${DATE}T07:00:00.000Z`,
+      note: "Owner's sleep",
+    }),
+  );
   // Jobs are made by the routes of their kinds (from T2.14): seeded here.
   own.job = newId();
   const at = new Date().toISOString();
@@ -206,6 +255,11 @@ async function ownersRows(): Promise<string[]> {
     `/jobs/${own.job}`,
     "/measurement-categories",
     `/check-in/${DATE}`,
+    `/check-in/${FAST_DATE}`,
+    `/fasts?from=2026-01-01&to=${FAST_DATE}`,
+    `/mood-entries?from=${DATE}&to=${DATE}`,
+    `/mindful-sessions?from=${DATE}&to=${DATE}`,
+    `/sleep-sessions?from=${DATE}&to=${DATE}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -546,6 +600,52 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
         { "Idempotency-Key": newId() },
       ),
   },
+  {
+    name: "end a fast",
+    ref: () => own.fast,
+    request: (id) =>
+      as("otherMember", "PATCH", `/fasts/${id}`, {
+        version: 1,
+        endedAt: new Date().toISOString(),
+      }),
+  },
+  {
+    name: "DELETE a fast",
+    ref: () => own.fast,
+    request: (id) => as("otherMember", "DELETE", `/fasts/${id}`),
+  },
+  {
+    name: "PATCH a mood entry",
+    ref: () => own.mood,
+    request: (id) => as("otherMember", "PATCH", `/mood-entries/${id}`, { version: 1, mood: 1 }),
+  },
+  {
+    name: "DELETE a mood entry",
+    ref: () => own.mood,
+    request: (id) => as("otherMember", "DELETE", `/mood-entries/${id}`),
+  },
+  {
+    name: "PATCH a mindfulness session",
+    ref: () => own.mindful,
+    request: (id) =>
+      as("otherMember", "PATCH", `/mindful-sessions/${id}`, { version: 1, minutes: 30 }),
+  },
+  {
+    name: "DELETE a mindfulness session",
+    ref: () => own.mindful,
+    request: (id) => as("otherMember", "DELETE", `/mindful-sessions/${id}`),
+  },
+  {
+    name: "PATCH a sleep session",
+    ref: () => own.sleep,
+    request: (id) =>
+      as("otherMember", "PATCH", `/sleep-sessions/${id}`, { version: 1, note: "Taken" }),
+  },
+  {
+    name: "DELETE a sleep session",
+    ref: () => own.sleep,
+    request: (id) => as("otherMember", "DELETE", `/sleep-sessions/${id}`),
+  },
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -590,6 +690,11 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/check-in/${DATE}`,
       `/check-in/${day(28)}`,
       `/measurements?kind=waist&from=2026-01-01&to=2026-12-31`,
+      `/check-in/${FAST_DATE}`,
+      `/fasts?from=2026-01-01&to=${FAST_DATE}`,
+      `/mood-entries?from=${DATE}&to=${DATE}`,
+      `/mindful-sessions?from=${DATE}&to=${DATE}`,
+      `/sleep-sessions?from=${DATE}&to=${DATE}`,
     ];
     for (const path of reads) {
       const text = await (await as("otherMember", "GET", path)).text();

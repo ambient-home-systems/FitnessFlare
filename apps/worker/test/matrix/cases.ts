@@ -15,11 +15,15 @@ import {
   createCategory,
   createCustomNutrient,
   createDiaryEntry,
+  createFast,
   createFood,
   createJob,
   createMeal,
   createMealType,
   createMeasurement,
+  createMindfulSession,
+  createMoodEntry,
+  createSleepSession,
   createWaterContainer,
   createWaterEntry,
   deleteAsset,
@@ -27,15 +31,19 @@ import {
   deleteCategory,
   deleteCustomNutrient,
   deleteDiaryEntry,
+  deleteFast,
   deleteFood,
   deleteGoalSet,
   deleteJob,
   deleteMeal,
   deleteMealType,
   deleteMeasurement,
+  deleteMindfulSession,
+  deleteMoodEntry,
   deletePlan,
   deleteProfile,
   deleteSettingsRow,
+  deleteSleepSession,
   deleteWaterContainer,
   deleteWaterEntry,
   deleteWeightEntry,
@@ -44,6 +52,7 @@ import {
   getCategory,
   getCustomNutrient,
   getDiaryEntry,
+  getFast,
   getFavourite,
   getFood,
   getGoalSet,
@@ -52,10 +61,13 @@ import {
   getMealFavourite,
   getMealType,
   getMeasurement,
+  getMindfulSession,
+  getMoodEntry,
   getPlan,
   getPresetRow,
   getProfile,
   getSettingsRow,
+  getSleepSession,
   getWaterContainer,
   getWaterEntry,
   getWeightEntry,
@@ -65,6 +77,7 @@ import {
   listCategories,
   listCustomNutrients,
   listDiaryEntries,
+  listFasts,
   listFavourites,
   listFoods,
   listGoalSets,
@@ -73,10 +86,13 @@ import {
   listMeals,
   listMealTypes,
   listMeasurements,
+  listMindfulSessions,
+  listMoodEntries,
   listPlans,
   listPresetRows,
   listProfiles,
   listSettingsRows,
+  listSleepSessions,
   listWaterContainers,
   listWaterEntries,
   listWeightEntries,
@@ -96,12 +112,16 @@ import {
   updateCategory,
   updateCustomNutrient,
   updateDiaryEntry,
+  updateFast,
   updateFood,
   updateMeal,
   updateMealType,
   updateMeasurement,
+  updateMindfulSession,
+  updateMoodEntry,
   updatePresetRow,
   updateSettingsRow,
+  updateSleepSession,
   updateWaterContainer,
   updateWaterEntry,
   updateWeightEntry,
@@ -187,6 +207,7 @@ async function insertMealType(ownerId: string) {
 
 /** Each weight seeded on a day of its own: a member has one weight a day. */
 let weightDay = 0;
+let sleepDay = 0;
 
 const FOOD_BODY = {
   name: "Matrix rice",
@@ -849,5 +870,156 @@ export const CASES = {
       expect(result).toHaveProperty("updated");
     },
     remove: (scope, id) => deleteMeasurement(scope, id),
+  },
+
+  // T2.6. A member's own fasts, mood, mindfulness and sleep. The fasts here
+  // are ended, since one is open at a time; each sleep session is on a day of
+  // its own, since a day holds ten.
+  fasts: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO fasts (id, member_id, local_date, started_at, ended_at, target_hours, note, import_job_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 16, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(
+          id,
+          profileId,
+          FIXTURE_DATE,
+          `${FIXTURE_DATE}T20:00:00.000Z`,
+          `${addDays(FIXTURE_DATE, 1)}T12:00:00.000Z`,
+          now(),
+          now(),
+        )
+        .run();
+      return id;
+    },
+    list: (scope) => listFasts(scope, "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getFast(scope, id),
+    async create(scope, id) {
+      const result = await createFast(scope, {
+        id,
+        localDate: FIXTURE_DATE,
+        startedAt: `${FIXTURE_DATE}T19:00:00.000Z`,
+        endedAt: `${addDays(FIXTURE_DATE, 1)}T11:00:00.000Z`,
+        targetHours: 16,
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateFast(scope, id, { version: 1, note: "Matrix" })).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteFast(scope, id),
+  },
+
+  mood_entries: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO mood_entries (id, member_id, local_date, local_time, mood, energy, tags, note, import_job_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, '09:00', 4, 3, '["Work"]', NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listMoodEntries(scope, "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getMoodEntry(scope, id),
+    async create(scope, id) {
+      const result = await createMoodEntry(scope, {
+        id,
+        localDate: FIXTURE_DATE,
+        localTime: "12:00",
+        mood: 3,
+        energy: null,
+        tags: [],
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateMoodEntry(scope, id, { version: 1, mood: 5 })).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteMoodEntry(scope, id),
+  },
+
+  mindful_sessions: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO mindful_sessions (id, member_id, local_date, local_time, minutes, kind, note, import_job_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, '07:00', 10, 'meditation', NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listMindfulSessions(scope, "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getMindfulSession(scope, id),
+    async create(scope, id) {
+      const result = await createMindfulSession(scope, {
+        id,
+        localDate: FIXTURE_DATE,
+        localTime: "21:00",
+        minutes: 15,
+        kind: "breathing",
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateMindfulSession(scope, id, { version: 1, minutes: 20 })).toHaveProperty(
+        "updated",
+      );
+    },
+    remove: (scope, id) => deleteMindfulSession(scope, id),
+  },
+
+  sleep_sessions: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO sleep_sessions (id, member_id, local_date, started_at, ended_at, asleep_minutes, awake_minutes, light_minutes, deep_minutes, rem_minutes, stages, note, import_job_id, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(
+          id,
+          profileId,
+          FIXTURE_DATE,
+          `${addDays(FIXTURE_DATE, -1)}T23:00:00.000Z`,
+          `${FIXTURE_DATE}T07:00:00.000Z`,
+          now(),
+          now(),
+        )
+        .run();
+      return id;
+    },
+    list: (scope) => listSleepSessions(scope, "2000-01-01", "2100-01-01"),
+    get: (scope, id) => getSleepSession(scope, id),
+    async create(scope, id) {
+      sleepDay += 1;
+      const day = addDays(FIXTURE_DATE, -sleepDay);
+      const result = await createSleepSession(scope, {
+        id,
+        localDate: day,
+        startedAt: `${addDays(day, -1)}T22:30:00.000Z`,
+        endedAt: `${day}T06:30:00.000Z`,
+        asleepMinutes: null,
+        awakeMinutes: null,
+        lightMinutes: null,
+        deepMinutes: null,
+        remMinutes: null,
+        stages: null,
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateSleepSession(scope, id, { version: 1, note: "Matrix" })).toHaveProperty(
+        "updated",
+      );
+    },
+    remove: (scope, id) => deleteSleepSession(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;

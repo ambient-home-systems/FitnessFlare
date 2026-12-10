@@ -91,6 +91,11 @@ export const POLICY = {
   // Check-in (T2.5): a member's own categories and readings.
   measurement_categories: { owner: "member_id" },
   measurements: { owner: "member_id" },
+  // Check-in (T2.6): a member's own fasts, mood, mindfulness and sleep.
+  fasts: { owner: "member_id" },
+  mood_entries: { owner: "member_id" },
+  mindful_sessions: { owner: "member_id" },
+  sleep_sessions: { owner: "member_id" },
 
   // The household library (§4.2, T1.8): the household reads a food unless
   // its maker marks it private; only its maker writes it.
