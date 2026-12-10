@@ -1,3 +1,4 @@
+import { checkInStrings } from "./checkIn";
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
 import { foodsStrings } from "./foods";
 import { goalsStrings } from "./goals";
@@ -67,6 +68,7 @@ export const strings = {
   member: memberStrings,
   share: shareStrings,
   today: todayStrings,
+  checkIn: checkInStrings,
   log: logStrings,
   foods: foodsStrings,
   goals: goalsStrings,

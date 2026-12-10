@@ -1,4 +1,12 @@
-import { Apple, CalendarDays, Ellipsis, type LucideIcon, Plus, Target } from "lucide-react";
+import {
+  Apple,
+  CalendarDays,
+  ChartLine,
+  Ellipsis,
+  type LucideIcon,
+  Plus,
+  Target,
+} from "lucide-react";
 
 /** The five places along the bottom (apps/web/DESIGN.md, Navigation). */
 export const PLACES = ["today", "foods", "log", "goals", "more"] as const;
@@ -16,3 +24,14 @@ export const PLACE_ICONS: Record<Place, LucideIcon> = {
   goals: Target,
   more: Ellipsis,
 };
+
+/**
+ * Phase 2's tab bar as decision 6 has it (feature spec §19): Trends in
+ * Goals' place, Goals under More. Drawn on the mock screens (T2.9) beside
+ * the bar as it is, so the owner chooses at the design gate with both in
+ * hand; nothing in the app uses it before then.
+ */
+export const TRENDS_PLACES = ["today", "foods", "log", "trends", "more"] as const;
+export type TabPlace = Place | "trends";
+
+export const TRENDS_ICON: LucideIcon = ChartLine;

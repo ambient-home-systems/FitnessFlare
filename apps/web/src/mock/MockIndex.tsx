@@ -45,6 +45,15 @@ const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "containersSettings", target: { to: "/mock/settings/containers" } },
 ];
 
+const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "checkIn", target: { to: "/mock/check-in" } },
+  { key: "checkInSheets", target: { to: "/mock/check-in/sheets" } },
+  { key: "checkInHistory", target: { to: "/mock/check-in/history" } },
+  { key: "placement", target: { to: "/mock/placement" } },
+  { key: "whatToShow", target: { to: "/mock/settings/check-in" } },
+  { key: "categories", target: { to: "/mock/settings/categories" } },
+];
+
 /** A card of links to mock screens. */
 function ScreenList({ screens }: { screens: { key: keyof typeof t.screens; target: Target }[] }) {
   return (
@@ -80,6 +89,8 @@ export function MockIndex() {
   return (
     <PlainFrame title={t.index.title} intro={<p>{t.index.intro}</p>}>
       <ThemeSwitch />
+      <SectionTitle>{t.index.phase2}</SectionTitle>
+      <ScreenList screens={PHASE_2} />
       <SectionTitle>{t.index.phase1}</SectionTitle>
       <ScreenList screens={PHASE_1} />
       <SectionTitle>{t.index.phase0}</SectionTitle>

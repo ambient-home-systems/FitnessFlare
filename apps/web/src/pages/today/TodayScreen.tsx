@@ -1,6 +1,6 @@
 import type { LocalDate } from "@fitnessflare/schema";
 import { ChevronRight, Copy, Target as TargetIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
 import { Card, Rows } from "../../ui/Card";
@@ -56,6 +56,8 @@ export type TodayLinks = {
   allNutrients: Target;
   /** The food an entry was logged from, when it still exists and the member can see it. */
   food: (entry: DiaryEntry) => Target | null;
+  /** Goals, from the energy card's header, once Goals is under More (Phase 2, feature spec §19). */
+  goals?: Target;
 };
 
 export type TodayActions = {
@@ -121,6 +123,7 @@ export function TodayScreen({
   sheet,
   undo,
   openMeals = [],
+  checkIn,
   links,
   actions,
 }: {
@@ -130,6 +133,8 @@ export function TodayScreen({
   undo: TodayUndo | null;
   /** Logged meals shown open when the screen is drawn. */
   openMeals?: string[];
+  /** Check-in (Phase 2, feature spec §20), drawn under Water and above Nutrients. */
+  checkIn?: ReactNode;
   links: TodayLinks;
   actions: TodayActions;
 }) {
@@ -172,7 +177,7 @@ export function TodayScreen({
         nutrients={day.nutrients}
         coach={empty ? null : day.coach}
         tense={when}
-        links={{ profile: links.profile, goal: links.goal }}
+        links={{ profile: links.profile, goal: links.goal, goals: links.goals }}
         onGoal={day.breakdown ? () => actions.onOpenSheet({ kind: "breakdown" }) : undefined}
       />
 
@@ -201,6 +206,8 @@ export function TodayScreen({
         onOther={() => actions.onOpenSheet({ kind: "water" })}
         onEntries={() => actions.onOpenSheet({ kind: "waterEntries" })}
       />
+
+      {checkIn}
 
       <Card flush>
         <h2 className="px-4 pt-4 text-body font-bold">{t.nutrients.title}</h2>

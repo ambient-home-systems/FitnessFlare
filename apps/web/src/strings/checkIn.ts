@@ -1,0 +1,281 @@
+/**
+ * Check-in's words (feature spec §20 to §23, §29): Today's card, the sheets
+ * for weight, measurements and vitals, their histories, and the settings
+ * under More. A record, not advice (§18.4): nothing here calls a number
+ * good, bad, high or low.
+ */
+export const checkInStrings = {
+  title: "Check-in",
+  dash: "—",
+  things: {
+    weight: "Weight",
+    measurements: "Measurements",
+    vitals: "Vitals",
+    fasting: "Fasting",
+    mood: "Mood",
+    mindfulness: "Mindfulness",
+    sleep: "Sleep",
+    photos: "Photos",
+  },
+  measurements: {
+    neck: "Neck",
+    waist: "Waist",
+    hips: "Hips",
+    chest: "Chest",
+    upperArm: "Upper arm",
+    thigh: "Thigh",
+    bodyFat: "Body fat",
+    bodyWater: "Body water",
+    muscleMass: "Muscle mass",
+    boneMass: "Bone mass",
+    restingEnergy: "Resting energy (measured)",
+    steps: "Steps",
+  },
+  vitals: {
+    restingHeartRate: "Resting heart rate",
+    bloodPressure: "Blood pressure",
+    bloodGlucose: "Blood glucose",
+    oxygenSaturation: "Oxygen saturation",
+    bodyTemperature: "Body temperature",
+  },
+  /** The symbols Phase 2 adds beside Phase 1's (§18.3). */
+  symbols: {
+    percent: "%",
+    bpm: "bpm",
+    mmHg: "mmHg",
+    f: "°F",
+    c: "°C",
+    mgdl: "mg/dL",
+    mmol: "mmol/L",
+    steps: "steps",
+  },
+  moods: { 1: "Very low", 2: "Low", 3: "Okay", 4: "Good", 5: "Very good" } as Record<
+    number,
+    string
+  >,
+  /** A length of time, never as a decimal (§18.3). */
+  duration: (hours: number, minutes: number) =>
+    hours === 0 ? `${minutes} min` : minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`,
+  /** A change, as a plain signed number (§18.4). */
+  change: (sign: "+" | "−" | "", amount: string) => `${sign}${amount}`,
+  percentValue: (value: string) => `${value}%`,
+  pair: (high: string, low: string) => `${high}/${low}`,
+  pairSpaced: (high: string, low: string) => `${high} / ${low}`,
+
+  card: {
+    add: "Add",
+    /** Said with "Add" so a screen reader hears which thing. */
+    addLabel: (thing: string) => `Add ${thing.toLowerCase()}`,
+    open: (thing: string) => `Open ${thing.toLowerCase()}`,
+    startFast: "Start a fast",
+    last: (value: string, day: string) => `Last: ${value}, ${day}`,
+    names: (names: string[]) => names.join(", "),
+    namesMore: (first: string, second: string, more: number) =>
+      `${first}, ${second} and ${more} more`,
+    latestAt: (value: string, time: string) => `${value} at ${time}`,
+    andMore: (more: number) => `and ${more} more`,
+    fastOf: (gone: string, target: string) => `${gone} of ${target}`,
+    moodCount: (word: string, count: number) => `${word} · ${count} entries`,
+    sleepCount: (total: string, count: number) => `${total} · ${count} sessions`,
+    photosOf: (count: number) => `${count} of 3`,
+    setUp: "Set up Check-in",
+    allOff: "Nothing is turned on. Choose what to keep track of here.",
+    future: "This day has not come yet.",
+    failed: "Check-in did not load.",
+    needsConnection: "Adding needs a connection.",
+  },
+
+  /** The other placement (§19): one row on Today that opens Check-in for the day. */
+  row: {
+    label: "Check-in",
+    summary: (logged: number, shown: number) =>
+      logged === 0 ? "Nothing yet" : `${logged} of ${shown} logged`,
+    screenTitle: "Check-in",
+    back: "Today",
+  },
+
+  sheet: {
+    save: "Save",
+    saving: "Saving…",
+    saveAndRemove: (n: number) => `Save and remove ${n}`,
+    failed: "That was not saved. What you typed is still here.",
+    conflict: "This was changed on another phone. It now shows what was saved there.",
+    delete: "Delete",
+    history: "History",
+    historyOf: (name: string) => `${name} history`,
+    checkNumber: "Check this number",
+    future: "This day has not come yet. Nothing can be added to it.",
+    needsConnection: "Saving needs a connection.",
+    forDay: (day: string) => `For ${day}`,
+  },
+
+  weight: {
+    title: "Weight",
+    field: (symbol: string) => `Weight (${symbol})`,
+    earlier:
+      "Changing this day's weight changes the energy target of every day from it until your next weight.",
+    range: (low: string, high: string) =>
+      `Check this number. A weight is between ${low} and ${high}.`,
+  },
+
+  measure: {
+    title: "Measurements",
+    field: (name: string, symbol: string) => (symbol ? `${name} (${symbol})` : name),
+    estimate: "Estimate",
+    estimateNotForUnder18: "Estimate",
+    addAnother: "Add another",
+    newReading: "New reading",
+    at: (time: string) => `At ${time}`,
+    estimated: "Estimated",
+    cleared: (name: string) => `${name} will be removed from this day.`,
+    textField: (name: string) => name,
+  },
+
+  estimate: {
+    title: "Estimate body fat",
+    methods: {
+      tape: "From tape measurements (Hodgdon and Beckett, 1984)",
+      bmi: "From body mass index (Deurenberg, Weststrate and Seidell, 1991)",
+    },
+    method: "Method",
+    inputs: "What goes in",
+    from: (value: string, day: string) => `${value}, ${day}`,
+    fromProfile: "From your profile",
+    sex: "Sex",
+    female: "Female",
+    male: "Male",
+    height: "Height",
+    age: "Age on this day",
+    ageValue: (age: number) => `${age}`,
+    weight: "Weight",
+    neck: "Neck",
+    waist: "Waist",
+    hips: "Hips",
+    missing: (name: string) => `${name} is missing.`,
+    addIt: (name: string) => `Add ${name.toLowerCase()}`,
+    noSex: "Both methods need your sex as it is in your profile, which is set to Rather not say.",
+    profile: "Open your profile",
+    old: (name: string, day: string) =>
+      `Your ${name.toLowerCase()} is from ${day}. Measure again for a closer estimate.`,
+    result: "Estimate",
+    caution: "An estimate. Methods like this can be several points out.",
+    use: "Use as this day's body fat",
+    useToday: "Use as today's body fat",
+    under18: "Estimates are for members 18 and over. You can still type a body fat figure.",
+  },
+
+  vital: {
+    title: "Vitals",
+    addReading: "Add reading",
+    addReadingOf: (name: string) => `Add a ${name.toLowerCase()} reading`,
+    none: "No readings on this day.",
+    record: "FitnessFlare keeps these readings for you. It does not interpret them.",
+    readingTitle: (name: string) => name,
+    value: (name: string, symbol: string) => `${name} (${symbol})`,
+    systolic: "Systolic (top)",
+    diastolic: "Diastolic (bottom)",
+    bothNeeded: "Blood pressure needs both numbers.",
+    time: "Time",
+    timeNeeded: "Choose the time of this reading. This day is not today.",
+    note: "Note",
+    open: (name: string, time: string) => `Open the ${name.toLowerCase()} reading at ${time}`,
+  },
+
+  history: {
+    seeInTrends: "See in Trends",
+    addForAnotherDay: "Add for another day",
+    chooseDay: "Choose the day",
+    empty: "Nothing logged yet.",
+    emptyHint: "What you log on Today shows here, the newest first.",
+    chartLabel: (name: string, from: string, to: string, low: string, high: string) =>
+      `${name} over the last 90 days, from ${from} to ${to}. Lowest ${low}, highest ${high}. Every value is listed below.`,
+    chartNotEnough: "One value so far. The chart starts with the second.",
+    noChart: "A text category has no chart.",
+    change: "Change",
+    open: (day: string) => `Open ${day}`,
+    loading: "Loading the history…",
+    failed: { title: "The history did not load", body: "Check the connection and try again." },
+    back: "Today",
+    titleOf: (name: string) => name,
+    dayReadings: (n: number) => (n === 1 ? "1 reading" : `${n} readings`),
+  },
+
+  settings: {
+    section: "Check-in",
+    whatToShow: "What to show",
+    categories: "Measurement categories",
+    moodTags: "Mood tags",
+    intro: "Each one you turn on gets a row on Today. Turning one off deletes nothing.",
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    open: (name: string) => `${name} settings`,
+    on: "On",
+    off: "Off",
+    fastTarget: "Usual target",
+    fastTargetValue: (hours: number) => `${hours} hours`,
+    fastUnder18: "Fasting is for members 18 and over.",
+    builtIn: "Built in",
+    yours: "Your categories",
+    back: "What to show",
+    vitalsIntro: "Turn on the readings you want to keep.",
+    measurementsIntro: "Turn on what you measure. Each gets a field in the sheet.",
+    saving: "Saving…",
+    saved: "Saved",
+    failed: "That was not saved. Try again.",
+    needsConnection: "Changing these needs a connection.",
+  },
+
+  categories: {
+    intro: "Your own things to measure, at most 30. Their unit is a label and is never converted.",
+    empty: "No categories yet.",
+    emptyHint: "Add one for anything the built-in measurements leave out.",
+    add: "New category",
+    atCap: "You have 30 categories, archived ones included. Delete one to add another.",
+    archived: "Archived",
+    archive: "Archive",
+    restore: "Bring back",
+    delete: "Delete",
+    details: (type: string, often: string, unit: string) =>
+      unit ? `${type}, ${often}, in ${unit}` : `${type}, ${often}`,
+    number: "Number",
+    text: "Text",
+    daily: "once a day",
+    several: "several a day",
+    newTitle: "New category",
+    name: "Name",
+    unit: "Unit",
+    unitHint: "A label, such as reps or cups. It may be empty, and nothing in it is converted.",
+    type: "Type",
+    often: "How often",
+    oftenDaily: "Once a day",
+    oftenSeveral: "Several a day",
+    fixed: "The unit, the type and how often cannot be changed once the category is made.",
+    create: "Add category",
+    deleteTitle: (name: string) => `Delete ${name}?`,
+    deleteBody: (n: number) =>
+      n === 0
+        ? "It has no readings."
+        : `Its ${n} ${n === 1 ? "reading" : "readings"} will no longer be shown.`,
+    archiveInstead: "Archive instead",
+    archiveHint: "Archiving keeps every reading and can be undone.",
+    confirmDelete: "Delete",
+    cancel: "Cancel",
+    nameNeeded: "Give the category a name.",
+    loading: "Loading your categories…",
+    failed: { title: "Your categories did not load", body: "Check the connection and try again." },
+  },
+
+  undo: {
+    weight: "Weight deleted.",
+    reading: (name: string) => `${name} reading deleted.`,
+  },
+
+  more: {
+    goals: "Goals",
+    goalsRow: "Goals",
+    trends: "Trends",
+    yourData: "Your data",
+    import: "Import",
+    export: "Export",
+  },
+} as const;

@@ -345,6 +345,42 @@ const mockNutrientSettingsRoute = createRoute({
   validateSearch: validateScene("nutrientSettings"),
   component: onDemand(() => import("./mock/MockGoals"), "MockNutrientSettings"),
 });
+const mockCheckInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in",
+  validateSearch: validateScene("checkIn"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockCheckIn"),
+});
+const mockCheckInSheetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/sheets",
+  validateSearch: validateScene("checkInSheets"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockCheckInSheets"),
+});
+const mockCheckInHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/history",
+  validateSearch: validateScene("checkInHistory"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockCheckInHistory"),
+});
+const mockPlacementRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/placement",
+  validateSearch: validateScene("placement"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockPlacement"),
+});
+const mockWhatToShowRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/check-in",
+  validateSearch: validateScene("whatToShow"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockWhatToShow"),
+});
+const mockCategoriesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/categories",
+  validateSearch: validateScene("categories"),
+  component: onDemand(() => import("./mock/MockCheckIn"), "MockCategories"),
+});
 const mockContainersSettingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/settings/containers",
@@ -508,6 +544,12 @@ const routeTree = rootRoute.addChildren([
   mockMealTypesSettingsRoute,
   mockNutrientSettingsRoute,
   mockContainersSettingsRoute,
+  mockCheckInRoute,
+  mockCheckInSheetsRoute,
+  mockCheckInHistoryRoute,
+  mockPlacementRoute,
+  mockWhatToShowRoute,
+  mockCategoriesRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,

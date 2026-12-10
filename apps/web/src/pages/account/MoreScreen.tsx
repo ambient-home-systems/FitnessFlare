@@ -1,12 +1,19 @@
 import {
   Apple,
+  ChartLine,
   ChevronRight,
+  ClipboardList,
   CupSoda,
+  Download,
   KeyRound,
   LogOut,
   RotateCcwKey,
   Ruler,
   ShieldCheck,
+  SlidersHorizontal,
+  Tags,
+  Target as TargetIcon,
+  Upload,
   UserRound,
   Users,
   UtensilsCrossed,
@@ -20,6 +27,7 @@ import { Notice } from "../../ui/Notice";
 import { ProfileInitial } from "../../ui/ProfileInitial";
 
 const t = strings.more;
+const c = strings.checkIn.more;
 
 function LinkRow({
   target,
@@ -82,6 +90,14 @@ export function MoreScreen({
     providers?: Target;
     /** "Food and units" (T1.5, feature spec §13), once those screens are connected or drawn. */
     settings?: Record<"profile" | "units" | "mealTypes" | "nutrients" | "containers", Target>;
+    /** Goals, once Trends takes its place in the tab bar (Phase 2, feature spec §19). */
+    goals?: Target;
+    /** Trends as a screen under More: the other placement of decision 6, drawn for the design gate. */
+    trends?: Target;
+    /** Check-in's settings (feature spec §29). */
+    checkIn?: Record<"whatToShow" | "categories" | "moodTags", Target>;
+    /** Importing and the export (feature spec §31, §32). */
+    yourData?: Record<"import" | "export", Target>;
   };
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
@@ -124,6 +140,53 @@ export function MoreScreen({
           ) : null}
         </Rows>
       </Card>
+      {links.goals || links.trends ? (
+        <>
+          <SectionTitle>{links.goals ? c.goals : c.trends}</SectionTitle>
+          <Card flush>
+            <Rows>
+              {links.goals ? (
+                <LinkRow
+                  target={links.goals}
+                  icon={<TargetIcon aria-hidden="true" size={22} />}
+                  label={c.goalsRow}
+                />
+              ) : null}
+              {links.trends ? (
+                <LinkRow
+                  target={links.trends}
+                  icon={<ChartLine aria-hidden="true" size={22} />}
+                  label={c.trends}
+                />
+              ) : null}
+            </Rows>
+          </Card>
+        </>
+      ) : null}
+      {links.checkIn ? (
+        <>
+          <SectionTitle>{strings.checkIn.settings.section}</SectionTitle>
+          <Card flush>
+            <Rows>
+              <LinkRow
+                target={links.checkIn.whatToShow}
+                icon={<ClipboardList aria-hidden="true" size={22} />}
+                label={strings.checkIn.settings.whatToShow}
+              />
+              <LinkRow
+                target={links.checkIn.categories}
+                icon={<SlidersHorizontal aria-hidden="true" size={22} />}
+                label={strings.checkIn.settings.categories}
+              />
+              <LinkRow
+                target={links.checkIn.moodTags}
+                icon={<Tags aria-hidden="true" size={22} />}
+                label={strings.checkIn.settings.moodTags}
+              />
+            </Rows>
+          </Card>
+        </>
+      ) : null}
       {links.settings ? (
         <>
           <SectionTitle>{strings.settings.section}</SectionTitle>
@@ -145,6 +208,25 @@ export function MoreScreen({
                   label={strings.settings.rows[key]}
                 />
               ))}
+            </Rows>
+          </Card>
+        </>
+      ) : null}
+      {links.yourData ? (
+        <>
+          <SectionTitle>{c.yourData}</SectionTitle>
+          <Card flush>
+            <Rows>
+              <LinkRow
+                target={links.yourData.import}
+                icon={<Upload aria-hidden="true" size={22} />}
+                label={c.import}
+              />
+              <LinkRow
+                target={links.yourData.export}
+                icon={<Download aria-hidden="true" size={22} />}
+                label={c.export}
+              />
             </Rows>
           </Card>
         </>

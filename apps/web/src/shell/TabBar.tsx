@@ -1,6 +1,6 @@
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
-import { PLACE_ICONS, PLACES, type Place } from "./nav";
+import { PLACE_ICONS, PLACES, type Place, type TabPlace, TRENDS_ICON, TRENDS_PLACES } from "./nav";
 
 const t = strings.shell;
 
@@ -12,21 +12,33 @@ const LOG_DOT = "transition-ff grid size-[48px] place-items-center rounded-pill 
  * (apps/web/DESIGN.md, Navigation). The current place is in the accent; the
  * others in secondary ink. Log is the round accent button.
  */
-export function TabBar({ place, links }: { place: Place; links: Record<Place, Target> }) {
+export function TabBar({
+  place,
+  links,
+  trends,
+}: {
+  place: TabPlace;
+  links: Record<Place, Target>;
+  /** Phase 2's bar (decision 6): Trends in Goals' place, leading here. Mock screens only until approved. */
+  trends?: Target;
+}) {
+  const places: readonly TabPlace[] = trends ? TRENDS_PLACES : PLACES;
+  const linkOf = (item: TabPlace): Target =>
+    item === "trends" ? (trends ?? links.goals) : links[item];
   return (
     <nav
       aria-label={t.mainNavigation}
       className="fixed inset-x-0 bottom-0 z-10 h-tab-bar border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid h-[56px] max-w-[640px] grid-cols-5 px-2">
-        {PLACES.map((item) => {
-          const Icon = PLACE_ICONS[item];
+        {places.map((item) => {
+          const Icon = item === "trends" ? TRENDS_ICON : PLACE_ICONS[item];
           const current = item === place;
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">
                 <AppLink
-                  link={links[item]}
+                  link={linkOf(item)}
                   aria-label={t.places.log}
                   aria-current={current ? "page" : undefined}
                   className="grid min-h-touch min-w-touch place-items-center"
@@ -41,7 +53,7 @@ export function TabBar({ place, links }: { place: Place; links: Record<Place, Ta
           return (
             <li key={item} className="grid">
               <AppLink
-                link={links[item]}
+                link={linkOf(item)}
                 aria-current={current ? "page" : undefined}
                 className={`transition-ff flex min-h-touch flex-col items-center justify-center gap-0.5 text-caption font-semibold no-underline ${
                   current ? "text-accent" : "text-ink-secondary"
