@@ -2,7 +2,7 @@
 
 10 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md), whose authorization layer, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 2 section this replaces. This document turns Phase 2 into buildable work.
 
-**Status: approved.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). T2.0 is done; T2.1 and T2.2 are next, and T2.3 and T2.4 may run beside them. Phase 1's gate passed on 10 Dec 2026.
+**Status: approved.** The owner approved this plan on 10 Dec 2026 with no other word, which accepts every default in [section 11](#11-decisions-for-the-owner). T2.0 is done, and T2.2, the feature spec, is written ([sections 17 to 36](feature-spec.md#17-phase-2-how-this-part-is-read) of the feature spec); T2.1 is next, and T2.3 and T2.4 may run beside it. Phase 1's gate passed on 10 Dec 2026.
 
 ## Contents
 
@@ -159,6 +159,17 @@ The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-p
 ## 6. Check-in
 
 How each screen behaves is the feature spec's to say (T2.2). This section fixes what the server holds and the rules that are not a matter of drawing.
+
+**As written (T2.2, 10 Dec 2026).** The feature spec's [sections 17 to 36](feature-spec.md#17-phase-2-how-this-part-is-read) say how each screen of this section and of sections 7 to 10 behaves. The owner decided one thing for it on 10 Dec 2026: **fasting is not offered under 18**, and everything else in Check-in is offered to every member. What the spec adds to this plan is listed in its [§36](feature-spec.md#36-what-this-changes-in-the-phase-2-plan), and the tasks named there build it:
+
+- T2.6 and T2.14 refuse a fast on a day the member is under 18, from a rule in the shared package; T2.16 does not use a measured resting energy under 18.
+- The check-in routes refuse a day more than one day after the server's UTC date: nothing in Check-in is logged ahead.
+- A create accepts again a row that was deleted, with its own ID, so that Undo works as it does for a diary entry.
+- The ranges and caps of the spec's §18.7 join `LIMITS` and `measurements.ts` (T2.4), among them a member's own mood tags (30) and one unfinished import a member.
+- `member_settings.settings` also holds the member's mood tags, which measurement and vital kinds are on, and whether the timer's tone plays.
+- An import skips, kind by kind, a day that already has something of that kind, not only a day with diary entries ([§8.3](#83-review)); a review left seven days is cancelled by the daily sweep ([§4.3](#43-the-daily-sweep)).
+- Trends still answers a row a day ([§7.2](#72-how-it-is-read)); weeks and months on a long range are grouped on the phone.
+- Today's energy card gains a "Goals" link, which is decision 6's one tap.
 
 ### 6.1 Measurements
 
