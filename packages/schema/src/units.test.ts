@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   convert,
+  convertGlucose,
+  convertTemperature,
   displayDecimals,
   formatAmount,
+  formatReading,
   fromFeetAndInches,
   fromStonesAndPounds,
   kindOf,
+  MGDL_PER_MMOLL,
   ROUND_TRIP_TOLERANCE,
   roundForDisplay,
   roundTo,
@@ -174,5 +178,41 @@ describe("compound units", () => {
   it("refuses a negative length or weight", () => {
     expect(() => toFeetAndInches(-1)).toThrow(RangeError);
     expect(() => toStonesAndPounds(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("temperature", () => {
+  it("converts Celsius and Fahrenheit both ways, exactly at the fixed points", () => {
+    expect(convertTemperature(0, "c", "f")).toBe(32);
+    expect(convertTemperature(100, "c", "f")).toBe(212);
+    expect(convertTemperature(37, "c", "f")).toBeCloseTo(98.6, 10);
+    expect(convertTemperature(98.6, "f", "c")).toBeCloseTo(37, 10);
+    expect(convertTemperature(-40, "f", "c")).toBe(-40);
+    expect(convertTemperature(36.6, "c", "c")).toBe(36.6);
+  });
+
+  it("round-trips", () => {
+    for (const value of [30, 35.55, 36.8, 41.2, 45]) {
+      const back = convertTemperature(convertTemperature(value, "c", "f"), "f", "c");
+      expect(Math.abs(back - value)).toBeLessThan(ROUND_TRIP_TOLERANCE);
+    }
+  });
+});
+
+describe("blood glucose", () => {
+  it("converts by glucose's molar mass: 5.5 mmol/L is 99.09 mg/dL", () => {
+    expect(MGDL_PER_MMOLL).toBe(18.0156);
+    expect(convertGlucose(5.5, "mmoll", "mgdl")).toBeCloseTo(99.0858, 10);
+    expect(convertGlucose(90, "mgdl", "mmoll")).toBeCloseTo(4.99567, 5);
+    expect(convertGlucose(90, "mgdl", "mgdl")).toBe(90);
+  });
+});
+
+describe("formatReading", () => {
+  it("shows a temperature and mmol/L to one place, mg/dL to none", () => {
+    expect(formatReading(36.84, "c")).toBe("36.8");
+    expect(formatReading(98.25, "f")).toBe("98.3");
+    expect(formatReading(103.6, "mgdl")).toBe("104");
+    expect(formatReading(5.75, "mmoll")).toBe("5.8");
   });
 });

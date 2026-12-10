@@ -22,4 +22,5 @@ export const FIXTURE_GROUP = {
   member: 1,
   water: 3,
   asset: 4,
+  transfer: 5,
 } as const;
