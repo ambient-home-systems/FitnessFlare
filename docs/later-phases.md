@@ -26,6 +26,8 @@ The planner reads the reference product's public feature pages for the phase and
 
 ## Phase 2 — Check-in, reports, migration
 
+**Planned in [phase-2-plan.md](phase-2-plan.md)** (approved by the owner on 10 Dec 2026), which replaces this section. Where the two differ, the plan wins.
+
 **Gate:** the household's history is loaded, and daily totals match the old instance on ten sampled dates.
 
 | Work | Notes | Policy |
