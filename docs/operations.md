@@ -48,7 +48,7 @@ The account policy cannot yet be narrowed to the Workers, the database and the b
 
 ### 2. Choose two hostnames
 
-Pick a staging hostname and a production hostname, in a domain that is on Cloudflare. Production starts on a temporary hostname and moves at the Phase 2 gate (see the plan's Decisions); the move is a change to the secret and a deploy, not a code change.
+Pick a staging hostname and a production hostname, in a domain that is on Cloudflare. The production hostname can be changed later: that is a change to the secret and a deploy, not a code change. The [Phase 2 plan](phase-2-plan.md#103-the-address) says what follows for each member when it does. (It was planned to move at the Phase 2 gate; the owner decided on 10 Dec 2026 that it stays.)
 
 Neither hostname may already have a DNS record. Nothing needs creating: the deploy attaches the hostname to the Worker as a custom domain, and Cloudflare adds the DNS record and the certificate.
 
