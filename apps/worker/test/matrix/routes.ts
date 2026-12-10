@@ -177,4 +177,9 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/water-containers", "water_containers", "write"),
   route("PATCH", "/water-containers/:id", "water_containers", "write"),
   route("DELETE", "/water-containers/:id", "water_containers", "write"),
+
+  // Jobs (T2.3): the member's own, to list, read and cancel.
+  route("GET", "/jobs", "jobs", "read"),
+  route("GET", "/jobs/:id", "jobs", "read"),
+  route("POST", "/jobs/:id/cancel", "jobs", "write"),
 ];

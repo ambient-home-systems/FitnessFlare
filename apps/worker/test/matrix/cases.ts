@@ -10,10 +10,12 @@ import {
 } from "@fitnessflare/schema";
 import { expect } from "vitest";
 import {
+  cancelJob,
   createAsset,
   createCustomNutrient,
   createDiaryEntry,
   createFood,
+  createJob,
   createMeal,
   createMealType,
   createWaterContainer,
@@ -24,6 +26,7 @@ import {
   deleteDiaryEntry,
   deleteFood,
   deleteGoalSet,
+  deleteJob,
   deleteMeal,
   deleteMealType,
   deletePlan,
@@ -39,6 +42,7 @@ import {
   getFavourite,
   getFood,
   getGoalSet,
+  getJob,
   getMeal,
   getMealFavourite,
   getMealType,
@@ -57,6 +61,7 @@ import {
   listFavourites,
   listFoods,
   listGoalSets,
+  listJobs,
   listMealFavourites,
   listMeals,
   listMealTypes,
@@ -734,5 +739,33 @@ export const CASES = {
       );
     },
     remove: (scope, id) => deleteDiaryEntry(scope, id),
+  },
+
+  // T2.3. A job is changed only by its runner and by cancelling; only a
+  // finished job is deleted, so removing one cancels it first.
+  jobs: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, result, error_code, error_message, attempts, finished_at, version, created_at, updated_at)
+         VALUES (?, ?, 'export', 'queued', 'write', 'null', '{"cursor":null,"steps":0,"data":null}', NULL, NULL, NULL, 0, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listJobs(scope),
+    get: (scope, id) => getJob(scope, id),
+    async create(scope, id) {
+      const result = await createJob(scope, { id, kind: "export", stage: "write", input: null });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect((await cancelJob(scope, id))?.status).toBe("cancelled");
+    },
+    async remove(scope, id) {
+      await cancelJob(scope, id);
+      await deleteJob(scope, id);
+    },
   },
 } as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;

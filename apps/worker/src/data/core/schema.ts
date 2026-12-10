@@ -622,3 +622,38 @@ export const installSettings = sqliteTable("install_settings", {
   }),
   updatedAt: text("updated_at").notNull(),
 });
+
+// PHASE 2 (Phase 2 plan §5).
+
+/**
+ * A job (T2.3, Phase 2 plan §4): work that runs outside a request, a stage
+ * per queue message. Its member's own, like every profile table: the
+ * consumer opens that member's profile to run it. `kind` and `status` are
+ * checked by the shared schema. `input`, `work` and `result` are JSON and
+ * stay small: rows a job reads or writes in bulk live in R2, never here.
+ * `work` holds the runner's cursor and step count beside what the stages
+ * have gathered. `attempts` counts the tries of the current stage.
+ */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    status: text("status").notNull(),
+    stage: text("stage"),
+    input: text("input").notNull(),
+    work: text("work").notNull(),
+    result: text("result"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    attempts: integer("attempts").notNull().default(0),
+    finishedAt: text("finished_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("jobs_member_created_idx").on(table.memberId, table.createdAt)],
+);

@@ -57,8 +57,8 @@ export const RULES = [
   // included) can reach rows or objects without a scope (the T0.13 review,
   // issue #21). Not after a hyphen, so that "drizzle-orm" is not one.
   {
-    name: "orm, bucket or systemOrm",
-    pattern: /(?<![\w-])(?:orm|bucket|systemOrm)\b/,
+    name: "orm, bucket, systemOrm or systemBucket",
+    pattern: /(?<![\w-])(?:orm|bucket|systemOrm|systemBucket)\b/,
     allowed: [CORE],
   },
   { name: ".prepare(", pattern: /\.prepare\s*\(/, allowed: [CORE] },
@@ -82,6 +82,11 @@ export const RULES = [
       "apps/worker/src/routes/install.ts",
       // Reads the food providers' key and contact, set by the owner or an admin; no member's data.
       "apps/worker/src/routes/providers.ts",
+      // Jobs (T2.3): whether a job's member is still active, before their profile is opened.
+      "apps/worker/src/jobs/runner.ts",
+      // The daily sweep (T2.3): the list of active members, idempotency keys,
+      // and objects under members who no longer exist. No member's rows.
+      "apps/worker/src/jobs/sweep.ts",
     ],
   },
   {
@@ -89,11 +94,26 @@ export const RULES = [
     pattern: /\badminScope\b/,
     allowed: [CORE, DATA_INDEX, "apps/worker/src/routes/admin.ts"],
   },
-  // The one place a profile is opened: the middleware in front of /profiles/:profileId.
+  // The two places a profile is opened: the middleware in front of
+  // /profiles/:profileId, and the job runner, which opens the profile of the
+  // member a job belongs to (T2.3, Phase 2 plan §4.2). No handler of a job
+  // opens one: it is given its member's scope.
   {
     name: "openProfile(",
     pattern: /\bopenProfile\b/,
-    allowed: [CORE, DATA_INDEX, "apps/worker/src/routes/profiles.ts"],
+    allowed: [
+      CORE,
+      DATA_INDEX,
+      "apps/worker/src/routes/profiles.ts",
+      "apps/worker/src/jobs/runner.ts",
+    ],
+  },
+  // The jobs queue (T2.3): only the jobs code sends to it, so a message's
+  // member is always one whose scope made the job.
+  {
+    name: "the jobs queue",
+    pattern: /\.JOBS\b|\[\s*["'`]JOBS["'`]\s*\]|\{[^}]*\bJOBS\b[^}]*\}\s*=/,
+    allowed: ["apps/worker/src/jobs/"],
   },
   // Who is asking is decided in one place, the sign-in middleware: a route
   // that set the actor itself could open anyone's profile (issue #22).

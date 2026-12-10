@@ -61,7 +61,7 @@ describe("pnpm check:data", () => {
         "drizzle-orm/d1",
         "an import from data/core",
         "drizzle(",
-        "orm, bucket or systemOrm",
+        "orm, bucket, systemOrm or systemBucket",
         ".prepare(",
       ]),
     );
@@ -83,10 +83,17 @@ describe("pnpm check:data", () => {
     ["adminScope(", "export const scopes = { adminScope };"],
     ["setting the actor", 'c.set("actor", { member: someone, limit: "full" });'],
     // What makes rows and objects reachable without a scope (issue #21).
-    ["orm, bucket or systemOrm", "return orm(database).select().from(waterEntries);"],
-    ["orm, bucket or systemOrm", "await bucket(database).get(key);"],
-    ["orm, bucket or systemOrm", 'import { type Database, bucket, orm } from "../core/database";'],
-    ["orm, bucket or systemOrm", 'const db = systemOrm(scope, "write");'],
+    ["orm, bucket, systemOrm or systemBucket", "return orm(database).select().from(waterEntries);"],
+    ["orm, bucket, systemOrm or systemBucket", "await bucket(database).get(key);"],
+    [
+      "orm, bucket, systemOrm or systemBucket",
+      'import { type Database, bucket, orm } from "../core/database";',
+    ],
+    ["orm, bucket, systemOrm or systemBucket", 'const db = systemOrm(scope, "write");'],
+    ["orm, bucket, systemOrm or systemBucket", "await systemBucket(scope).list();"],
+    // T2.3: only the jobs code sends to the jobs queue.
+    ["the jobs queue", "await c.env.JOBS.send({ jobId, memberId, stage: null });"],
+    ["the jobs queue", "const { JOBS } = c.env;"],
     ["an import from data/core", 'const core = await import("./data/core/database");'],
   ])("refuses %s outside data/core: %s", (rule, line) => {
     const violations = findViolations([{ path: "apps/worker/src/app.ts", text: line }]);
@@ -136,10 +143,13 @@ export async function everyWaterEntry(database: Database, memberId: string) {
   const SCOPE_MAKERS = ["systemScope(", "adminScope(", "openProfile("];
   /** Not a way to the database: who is asking, set by the sign-in middleware only. */
   const ACTOR = "setting the actor";
+  /** Not a way to the database either: the jobs queue, sent to by the jobs code only (T2.3). */
+  const QUEUE = "the jobs queue";
 
   it("allows each way to the database only inside the data layer", () => {
     for (const rule of RULES.filter(
-      (r: { name: string }) => !SCOPE_MAKERS.includes(r.name) && r.name !== ACTOR,
+      (r: { name: string }) =>
+        !SCOPE_MAKERS.includes(r.name) && r.name !== ACTOR && r.name !== QUEUE,
     )) {
       for (const entry of rule.allowed) {
         expect(entry.startsWith("apps/worker/src/data/")).toBe(true);
@@ -166,6 +176,9 @@ export async function everyWaterEntry(database: Database, memberId: string) {
         "apps/worker/src/routes/install.ts",
         // After T1.9: the food providers' key and contact, set in the app; no member's data.
         "apps/worker/src/routes/providers.ts",
+        // T2.3: whether a job's member is active; the sweep's walk of members.
+        "apps/worker/src/jobs/runner.ts",
+        "apps/worker/src/jobs/sweep.ts",
       ],
       "adminScope(": [
         "apps/worker/src/data/core/",
@@ -176,11 +189,35 @@ export async function everyWaterEntry(database: Database, memberId: string) {
         "apps/worker/src/data/core/",
         "apps/worker/src/data/index.ts",
         "apps/worker/src/routes/profiles.ts",
+        // T2.3: the runner opens the profile of the member a job belongs to.
+        "apps/worker/src/jobs/runner.ts",
       ],
     });
     expect(RULES.find((r: { name: string }) => r.name === ACTOR)?.allowed).toEqual([
       "apps/worker/src/auth/middleware.ts",
     ]);
+    expect(RULES.find((r: { name: string }) => r.name === QUEUE)?.allowed).toEqual([
+      "apps/worker/src/jobs/",
+    ]);
+  });
+
+  // T2.3: the runner opens a job's profile; a handler is given the scope and never opens one.
+  it("allows openProfile( in the job runner and refuses it in a job's handler", () => {
+    const line = "const scope = await openProfile(database, actor, memberId);";
+    expect(
+      findViolations([{ path: "apps/worker/src/jobs/runner.ts", text: line }]).map(
+        (v: { rule: string }) => v.rule,
+      ),
+    ).not.toContain("openProfile(");
+    for (const path of [
+      "apps/worker/src/jobs/handlers.ts",
+      "apps/worker/src/jobs/importCsv.ts",
+      "apps/worker/src/jobs/sweep.ts",
+    ]) {
+      expect(findViolations([{ path, text: line }]).map((v: { rule: string }) => v.rule)).toContain(
+        "openProfile(",
+      );
+    }
   });
 });
 

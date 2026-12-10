@@ -64,6 +64,15 @@ const WRITERS = [
   "deleteWaterEntry",
   "updateWaterContainer",
   "updateWaterEntry",
+  "sweepAssets",
+  "cancelJob",
+  "cancelStaleReviews",
+  "claimJob",
+  "createJob",
+  "deleteJob",
+  "endStage",
+  "failJob",
+  "failStuckJobs",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */
@@ -74,11 +83,14 @@ const SYSTEM_WRITERS = new Set([
   "recordPasswordReset",
   "setOwnTimeZone",
   "updateMember",
+  "forgetOldIdempotencyKeys",
+  "removeObjectsOfFormerMembers",
 ]);
 
 const EXPORTS = new Map<string, unknown>(Object.entries(data));
 
-const WRITING = /^(create|update|delete|put|star|unstar|log|copy|restore|save|remove|set|add)[A-Z]/;
+const WRITING =
+  /^(create|update|delete|put|star|unstar|log|copy|restore|save|remove|set|add|cancel|claim|end|fail|sweep|forget)[A-Z]/;
 
 let cast: Cast;
 let scope: Scope;

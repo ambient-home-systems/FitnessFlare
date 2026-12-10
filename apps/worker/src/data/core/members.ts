@@ -140,6 +140,30 @@ export async function isEmptyInstall(scope: SystemScope): Promise<boolean> {
   return (memberCount[0]?.n ?? 0) === 0 && (userCount[0]?.n ?? 0) === 0;
 }
 
+/**
+ * A member who may still have work done for them: active, by ID. Null for a
+ * member who is disabled or gone. The job runner asks before it opens their
+ * profile (T2.3).
+ */
+export async function activeMember(scope: SystemScope, id: string): Promise<Member | null> {
+  const row = await systemOrm(scope, "read")
+    .select()
+    .from(members)
+    .where(and(eq(members.id, id), eq(members.status, "active")))
+    .get();
+  return row ? toMember(row) : null;
+}
+
+/** The IDs of every active member, for the daily sweep to walk one at a time (T2.3). */
+export async function activeMemberIds(scope: SystemScope): Promise<string[]> {
+  const rows = await systemOrm(scope, "read")
+    .select({ id: members.id })
+    .from(members)
+    .where(eq(members.status, "active"))
+    .orderBy(asc(members.id));
+  return rows.map((row) => row.id);
+}
+
 /** The status of the member a sign-in library user belongs to, or null when there is none yet. */
 export async function memberStatusForUser(scope: SystemScope, authUserId: string) {
   const row = await systemOrm(scope, "read")

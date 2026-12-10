@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Cast, seedCast } from "./cast";
@@ -33,6 +34,7 @@ const own = {
   water: "",
   nutrient: "",
   preset: "",
+  job: "",
 };
 
 const as = (
@@ -154,6 +156,15 @@ beforeAll(async () => {
       values: VALUES,
     }),
   );
+  // Jobs are made by the routes of their kinds (from T2.14): seeded here.
+  own.job = newId();
+  const at = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, attempts, version, created_at, updated_at)
+     VALUES (?, ?, 'export', 'running', 'write', 'null', '{"cursor":null,"steps":0,"data":null}', 1, 1, ?, ?)`,
+  )
+    .bind(own.job, cast.owner.id, at, at)
+    .run();
 });
 
 /** What the owner can read of their own rows: the same before the probes and after. */
@@ -169,6 +180,7 @@ async function ownersRows(): Promise<string[]> {
     `/goal-presets?date=${DATE}`,
     "/foods/recent",
     "/meals/recent",
+    `/jobs/${own.job}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -443,6 +455,16 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.preset,
     request: (id) => as("otherMember", "DELETE", `/goal-presets/${id}?date=${day(26)}`),
   },
+  {
+    name: "GET a job",
+    ref: () => own.job,
+    request: (id) => as("otherMember", "GET", `/jobs/${id}`),
+  },
+  {
+    name: "cancel a job",
+    ref: () => own.job,
+    request: (id) => as("otherMember", "POST", `/jobs/${id}/cancel`),
+  },
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -482,6 +504,7 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/water-containers",
       "/custom-nutrients",
       `/goal-presets?date=${DATE}`,
+      "/jobs",
     ];
     for (const path of reads) {
       const text = await (await as("otherMember", "GET", path)).text();

@@ -60,6 +60,8 @@ export const LIMITS = {
   searchLength: 100,
   /** A barcode, in digits. */
   barcodeDigits: 14,
+  /** Jobs listed at once, newest first (T2.3). */
+  jobsListed: 50,
   /** Measurement categories a member makes, archived ones included (Phase 2 plan §5). */
   measurementCategories: 30,
   /** Readings of one kind on one day, for a kind taken several times a day. */
