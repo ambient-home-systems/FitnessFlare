@@ -6,8 +6,17 @@ import type {
   CheckInSettings,
   CheckInUnits,
   EstimateInputs,
+  Fast,
   MeasurementField,
+  MindfulKind,
+  MindfulSession,
+  MoodEntry,
+  Photo,
+  Pose,
   Reading,
+  SleepSession,
+  SleepStage,
+  StageSpan,
   VitalReading,
   WeightEntry,
 } from "../pages/check-in/types";
@@ -421,3 +430,280 @@ export const UNDER_18_SETTINGS: CheckInSettings = {
   on: ["weight", "mood"],
   under18: true,
 };
+
+// T2.10: fasting, mood, mindfulness, sleep and photos (§24 to §28). Alex is
+// in New York, five hours behind UTC in late November.
+
+const FAST_GROUP = 0x74;
+const MOOD_GROUP = 0x75;
+const MINDFUL_GROUP = 0x76;
+const SLEEP_GROUP = 0x77;
+const PHOTO_GROUP = 0x78;
+
+export const MOCK_ZONE = alex.timeZone;
+
+/** The fast under way since 23:20 last night, of 16 h: 13 h 20 min gone. */
+export const OPEN_FAST: Fast = {
+  ...EARLY_FAST,
+  id: fixtureId(FAST_GROUP, 1),
+  version: 1,
+  note: null,
+};
+
+/** The same fast begun at 20:00: past its target. */
+export const PAST_TARGET_FAST: Fast = { ...OPEN_FAST, ...PAST_FAST };
+
+/** A fast with no target. */
+export const NO_TARGET_FAST: Fast = { ...OPEN_FAST, targetHours: null };
+
+/** Earlier fasts, ended: one past its target, one short of it, one with no target. */
+export const PAST_FASTS: Fast[] = [
+  {
+    id: fixtureId(FAST_GROUP, 2),
+    version: 1,
+    startedAt: "2026-11-29T01:10:00Z",
+    endedAt: "2026-11-29T17:50:00Z",
+    targetHours: 16,
+    note: null,
+  },
+  {
+    id: fixtureId(FAST_GROUP, 3),
+    version: 1,
+    startedAt: "2026-11-27T01:30:00Z",
+    endedAt: "2026-11-27T15:45:00Z",
+    targetHours: 16,
+    note: "Broke it early for a breakfast meeting.",
+  },
+  {
+    id: fixtureId(FAST_GROUP, 4),
+    version: 1,
+    startedAt: "2026-11-24T00:45:00Z",
+    endedAt: "2026-11-24T19:05:00Z",
+    targetHours: 18,
+    note: null,
+  },
+  {
+    id: fixtureId(FAST_GROUP, 5),
+    version: 1,
+    startedAt: "2026-11-21T02:00:00Z",
+    endedAt: "2026-11-21T14:20:00Z",
+    targetHours: null,
+    note: null,
+  },
+];
+
+// Mood (§25).
+
+/** Alex's tags: the ten a new member starts with, less School, with one of their own. */
+export const TAG_LIST = [
+  "Work",
+  "Family",
+  "Friends",
+  "Exercise",
+  "Outdoors",
+  "Rest",
+  "Travel",
+  "Unwell",
+  "Stress",
+  "Coffee",
+];
+
+/** Thirty tags: the cap. */
+export const TAGS_AT_CAP = [...TAG_LIST, ...Array.from({ length: 20 }, (_, i) => `Tag ${i + 11}`)];
+
+let moodN = 0;
+function mood(
+  date: LocalDate,
+  time: string,
+  fields: Partial<Omit<MoodEntry, "id" | "version" | "date" | "time">>,
+): MoodEntry {
+  moodN += 1;
+  return {
+    id: fixtureId(MOOD_GROUP, moodN),
+    version: 1,
+    date,
+    time,
+    mood: null,
+    energy: null,
+    tags: [],
+    note: null,
+    ...fields,
+  };
+}
+
+/** Three entries today. The last carries Gym, a tag since renamed to Exercise. */
+export const TODAY_MOODS: MoodEntry[] = [
+  mood(MOCK_TODAY, "07:15", { mood: 3, energy: 2, tags: ["Rest"], note: "Slept badly." }),
+  mood(MOCK_TODAY, "10:30", { mood: 4, energy: 4, tags: ["Work", "Coffee"] }),
+  mood(MOCK_TODAY, "12:20", { mood: 4, tags: ["Gym", "Friends"] }),
+];
+
+export const MOOD_HISTORY: MoodEntry[] = [
+  ...TODAY_MOODS,
+  mood(day(-1), "20:45", { mood: 3, energy: 3, tags: ["Family"] }),
+  mood(day(-2), "08:10", { energy: 5, tags: ["Outdoors", "Exercise"], note: "Long walk first." }),
+  mood(day(-2), "22:00", { mood: 2, tags: ["Stress", "Work"] }),
+  mood(day(-4), "13:00", { note: "Quiet day." }),
+];
+
+// Mindfulness (§26).
+
+let mindfulN = 0;
+function mindful(
+  date: LocalDate,
+  time: string,
+  minutes: number,
+  kind: MindfulKind,
+  note: string | null = null,
+): MindfulSession {
+  mindfulN += 1;
+  return { id: fixtureId(MINDFUL_GROUP, mindfulN), version: 1, date, time, minutes, kind, note };
+}
+
+export const TODAY_MINDFUL: MindfulSession[] = [
+  mindful(MOCK_TODAY, "06:40", 10, "meditation"),
+  mindful(MOCK_TODAY, "12:00", 5, "breathing", "Before the call."),
+];
+
+export const MINDFUL_HISTORY: MindfulSession[] = [
+  ...TODAY_MINDFUL,
+  mindful(day(-1), "21:30", 20, "meditation"),
+  mindful(day(-3), "07:00", 15, "meditation"),
+  mindful(day(-3), "13:10", 3, "other", "Walked round the block."),
+];
+
+// Sleep (§27).
+
+/** Stage spans from a start, each a stage and its minutes: an invented night. */
+function stages(startedAt: string, spans: [SleepStage, number][]): StageSpan[] {
+  let at = Date.parse(startedAt);
+  return spans.map(([stage, minutes]) => {
+    const span = { stage, startedAt: new Date(at).toISOString(), minutes };
+    at += minutes * 60_000;
+    return span;
+  });
+}
+
+/** Last night, typed: 23:10 to 06:50. */
+export const LAST_NIGHT: SleepSession = {
+  id: fixtureId(SLEEP_GROUP, 1),
+  version: 1,
+  date: MOCK_TODAY,
+  bedAt: "2026-11-30T04:10:00Z",
+  wakeAt: "2026-11-30T11:50:00Z",
+  note: null,
+  stages: null,
+};
+
+/** Saturday night, from an import, with stages: 22:40 to 06:35, 7 h 55 min. */
+export const NIGHT_WITH_STAGES: SleepSession = {
+  id: fixtureId(SLEEP_GROUP, 2),
+  version: 1,
+  date: day(-1),
+  bedAt: "2026-11-29T03:40:00Z",
+  wakeAt: "2026-11-29T11:35:00Z",
+  note: null,
+  stages: stages("2026-11-29T03:40:00Z", [
+    ["awake", 15],
+    ["light", 35],
+    ["deep", 50],
+    ["light", 25],
+    ["rem", 20],
+    ["light", 40],
+    ["deep", 35],
+    ["light", 30],
+    ["rem", 30],
+    ["awake", 5],
+    ["light", 45],
+    ["deep", 15],
+    ["light", 30],
+    ["rem", 40],
+    ["light", 25],
+    ["awake", 15],
+    ["rem", 20],
+  ]),
+};
+
+/** A nap on Sunday afternoon, 14:00 to 14:40. */
+export const NAP: SleepSession = {
+  id: fixtureId(SLEEP_GROUP, 3),
+  version: 1,
+  date: day(-1),
+  bedAt: "2026-11-29T19:00:00Z",
+  wakeAt: "2026-11-29T19:40:00Z",
+  note: "On the sofa.",
+  stages: null,
+};
+
+export const SLEEP_HISTORY: SleepSession[] = [
+  LAST_NIGHT,
+  NIGHT_WITH_STAGES,
+  NAP,
+  {
+    id: fixtureId(SLEEP_GROUP, 4),
+    version: 1,
+    date: day(-2),
+    bedAt: "2026-11-28T04:30:00Z",
+    wakeAt: "2026-11-28T12:15:00Z",
+    note: null,
+    stages: null,
+  },
+  {
+    id: fixtureId(SLEEP_GROUP, 5),
+    version: 1,
+    date: day(-3),
+    bedAt: "2026-11-27T03:55:00Z",
+    wakeAt: "2026-11-27T11:20:00Z",
+    note: null,
+    stages: null,
+  },
+];
+
+// Photos (§28): invented pictures, drawn here as plain figures on a grey
+// ground. They stand for photographs, so their colours are the picture's
+// own and not the app's.
+
+function figure(pose: Pose, width: number): string {
+  const body =
+    pose === "side"
+      ? `<rect x="${130 - width / 4}" y="120" width="${width / 2}" height="230" rx="40" fill="rgb(120 128 140)"/>`
+      : `<rect x="${130 - width / 2}" y="120" width="${width}" height="230" rx="46" fill="rgb(120 128 140)"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 347"><rect width="260" height="347" fill="rgb(214 217 222)"/><circle cx="130" cy="80" r="36" fill="rgb(120 128 140)"/>${body}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+let photoN = 0;
+function photo(date: LocalDate, pose: Pose, width: number): Photo {
+  photoN += 1;
+  return {
+    id: fixtureId(PHOTO_GROUP, photoN),
+    date,
+    pose,
+    src: figure(pose, width),
+    width: 260,
+    height: 347,
+  };
+}
+
+export const FRONT_PHOTO = photo(MOCK_TODAY, "front", 128);
+export const SIDE_PHOTO = photo(MOCK_TODAY, "side", 128);
+export const BACK_PHOTO = photo(MOCK_TODAY, "back", 128);
+
+/** Every photo: today's three, and earlier days'. */
+export const PHOTO_DAYS: { date: LocalDate; photos: Photo[] }[] = [
+  { date: MOCK_TODAY, photos: [FRONT_PHOTO, SIDE_PHOTO, BACK_PHOTO] },
+  { date: day(-28), photos: [photo(day(-28), "front", 136), photo(day(-28), "side", 136)] },
+  {
+    date: day(-56),
+    photos: [
+      photo(day(-56), "front", 142),
+      photo(day(-56), "side", 142),
+      photo(day(-56), "back", 142),
+    ],
+  },
+];
+
+/** Every photo of a pose, one a day. */
+export function photosOf(pose: Pose): Photo[] {
+  return PHOTO_DAYS.flatMap((d) => d.photos.filter((p) => p.pose === pose));
+}

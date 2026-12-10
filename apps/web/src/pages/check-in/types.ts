@@ -186,3 +186,84 @@ export type CheckInSettings = {
   fastTargetHours: number;
   under18: boolean;
 };
+
+// T2.10: fasting, mood, mindfulness, sleep and photos (feature spec §24 to §28).
+
+/** The target steps a fast offers, in hours (§24.1): this project's own. */
+export const FAST_STEPS = [12, 14, 16, 18, 20, 24] as const;
+
+/** A fast in full, as its screen and its history show it (§24). Moments are ISO 8601 UTC. */
+export type Fast = FastSummary & { id: string; version: number; note: string | null };
+
+/** A mood entry (§25). Any part may be left out, but not all. */
+export type MoodEntry = {
+  id: string;
+  version: number;
+  date: LocalDate;
+  time: LocalTime;
+  mood: MoodLevel | null;
+  energy: MoodLevel | null;
+  /** Kept as words: renaming a tag in the list changes no entry. */
+  tags: string[];
+  note: string | null;
+};
+
+/** What a mindfulness session was (§26). */
+export type MindfulKind = "meditation" | "breathing" | "other";
+export const MINDFUL_KINDS: readonly MindfulKind[] = ["meditation", "breathing", "other"];
+
+/** A mindfulness session (§26). */
+export type MindfulSession = {
+  id: string;
+  version: number;
+  date: LocalDate;
+  /** When it started. */
+  time: LocalTime;
+  minutes: number;
+  kind: MindfulKind;
+  note: string | null;
+};
+
+/** The timer's set lengths, in minutes (§26.2). */
+export const TIMER_LENGTHS = [5, 10, 15, 20] as const;
+
+/** A stage of sleep, only ever from an import (§27). */
+export type SleepStage = "awake" | "light" | "deep" | "rem";
+
+/** One span of a stage: its start (ISO 8601 UTC) and its length in minutes. */
+export type StageSpan = { stage: SleepStage; startedAt: string; minutes: number };
+
+/** A sleep session (§27): it belongs to the day the member woke. */
+export type SleepSession = {
+  id: string;
+  version: number;
+  /** The day woken, in the phone's zone. */
+  date: LocalDate;
+  /** ISO 8601 UTC. */
+  bedAt: string;
+  wakeAt: string;
+  note: string | null;
+  /** Only an import brings stages. */
+  stages: StageSpan[] | null;
+};
+
+/** The three poses of a day's photos (§28), in their order. */
+export const POSES = ["front", "side", "back"] as const;
+export type Pose = (typeof POSES)[number];
+
+/** A progress photo: its address (never saved on the phone) and its size, for drawing it. */
+export type Photo = {
+  id: string;
+  date: LocalDate;
+  pose: Pose;
+  src: string;
+  width: number;
+  height: number;
+};
+
+/** One of a day's three places (§28): empty, sending, failed, or holding a photo. */
+export type PhotoPlace =
+  | { state: "empty" }
+  | { state: "sending"; percent: number }
+  | { state: "failed"; why: "send" | "type" | "size" }
+  | { state: "shown"; photo: Photo };

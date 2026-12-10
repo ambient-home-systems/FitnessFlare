@@ -65,7 +65,7 @@ import { MOCK_DAYS, MOCK_TODAY } from "./today";
 
 const c = strings.checkIn;
 
-function useScene<S extends MockScreen>(screen: S, path: string) {
+export function useScene<S extends MockScreen>(screen: S, path: string) {
   const search = useSearch({ strict: false }) as { scene?: string };
   const scene = parseScene(screen, search.scene);
   const navigate = useNavigate();
@@ -79,9 +79,9 @@ const SHEETS = "/mock/check-in/sheets";
 const HISTORY = "/mock/check-in/history";
 const WHAT_TO_SHOW = "/mock/settings/check-in";
 const CATEGORIES_PATH = "/mock/settings/categories";
-const TRENDS: Target = { to: "/mock/shell/goals" };
-const TODAY_BACK = { label: strings.shell.places.today, target: { to: "/mock/check-in" } };
-const MORE_BACK = {
+export const TRENDS: Target = { to: "/mock/shell/goals" };
+export const TODAY_BACK = { label: strings.shell.places.today, target: { to: "/mock/check-in" } };
+export const MORE_BACK = {
   label: strings.more.title,
   target: { to: "/mock/placement", search: { scene: "a-more" } },
 };
@@ -108,11 +108,14 @@ function measurementHistory(kind: MeasurementKind): Target {
 
 const vitalHistory = (_vital: Vital): Target => historyAt("blood-pressure");
 
-/** Where a Check-in row leads on the mock: the sheets T2.9 draws, or the card again for T2.10's. */
-function openRow(thing: CheckInThing, go: (target: Target) => void) {
+/** Where a Check-in row leads on the mock: the sheets T2.9 draws, and T2.10's screens. */
+function openRow(thing: CheckInThing, go: (target: Target) => void, fastOpen = false) {
   if (thing === "weight") go(sheetAt("weight"));
   else if (thing === "measurements") go(sheetAt("measures-one"));
   else if (thing === "vitals") go(sheetAt("vitals-several"));
+  else if (thing === "fasting")
+    go({ to: "/mock/check-in/fasting", search: fastOpen ? { scene: "in-progress" } : {} });
+  else go({ to: `/mock/check-in/${thing}` });
 }
 
 /** Today's own links on the mock, as Today's mock has them. */
@@ -128,7 +131,7 @@ function todayLinks(goals?: Target): TodayLinks {
   };
 }
 
-const NOTHING = () => {};
+export const NOTHING = () => {};
 const TODAY_ACTIONS = {
   onRetry: NOTHING,
   onOpenSheet: NOTHING,
@@ -158,7 +161,7 @@ function todayFor(checkIn: CheckInDay | "failed"): TodayDay {
  * recommended: the card, Trends in the tab bar, Goals in the energy card.
  * "b" is the other: one row, and the tab bar as it is.
  */
-function TodayWithCheckIn({
+export function TodayWithCheckIn({
   scene,
   checkIn,
   placement = "a",
@@ -266,13 +269,15 @@ function checkInFor(scene: SceneOf<"checkIn">): CheckInDay | "failed" {
 export function MockCheckIn() {
   const { scene, go } = useScene("checkIn", "/mock/check-in");
   const navigate = useNavigate();
+  const checkIn = checkInFor(scene);
+  const fastOpen = checkIn !== "failed" && checkIn.fasting.open !== null;
   return (
     <TodayWithCheckIn
       scene={scene}
-      checkIn={checkInFor(scene)}
+      checkIn={checkIn}
       offline={scene === "offline"}
       under18={scene === "under-18"}
-      onOpen={(thing) => openRow(thing, (target) => navigate(target as never))}
+      onOpen={(thing) => openRow(thing, (target) => navigate(target as never), fastOpen)}
       onRetry={() => go("usual")}
       extra={
         <>
@@ -555,8 +560,7 @@ const MORE_LINKS = {
   checkIn: {
     whatToShow: { to: WHAT_TO_SHOW },
     categories: { to: CATEGORIES_PATH },
-    // Mood tags are drawn with mood, in T2.10.
-    moodTags: { to: WHAT_TO_SHOW },
+    moodTags: { to: "/mock/settings/mood-tags" },
   },
 };
 

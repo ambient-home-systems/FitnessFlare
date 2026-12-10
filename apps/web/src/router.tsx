@@ -363,6 +363,42 @@ const mockCheckInHistoryRoute = createRoute({
   validateSearch: validateScene("checkInHistory"),
   component: onDemand(() => import("./mock/MockCheckIn"), "MockCheckInHistory"),
 });
+const mockFastingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/fasting",
+  validateSearch: validateScene("fasting"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockFasting"),
+});
+const mockMoodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/mood",
+  validateSearch: validateScene("mood"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockMood"),
+});
+const mockMindfulnessRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/mindfulness",
+  validateSearch: validateScene("mindfulness"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockMindfulness"),
+});
+const mockSleepRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/sleep",
+  validateSearch: validateScene("sleep"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockSleep"),
+});
+const mockPhotosRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/check-in/photos",
+  validateSearch: validateScene("photos"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockPhotos"),
+});
+const mockMoodTagsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/mood-tags",
+  validateSearch: validateScene("moodTags"),
+  component: onDemand(() => import("./mock/MockCheckInDay"), "MockMoodTags"),
+});
 const mockPlacementRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/placement",
@@ -547,6 +583,12 @@ const routeTree = rootRoute.addChildren([
   mockCheckInRoute,
   mockCheckInSheetsRoute,
   mockCheckInHistoryRoute,
+  mockFastingRoute,
+  mockMoodRoute,
+  mockMindfulnessRoute,
+  mockSleepRoute,
+  mockPhotosRoute,
+  mockMoodTagsRoute,
   mockPlacementRoute,
   mockWhatToShowRoute,
   mockCategoriesRoute,
