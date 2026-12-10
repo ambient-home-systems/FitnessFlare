@@ -71,6 +71,8 @@ export const OWN_COLUMNS = [
   "amount",
   "unit",
   "food_id",
+  "from_meal",
+  "meal_servings",
   "note",
   "amount_ml",
   "weight_kg",
