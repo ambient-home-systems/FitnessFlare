@@ -54,6 +54,28 @@
   "ratelimits": [
     { "name": "AUTH_RATE_LIMIT", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } }
   ],
+  // Jobs (T2.3, Phase 2 plan §4): one queue, consumed by this same Worker,
+  // which is also its only producer; only apps/worker/src/jobs/ names the
+  // binding. A message is one stage of one job. One that has failed three
+  // retries goes to the dead-letter queue, whose consumer, also this Worker,
+  // fails the job, so nothing is lost silently. scripts/deploy.mjs makes a
+  // queue that does not exist yet.
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "fitnessflare-jobs" }],
+    "consumers": [
+      {
+        "queue": "fitnessflare-jobs",
+        "max_batch_size": 4,
+        "max_batch_timeout": 0,
+        "max_retries": 3,
+        "dead_letter_queue": "fitnessflare-jobs-dlq"
+      },
+      { "queue": "fitnessflare-jobs-dlq", "max_batch_size": 10, "max_batch_timeout": 0 }
+    ]
+  },
+  // The daily sweep (T2.3, Phase 2 plan §4.3), in UTC: 10:00 is the small
+  // hours across the United States, where a new member's settings start.
+  "triggers": { "crons": ["0 10 * * *"] },
 
   // The top-level configuration is production. Staging is the second copy.
   // Bindings are not inherited by environments, so each one added to the top
@@ -78,7 +100,26 @@
           "namespace_id": "7302",
           "simple": { "limit": 20, "period": 60 }
         }
-      ]
+      ],
+      "queues": {
+        "producers": [{ "binding": "JOBS", "queue": "fitnessflare-staging-jobs" }],
+        "consumers": [
+          {
+            "queue": "fitnessflare-staging-jobs",
+            "max_batch_size": 4,
+            "max_batch_timeout": 0,
+            "max_retries": 3,
+            "dead_letter_queue": "fitnessflare-staging-jobs-dlq"
+          },
+          {
+            "queue": "fitnessflare-staging-jobs-dlq",
+            "max_batch_size": 10,
+            "max_batch_timeout": 0
+          }
+        ]
+      },
+      // Not stated to be inherited, so repeated (Phase 2 plan §2).
+      "triggers": { "crons": ["0 10 * * *"] }
     }
   }
 }

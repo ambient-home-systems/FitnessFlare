@@ -54,3 +54,15 @@ export class ContentMismatch extends Error {
     this.name = "ContentMismatch";
   }
 }
+
+/**
+ * A row that a batch depended on had moved past the version its writer read
+ * (`Scope.updateOrFail()`), so the whole batch failed and nothing of it was
+ * written. A job's stage that was run twice meets this the second time (T2.3).
+ */
+export class RowMoved extends Error {
+  constructor() {
+    super("The row this write depended on has changed");
+    this.name = "RowMoved";
+  }
+}

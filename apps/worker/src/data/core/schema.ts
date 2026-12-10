@@ -622,3 +622,106 @@ export const installSettings = sqliteTable("install_settings", {
   }),
   updatedAt: text("updated_at").notNull(),
 });
+
+// PHASE 2 (Phase 2 plan §5).
+
+/**
+ * A job (T2.3, Phase 2 plan §4): work that runs outside a request, a stage
+ * per queue message. Its member's own, like every profile table: the
+ * consumer opens that member's profile to run it. `kind` and `status` are
+ * checked by the shared schema. `input`, `work` and `result` are JSON and
+ * stay small: rows a job reads or writes in bulk live in R2, never here.
+ * `work` holds the runner's cursor and step count beside what the stages
+ * have gathered. `attempts` counts the tries of the current stage.
+ */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    status: text("status").notNull(),
+    stage: text("stage"),
+    input: text("input").notNull(),
+    work: text("work").notNull(),
+    result: text("result"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    attempts: integer("attempts").notNull().default(0),
+    finishedAt: text("finished_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("jobs_member_created_idx").on(table.memberId, table.createdAt)],
+);
+
+/**
+ * A member's own thing to measure (T2.5, Phase 2 plan §5, feature spec
+ * §29.2): a name, a unit that is only a label, numbers or text, once or
+ * several times a day. The unit, the type and how often are set when it is
+ * made and never changed. `value_type` and `per_day` are checked by the
+ * shared schema. Deleting one leaves its readings stored and unread.
+ */
+export const measurementCategories = sqliteTable(
+  "measurement_categories",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    unit: text("unit").notNull(),
+    valueType: text("value_type").notNull(),
+    perDay: text("per_day").notNull(),
+    sort: integer("sort").notNull(),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("measurement_categories_member_idx").on(table.memberId)],
+);
+
+/**
+ * A dated reading of any kind but weight (T2.5, Phase 2 plan §5): a built-in
+ * kind from the shared package's list, or `custom:<category id>`. Values are
+ * in the kind's stored unit. `value2` is a pair's second number (blood
+ * pressure's diastolic); `text` a text category's reading; `method` how a
+ * body fat estimate was made, null when typed. For a kind taken once a day
+ * `once_key` is the kind, so the unique index keeps one a day; for one taken
+ * several times it is null, and SQLite lets any number of nulls stand.
+ * `import_job_id` names the import that wrote it (T2.14), with no foreign key.
+ */
+export const measurements = sqliteTable(
+  "measurements",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    localTime: text("local_time"),
+    kind: text("kind").notNull(),
+    value: real("value"),
+    value2: real("value2"),
+    text: text("text"),
+    method: text("method"),
+    note: text("note"),
+    onceKey: text("once_key"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("measurements_member_kind_date_idx").on(table.memberId, table.kind, table.localDate),
+    uniqueIndex("measurements_member_date_once_unique").on(
+      table.memberId,
+      table.localDate,
+      table.onceKey,
+    ),
+  ],
+);

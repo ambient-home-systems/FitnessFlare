@@ -57,6 +57,7 @@ import {
   toPlan,
   withOwnNutrients,
 } from "./goals";
+import { bodyFatOnQuery } from "./measurements";
 import { keepNutrients, ownCustomKeys, sortCustomNutrients } from "./nutrients";
 import { type CreateResult, sortContainers, toWaterEntry, type UpdateResult } from "./water";
 
@@ -606,6 +607,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     dayGoalRows,
     planRows,
     presetRows,
+    bodyFatRows,
   ] = await scope.read([
     scope.rows(mealTypes),
     scope
@@ -638,6 +640,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       .orderBy(desc(weeklyGoalPlans.effectiveFrom), desc(weeklyGoalPlans.updatedAt))
       .limit(1),
     scope.rows(goalPresets, lte(goalPresets.effectiveFrom, localDate)),
+    bodyFatOnQuery(scope, localDate),
   ]);
   let types = typeRows as MealTypeRow[];
   if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
@@ -675,6 +678,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       day: (dayGoalRows as GoalRow[])[0] ?? null,
       plan: (planRows as PlanRow[])[0] ?? null,
       presets: presetRows as PresetRow[],
+      bodyFat: (bodyFatRows as { value: number | null }[])[0]?.value ?? null,
     }),
     customNutrients: custom,
   };
@@ -696,6 +700,8 @@ function dayGoal(
     day: GoalRow | null;
     plan: PlanRow | null;
     presets: PresetRow[];
+    /** The latest body fat on or before the day, in percent (T2.5). */
+    bodyFat: number | null;
   },
 ): DayGoal {
   const chosen = goalFor(
@@ -715,8 +721,7 @@ function dayGoal(
     sex: (rows.profile?.sex as Sex | null | undefined) ?? null,
     heightCm: rows.profile?.heightCm ?? null,
     weightKg: rows.weight?.weightKg ?? null,
-    // Body fat arrives with measurements in Phase 2.
-    bodyFatPercent: null,
+    bodyFatPercent: rows.bodyFat,
     settings: rows.calculation
       ? toCalculation(rows.calculation).settings
       : DEFAULT_CALCULATION_SETTINGS,

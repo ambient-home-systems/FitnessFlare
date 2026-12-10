@@ -1,5 +1,5 @@
 import type { Asset, AssetStatus, CreateAssetRequest } from "@fitnessflare/schema";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { keepHead, sniffContentType } from "../../blobs";
 import { ContentMismatch } from "../core/errors";
 import { assets } from "../core/schema";
@@ -147,4 +147,79 @@ export async function deleteAsset(scope: Scope, id: string): Promise<() => Promi
   scope.mustWrite(assets);
   await scope.write([scope.remove(assets, id)]);
   return () => scope.removeObject(assets, id);
+}
+
+/** A pending asset older than this was never finished, and is swept (§4.3). */
+export const STALE_PENDING_MS = 24 * 60 * 60 * 1000;
+
+/** A job's files older than this are swept: what was imported, and exports (§4.3). */
+export const TEMPORARY_ASSET_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The kinds of asset that belong to a job, kept only for a while: an
+ * uploaded import file, its rows as the stages left them, and an export. They
+ * join `ASSET_KINDS` with the tasks that make them (T2.14, T2.17); the sweep
+ * already knows them.
+ */
+export const TEMPORARY_ASSET_KINDS = ["import", "import_work", "export"] as const;
+
+/** What one profile's sweep removed. */
+export type AssetSweep = { stalePending: number; temporary: number; strayObjects: number };
+
+/**
+ * The daily sweep of one profile's assets (Phase 2 plan §4.3), entirely
+ * through its own scope: pending rows older than a day, a job's files older
+ * than seven days, each with its object, and then any object of the
+ * profile's with no row. An object is written only after its row is, so one
+ * with no row is never an upload in progress.
+ */
+export async function sweepAssets(scope: Scope, now: Date): Promise<AssetSweep> {
+  scope.mustWrite(assets);
+  const pendingCutoff = new Date(now.getTime() - STALE_PENDING_MS).toISOString();
+  const temporaryCutoff = new Date(now.getTime() - TEMPORARY_ASSET_MS).toISOString();
+  const [pending, temporary] = await scope.read([
+    scope
+      .rows(assets, eq(assets.status, "pending"), lte(assets.createdAt, pendingCutoff))
+      .orderBy(asc(assets.id)),
+    scope
+      .rows(
+        assets,
+        inArray(assets.kind, [...TEMPORARY_ASSET_KINDS]),
+        lte(assets.createdAt, temporaryCutoff),
+      )
+      .orderBy(asc(assets.id)),
+  ]);
+  const ids = [...new Set([...pending, ...temporary].map((row) => row.id))];
+  for (const id of ids) {
+    await scope.write([scope.remove(assets, id)]);
+    await scope.removeObject(assets, id);
+  }
+
+  let strayObjects = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await scope.listObjects(assets, cursor === undefined ? {} : { cursor });
+    if (page.ids.length > 0) {
+      // One parameter, expanded with json_each: a page may hold a thousand IDs.
+      const held = await scope
+        .rows(
+          assets,
+          sql`${assets.id} IN (SELECT value FROM json_each(${JSON.stringify(page.ids)}))`,
+        )
+        .orderBy(asc(assets.id));
+      const rows = new Set(held.map((row) => row.id));
+      for (const id of page.ids) {
+        if (rows.has(id)) continue;
+        await scope.removeObject(assets, id);
+        strayObjects++;
+      }
+    }
+    cursor = page.cursor ?? undefined;
+  } while (cursor !== undefined);
+
+  return {
+    stalePending: pending.length,
+    temporary: temporary.filter((row) => !pending.some((p) => p.id === row.id)).length,
+    strayObjects,
+  };
 }

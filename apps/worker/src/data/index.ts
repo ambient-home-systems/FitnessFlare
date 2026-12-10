@@ -13,7 +13,13 @@
 export { authAdapter } from "./core/auth-adapter";
 export { type AppBindings, appBindings } from "./core/bindings";
 export type { Database } from "./core/database";
-export { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./core/errors";
+export {
+  ContentMismatch,
+  Forbidden,
+  IdempotencyKeyReused,
+  NotFound,
+  RowMoved,
+} from "./core/errors";
 export {
   type ProviderSettingsSummary,
   providerSettingsSummary,
@@ -21,6 +27,8 @@ export {
   saveProviderSettings,
 } from "./core/install-settings";
 export {
+  activeMember,
+  activeMemberIds,
   createInvitation,
   deleteOpenInvitation,
   getMember,
@@ -47,15 +55,28 @@ export {
   openProfile,
   type Scope,
   type ScopeActor,
+  type Write,
 } from "./core/scope";
-export { type AdminScope, adminScope, type SystemScope, systemScope } from "./core/system";
 export {
+  type AdminScope,
+  adminScope,
+  forgetOldIdempotencyKeys,
+  removeObjectsOfFormerMembers,
+  type SystemScope,
+  systemScope,
+} from "./core/system";
+export {
+  type AssetSweep,
   createAsset,
   deleteAsset,
   getAsset,
   getAssetContent,
   listAssets,
+  STALE_PENDING_MS,
   storeAssetContent,
+  sweepAssets,
+  TEMPORARY_ASSET_KINDS,
+  TEMPORARY_ASSET_MS,
 } from "./repos/assets";
 export {
   copyDay,
@@ -118,6 +139,25 @@ export {
   withOwnNutrients,
 } from "./repos/goals";
 export {
+  cancelJob,
+  cancelStaleReviews,
+  claimJob,
+  createJob,
+  deleteJob,
+  endStage,
+  failJob,
+  failStuckJobs,
+  getJob,
+  type JobChange,
+  type JobRun,
+  type JobWork,
+  listJobs,
+  loadJobRun,
+  type NewJob,
+  STALE_REVIEW_MS,
+  STUCK_JOB_MS,
+} from "./repos/jobs";
+export {
   createMeal,
   deleteFood,
   deleteMeal,
@@ -134,6 +174,23 @@ export {
   unstarMeal,
   updateMeal,
 } from "./repos/meals";
+export {
+  checkInDay,
+  countCategoryReadings,
+  createCategory,
+  createMeasurement,
+  deleteCategory,
+  deleteMeasurement,
+  getCategory,
+  getMeasurement,
+  listCategories,
+  listMeasurements,
+  type MeasurementRefusal,
+  measurementsOn,
+  saveMeasurementDay,
+  updateCategory,
+  updateMeasurement,
+} from "./repos/measurements";
 export {
   createCustomNutrient,
   deleteCustomNutrient,

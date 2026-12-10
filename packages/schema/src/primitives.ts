@@ -60,6 +60,36 @@ export const LIMITS = {
   searchLength: 100,
   /** A barcode, in digits. */
   barcodeDigits: 14,
+  /** Jobs listed at once, newest first (T2.3). */
+  jobsListed: 50,
+  /** Measurement categories a member makes, archived ones included (Phase 2 plan §5). */
+  measurementCategories: 30,
+  /** Readings of one kind on one day, for a kind taken several times a day. */
+  readingsPerKindPerDay: 50,
+  /** Mood entries on one day. */
+  moodEntriesPerDay: 50,
+  /** Tags on one mood entry. */
+  moodTags: 10,
+  /** Tags in a member's own list, and a tag's length in characters (feature spec §18.7). */
+  moodTagList: 30,
+  moodTagLength: 30,
+  /** A custom category's unit label, and a reading's text in a text category, in characters. */
+  customUnitLength: 12,
+  customTextLength: 200,
+  /** Sleep sessions on one day. */
+  sleepSessionsPerDay: 10,
+  /** Stage spans in one sleep session. */
+  sleepStageSpans: 500,
+  /** One file to import, in bytes. */
+  importFileBytes: 25_000_000,
+  /** Rows in one import, every file of it together. */
+  importRows: 200_000,
+  /**
+   * One CSV cell, in characters, and cells in one CSV record. A guard on the
+   * reader, so a hostile file cannot make one cell or record fill the memory.
+   */
+  csvCellLength: 100_000,
+  csvRecordCells: 1_000,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */
@@ -76,6 +106,8 @@ export const Note = z.string().trim().max(LIMITS.noteLength);
 export const FieldIssue = z.object({
   path: z.array(z.union([z.string(), z.number()])),
   message: z.string(),
+  /** What is wrong, as a word a screen can match, where the API has one (T2.5's readings). */
+  code: z.string().optional(),
 });
 export type FieldIssue = z.infer<typeof FieldIssue>;
 

@@ -1,4 +1,4 @@
-import { convert, formatAmount, roundTo } from "@fitnessflare/schema";
+import { convert, formatAmount, MGDL_PER_MMOLL, roundTo } from "@fitnessflare/schema";
 import { strings } from "../../strings";
 import { weightText } from "../today/BreakdownSheet";
 import { energyAmount } from "../today/format";
@@ -32,8 +32,8 @@ const ONE_DECIMAL = new Intl.NumberFormat("en-US", {
 });
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
-/** mg/dL in one mmol/L of glucose, at 180.16 g/mol (§18.3). */
-export const MGDL_PER_MMOL = 18.016;
+/** mg/dL in one mmol/L of glucose: the shared package's figure (T2.4). */
+export const MGDL_PER_MMOL = MGDL_PER_MMOLL;
 
 export function celsiusTo(c: number, unit: TemperatureUnit): number {
   return unit === "c" ? c : (c * 9) / 5 + 32;
