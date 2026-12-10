@@ -53,7 +53,7 @@ Phase 2:
 - [31. Importing](#31-importing)
 - [32. Export](#32-export)
 - [33. The adaptive target and a measured resting energy](#33-the-adaptive-target-and-a-measured-resting-energy)
-- [34. The ten dates and the move](#34-the-ten-dates-and-the-move)
+- [34. The gate and the address](#34-the-gate-and-the-address)
 - [35. Not in Phase 2](#35-not-in-phase-2)
 - [36. What this changes in the Phase 2 plan](#36-what-this-changes-in-the-phase-2-plan)
 - [What was read for Phase 2](#what-was-read-for-phase-2)
@@ -683,13 +683,13 @@ Where this spec and that product do the same thing, it is because the build plan
 
 10 Dec 2026. Task T2.2 of the [Phase 2 plan](phase-2-plan.md). Sections 17 to 36 say how each Phase 2 screen behaves: Check-in, Trends, importing, the export and the adaptive target. The mock tasks (T2.9 to T2.12) draw from them, the server tasks (T2.5 to T2.8, T2.14, T2.16 and T2.17) hold their rules, and the owner's review of the mocks (T2.13) sends its changes back here.
 
-They were written from the Phase 2 plan, whose sections 4 to 10 fix what the server holds, from `PRODUCT.md`, `apps/web/DESIGN.md`, sections 1 to 16 above, and the owner's answer of 10 Dec 2026. Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§36](#36-what-this-changes-in-the-phase-2-plan) lists what this part adds to the plan.
+They were written from the Phase 2 plan as amended on 10 Dec 2026 for a fresh start (no history is imported, and the app keeps its address), whose sections 4 to 10 fix what the server holds, from `PRODUCT.md`, `apps/web/DESIGN.md`, sections 1 to 16 above, and the owner's answer of 10 Dec 2026. Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§36](#36-what-this-changes-in-the-phase-2-plan) lists what this part adds to the plan.
 
 **Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T2.13.
 
 ### 17.1 Decisions
 
-Made by the owner on 10 Dec 2026. The first nine are the Phase 2 plan's [section 11](phase-2-plan.md#11-decisions-for-the-owner), approved with the plan; the last was asked for this spec.
+Made by the owner on 10 Dec 2026. All but the last two are the Phase 2 plan's [section 11](phase-2-plan.md#11-decisions-for-the-owner), approved with the plan; the fresh start came later that day and amended the plan; the last was asked for this spec.
 
 | Decision | Choice | Where it shows |
 | --- | --- | --- |
@@ -697,11 +697,11 @@ Made by the owner on 10 Dec 2026. The first nine are the Phase 2 plan's [section
 | Vitals with no judgement | No range, colour or warning on a reading. The app is a record | [§18.4](#184-a-record-not-advice), [§23](#23-vitals) |
 | Paced breathing | Not in Phase 2. A plain timer and typed sessions | [§26](#26-mindfulness) |
 | Charts | This app's own components, drawn as SVG | [§30.3](#303-reading-a-chart) |
-| The importer's route | Through files the member chooses, with the mapping from a file's columns made on screen. A mapping can be saved in the install; this repository names no column of another product's export | [§31](#31-importing) |
-| Whose history | Each member imports their own. Nobody imports for another member | [§31](#31-importing), [§34](#34-the-ten-dates-and-the-move) |
+| Importing | A member brings in a CSV file of their own, with the mapping from its columns made on screen. A mapping can be saved in the install; this repository names no column of another product's export. Nobody imports for another member | [§31](#31-importing) |
 | Imported foods | Private to the member who imported them. They can share one afterwards | [§31.4](#314-review) |
 | Photos in the export | Left out unless ticked | [§32](#32-export) |
 | The adaptive target under 18 | Not offered | [§33](#33-the-adaptive-target-and-a-measured-resting-energy) |
+| A fresh start | No history is brought from the household's old instance, which never worked well enough to hold one. There are no ten sampled dates and no move: the app stays on the address it has. The gate is a week of this app's own use | [§31](#31-importing), [§34](#34-the-gate-and-the-address) |
 | Check-in under 18 | Fasting is listed and not offered under 18, with the one plain line. Photos, measurements, vitals, mood, mindfulness and sleep are offered to every member. Body fat estimates stay adults only, as the plan says | [§18.5](#185-members-under-18), [§24](#24-fasting) |
 
 ## 18. Rules every Phase 2 screen follows
@@ -1143,7 +1143,7 @@ Under More, Your data, "Import". A member brings a CSV file's rows into their ow
 
 - "Import a file".
 - The member's imports, the newest first: the file's name, what it held, when, and where it stands: Reading, Needs your answers, Ready to review, Importing (with how far), Done, Failed, Cancelled, Undone. Pressing one opens it at the step it is on.
-- A member has one import at a time that is not finished ([§18.7](#187-size-caps-and-ranges)). While one is open, "Import a file" leads to it. A history in several files is brought in one file after another.
+- A member has one import at a time that is not finished ([§18.7](#187-size-caps-and-ranges)). While one is open, "Import a file" leads to it. Several files are brought in one after another.
 
 ### 31.2 Choosing a file
 
@@ -1180,7 +1180,7 @@ What will be written, before anything is.
 ### 31.5 Importing and the result
 
 - **Importing**: how many rows are written of how many. The member can leave. "Stop" ends the job after the rows already written, which stay and can be undone.
-- **Done**: how many rows were written, skipped (with why: a day that had something, outside the range) and could not be imported. For a diary, **the ten dates** ([§34](#34-the-ten-dates-and-the-move)). "Undo this import".
+- **Done**: how many rows were written, skipped (with why: a day that had something, outside the range) and could not be imported; the first and the last day written, each a link to that day on Today, so the member can set what arrived beside the file (Default). "Undo this import".
 - **Failed**: what failed in plain words for each code the job can end with, how many rows had been written, and "Try again", which starts a new import from the same file while the file is kept (seven days) and writes no row twice. "Undo this import" when anything was written.
 - Imported rows look like any others everywhere in the app. An imported diary entry is a snapshot and links to a food only where the import made one.
 
@@ -1196,7 +1196,7 @@ What will be written, before anything is.
 
 ### 31.8 Importing's states
 
-Beyond [§1.1](#11-states) and [§18.1](#181-states): no imports yet; choosing a file; a file refused; reading; mapping with everything matched, with a needed field missing, with the date question, with meal names, with a saved mapping that lacks two headers, and as the owner saving one; review clean; review with bad rows, with days that already have entries, with a range, and with foods; importing; stopped; done, with the ten dates; done with fewer than ten days; failed before anything was written and after; undo asking, running and done with rows kept; a review that ran out; under 18 with fasts; needs a connection.
+Beyond [§1.1](#11-states) and [§18.1](#181-states): no imports yet; choosing a file; a file refused; reading; mapping with everything matched, with a needed field missing, with the date question, with meal names, with a saved mapping that lacks two headers, and as the owner saving one; review clean; review with bad rows, with days that already have entries, with a range, and with foods; importing; stopped; done; done with one day; failed before anything was written and after; undo asking, running and done with rows kept; a review that ran out; under 18 with fasts; needs a connection.
 
 ## 32. Export
 
@@ -1215,7 +1215,7 @@ States drawn: nothing made; with photos ticked; making; ready; ready with one da
 
 ## 33. The adaptive target and a measured resting energy
 
-Two additions to calculation settings ([§11](#11-calculation-settings)). The estimate itself is the plan's §9 and this project's own; this section is how it is offered and explained. **It is offered in the app only after T2.16's trial on the owner's history has been shown to the owner.** If the trial fails, the first setting stays out and §33.1 is withdrawn.
+Two additions to calculation settings ([§11](#11-calculation-settings)). The estimate itself is the plan's §9 and this project's own; this section is how it is offered and explained. **It is offered in the app only after T2.16's trial has been shown to the owner.** With no imported history, the trial runs on invented histories made from a known expenditure (the plan's §9); it is looked at again on the owner's own days once there are eight weeks of them, which does not hold the gate. If the trial fails, the first setting stays out and §33.1 is withdrawn. A member who starts fresh gets no estimate for about four weeks, and the screen's count of days and weights ([§33.1](#331-energy-you-use)) is what tells them so.
 
 ### 33.1 Energy you use
 
@@ -1260,16 +1260,17 @@ A switch, "Use my measured resting energy", off by default.
 
 Beyond [§11.7](#117-calculation-settings-states): the new choice at its default; chosen with too little to go on; chosen with enough; the blend held at 25%; a measured figure in use, run out, and none yet; both together; a member under 18; a past day.
 
-## 34. The ten dates and the move
+## 34. The gate and the address
 
-**The ten dates** are how the owner checks the gate (the plan's §10.1). On the result of a diary import ([§31.5](#315-importing-and-the-result)):
+**The gate** (the plan's §10, amended for a fresh start) adds no screen. One member checks in for a week on a phone, reads the week back in Trends, brings a file in and undoes it, and takes their data out, with no workaround. What it leans on in this spec:
 
-- A list of ten days the import wrote, picked by the plan's rule so that the same import always gives the same ten: the first day, the last, the day with the most entries, and seven more at even steps between. An import of ten days or fewer lists them all.
-- Each row: the date, and the day's energy, protein, carbs and fat as this app totals them, energy whole and grams to one decimal place, with a link to that day on Today.
-- One line says what the list is for: "Compare these with the same days where the file came from." The app shows its own side only. It reads nothing from anywhere else and names no other product.
-- The list is worked out from the day's entries as they stand, so it changes if an entry is changed. It is there for every member's diary import; the gate uses the owner's.
+- Trends' charts agree with their tables, and a day in Trends equals that day on Today ([§30](#30-trends)): both read the same rows, and a table shows every value its chart draws.
+- An import's result leads to the days it wrote ([§31.5](#315-importing-and-the-result)), and undo leaves them as they were ([§31.6](#316-undo)).
+- The export holds what the member logged ([§32](#32-export)).
 
-**The move** (the plan's §10.3) adds no screen. Each step a member takes is on a screen Phase 0 built: signing in by password, adding a passkey, installing to the home screen. Its steps are written out for the owner in `docs/operations.md` by T2.24.
+There are no ten sampled dates: nothing is compared with another product, and no screen names one.
+
+**The address** does not change (Decided, 10 Dec 2026), so there is no move and nothing for a member to do. If the owner changes it later, each step a member then takes is on a screen Phase 0 built: signing in by password, adding a passkey, installing to the home screen.
 
 ## 35. Not in Phase 2
 
@@ -1289,6 +1290,7 @@ None is a bug in Phase 2.
 | Sharing a photo, or a photo anywhere but its own screens | Not planned |
 | A nightly export | Phase 7 |
 | Importing a zip whole, or files of other formats | Not planned for Phase 2 |
+| Bringing history from the household's old instance | Not built: the owner chose a fresh start on 10 Dec 2026 |
 | One member importing for another | Never: each member's data is theirs alone |
 
 ## 36. What this changes in the Phase 2 plan
@@ -1311,6 +1313,6 @@ What this part adds to or settles in the [Phase 2 plan](phase-2-plan.md), for th
 
 No page of the reference product was read for this part. It was written from the Phase 2 plan, which read that product's public feature pages on 10 Dec 2026 and lists them (the feature index; check-in; measurements; reports; importing your data; sharing; calculation settings), and records what it took from them: that these features exist. Its repository was not opened, and the two pages that list its schema were not read.
 
-Everything that is a matter of design in sections 17 to 36 is this project's own and marked where it is a Default: the Check-in card and its rows; the sheets and histories; every range and cap; the estimate sheet for body fat; the vitals list and its one line; the fasting targets and the absence of zones; the mood and energy words and the starting tags; the timer; how sleep is typed; the photo screens and comparing; the layout of Trends, its headlines, smoothing, long ranges, comparing and spoken summaries; the import's steps, review, skipped days and undo; the export screen; how the adaptive target is offered and explained; and the list of ten dates.
+Everything that is a matter of design in sections 17 to 36 is this project's own and marked where it is a Default: the Check-in card and its rows; the sheets and histories; every range and cap; the estimate sheet for body fat; the vitals list and its one line; the fasting targets and the absence of zones; the mood and energy words and the starting tags; the timer; how sleep is typed; the photo screens and comparing; the layout of Trends, its headlines, smoothing, long ranges, comparing and spoken summaries; the import's steps, review, skipped days and undo; the export screen; and how the adaptive target is offered and explained.
 
 The two body fat methods are named from their publications, as the plan cites them.
