@@ -92,6 +92,10 @@ const WRITERS = [
   "createSleepSession",
   "deleteSleepSession",
   "updateSleepSession",
+  "createProgressPhoto",
+  "deleteProgressPhoto",
+  "makePhotoCopies",
+  "sweepUnplacedPhotos",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */
@@ -109,7 +113,7 @@ const SYSTEM_WRITERS = new Set([
 const EXPORTS = new Map<string, unknown>(Object.entries(data));
 
 const WRITING =
-  /^(create|update|delete|put|star|unstar|log|copy|restore|save|remove|set|add|cancel|claim|end|fail|sweep|forget)[A-Z]/;
+  /^(create|update|delete|put|star|unstar|log|copy|restore|save|remove|set|add|cancel|claim|end|fail|sweep|forget|make)[A-Z]/;
 
 let cast: Cast;
 let scope: Scope;

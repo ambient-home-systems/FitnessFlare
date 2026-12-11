@@ -96,6 +96,9 @@ export const POLICY = {
   mood_entries: { owner: "member_id" },
   mindful_sessions: { owner: "member_id" },
   sleep_sessions: { owner: "member_id" },
+  // Progress photos (T2.7): a member's own, never anyone else's, the owner
+  // and admins included.
+  progress_photos: { owner: "member_id" },
 
   // The household library (§4.2, T1.8): the household reads a food unless
   // its maker marks it private; only its maker writes it.

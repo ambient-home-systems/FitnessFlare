@@ -25,6 +25,7 @@ mood_entries            private  owner member_id
 passkey                 system
 password_resets         system
 profiles                private  owner member_id
+progress_photos         private  owner member_id
 rate_limit              system
 session                 system
 sleep_sessions          private  owner member_id

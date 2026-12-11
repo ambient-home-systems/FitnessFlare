@@ -143,6 +143,7 @@ Every setting the deploys read. Later tasks add theirs here.
 | `AUTH_MODE`, `DEV_MEMBER_EMAIL`, `DEV_CREDENTIAL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
 | `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
 | `JOBS` | Queue binding, in `wrangler.jsonc`; made by the deploy | — | `apps/worker/src/jobs/` only |
+| `IMAGES` | Images binding, in `wrangler.jsonc`; names no resource | — | `apps/worker/src/photos.ts`: a progress photo's two copies (T2.7). Without it, or when the account cannot transform images, a photo is shown as it was sent |
 
 ## Local sign-in
 

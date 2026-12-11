@@ -223,6 +223,18 @@ export {
   updateCustomNutrient,
 } from "./repos/nutrients";
 export {
+  type CopyMaker,
+  createProgressPhoto,
+  deleteProgressPhoto,
+  getPhotoImage,
+  getProgressPhoto,
+  listProgressPhotos,
+  makePhotoCopies,
+  type PhotoCopy,
+  type PhotoRefusal,
+  sweepUnplacedPhotos,
+} from "./repos/photos";
+export {
   deleteProfile,
   deleteSettingsRow,
   deleteWeightEntry,

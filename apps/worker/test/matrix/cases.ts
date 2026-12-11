@@ -23,6 +23,7 @@ import {
   createMeasurement,
   createMindfulSession,
   createMoodEntry,
+  createProgressPhoto,
   createSleepSession,
   createWaterContainer,
   createWaterEntry,
@@ -42,6 +43,7 @@ import {
   deleteMoodEntry,
   deletePlan,
   deleteProfile,
+  deleteProgressPhoto,
   deleteSettingsRow,
   deleteSleepSession,
   deleteWaterContainer,
@@ -66,6 +68,7 @@ import {
   getPlan,
   getPresetRow,
   getProfile,
+  getProgressPhoto,
   getSettingsRow,
   getSleepSession,
   getWaterContainer,
@@ -91,6 +94,7 @@ import {
   listPlans,
   listPresetRows,
   listProfiles,
+  listProgressPhotos,
   listSettingsRows,
   listSleepSessions,
   listWaterContainers,
@@ -127,6 +131,7 @@ import {
   updateWeightEntry,
 } from "../../src/data";
 import type { PolicyTable } from "../../src/data/core/policy";
+import { SMALL_JPEG } from "../photos/images";
 import { FIXTURE_DATE } from "./cast";
 
 // One case per table in the policy (implementation plan §4.7). A profile
@@ -208,6 +213,8 @@ async function insertMealType(ownerId: string) {
 /** Each weight seeded on a day of its own: a member has one weight a day. */
 let weightDay = 0;
 let sleepDay = 0;
+let photoDay = 0;
+let photoSeedDay = 0;
 
 const FOOD_BODY = {
   name: "Matrix rice",
@@ -1021,5 +1028,52 @@ export const CASES = {
       );
     },
     remove: (scope, id) => deleteSleepSession(scope, id),
+  },
+
+  // T2.7. A member's own progress photos, each showing a photo asset of the
+  // member's. Made and removed only: there is no update. Each photo made here
+  // is on a day of its own, since a pose holds one photo a day.
+  progress_photos: {
+    async seed(profileId) {
+      const assetId = newId();
+      await env.DB.prepare(
+        `INSERT INTO assets (id, member_id, kind, content_type, bytes, sha256, status, version, created_at, updated_at)
+         VALUES (?, ?, 'photo', 'image/jpeg', ?, ?, 'stored', 1, ?, ?)`,
+      )
+        .bind(assetId, profileId, SMALL_JPEG.length, await sha256Of(SMALL_JPEG), now(), now())
+        .run();
+      await env.BLOBS.put(`assets/${profileId}/${assetId}`, SMALL_JPEG);
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO progress_photos (id, member_id, local_date, pose, asset_id, display_asset_id, thumb_asset_id, width, height, version, created_at, updated_at)
+         VALUES (?, ?, ?, 'front', ?, NULL, NULL, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, addDays(FIXTURE_DATE, ++photoSeedDay), assetId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listProgressPhotos(scope),
+    get: (scope, id) => getProgressPhoto(scope, id),
+    async create(scope, id) {
+      const assetId = newId();
+      await createAsset(scope, {
+        id: assetId,
+        kind: "photo",
+        bytes: SMALL_JPEG.length,
+        sha256: await sha256Of(SMALL_JPEG),
+      });
+      await storeAssetContent(scope, assetId, new Blob([SMALL_JPEG]).stream(), SMALL_JPEG.length);
+      photoDay += 1;
+      const result = await createProgressPhoto(scope, {
+        id,
+        localDate: addDays(FIXTURE_DATE, -photoDay),
+        pose: "side",
+        assetId,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async remove(scope, id) {
+      await (await deleteProgressPhoto(scope, id))();
+    },
   },
 } as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;

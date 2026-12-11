@@ -1024,7 +1024,7 @@ States drawn: the sheet for a first session and with the last session's times; a
 Three poses for a day: front, side and back. The member's alone, always (the plan's §6.6).
 
 - **A day's photos**, opened from the row: three places, each named. An empty one has "Add", which opens the iPhone's own chooser, to take a photo or pick one.
-- **Adding**: the photo is sent, with its progress shown, then appears. Sending needs a connection and can be cancelled. A failure leaves the place empty with what went wrong and "Try again". The types taken are JPEG, PNG and, if T2.7's check on staging passes, HEIC as the iPhone sends it; if it does not pass, the chooser asks the phone for JPEG. The largest size is T2.7's to set, at or under what the image service takes.
+- **Adding**: the photo is sent, with its progress shown, then appears. Sending needs a connection and can be cancelled. A failure leaves the place empty with what went wrong and "Try again". The types taken are JPEG, PNG and HEIC as the iPhone sends it (T2.7's check passed, 10 Dec 2026). The largest is 20 MB, what the image service takes (set by T2.7).
 - While the smaller copies are being made, or where the install cannot make them, the photo is shown as it was sent. The member sees no difference but speed.
 - **Looking**: pressing a photo opens it across the screen, with "Replace" and "Delete".
 - **"Replace"** and **"Delete"** ask first, because the old photo is removed for good: "Delete this photo? It cannot be brought back." There is no Undo here.
