@@ -180,8 +180,8 @@ export function CalculationScreen({
               value: formula,
               label: b.formulas[formula],
               detail:
-                formula === "katch" || formula === "cunningham"
-                  ? t.bodyFatLater
+                (formula === "katch" || formula === "cunningham") && gaps.includes("bodyFat")
+                  ? t.needsBodyFat
                   : gaps.length > 0
                     ? t.formulaMissing(missingWords(gaps))
                     : formula === "mifflin"

@@ -158,7 +158,7 @@ export const goalsStrings = {
     formula: "Resting energy",
     formulaNeeds: (what: string) => `Needs ${what}.`,
     formulaMissing: (what: string) => `Add ${what} to use it.`,
-    bodyFatLater: "A body-fat figure arrives with measurements in a later version.",
+    needsBodyFat: "Needs a body fat reading. Add one in Check-in on Today, under Measurements.",
     defaultFormula: "The usual for adults",
     under18Only: "The one used under 18",
     activity: "Activity level",

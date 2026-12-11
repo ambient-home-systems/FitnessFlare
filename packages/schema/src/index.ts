@@ -1,6 +1,7 @@
 export * from "./api";
 export * from "./assets";
 export * from "./bodyfat";
+export * from "./checkInSettings";
 export * from "./checkin";
 export * from "./coach";
 export * from "./csv";
@@ -23,3 +24,4 @@ export * from "./transfer";
 export * from "./trends";
 export * from "./units";
 export * from "./water";
+export * from "./weight";

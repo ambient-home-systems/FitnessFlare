@@ -10,6 +10,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { prefetchRecentCheckIns } from "../../api/checkIn";
 import { ApiError } from "../../api/client";
 import { keys } from "../../api/queries";
 import {
@@ -29,6 +30,7 @@ import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import type { Target } from "../../ui/AppLink";
+import { TodayCheckIn } from "../check-in/TodayCheckIn";
 import { foodsLinks } from "../foods/shared";
 import { goalsLinks } from "../goals/links";
 import { AllNutrientsScreen } from "./AllNutrientsScreen";
@@ -100,7 +102,10 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
   // The days before today are fetched ahead while there is a connection, so
   // that they open without one (T1.21).
   useEffect(() => {
-    if (online) prefetchRecentDays(queryClient, profileId, today);
+    if (online) {
+      prefetchRecentDays(queryClient, profileId, today);
+      prefetchRecentCheckIns(queryClient, profileId, today);
+    }
   }, [online, queryClient, profileId, today]);
 
   // The band goes after five seconds; a new one starts the count again.
@@ -164,6 +169,17 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
       offline={!online}
       sheet={screenSheet}
       undo={undo?.view ?? null}
+      checkIn={
+        <TodayCheckIn
+          profileId={profileId}
+          date={date}
+          today={today}
+          online={online}
+          onUndo={(next) =>
+            setUndo({ view: { kind: "checkIn", message: next.message }, run: next.run })
+          }
+        />
+      }
       links={{
         addFood: (mealId) => ({ to: "/log", search: { date, meal: mealId } }),
         profile: goalsLinks.profile,

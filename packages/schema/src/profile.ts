@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { CheckInSettings, DEFAULT_CHECK_IN_SETTINGS } from "./checkInSettings";
 import { LocalDate } from "./dates";
 import { Id } from "./id";
 import { DEFAULT_SHOWN_NUTRIENTS, GoalDirection, NutrientKey } from "./nutrients";
 import { LIMITS, Timestamp } from "./primitives";
+import { GlucoseUnit, TemperatureUnit } from "./units";
+import { WeightEntry } from "./weight";
 
 /*
  * The member's profile, settings and body weight (implementation plan §6.2,
@@ -61,35 +64,59 @@ export const WeightUnit = z.enum(["lb", "kg", "st"]);
 export const HeightUnit = z.enum(["ftin", "cm"]);
 export const WaterUnit = z.enum(["floz", "ml", "l"]);
 export const EnergyUnit = z.enum(["kcal", "kj"]);
+/** A tape measurement's unit (feature spec §18.3, T2.18). */
+export const TapeUnit = z.enum(["in", "cm"]);
 
 /**
  * The member's settings (feature spec §13.2 and §13.4): units for display,
  * the week, the date style, which nutrients Today shows beyond energy and the
  * macros, and any nutrient's direction the member changed. Stored as JSON and
  * checked against this on every write and every read.
+ *
+ * T2.18 added the tape, temperature and glucose units (§18.3) and Check-in's
+ * choices (§29). Each has a default, the US set and a new member's choices,
+ * so a row saved before them reads as if they had been chosen so.
  */
 export const Settings = z
   .object({
     units: z
-      .object({ weight: WeightUnit, height: HeightUnit, water: WaterUnit, energy: EnergyUnit })
+      .object({
+        weight: WeightUnit,
+        height: HeightUnit,
+        water: WaterUnit,
+        energy: EnergyUnit,
+        tape: TapeUnit.default("in"),
+        temperature: TemperatureUnit.default("f"),
+        glucose: GlucoseUnit.default("mgdl"),
+      })
       .strict(),
     weekStart: z.enum(["sunday", "monday"]),
     dateStyle: z.enum(["dayMonth", "monthDay"]),
     shown: z.array(NutrientKey).max(100),
     directions: z.record(NutrientKey, GoalDirection),
+    checkIn: CheckInSettings.default(() => structuredClone(DEFAULT_CHECK_IN_SETTINGS)),
   })
   .strict();
 export type Settings = z.infer<typeof Settings>;
 
-/** A new member's settings (feature spec §13.2, Decided): the US set. */
+/** A new member's settings (feature spec §13.2 and §18.3, Decided): the US set. */
 export const DEFAULT_SETTINGS: Settings = {
-  units: { weight: "lb", height: "ftin", water: "floz", energy: "kcal" },
+  units: {
+    weight: "lb",
+    height: "ftin",
+    water: "floz",
+    energy: "kcal",
+    tape: "in",
+    temperature: "f",
+    glucose: "mgdl",
+  },
   weekStart: "sunday",
   dateStyle: "dayMonth",
   shown: DEFAULT_SHOWN_NUTRIENTS.filter(
     (key) => !["energy", "protein", "carbs", "fat"].includes(key),
   ),
   directions: {},
+  checkIn: structuredClone(DEFAULT_CHECK_IN_SETTINGS),
 };
 
 /** `GET /settings`: the member's settings, or the new member's before any are saved (`version` 0). */
@@ -102,17 +129,7 @@ export const PutSettingsRequest = z
   .strict();
 export type PutSettingsRequest = z.infer<typeof PutSettingsRequest>;
 
-/** A body weight on a day (feature spec §10.5): one per day; saving again replaces it. */
-export const WeightEntry = z.object({
-  id: Id,
-  localDate: LocalDate,
-  weightKg: z.number(),
-  loggedAt: Timestamp,
-  version: z.number().int(),
-  createdAt: Timestamp,
-  updatedAt: Timestamp,
-});
-export type WeightEntry = z.infer<typeof WeightEntry>;
+// A day's weight is in weight.ts.
 
 /** `GET /weight-entries?from=&to=`: the weights between two days, newest first. */
 export const WeightEntriesQuery = z.object({ from: LocalDate, to: LocalDate }).strict();

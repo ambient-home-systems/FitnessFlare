@@ -67,10 +67,11 @@ export function VitalsSheet({
                       <li key={reading.id}>
                         <button
                           type="button"
-                          aria-label={t.open(name, reading.time)}
                           onClick={() => onOpen(reading)}
                           className="transition-ff flex min-h-touch w-full items-center gap-3 text-left hover:bg-surface-sunk"
                         >
+                          {/* Named by what it shows, with the vital first for a screen reader. */}
+                          <span className="sr-only">{name}</span>
                           <span className="flex-1">{vitalValue(reading, units)}</span>
                           <span className="text-subhead text-ink-secondary">{reading.time}</span>
                           <ChevronRight
@@ -118,8 +119,9 @@ export function VitalsSheet({
 /** A stored vital as its field starts, in the member's unit. */
 function inputOf(vital: Vital, value: number, units: CheckInUnits): string {
   if (vital === "bodyTemperature") return celsiusTo(value, units.temperature).toFixed(1);
-  if (vital === "bloodGlucose" && units.glucose === "mmol")
-    return glucoseTo(value, "mmol").toFixed(1);
+  if (vital === "bloodGlucose" && units.glucose === "mmoll") {
+    return glucoseTo(value, units.glucose).toFixed(1);
+  }
   return String(value);
 }
 

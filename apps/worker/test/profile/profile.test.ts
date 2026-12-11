@@ -36,7 +36,11 @@ describe("settings", () => {
       height: "ftin",
       water: "floz",
       energy: "kcal",
+      tape: "in",
+      temperature: "f",
+      glucose: "mgdl",
     });
+    expect(body.settings.checkIn.on).toEqual(["weight"]);
   });
 
   it("are checked against the shared schema when written", async () => {
@@ -68,6 +72,33 @@ describe("settings", () => {
     await env.DB.prepare("DELETE FROM member_settings WHERE member_id = ?")
       .bind(cast.ownerId)
       .run();
+  });
+  it("saved without T2.18's units and Check-in, as an older app sends them, read with their defaults", async () => {
+    const { checkIn: _, ...older } = DEFAULT_SETTINGS;
+    const units = { weight: "kg", height: "cm", water: "ml", energy: "kj" };
+    const before = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    const saved = await as("PUT", "/settings", {
+      version: before.version,
+      settings: { ...older, units },
+    });
+    expect(saved.status).toBe(200);
+    const body = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    expect(body.settings.units).toEqual({
+      ...units,
+      tape: "in",
+      temperature: "f",
+      glucose: "mgdl",
+    });
+    expect(body.settings.checkIn).toEqual(DEFAULT_SETTINGS.checkIn);
+  });
+
+  it("refuse Check-in's choices that do not fit", async () => {
+    const bad = {
+      ...DEFAULT_SETTINGS,
+      checkIn: { ...DEFAULT_SETTINGS.checkIn, vitals: ["waist"] },
+    };
+    const response = await as("PUT", "/settings", { version: 0, settings: bad });
+    expect(response.status).toBe(400);
   });
 });
 

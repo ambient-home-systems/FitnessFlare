@@ -61,7 +61,11 @@ function CalculationContent({ me }: { me: MeResponse }) {
   return (
     <CalculationScreen
       initial={saved}
-      missing={missingByFormula(profile, data.inputs.weight !== null)}
+      missing={missingByFormula(
+        profile,
+        data.inputs.weight !== null,
+        (data.inputs.bodyFatPercent ?? null) !== null,
+      )}
       under18={energy.under18}
       sexGiven={profile?.sex != null}
       standardFloor={energy.standardFloor.kcal}

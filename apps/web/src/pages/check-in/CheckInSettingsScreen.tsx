@@ -64,6 +64,7 @@ export function CheckInSettingsScreen({
   status,
   offline,
   links,
+  offered,
   onSave,
 }: {
   settings: CheckInSettings;
@@ -73,6 +74,11 @@ export function CheckInSettingsScreen({
   status: SaveStatus;
   offline: boolean;
   links: { open: (view: Exclude<SettingsView, "main">) => Target; categories: Target };
+  /**
+   * The things the app offers so far; the rest are not listed. The mock
+   * screens offer all eight. Moving one keeps the others where they were.
+   */
+  offered?: readonly CheckInThing[];
   onSave: (settings: CheckInSettings) => void;
 }) {
   const [draft, setDraft] = useState(settings);
@@ -216,12 +222,19 @@ export function CheckInSettingsScreen({
     );
   }
 
+  const listed = draft.order.filter((thing) => !offered || offered.includes(thing));
+  /** Moves a listed thing past its listed neighbour; things not listed keep their places. */
+  const moveListed = (index: number, by: -1 | 1) => {
+    const moved = move(listed, index, by);
+    let next = 0;
+    return draft.order.map((thing) => (listed.includes(thing) ? (moved[next++] ?? thing) : thing));
+  };
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <p className="px-1 text-subhead text-ink-secondary">{t.intro}</p>
       <Card flush>
         <Rows label={t.whatToShow}>
-          {draft.order.map((thing, index) => {
+          {listed.map((thing, index) => {
             const name = c.things[thing];
             const fastingClosed = thing === "fasting" && draft.under18;
             const opens =
@@ -241,16 +254,16 @@ export function CheckInSettingsScreen({
                   type="button"
                   disabled={index === 0}
                   aria-label={t.up(name)}
-                  onClick={() => setDraft({ ...draft, order: move(draft.order, index, -1) })}
+                  onClick={() => setDraft({ ...draft, order: moveListed(index, -1) })}
                   className={iconButton}
                 >
                   <ArrowUp aria-hidden="true" size={20} />
                 </button>
                 <button
                   type="button"
-                  disabled={index === draft.order.length - 1}
+                  disabled={index === listed.length - 1}
                   aria-label={t.down(name)}
-                  onClick={() => setDraft({ ...draft, order: move(draft.order, index, 1) })}
+                  onClick={() => setDraft({ ...draft, order: moveListed(index, 1) })}
                   className={iconButton}
                 >
                   <ArrowDown aria-hidden="true" size={20} />

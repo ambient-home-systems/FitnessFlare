@@ -48,7 +48,7 @@ export const settingsStrings = {
     temperature: "Body temperature",
     temperatures: { f: "Fahrenheit (°F)", c: "Celsius (°C)" },
     glucose: "Blood glucose",
-    glucoses: { mgdl: "mg/dL", mmol: "mmol/L" },
+    glucoses: { mgdl: "mg/dL", mmoll: "mmol/L" },
     weekStarts: { sunday: "Sunday", monday: "Monday" },
     dateStyles: { dayMonth: "2 Dec 2026", monthDay: "Dec 2, 2026" },
     hint: "Changes what every screen shows. Nothing stored changes.",

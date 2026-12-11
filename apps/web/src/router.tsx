@@ -210,6 +210,35 @@ const containersSettingsRoute = createRoute({
   path: "/more/containers",
   component: onDemand(settingsFile, "ContainersSettingsPage"),
 });
+// Check-in (T2.18): a history for each thing, and its settings under More.
+const checkInFile = () => import("./pages/check-in/CheckInRoute");
+const weightHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/weight",
+  component: onDemand(checkInFile, "WeightHistoryRoute"),
+});
+const measurementHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/measurements/$kind",
+  component: onDemand(checkInFile, "MeasurementHistoryRoute"),
+});
+const vitalHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/vitals/$kind",
+  component: onDemand(checkInFile, "VitalHistoryRoute"),
+});
+const whatToShowRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/check-in",
+  validateSearch: (raw: Record<string, unknown>): { view?: "measurements" | "vitals" } =>
+    raw.view === "measurements" || raw.view === "vitals" ? { view: raw.view } : {},
+  component: onDemand(checkInFile, "WhatToShowRoute"),
+});
+const categoriesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/check-in/categories",
+  component: onDemand(checkInFile, "CategoriesRoute"),
+});
 const passkeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/passkeys",
@@ -605,6 +634,11 @@ const routeTree = rootRoute.addChildren([
   mealTypesSettingsRoute,
   nutrientSettingsRoute,
   containersSettingsRoute,
+  weightHistoryRoute,
+  measurementHistoryRoute,
+  vitalHistoryRoute,
+  whatToShowRoute,
+  categoriesRoute,
   passkeysRoute,
   authenticatorRoute,
   passwordResetsRoute,

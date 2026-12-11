@@ -26,6 +26,9 @@ export type MeasurementChange = {
   estimated?: EstimateMethod;
 };
 
+/** A new reading of a category taken several times a day: its key, and the number or text typed. */
+export type AddedReading = { key: string; value: number | string };
+
 /** What a field starts at: the day's value, in the member's unit. */
 function startOf(field: MeasurementField, units: CheckInUnits): string {
   return field.today ? measurementInput(field.kind, field.today.value, units) : "";
@@ -73,7 +76,8 @@ export function MeasurementsSheet({
   offline: boolean;
   history: (kind: MeasurementKind) => Target;
   onEstimate: () => void;
-  onSave: (changes: MeasurementChange[]) => void;
+  /** The changed fields, and any reading added to a category taken several times a day. */
+  onSave: (changes: MeasurementChange[], added: AddedReading[]) => void;
   onClose: () => void;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -94,11 +98,23 @@ export function MeasurementsSheet({
   const bad = fields.filter((field) =>
     problemOf(field.kind, values[measurementKey(field.kind)] ?? "", units),
   );
+  const severalBad = fields.filter(
+    (field) =>
+      field.several !== undefined &&
+      problemOf(field.kind, adding[measurementKey(field.kind)] ?? "", units),
+  );
+  const added: AddedReading[] = fields.flatMap((field) => {
+    const key = measurementKey(field.kind);
+    const text = (adding[key] ?? "").trim();
+    if (field.several === undefined || text === "") return [];
+    const textual = field.kind.kind === "custom" && field.kind.category.type === "text";
+    return [{ key, value: textual ? text : (typedNumber(text) ?? 0) }];
+  });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (bad.length > 0) return;
+    if (bad.length > 0 || severalBad.length > 0) return;
     onSave(
       changed.map((field) => {
         const key = measurementKey(field.kind);
@@ -112,6 +128,7 @@ export function MeasurementsSheet({
           estimated: key === "bodyFat" && estimate ? estimate.method : undefined,
         };
       }),
+      added,
     );
   };
 
@@ -152,6 +169,11 @@ export function MeasurementsSheet({
                         inputMode={textual ? "text" : "decimal"}
                         value={adding[key] ?? ""}
                         onChange={(next) => setAdding({ ...adding, [key]: next })}
+                        problem={
+                          tried && problemOf(field.kind, adding[key] ?? "", units)
+                            ? t.sheet.checkNumber
+                            : undefined
+                        }
                       />
                     ) : (
                       <Button
