@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, type LocalDate } from "@fitnessflare/schema";
+import { type CheckInDayResponse, DEFAULT_SETTINGS, type LocalDate } from "@fitnessflare/schema";
+import { useCheckInDay } from "../../api/checkIn";
 import { useCustomNutrients } from "../../api/foods";
 import {
   useCalculation,
@@ -11,6 +12,13 @@ import {
 import { useDay, useSettings } from "../../api/today";
 import { nutrientSettings } from "../today/fromDay";
 import type { TargetInputs } from "./fromServer";
+
+/** The latest body fat on or before a day: the day's own, or the last before it. */
+function bodyFatOn(answer: CheckInDayResponse | undefined): number | null {
+  const own = answer?.measurements.find((m) => m.kind === "bodyFat" && m.value !== null);
+  if (own?.value != null) return own.value;
+  return answer?.last.find((l) => l.kind === "bodyFat")?.value ?? null;
+}
 
 /**
  * Everything the Goals place reads for a day, each a query keyed by the
@@ -28,18 +36,24 @@ export function useGoalsData(profileId: string, date: LocalDate) {
   const usual = useUsualGoal(profileId, date);
   const settings = useSettings(profileId);
   const custom = useCustomNutrients(profileId);
+  // The day's Check-in holds the latest body fat on or before it (T2.18).
+  const checkIn = useCheckInDay(profileId, date);
   const parts = [day, presets, plan, calculation, profile, weight, usual, settings, custom];
-  const state = parts.some((part) => part.data === undefined)
-    ? parts.some((part) => part.isError && part.data === undefined)
-      ? ("failed" as const)
-      : ("loading" as const)
-    : ("ready" as const);
+  // Waited for, but not needed: without it the formulas that need body fat say so.
+  const bodyFatPending = checkIn.data === undefined && checkIn.fetchStatus === "fetching";
+  const state =
+    parts.some((part) => part.data === undefined) || bodyFatPending
+      ? parts.some((part) => part.isError && part.data === undefined)
+        ? ("failed" as const)
+        : ("loading" as const)
+      : ("ready" as const);
   const memberSettings = settings.data?.settings ?? DEFAULT_SETTINGS;
   const inputs: TargetInputs = {
     day: date,
     profile: profile.data?.profile ?? null,
     weight: weight.data ?? null,
     settings: calculation.data?.calculation?.settings ?? null,
+    bodyFatPercent: bodyFatOn(checkIn.data),
   };
   return {
     state,

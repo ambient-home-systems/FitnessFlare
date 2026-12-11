@@ -95,7 +95,7 @@ export function MoreScreen({
     /** Trends as a screen under More: the other placement of decision 6, drawn for the design gate. */
     trends?: Target;
     /** Check-in's settings (feature spec §29). */
-    checkIn?: Record<"whatToShow" | "categories" | "moodTags", Target>;
+    checkIn?: Record<"whatToShow" | "categories", Target> & { moodTags?: Target };
     /** Importing and the export (feature spec §31, §32). */
     yourData?: Record<"import" | "export", Target>;
   };
@@ -178,11 +178,13 @@ export function MoreScreen({
                 icon={<SlidersHorizontal aria-hidden="true" size={22} />}
                 label={strings.checkIn.settings.categories}
               />
-              <LinkRow
-                target={links.checkIn.moodTags}
-                icon={<Tags aria-hidden="true" size={22} />}
-                label={strings.checkIn.settings.moodTags}
-              />
+              {links.checkIn.moodTags ? (
+                <LinkRow
+                  target={links.checkIn.moodTags}
+                  icon={<Tags aria-hidden="true" size={22} />}
+                  label={strings.checkIn.settings.moodTags}
+                />
+              ) : null}
             </Rows>
           </Card>
         </>

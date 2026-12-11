@@ -4,7 +4,7 @@ import { addDays, LocalDate, LocalTime } from "./dates";
 import { Id } from "./id";
 import { Pose } from "./photos";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
-import { WeightEntry } from "./profile";
+import { WeightEntry } from "./weight";
 
 /*
  * Measurement kinds (Phase 2 plan §5 and §6.1 to §6.2; built in T2.4): every

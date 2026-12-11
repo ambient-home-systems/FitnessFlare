@@ -40,6 +40,7 @@ describe("what a formula needs", () => {
     expect(missingFor("mifflin", profile, true)).toEqual(["sex"]);
     expect(missingFor("oxford", { ...profile, sex: "female" }, false)).toEqual(["weight"]);
     expect(missingFor("katch", { ...profile, sex: "male" }, true)).toEqual(["bodyFat"]);
+    expect(missingFor("katch", { ...profile, sex: "male" }, true, true)).toEqual([]);
   });
 });
 

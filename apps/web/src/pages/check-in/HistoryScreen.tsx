@@ -100,7 +100,8 @@ export function HistoryScreen({
   today: LocalDate;
   units: CheckInUnits;
   offline: boolean;
-  links: { trends: Target };
+  /** Trends, once it is connected (T2.20); without it the link is not drawn. */
+  links: { trends?: Target };
   /** A row pressed: its ID. */
   onOpen: (id: string) => void;
   onAddForDay: (date: LocalDate) => void;
@@ -153,7 +154,9 @@ export function HistoryScreen({
     points = textual
       ? null
       : history.readings.flatMap((r) =>
-          typeof r.value === "number" ? [{ date: r.date, value: r.value }] : [],
+          typeof r.value === "number"
+            ? [{ date: r.date, value: r.value, hollow: r.estimated !== undefined }]
+            : [],
         );
     format = (value) => measurementValue(kind, value, units);
     count = history.readings.length;
@@ -186,7 +189,7 @@ export function HistoryScreen({
   } else {
     const vital = history.vital;
     name = strings.checkIn.vitals[vital];
-    // Blood pressure charts its top number; Trends (T2.11) draws the pair.
+    // Blood pressure charts its top number; Trends draws the pair.
     points = history.readings.map((r) => ({ date: r.date, value: r.value }));
     format = (value) =>
       vitalNumber(
@@ -238,7 +241,7 @@ export function HistoryScreen({
         ) : count === 0 ? null : (
           <HistoryChart name={name} points={points} today={today} format={format} />
         )}
-        {points === null ? null : (
+        {points === null || !links.trends ? null : (
           <AppLink
             link={links.trends}
             className={`transition-ff inline-flex min-h-touch items-center gap-2 font-semibold no-underline ${offline ? "pointer-events-none opacity-40" : ""}`}

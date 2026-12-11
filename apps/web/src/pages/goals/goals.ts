@@ -28,15 +28,20 @@ export const RANGES = {
   weeklyKg: [-1, 0.5],
 } as const;
 
-/** What a formula needs that the member has not given. Body fat arrives in Phase 2, so it is always missing. */
-export function missingFor(formula: Formula, profile: Profile, hasWeight: boolean): Missing[] {
+/** What a formula needs that the member has not given. Body fat is a Check-in reading (T2.18). */
+export function missingFor(
+  formula: Formula,
+  profile: Profile,
+  hasWeight: boolean,
+  hasBodyFat = false,
+): Missing[] {
   return FORMULA_NEEDS[formula].filter(
     (need) =>
       (need === "weight" && !hasWeight) ||
       (need === "height" && profile.heightCm === null) ||
       (need === "birthDate" && profile.birthDate === null) ||
       (need === "sex" && profile.sex === null) ||
-      need === "bodyFat",
+      (need === "bodyFat" && !hasBodyFat),
   );
 }
 

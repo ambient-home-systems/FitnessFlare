@@ -1,4 +1,10 @@
-import type { LocalDate, LocalTime } from "@fitnessflare/schema";
+import type {
+  LocalDate,
+  LocalTime,
+  GlucoseUnit as SharedGlucoseUnit,
+  TemperatureUnit as SharedTemperatureUnit,
+  CheckInThing as SharedThing,
+} from "@fitnessflare/schema";
 import type { TodayUnits } from "../today/types";
 
 /*
@@ -10,21 +16,12 @@ import type { TodayUnits } from "../today/types";
  */
 
 /** The eight things Check-in can show on Today, in their starting order (§20.1). */
-export const CHECK_IN_THINGS = [
-  "weight",
-  "measurements",
-  "vitals",
-  "fasting",
-  "mood",
-  "mindfulness",
-  "sleep",
-  "photos",
-] as const;
-export type CheckInThing = (typeof CHECK_IN_THINGS)[number];
+export { CHECK_IN_THINGS } from "@fitnessflare/schema";
+export type CheckInThing = SharedThing;
 
 export type TapeUnit = "in" | "cm";
-export type TemperatureUnit = "f" | "c";
-export type GlucoseUnit = "mgdl" | "mmol";
+export type TemperatureUnit = SharedTemperatureUnit;
+export type GlucoseUnit = SharedGlucoseUnit;
 
 /** Phase 1's units and the three Phase 2 adds (§18.3). */
 export type CheckInUnits = TodayUnits & {

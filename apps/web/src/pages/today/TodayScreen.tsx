@@ -43,7 +43,9 @@ export type TodaySheet =
 export type TodayUndo =
   | { kind: "entry"; name: string }
   | { kind: "meal"; name: string }
-  | { kind: "water"; ml: number };
+  | { kind: "water"; ml: number }
+  /** A Check-in row deleted from its sheet (§18.1): the words are Check-in's own. */
+  | { kind: "checkIn"; message: string };
 
 export type TodayLinks = {
   /** Add food, for a meal on this day. */
@@ -339,11 +341,13 @@ export function TodayScreen({
       {undo ? (
         <UndoBand
           message={
-            undo.kind === "water"
-              ? t.undo.water(waterAmount(undo.ml, day.units.water))
-              : undo.kind === "meal"
-                ? t.undo.meal(undo.name)
-                : t.undo.entry(undo.name)
+            undo.kind === "checkIn"
+              ? undo.message
+              : undo.kind === "water"
+                ? t.undo.water(waterAmount(undo.ml, day.units.water))
+                : undo.kind === "meal"
+                  ? t.undo.meal(undo.name)
+                  : t.undo.entry(undo.name)
           }
           onUndo={actions.onUndo}
         />

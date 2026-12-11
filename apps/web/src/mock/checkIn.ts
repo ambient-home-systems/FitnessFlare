@@ -52,7 +52,7 @@ export const METRIC_CHECK_IN_UNITS: CheckInUnits = {
   height: "cm",
   tape: "cm",
   temperature: "c",
-  glucose: "mmol",
+  glucose: "mmoll",
 };
 
 /** 12:40 in New York on the mock's Monday. */

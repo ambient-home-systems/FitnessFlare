@@ -72,6 +72,8 @@ export type TargetInputs = {
   profile: ServerProfile | null;
   weight: WeightEntry | null;
   settings: CalculationSettings | null;
+  /** The latest body fat on or before the day, as the day view reads it (T2.18). */
+  bodyFatPercent?: number | null;
 };
 
 /** The Calculated target for a day, as the day view gives it, for settings the member is trying. */
@@ -85,8 +87,7 @@ export function calculatedTarget(
     sex: inputs.profile?.sex ?? null,
     heightCm: inputs.profile?.heightCm ?? null,
     weightKg: inputs.weight?.weightKg ?? null,
-    // Body fat arrives with measurements in Phase 2.
-    bodyFatPercent: null,
+    bodyFatPercent: inputs.bodyFatPercent ?? null,
     settings: settings ?? inputs.settings ?? DEFAULT_CALCULATION_SETTINGS,
   });
 }
@@ -95,10 +96,11 @@ export function calculatedTarget(
 export function missingByFormula(
   profile: ServerProfile | null,
   hasWeight: boolean,
+  hasBodyFat = false,
 ): Record<Formula, ReturnType<typeof missingFor>> {
   const shaped = profileOf(profile, "");
   return Object.fromEntries(
-    FORMULAS.map((formula) => [formula, missingFor(formula, shaped, hasWeight)]),
+    FORMULAS.map((formula) => [formula, missingFor(formula, shaped, hasWeight, hasBodyFat)]),
   ) as Record<Formula, ReturnType<typeof missingFor>>;
 }
 
