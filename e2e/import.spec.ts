@@ -40,7 +40,10 @@ test("a member imports a weight file, reviews it, and undoes it", async ({
     mimeType: "text/csv",
     buffer: Buffer.from(FILE),
   });
-  await page.getByRole("radio", { name: "Weight" }).check({ force: true });
+  // The radio is drawn hidden inside its row, so its row is pressed, as a person would.
+  const weight = page.getByRole("radio", { name: "Weight" });
+  await page.locator("label").filter({ has: weight }).click();
+  await expect(weight).toBeChecked();
   expect(await blocking(page), "Choosing a file").toEqual([]);
   await page.getByRole("button", { name: "Read file" }).click();
 
