@@ -20,6 +20,7 @@ export function TableScreen({
   range,
   offline = false,
   downloading = false,
+  downloadProblem = false,
   onDownload,
   onRetry,
 }: {
@@ -28,6 +29,8 @@ export function TableScreen({
   range: string;
   offline?: boolean;
   downloading?: boolean;
+  /** The last download did not arrive. */
+  downloadProblem?: boolean;
   onDownload: () => void;
   onRetry: () => void;
 }) {
@@ -142,6 +145,11 @@ export function TableScreen({
         >
           {c.download}
         </Button>
+        {downloadProblem && !offline ? (
+          <p role="alert" className="mt-2 text-footnote text-danger">
+            {c.downloadFailed}
+          </p>
+        ) : null}
         <p className="mt-2 text-footnote text-ink-secondary">
           {offline ? c.downloadOffline : c.downloadLine}
         </p>

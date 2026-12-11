@@ -81,7 +81,7 @@ export function AppShell({
   offline?: boolean;
   /** A reset link made for the member: the band stays until they acknowledge it on this phone. */
   resetNotice?: ResetNotice;
-  /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; mock screens only). */
+  /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; the app since T2.20). */
   trends?: Target;
   children: ReactNode;
 }) {
