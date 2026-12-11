@@ -238,6 +238,8 @@ test("a member fasts, logs mood, mindfulness and sleep, and compares photos", as
   await card.getByRole("button", { name: /Add mood/ }).click();
   await page.getByRole("button", { name: "4 Good" }).click();
   await page.getByRole("button", { name: "Family", exact: true }).click();
+  // A chosen tag eases into the accent; axe reads its contrast once it has (as every-screen does).
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   expect(await blocking(page), "The mood sheet").toEqual([]);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("Good", { exact: true })).toBeVisible();
