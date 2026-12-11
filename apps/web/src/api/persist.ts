@@ -28,6 +28,7 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
  */
 const KEPT_KINDS = new Set([
   "day",
+  "checkIn",
   "settings",
   "recentFoods",
   "recentMeals",
@@ -141,8 +142,9 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
  * dropped instead of drawn by screens that no longer expect it.
  *
  * 2 (T1.23): a meal item may have no name and no ID, and an entry no food or meal ID.
+ * 3 (T2.18): the settings hold three more units and Check-in's choices.
  */
-export const CACHE_VERSION = "2";
+export const CACHE_VERSION = "3";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

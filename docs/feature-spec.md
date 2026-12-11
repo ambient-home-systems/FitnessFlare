@@ -816,7 +816,7 @@ Decided: Check-in on Today, Trends in the tab bar, Goals under More. This change
 | More | `/more` | Three new sections. **Goals**: one row to `/goals`, whose screens and addresses do not change. **Check-in**: What to show, Measurement categories, Mood tags ([§29](#29-check-in-settings)). **Your data**: Import, Export ([§31](#31-importing), [§32](#32-export)). Units gains its three settings ([§18.3](#183-units)) |
 
 - **Goals from Today.** The energy card's header gains "Goals" on its right, which opens `/goals`; that is the one tap. The Goal row still opens the breakdown, and "Goal for this day" still opens the goal editor. Inside Goals, back links lead to where the member came from: Today or More.
-- **Both placements are drawn** (T2.9), so the owner chooses at the design gate with both in hand. The other one: the tab bar stays as it is with Goals in it, Trends is a screen under More, and Check-in is one row on Today, under Water, that opens a Check-in screen for the day holding the same rows. Nothing is connected until one is approved, and this section is corrected to the one that is.
+- **Both placements were drawn** (T2.9), so the owner could choose at the design gate with both in hand. The owner passed the gate on 11 Dec 2026 (T2.13) with the placement above, as decided; the other one (Goals kept in the tab bar, Trends under More, Check-in as one row opening a screen for the day) is not built. T2.18 connects the card on Today; T2.20 puts Trends in the tab bar and Goals under More.
 
 ## 20. Check-in on Today
 

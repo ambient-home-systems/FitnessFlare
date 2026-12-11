@@ -57,6 +57,14 @@ export const keys = {
   plan: (profileId: string, date: string) => [profileId, "plan", date] as const,
   calculation: (profileId: string, date: string) => [profileId, "calculation", date] as const,
   profile: (profileId: string, date: string) => [profileId, "profile", date] as const,
+  /** A day of Check-in (T2.18): kept on the phone, as Today's day is. */
+  checkIn: (profileId: string, date: string) => [profileId, "checkIn", date] as const,
+  /** Every weight to a day, the newest first: the weight history. */
+  weights: (profileId: string, to: string) => [profileId, "weights", to] as const,
+  /** One kind's readings to a day: a history. */
+  readings: (profileId: string, kind: string, to: string) =>
+    [profileId, "readings", kind, to] as const,
+  categories: (profileId: string) => [profileId, "categories"] as const,
   latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
   usualGoal: (profileId: string, date: string) => [profileId, "usualGoal", date] as const,
   dayGoal: (profileId: string, date: string) => [profileId, "dayGoal", date] as const,

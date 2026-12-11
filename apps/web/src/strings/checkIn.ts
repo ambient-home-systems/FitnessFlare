@@ -307,7 +307,7 @@ export const checkInStrings = {
     f: "°F",
     c: "°C",
     mgdl: "mg/dL",
-    mmol: "mmol/L",
+    mmoll: "mmol/L",
     steps: "steps",
   },
   moods: { 1: "Very low", 2: "Low", 3: "Okay", 4: "Good", 5: "Very good" } as Record<
@@ -428,7 +428,8 @@ export const checkInStrings = {
   vital: {
     title: "Vitals",
     addReading: "Add reading",
-    addReadingOf: (name: string) => `Add a ${name.toLowerCase()} reading`,
+    /** Begins with the button's own words, so a voice command that reads them finds it. */
+    addReadingOf: (name: string) => `Add reading, ${name.toLowerCase()}`,
     none: "No readings on this day.",
     record: "FitnessFlare keeps these readings for you. It does not interpret them.",
     readingTitle: (name: string) => name,
@@ -439,7 +440,6 @@ export const checkInStrings = {
     time: "Time",
     timeNeeded: "Choose the time of this reading. This day is not today.",
     note: "Note",
-    open: (name: string, time: string) => `Open the ${name.toLowerCase()} reading at ${time}`,
   },
 
   history: {
@@ -451,6 +451,7 @@ export const checkInStrings = {
     chartLabel: (name: string, from: string, to: string, low: string, high: string) =>
       `${name} over the last 90 days, from ${from} to ${to}. Lowest ${low}, highest ${high}. Every value is listed below.`,
     chartNotEnough: "One value so far. The chart starts with the second.",
+    chartNothing: "Nothing",
     noChart: "A text category has no chart.",
     change: "Change",
     open: (day: string) => `Open ${day}`,

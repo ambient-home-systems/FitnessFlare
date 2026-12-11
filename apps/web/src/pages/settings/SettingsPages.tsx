@@ -207,8 +207,18 @@ export function unitsOf(settings: Settings): UnitSettings {
 
 /** Settings with the units chosen: nothing stored in a unit changes, only how it is shown. */
 export function withUnits(settings: Settings, units: UnitSettings): Settings {
-  const { weekStart, dates, ...display } = units;
-  return { ...settings, units: display, weekStart, dateStyle: dates };
+  const { weekStart, dates, tape, temperature, glucose, ...display } = units;
+  return {
+    ...settings,
+    units: {
+      ...display,
+      tape: tape ?? settings.units.tape,
+      temperature: temperature ?? settings.units.temperature,
+      glucose: glucose ?? settings.units.glucose,
+    },
+    weekStart,
+    dateStyle: dates,
+  };
 }
 
 function UnitsContent({ me }: { me: MeResponse }) {

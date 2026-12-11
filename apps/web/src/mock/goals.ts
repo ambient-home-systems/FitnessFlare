@@ -188,7 +188,7 @@ export const METRIC_UNITS: UnitSettings = {
   dates: "dayMonth",
   tape: "cm",
   temperature: "c",
-  glucose: "mmol",
+  glucose: "mmoll",
 };
 
 export const MEAL_TYPES: MealTypeSetting[] = [

@@ -214,7 +214,7 @@ export type UnitSettings = TodayUnits & {
    */
   tape?: "in" | "cm";
   temperature?: "f" | "c";
-  glucose?: "mgdl" | "mmol";
+  glucose?: "mgdl" | "mmoll";
 };
 
 export function UnitsScreen({

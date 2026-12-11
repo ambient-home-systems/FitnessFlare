@@ -49,6 +49,11 @@ export function MorePage() {
               nutrients: { to: "/more/nutrients" },
               containers: { to: "/more/containers" },
             },
+            // Check-in's settings (T2.18); Mood tags joins them with T2.19.
+            checkIn: {
+              whatToShow: { to: "/more/check-in" },
+              categories: { to: "/more/check-in/categories" },
+            },
             // The household is for the owner and admins (T0.17).
             ...(me.member.role === "member"
               ? {}

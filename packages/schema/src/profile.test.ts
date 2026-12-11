@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_CHECK_IN_SETTINGS } from "./checkInSettings";
 import { newId } from "./id";
 import { CreateWeightEntryRequest, DEFAULT_SETTINGS, PutProfileRequest, Settings } from "./profile";
 
@@ -9,7 +10,11 @@ describe("settings", () => {
       height: "ftin",
       water: "floz",
       energy: "kcal",
+      tape: "in",
+      temperature: "f",
+      glucose: "mgdl",
     });
+    expect(DEFAULT_SETTINGS.checkIn.on).toEqual(["weight"]);
     expect(DEFAULT_SETTINGS.shown).toEqual(["fiber", "sugars", "sodium"]);
   });
 
@@ -20,6 +25,28 @@ describe("settings", () => {
     ["a setting it does not know", { theme: "dark" }],
   ])("refuse %s", (_, change) => {
     expect(Settings.safeParse({ ...DEFAULT_SETTINGS, ...change }).success).toBe(false);
+  });
+
+  it("read a row saved before T2.18 as the US units and a new member's Check-in", () => {
+    const { checkIn: _, ...before } = DEFAULT_SETTINGS;
+    const old = {
+      ...before,
+      units: { weight: "kg", height: "cm", water: "ml", energy: "kj" },
+    };
+    const read = Settings.parse(JSON.parse(JSON.stringify(old)));
+    expect(read.units).toEqual({
+      weight: "kg",
+      height: "cm",
+      water: "ml",
+      energy: "kj",
+      tape: "in",
+      temperature: "f",
+      glucose: "mgdl",
+    });
+    expect(read.checkIn).toEqual(DEFAULT_CHECK_IN_SETTINGS);
+    // A default is a fresh copy each time: changing one member's leaves the next.
+    read.checkIn.on.push("vitals");
+    expect(Settings.parse(old).checkIn.on).toEqual(["weight"]);
   });
 });
 

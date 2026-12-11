@@ -1,4 +1,11 @@
-import { convert, formatAmount, MGDL_PER_MMOLL, roundTo } from "@fitnessflare/schema";
+import {
+  convert,
+  convertGlucose,
+  convertTemperature,
+  formatAmount,
+  formatReading,
+  roundTo,
+} from "@fitnessflare/schema";
 import { strings } from "../../strings";
 import { weightText } from "../today/BreakdownSheet";
 import { energyAmount } from "../today/format";
@@ -21,9 +28,8 @@ const amount = strings.today.amount;
 
 /*
  * Check-in's values as the screens show them (feature spec §18.3): converted
- * from their stored unit, rounded only here. Temperature and glucose have no
- * unit in the shared package yet; T2.4 adds them, with the source of
- * glucose's molar mass, and these two helpers then call its `convert()`.
+ * from their stored unit, rounded only here. Temperature and glucose convert
+ * with the shared package's own converters (T2.4).
  */
 
 const ONE_DECIMAL = new Intl.NumberFormat("en-US", {
@@ -32,15 +38,14 @@ const ONE_DECIMAL = new Intl.NumberFormat("en-US", {
 });
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
-/** mg/dL in one mmol/L of glucose: the shared package's figure (T2.4). */
-export const MGDL_PER_MMOL = MGDL_PER_MMOLL;
-
+/** A stored temperature (Celsius) in the member's unit. */
 export function celsiusTo(c: number, unit: TemperatureUnit): number {
-  return unit === "c" ? c : (c * 9) / 5 + 32;
+  return convertTemperature(c, "c", unit);
 }
 
+/** A stored glucose (mg/dL) in the member's unit. */
 export function glucoseTo(mgdl: number, unit: GlucoseUnit): number {
-  return unit === "mgdl" ? mgdl : mgdl / MGDL_PER_MMOL;
+  return convertGlucose(mgdl, "mgdl", unit);
 }
 
 /** A length of time: "7 h 40 min", "15 min", "16 h" (§18.3). */
@@ -180,8 +185,8 @@ export function vitalNumber(reading: VitalReading, units: CheckInUnits): string 
       return t.pair(WHOLE.format(reading.value), WHOLE.format(reading.second ?? 0));
     case "bloodGlucose":
       return units.glucose === "mgdl"
-        ? WHOLE.format(reading.value)
-        : ONE_DECIMAL.format(roundTo(glucoseTo(reading.value, "mmol"), 1));
+        ? formatReading(reading.value, "mgdl")
+        : ONE_DECIMAL.format(roundTo(glucoseTo(reading.value, units.glucose), 1));
     case "bodyTemperature":
       return ONE_DECIMAL.format(roundTo(celsiusTo(reading.value, units.temperature), 1));
     default:
