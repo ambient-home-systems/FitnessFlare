@@ -2,10 +2,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { whenOutOfDate } from "./api/client";
 import { createPersister, phoneStorage } from "./api/persist";
 import { createQueryClient } from "./api/queries";
 import { createAppRouter } from "./router";
-import { registerServiceWorker } from "./sw/register";
+import { registerServiceWorker, updateApp } from "./sw/register";
 import { startTheme } from "./theme/theme";
 import "./styles/app.css";
 
@@ -39,3 +40,5 @@ createRoot(root).render(
 );
 
 registerServiceWorker();
+// An answer that does not fit means the server is on a newer release: change to it.
+whenOutOfDate(updateApp);

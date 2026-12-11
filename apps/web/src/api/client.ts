@@ -94,7 +94,29 @@ export async function api<T extends z.ZodType>(
   if (!options.schema) {
     return undefined as z.output<T>;
   }
-  return options.schema.parse(await response.json());
+  return fitted(options.schema, await response.json());
+}
+
+let outOfDate: () => void = () => undefined;
+
+/**
+ * What to do when an answer does not fit the app's own schema: the server has
+ * moved on to a release this copy of the app does not know (a phone keeps
+ * the last release until it is told to change). `main.tsx` sets it to look for
+ * the new release and change to it.
+ */
+export function whenOutOfDate(handler: () => void): void {
+  outOfDate = handler;
+}
+
+/** An answer checked against its schema; one that does not fit says the app may be out of date. */
+function fitted<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    outOfDate();
+    throw parsed.error;
+  }
+  return parsed.data;
 }
 
 /**
@@ -156,7 +178,7 @@ export function upload<T extends z.ZodType>(
       }
       if (neededSession(path)) markSignedIn();
       try {
-        resolve(options.schema.parse(body));
+        resolve(fitted(options.schema, body));
       } catch (error) {
         reject(error);
       }

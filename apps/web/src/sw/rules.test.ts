@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { cacheName, isAppCache, keepable, precacheUrl, route, SHELL } from "./rules";
+import {
+  cacheName,
+  isAppCache,
+  keepable,
+  mayReload,
+  precacheUrl,
+  RELOAD_GAP_MS,
+  route,
+  SHELL,
+} from "./rules";
 
 const ORIGIN = "https://app.example.com";
 const KEPT = new Set([SHELL, "/assets/index-abc123.js", "/manifest.webmanifest"]);
@@ -106,5 +115,16 @@ describe("the cache's name", () => {
     expect(precacheUrl("/index.html")).toBe("/");
     expect(precacheUrl("assets/x-1.js")).toBe("/assets/x-1.js");
     expect(precacheUrl("/icon.svg")).toBe("/icon.svg");
+  });
+});
+
+describe("reloading for a new release", () => {
+  it("reloads the first time, and not again within a minute, so a mismatch cannot loop", () => {
+    const now = 1_000_000;
+    expect(mayReload(null, now)).toBe(true);
+    expect(mayReload(now - 5_000, now)).toBe(false);
+    expect(mayReload(now - RELOAD_GAP_MS, now)).toBe(true);
+    // A clock set back is not a reason to stay on an old release.
+    expect(mayReload(now + 5_000, now)).toBe(true);
   });
 });
