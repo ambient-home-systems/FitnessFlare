@@ -83,7 +83,14 @@ async function seedFor(memberId: string) {
   return {
     stalePending: await asset(memberId, { at: hoursAgo(25), object: true }),
     freshPending: await asset(memberId, { at: hoursAgo(2) }),
-    stored: await asset(memberId, { at: hoursAgo(24 * 30), status: "stored", object: true }),
+    stored: await asset(memberId, {
+      at: hoursAgo(24 * 30),
+      status: "stored",
+      kind: "track",
+      object: true,
+    }),
+    // A photo sent and never placed in a pose (T2.7).
+    unplacedPhoto: await asset(memberId, { at: hoursAgo(25), status: "stored", object: true }),
     oldExport: await asset(memberId, {
       at: hoursAgo(24 * 8),
       status: "stored",
@@ -111,6 +118,8 @@ async function expectSwept(memberId: string, scope: Scope, seeded: Seeded) {
   expect(await object(memberId, seeded.stalePending)).toBe(false);
   expect(await row(seeded.oldExport)).toBeNull();
   expect(await object(memberId, seeded.oldExport)).toBe(false);
+  expect(await row(seeded.unplacedPhoto)).toBeNull();
+  expect(await object(memberId, seeded.unplacedPhoto)).toBe(false);
   expect(await object(memberId, seeded.stray)).toBe(false);
   expect(await getJob(scope, seeded.stuckJob)).toMatchObject({
     status: "failed",
@@ -123,6 +132,7 @@ async function expectSwept(memberId: string, scope: Scope, seeded: Seeded) {
 async function expectUntouched(memberId: string, scope: Scope, seeded: Seeded) {
   expect(await row(seeded.stalePending)).not.toBeNull();
   expect(await object(memberId, seeded.stalePending)).toBe(true);
+  expect(await row(seeded.unplacedPhoto)).not.toBeNull();
   expect(await row(seeded.oldExport)).not.toBeNull();
   expect(await object(memberId, seeded.stray)).toBe(true);
   expect(await getJob(scope, seeded.stuckJob)).toMatchObject({ status: "running" });
@@ -153,6 +163,7 @@ describe("the daily sweep (T2.3)", () => {
       strayObjects: 1,
       stuckJobs: 1,
       staleReviews: 1,
+      unplacedPhotos: 1,
     });
     await expectSwept(cast.owner.id, owner, mine);
     // Nothing of the other member's moved: the owner's scope cannot reach it.

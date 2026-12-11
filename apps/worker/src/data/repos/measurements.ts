@@ -31,6 +31,7 @@ import { birthDateOn } from "./checkin";
 import { fastsOnQuery, openFastQuery, toFast } from "./fasts";
 import { mindfulnessOnQuery, toMindfulSession } from "./mindfulness";
 import { moodOnQuery, toMoodEntry } from "./mood";
+import { photosOnQuery, posesOf } from "./photos";
 import { sleepOnQuery, toSleepSession } from "./sleep";
 import type { CreateResult, UpdateResult } from "./water";
 
@@ -587,6 +588,7 @@ export async function checkInDay(scope: Scope, localDate: string): Promise<Check
     moodRows,
     mindfulRows,
     sleepRows,
+    photoRows,
   ] = await scope.read([
     scope.rows(weightEntries, eq(weightEntries.localDate, localDate)).limit(1),
     scope
@@ -601,6 +603,7 @@ export async function checkInDay(scope: Scope, localDate: string): Promise<Check
     moodOnQuery(scope, localDate),
     mindfulnessOnQuery(scope, localDate),
     sleepOnQuery(scope, localDate),
+    photosOnQuery(scope, localDate),
   ]);
   const categories = new Set(categoryRows.map((row) => row.id));
   return {
@@ -615,6 +618,7 @@ export async function checkInDay(scope: Scope, localDate: string): Promise<Check
     mood: moodRows.map(toMoodEntry),
     mindfulness: mindfulRows.map(toMindfulSession),
     sleep: sleepRows.map(toSleepSession),
+    photos: posesOf(photoRows),
   };
 }
 

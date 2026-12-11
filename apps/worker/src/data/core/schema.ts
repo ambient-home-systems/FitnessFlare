@@ -837,3 +837,42 @@ export const sleepSessions = sqliteTable(
   },
   (table) => [index("sleep_sessions_member_date_idx").on(table.memberId, table.localDate)],
 );
+
+/**
+ * Progress photos (T2.7, Phase 2 plan §5 and §6.6): at most one photo for each
+ * pose on a day. Each image is a row of `assets`, its object under the scope's
+ * key rule. Deleting the photo as sent deletes the photo; deleting a copy
+ * leaves the photo showing as sent. `width` and `height` are the display
+ * copy's. Private, as every Phase 2 table.
+ */
+export const progressPhotos = sqliteTable(
+  "progress_photos",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    pose: text("pose").notNull(),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    displayAssetId: text("display_asset_id").references(() => assets.id, {
+      onDelete: "set null",
+    }),
+    thumbAssetId: text("thumb_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    width: integer("width"),
+    height: integer("height"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("progress_photos_member_day_pose_unique").on(
+      table.memberId,
+      table.localDate,
+      table.pose,
+    ),
+    uniqueIndex("progress_photos_asset_unique").on(table.assetId),
+  ],
+);

@@ -31,6 +31,7 @@ import { jobRoutes } from "./routes/jobs";
 import { meRoutes } from "./routes/me";
 import { mealFavouriteRoutes, mealRoutes } from "./routes/meals";
 import { checkInRoutes, measurementCategoryRoutes, measurementRoutes } from "./routes/measurements";
+import { photoRoutes } from "./routes/photos";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
 import { providerRoutes } from "./routes/providers";
@@ -110,7 +111,8 @@ export function createApp() {
     .route("/profiles/:profileId/fasts", fastRoutes)
     .route("/profiles/:profileId/mood-entries", moodRoutes)
     .route("/profiles/:profileId/mindful-sessions", mindfulRoutes)
-    .route("/profiles/:profileId/sleep-sessions", sleepRoutes);
+    .route("/profiles/:profileId/sleep-sessions", sleepRoutes)
+    .route("/profiles/:profileId/progress-photos", photoRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

@@ -76,6 +76,11 @@
   // The daily sweep (T2.3, Phase 2 plan §4.3), in UTC: 10:00 is the small
   // hours across the United States, where a new member's settings start.
   "triggers": { "crons": ["0 10 * * *"] },
+  // Image transformations (T2.7, Phase 2 plan §6.6): a progress photo's
+  // display copy and thumbnail. It names no resource. Optional in code: with
+  // none, or when it fails, the photo is shown as it was sent. `wrangler dev`
+  // and the tests use its offline version.
+  "images": { "binding": "IMAGES" },
 
   // The top-level configuration is production. Staging is the second copy.
   // Bindings are not inherited by environments, so each one added to the top
@@ -119,7 +124,8 @@
         ]
       },
       // Not stated to be inherited, so repeated (Phase 2 plan §2).
-      "triggers": { "crons": ["0 10 * * *"] }
+      "triggers": { "crons": ["0 10 * * *"] },
+      "images": { "binding": "IMAGES" }
     }
   }
 }

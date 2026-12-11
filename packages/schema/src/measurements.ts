@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Fast, MindfulSession, MoodEntry, SleepSession } from "./checkin";
 import { addDays, LocalDate, LocalTime } from "./dates";
 import { Id } from "./id";
+import { Pose } from "./photos";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
 import { WeightEntry } from "./profile";
 
@@ -613,5 +614,10 @@ export const CheckInDayResponse = z.object({
   mindfulness: z.array(MindfulSession),
   /** The sleep sessions that ended on the day, the earliest first. */
   sleep: z.array(SleepSession),
+  /**
+   * The poses the day has progress photos for, in pose order (T2.7): Today's
+   * "1 of 3". Nothing else of a photo, since this answer is kept on the phone.
+   */
+  photos: z.array(Pose),
 });
 export type CheckInDayResponse = z.infer<typeof CheckInDayResponse>;

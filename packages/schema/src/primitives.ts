@@ -80,6 +80,12 @@ export const LIMITS = {
   sleepSessionsPerDay: 10,
   /** Stage spans in one sleep session. */
   sleepStageSpans: 500,
+  /**
+   * One progress photo as sent, in bytes (T2.7). The Images binding takes up
+   * to 20 MB of image bytes (its limits page, read 10 Dec 2026), and a photo
+   * larger than it takes could never be made smaller, so this is the cap.
+   */
+  photoBytes: 20_000_000,
   /** One file to import, in bytes. */
   importFileBytes: 25_000_000,
   /** Rows in one import, every file of it together. */
