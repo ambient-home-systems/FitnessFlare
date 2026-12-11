@@ -96,6 +96,13 @@ export const LIMITS = {
    */
   csvCellLength: 100_000,
   csvRecordCells: 1_000,
+  /**
+   * Days in one Trends range, its first and last included (Phase 2 plan
+   * §7.2, feature spec §30.1): ten years, with their leap days (T2.8).
+   */
+  trendRangeDays: 3653,
+  /** Rows a CSV download reads at once, a page at a time (T2.8). */
+  csvPageRows: 1_000,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

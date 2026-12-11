@@ -20,5 +20,6 @@ export * from "./plural";
 export * from "./primitives";
 export * from "./profile";
 export * from "./transfer";
+export * from "./trends";
 export * from "./units";
 export * from "./water";

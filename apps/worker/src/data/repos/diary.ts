@@ -684,26 +684,28 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
   };
 }
 
+/** The rows in force on a day that its goal and target come from. */
+export type GoalInputs = {
+  profile: typeof profiles.$inferSelect | null;
+  /** The latest weight on or before the day. */
+  weight: Pick<typeof weightEntries.$inferSelect, "weightKg"> | null;
+  calculation: CalculationRow | null;
+  usual: GoalRow | null;
+  day: GoalRow | null;
+  plan: PlanRow | null;
+  /** Every preset version from on or before the day; `presetsFrom()` picks each one's. */
+  presets: PresetRow[];
+  /** The latest body fat on or before the day, in percent (T2.5). */
+  bodyFat: number | null;
+};
+
 /**
  * The day's goal, where it came from, its energy target and its macros in
  * grams, from the rows in force on the day (T1.14). The target is the shared
- * `energyTarget()`, the same function the screens run.
+ * `energyTarget()`, the same function the screens run. Trends (T2.8) calls
+ * it for each day of a range, with the rows in force on each.
  */
-function dayGoal(
-  localDate: string,
-  own: ReadonlySet<string>,
-  rows: {
-    profile: typeof profiles.$inferSelect | null;
-    weight: typeof weightEntries.$inferSelect | null;
-    calculation: CalculationRow | null;
-    usual: GoalRow | null;
-    day: GoalRow | null;
-    plan: PlanRow | null;
-    presets: PresetRow[];
-    /** The latest body fat on or before the day, in percent (T2.5). */
-    bodyFat: number | null;
-  },
-): DayGoal {
+export function dayGoal(localDate: string, own: ReadonlySet<string>, rows: GoalInputs): DayGoal {
   const chosen = goalFor(
     localDate,
     {

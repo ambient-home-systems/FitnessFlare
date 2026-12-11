@@ -1,6 +1,7 @@
 import {
   addDays,
   daysBetween,
+  LIMITS,
   type LocalDate,
   startOfWeek,
   type Weekday,
@@ -14,8 +15,8 @@ import type { TrendRange } from "./types";
  * server gives a row a day, and the phone groups them (§30.2).
  */
 
-/** A range is at most ten years of days (the Phase 2 plan's §7.2). T2.7 puts it in `LIMITS`. */
-export const MAX_RANGE_DAYS = 3653;
+/** A range is at most ten years of days (the Phase 2 plan's §7.2), as the server holds it. */
+export const MAX_RANGE_DAYS = LIMITS.trendRangeDays;
 
 /** Up to this many days a bar is a day; beyond it a week, and beyond two years a month (§30.2). */
 export const DAY_SLOTS_UP_TO = 90;

@@ -262,6 +262,21 @@ export {
   updateSleepSession,
 } from "./repos/sleep";
 export {
+  energyTrend,
+  fastingTrend,
+  firstTrendDay,
+  measurementTrend,
+  mindfulnessTrend,
+  moodTrend,
+  nutrientKnown,
+  nutrientTrend,
+  sleepTrend,
+  TRANSFER_TABLES,
+  transferRows,
+  waterTrend,
+  weightTrend,
+} from "./repos/trends";
+export {
   type CreateResult,
   createWaterContainer,
   createWaterEntry,
