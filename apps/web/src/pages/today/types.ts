@@ -145,7 +145,53 @@ export type Breakdown = {
   floor: { from: number; to: number; by: "resting" | "minimum" | "custom" } | null;
   /** What the calculation came to, after the floor. */
   calculated: number;
+  /**
+   * With "From your food and weight" chosen (feature spec §33.2, T2.12):
+   * the estimate and the blend, or what it still needs. Absent with the
+   * formula alone. T2.16 fills it.
+   */
+  expenditure?: Expenditure;
+  /** With "Use my measured resting energy" on (§33.3): the reading used, or that it ran out. */
+  measured?: MeasuredResting;
 };
+
+/** What "From your food and weight" has to go on, and what it needs (§33.1). */
+export type AdaptiveCount = {
+  days: number;
+  weights: number;
+  /** Days between the first and last weight in the window. */
+  spanDays: number;
+};
+
+/** The adaptive target's lines of the breakdown (§33.2). */
+export type Expenditure =
+  | { kind: "notEnough"; have: AdaptiveCount }
+  | {
+      kind: "estimate";
+      have: AdaptiveCount;
+      /** The window is the 28 days before this day. */
+      before: LocalDate;
+      /** The mean energy logged on the days that count. */
+      meanKcal: number;
+      /** The weight trend, in kilograms a week; negative is a loss. */
+      kgPerWeek: number;
+      /** The trend as energy a day: negative when weight is lost. */
+      trendKcal: number;
+      /** The estimate: the mean less the trend. */
+      estimateKcal: number;
+      /** The blend used. */
+      usedKcal: number;
+      /** How much of the blend is the estimate, 0 to 1. */
+      share: number;
+      /** The blend was held within 25% of the formula's figure. */
+      held: boolean;
+    };
+
+/** A measured resting energy (§33.3). */
+export type MeasuredResting =
+  | { kind: "used"; date: LocalDate; kcal: number; formulaKcal: number }
+  | { kind: "ranOut"; date: LocalDate }
+  | { kind: "none" };
 
 /** The day on Today, as the screen draws it. */
 export type TodayDay = {

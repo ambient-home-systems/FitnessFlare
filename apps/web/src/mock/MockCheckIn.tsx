@@ -132,7 +132,7 @@ function todayLinks(goals?: Target): TodayLinks {
 }
 
 export const NOTHING = () => {};
-const TODAY_ACTIONS = {
+export const TODAY_ACTIONS = {
   onRetry: NOTHING,
   onOpenSheet: NOTHING,
   onCloseSheet: NOTHING,
@@ -630,7 +630,7 @@ export function MockPlacement() {
           goals: a ? { to: "/mock/goals" } : undefined,
           trends: a ? undefined : TRENDS,
           yourData: a
-            ? { import: { to: "/mock/placement" }, export: { to: "/mock/placement" } }
+            ? { import: { to: "/mock/import" }, export: { to: "/mock/export" } }
             : undefined,
         }}
         onSignOut={NOTHING}

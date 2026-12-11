@@ -228,6 +228,40 @@ export const mockStrings = {
       name: "A Trends table",
       detail: "Show as table: a row a day, the foot row, and Download CSV. New in T2.11.",
     },
+    imports: {
+      name: "Import, under More",
+      detail:
+        "The member's imports, where each stands, and Import a file, which leads to an open one. New in T2.12, for review.",
+    },
+    importFile: {
+      name: "Import: choosing a file",
+      detail:
+        "What the file holds and the file: this app's own format, refused files, sending, reading, under 18. New in T2.12.",
+    },
+    importMapping: {
+      name: "Import: matching columns",
+      detail:
+        "Each column with its first values, what the kind needs, the questions a file cannot answer, meal names and saved mappings. New in T2.12.",
+    },
+    importReview: {
+      name: "Import: review",
+      detail:
+        "Counts, a sample, rows that cannot be imported, days that already have something, a range and foods. New in T2.12.",
+    },
+    importJob: {
+      name: "Import: progress and result",
+      detail: "Writing, Stop, done, failed, and undo with its own progress. New in T2.12.",
+    },
+    export: {
+      name: "Export, under More",
+      detail:
+        "The whole profile as one zip: photos ticked or not, making, ready, replacing, deleting, failed. New in T2.12, for review.",
+    },
+    adaptive: {
+      name: "Calculation: energy you use",
+      detail:
+        "From your food and weight, and a measured resting energy, with the breakdown in each state. New in T2.12; offered only after T2.16's trial.",
+    },
     categories: {
       name: "Measurement categories, under More",
       detail:
@@ -1251,6 +1285,175 @@ export const mockStrings = {
       loading: ["Loading", "While the table arrives."],
       failed: ["Error", "The table did not load."],
       offline: ["Offline", "Downloading needs a connection."],
+    },
+    imports: {
+      list: [
+        "Imports",
+        "Four of Alex's imports: done, undone, failed, and one cancelled because its review was left seven days.",
+      ],
+      none: ["None yet", "No imports: Import a file, and the empty list."],
+      open: [
+        "One open",
+        "An import ready to review is at the top, and Import a file leads to it: one at a time.",
+      ],
+      importing: ["Importing", "An import at work, with how far it has got."],
+      loading: ["Loading", "While the list arrives."],
+      error: ["Error", "The list did not load."],
+      offline: ["Offline", "Importing needs a connection: one card says so."],
+    },
+    importFile: {
+      choosing: ["Choosing", "Nothing chosen yet: Read file waits for a file."],
+      chosen: [
+        "File chosen",
+        "A file of Alex's own, not in this app's format: they choose what it holds.",
+      ],
+      "own-format": [
+        "This app's format",
+        "A weight file this app exported: what it holds is filled in.",
+      ],
+      "not-csv": ["Not CSV", "A spreadsheet file chosen: refused, with why."],
+      empty: ["Empty", "An empty file: refused."],
+      "too-large": ["Too large", "A 31 MB file: refused, with the cap."],
+      sending: ["Sending", "Read file pressed: the file on its way."],
+      reading: ["Reading", "The job reading the file. Alex can leave."],
+      "under-18": ["Under 18", "Sam: Fasts is listed and not offered, with the one line."],
+      offline: ["Offline", "One card says importing needs a connection."],
+    },
+    importMapping: {
+      matched: [
+        "All matched",
+        "A weight file whose headers are this app's generic words: every column filled in.",
+      ],
+      missing: [
+        "Something missing",
+        "A diary file with no column matched to Energy: it is marked, and Continue says what is needed.",
+      ],
+      "date-question": [
+        "The date question",
+        "03/04/2026 reads two ways, and the weight column's unit is not known.",
+      ],
+      "meal-names": [
+        "Meal names",
+        "A diary with Brunch and Supper, which Alex does not have: one of theirs, or New meal type.",
+      ],
+      "saved-mapping": [
+        "A saved mapping",
+        "Using the household's saved mapping, which names two headers this file lacks.",
+      ],
+      "owner-saving": [
+        "The owner saves one",
+        "As the owner: Save this mapping for the household, and the saved list with rename and delete. The other states are drawn as a member sees them.",
+      ],
+      "totals-only": [
+        "Totals only",
+        "A diary with a total for each meal and no foods: one entry a row, named after its meal.",
+      ],
+      continuing: ["Continuing", "Continue pressed: the rows being read."],
+      failed: ["Error", "The answers could not be sent."],
+      offline: ["Offline", "One card says importing needs a connection."],
+    },
+    importReview: {
+      clean: [
+        "Clean",
+        "A weight file: every row can be imported, and nothing is here on those days.",
+      ],
+      "bad-rows": [
+        "Bad rows",
+        "Twelve rows cannot be imported, the first five with why, and Download these rows.",
+      ],
+      existing: [
+        "Days with entries",
+        "A diary: 38 days already have entries here and will be skipped, with the switch to add to them.",
+      ],
+      range: ["A range", "Only days from 1 Sep to 30 Sep, with how many rows that keeps."],
+      foods: [
+        "Making foods",
+        "A diary with 214 different foods: Also make a food for each, turned on, and that they are private.",
+      ],
+      "under-18": [
+        "Under 18",
+        "Sam's fasts file: fasts on days under 18 are among the rows that cannot be imported.",
+      ],
+      nothing: ["Nothing to import", "Every row is bad: Import is turned off."],
+      starting: ["Starting", "Import pressed."],
+      failed: ["Error", "The import could not start."],
+      offline: ["Offline", "One card says importing needs a connection."],
+    },
+    importJob: {
+      importing: ["Importing", "1,200 of 4,212 rows written, with Stop."],
+      stopping: ["Stopping", "Stop pressed: the rows already written stay."],
+      done: [
+        "Done",
+        "4,170 written, 30 skipped for days that had entries, 12 that could not be; the first and last day, and Undo.",
+      ],
+      "one-day": ["Done, one day", "A file of one day: a single link to it."],
+      stopped: ["Stopped", "Stopped after 1,200 rows, which stay and can be undone."],
+      "failed-before": [
+        "Failed, nothing written",
+        "The file could not be read past its start: nothing written, and Try again.",
+      ],
+      "failed-after": [
+        "Failed, some written",
+        "Something went wrong on our side after 2,400 rows: Try again, and Undo for what was written.",
+      ],
+      "undo-asking": ["Undo asks", "Remove the 4,170 rows? Rows changed since are kept."],
+      undoing: ["Undoing", "Undo running, with its own progress."],
+      undone: [
+        "Undone, some kept",
+        "4,161 removed, 9 kept because Alex changed them; Import it again.",
+      ],
+      cancelled: ["Cancelled", "Cancelled at review: nothing was written."],
+      offline: ["Offline", "One card says importing needs a connection."],
+    },
+    export: {
+      none: ["Nothing made", "What it holds, photos off, and Make export."],
+      photos: ["Photos ticked", "Include progress photos turned on, with how many."],
+      making: ["Making", "The job at work. Alex can leave."],
+      ready: [
+        "Ready",
+        "Its size, when it was made, the day it is removed, Download and Delete now.",
+      ],
+      "last-day": ["One day left", "Removed tomorrow."],
+      "replace-asking": [
+        "Replace asks",
+        "Make a new export, with one ready: the ready one is removed, so it asks first.",
+      ],
+      "delete-asking": ["Delete asks", "Delete now pressed: it asks first."],
+      failed: ["Failed", "With photos, the file grew too large: what failed, and Try again."],
+      removed: ["Removed", "The last export was removed seven days after it was made."],
+      "read-only": ["Read-only", "A read-only sign-in: it cannot make or download an export."],
+      loading: ["Loading", "While the export's state arrives."],
+      offline: ["Offline", "One card says the export needs a connection."],
+    },
+    adaptive: {
+      formula: [
+        "At its default",
+        "Energy you use: From the formula. The measured switch off. The breakdown as in Phase 1.",
+      ],
+      "not-enough": [
+        "Too little to go on",
+        "From your food and weight chosen with 12 days and 3 weights: the formula's figure is used, and the breakdown says so.",
+      ],
+      enough: ["Enough", "24 logged days and 9 weights: the estimate, and the blend used today."],
+      held: [
+        "Held at 25%",
+        "The estimate is far below the formula's figure, so the blend is held within 25% of it.",
+      ],
+      measured: [
+        "Measured in use",
+        "A resting energy measured on 2 Nov takes the formula's place; it opens to show the formula's.",
+      ],
+      "ran-out": [
+        "Measured ran out",
+        "The latest reading is more than 90 days old: the formula is used, and the way to add one.",
+      ],
+      "none-yet": ["No measured yet", "The switch on, with no reading: the formula is used."],
+      both: ["Both", "A measured resting energy and the estimate together."],
+      "under-18": ["Under 18", "Sam: both are listed and not offered, with the one line."],
+      "past-day": [
+        "A past day",
+        "The breakdown on Today for Thu 3 Dec: the estimate from the 28 days before that day.",
+      ],
     },
     categories: {
       list: ["Categories", "Three of Alex's own, and one archived."],

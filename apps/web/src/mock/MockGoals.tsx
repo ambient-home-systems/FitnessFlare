@@ -14,6 +14,7 @@ import {
   UnitsScreen,
 } from "../pages/settings/SettingsScreens";
 import { BreakdownSheet } from "../pages/today/BreakdownSheet";
+import { TodayScreen, todayTitle } from "../pages/today/TodayScreen";
 import { AppShell } from "../shell/AppShell";
 import { PlainFrame } from "../shell/PlainFrame";
 import { strings } from "../strings";
@@ -40,9 +41,24 @@ import {
   TYPED_GOAL,
   US_UNITS,
 } from "./goals";
+import { NOTHING, TODAY_ACTIONS } from "./MockCheckIn";
 import { MockControls } from "./MockControls";
 import { type MockScreen, parseScene, type SceneOf, sceneSearch } from "./scenes";
 import { BREAKDOWN, FLOOR_BREAKDOWN, MOCK_DAYS, MOCK_TODAY, NUTRIENT_SETTINGS } from "./today";
+import {
+  ADAPTIVE_HAVE,
+  BOTH_BREAKDOWN,
+  ENOUGH_BREAKDOWN,
+  HELD_BREAKDOWN,
+  MEASURED_BREAKDOWN,
+  MEASURED_READING,
+  NONE_YET_BREAKDOWN,
+  NOT_ENOUGH_BREAKDOWN,
+  OLD_READING,
+  PAST_BREAKDOWN,
+  PAST_DAY,
+  RAN_OUT_BREAKDOWN,
+} from "./yourData";
 
 const g = strings.goals;
 const UNITS = MOCK_DAYS.midday.units;
@@ -488,6 +504,109 @@ export function MockContainersSettings() {
         onSave={() => go("saving")}
       />
       <MockControls screen="containersSettings" scene={scene} path="/mock/settings/containers" />
+    </Frame>
+  );
+}
+
+/**
+ * Calculation settings with T2.12's additions (feature spec §33): Energy you
+ * use and a measured resting energy, with the breakdown in each state. A past
+ * day's breakdown is drawn as Today shows it, in its sheet.
+ */
+export function MockAdaptive() {
+  const path = "/mock/calculation/adaptive";
+  const { scene, go } = useScene("adaptive", path);
+  const under18 = scene === "under-18";
+  if (scene === "past-day") {
+    const day = {
+      ...MOCK_DAYS.past,
+      date: PAST_DAY,
+      breakdown: PAST_BREAKDOWN,
+      target: PAST_BREAKDOWN.calculated,
+    };
+    return (
+      <AppShell
+        key={scene}
+        place="today"
+        title={todayTitle(PAST_DAY, MOCK_TODAY)}
+        me={{ name: me.member.displayName }}
+        links={LINKS}
+      >
+        <TodayScreen
+          day={day}
+          offline={false}
+          sheet={{ kind: "breakdown" }}
+          undo={null}
+          openMeals={[]}
+          links={{
+            addFood: () => ({ to: "/mock/log" }),
+            profile: { to: "/mock/goals" },
+            goal: { to: "/mock/goals" },
+            dayGoal: { to: "/mock/goals" },
+            allNutrients: { to: "/mock/today/nutrients" },
+            food: () => ({ to: "/mock/foods" }),
+          }}
+          actions={TODAY_ACTIONS}
+        />
+        <MockControls screen="adaptive" scene={scene} path={path} />
+      </AppShell>
+    );
+  }
+  const source =
+    scene === "not-enough" || scene === "enough" || scene === "held" || scene === "both"
+      ? "adaptive"
+      : "formula";
+  const measured =
+    scene === "measured" || scene === "ran-out" || scene === "none-yet" || scene === "both";
+  const breakdown = under18
+    ? SAM_BREAKDOWN
+    : ({
+        "not-enough": NOT_ENOUGH_BREAKDOWN,
+        enough: ENOUGH_BREAKDOWN,
+        held: HELD_BREAKDOWN,
+        measured: MEASURED_BREAKDOWN,
+        "ran-out": RAN_OUT_BREAKDOWN,
+        "none-yet": NONE_YET_BREAKDOWN,
+        both: BOTH_BREAKDOWN,
+      }[scene as string] ?? BREAKDOWN);
+  const reading =
+    scene === "none-yet" || under18
+      ? null
+      : scene === "ran-out"
+        ? { ...OLD_READING, current: false }
+        : { ...MEASURED_READING, current: true };
+  return (
+    <Frame
+      scene={scene}
+      title={g.calc.title}
+      back={GOALS}
+      name={under18 ? sam.displayName : undefined}
+    >
+      <CalculationScreen
+        initial={under18 ? SAM_CALC : ALEX_CALC}
+        missing={ALEX_MISSING}
+        under18={under18}
+        sexGiven
+        standardFloor={under18 ? SAM_BREAKDOWN.resting.kcal : ALEX_FLOOR}
+        breakdown={breakdown}
+        target={breakdown.calculated}
+        units={UNITS}
+        status="ready"
+        offline={false}
+        adaptive={{
+          initial: { source: under18 ? "formula" : source, measured: under18 ? false : measured },
+          have: scene === "not-enough" ? ADAPTIVE_HAVE.notEnough : ADAPTIVE_HAVE.enough,
+          enough: scene !== "not-enough",
+          reading,
+        }}
+        onSave={NOTHING}
+        onChange={(_, choice) => {
+          if (!choice) return;
+          if (choice.source === "adaptive") go(choice.measured ? "both" : "enough");
+          else go(choice.measured ? "measured" : "formula");
+        }}
+      />
+      <MockControls screen="adaptive" scene={scene} path={path} />
     </Frame>
   );
 }

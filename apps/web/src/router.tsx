@@ -411,6 +411,48 @@ const mockTrendsRoute = createRoute({
   validateSearch: validateScene("trends"),
   component: onDemand(() => import("./mock/MockTrends"), "MockTrends"),
 });
+const mockImportsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import",
+  validateSearch: validateScene("imports"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImports"),
+});
+const mockImportFileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import/file",
+  validateSearch: validateScene("importFile"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImportFile"),
+});
+const mockImportMappingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import/mapping",
+  validateSearch: validateScene("importMapping"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImportMapping"),
+});
+const mockImportReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import/review",
+  validateSearch: validateScene("importReview"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImportReview"),
+});
+const mockImportJobRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import/job",
+  validateSearch: validateScene("importJob"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImportJob"),
+});
+const mockExportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/export",
+  validateSearch: validateScene("export"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockExport"),
+});
+const mockAdaptiveRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/calculation/adaptive",
+  validateSearch: validateScene("adaptive"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockAdaptive"),
+});
 const mockTrendsTableRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/trends/table",
@@ -604,6 +646,13 @@ const routeTree = rootRoute.addChildren([
   mockPlacementRoute,
   mockTrendsRoute,
   mockTrendsTableRoute,
+  mockImportsRoute,
+  mockImportFileRoute,
+  mockImportMappingRoute,
+  mockImportReviewRoute,
+  mockImportJobRoute,
+  mockExportRoute,
+  mockAdaptiveRoute,
   mockWhatToShowRoute,
   mockCategoriesRoute,
   mockPasskeysRoute,

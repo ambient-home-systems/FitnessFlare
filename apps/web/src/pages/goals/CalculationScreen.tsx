@@ -1,4 +1,4 @@
-import { convert, formatAmount } from "@fitnessflare/schema";
+import { convert, formatAmount, type LocalDate } from "@fitnessflare/schema";
 import { type FormEvent, useState } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
@@ -7,10 +7,18 @@ import { ChoiceList } from "../../ui/ChoiceList";
 import { TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { Segmented } from "../../ui/Segmented";
+import { Switch } from "../../ui/Switch";
 import type { EditorStatus } from "../foods/FoodEditorScreen";
 import { BreakdownLines } from "../today/BreakdownSheet";
 import { energyAmount, percent } from "../today/format";
-import type { ActivityLevel, Breakdown, Formula, GoalMode, TodayUnits } from "../today/types";
+import type {
+  ActivityLevel,
+  AdaptiveCount,
+  Breakdown,
+  Formula,
+  GoalMode,
+  TodayUnits,
+} from "../today/types";
 import { missingWords } from "./GoalsScreen";
 import {
   formulaOffered,
@@ -38,6 +46,24 @@ const MODES: GoalMode[] = [
 ];
 const FLOORS: FloorSetting[] = ["standard", "custom", "off"];
 
+/** Where the energy a member uses comes from (feature spec §33.1). */
+export type EnergySource = "formula" | "adaptive";
+
+/** The two Phase 2 additions, as chosen (§33). T2.16 stores them with the calculation settings. */
+export type AdaptiveChoice = { source: EnergySource; measured: boolean };
+
+/** What the Phase 2 additions are given (§33), once T2.16's trial has been shown to the owner. */
+export type AdaptiveOffer = {
+  initial: AdaptiveChoice;
+  /** What "From your food and weight" has to go on in the last 28 days. */
+  have: AdaptiveCount;
+  enough: boolean;
+  /** The latest measured resting energy, and whether it is within 90 days. */
+  reading: { date: LocalDate; kcal: number; current: boolean } | null;
+};
+
+const SOURCES: EnergySource[] = ["formula", "adaptive"];
+
 const num = (text: string) => Number(text.trim().replace(",", "."));
 
 /**
@@ -60,6 +86,7 @@ export function CalculationScreen({
   units,
   status,
   offline,
+  adaptive,
   onChange,
   onSave,
 }: {
@@ -76,11 +103,24 @@ export function CalculationScreen({
   units: TodayUnits;
   status: EditorStatus;
   offline: boolean;
+  /**
+   * "Energy you use" and "Use my measured resting energy" (§33). Left out,
+   * neither is drawn: they are offered only after T2.16's trial.
+   */
+  adaptive?: AdaptiveOffer;
   /** Each change, so the page can work the breakdown out again. */
-  onChange?: (settings: CalcSettings) => void;
-  onSave: (settings: CalcSettings) => void;
+  onChange?: (settings: CalcSettings, choice?: AdaptiveChoice) => void;
+  onSave: (settings: CalcSettings, choice?: AdaptiveChoice) => void;
 }) {
   const [settings, setSettings] = useState(initial);
+  const [choice, setChoice] = useState<AdaptiveChoice>(
+    adaptive?.initial ?? { source: "formula", measured: false },
+  );
+  const choose = (next: Partial<AdaptiveChoice>) => {
+    const merged = { ...choice, ...next };
+    setChoice(merged);
+    onChange?.(settings, merged);
+  };
   const weekUnit = units.weight === "kg" ? "kg" : "lb";
   const [custom, setCustom] = useState(String(initial.customPercent));
   const [weekly, setWeekly] = useState(
@@ -92,7 +132,7 @@ export function CalculationScreen({
   const set = (next: Partial<CalcSettings>) => {
     const merged = { ...settings, ...next };
     setSettings(merged);
-    onChange?.(merged);
+    onChange?.(merged, adaptive ? choice : undefined);
   };
   const customBad =
     settings.mode === "custom" &&
@@ -111,12 +151,15 @@ export function CalculationScreen({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (customBad || weeklyBad || floorBad) return;
-    onSave({
-      ...settings,
-      customPercent: num(custom),
-      weeklyKg,
-      floorKcal: convert(num(floorText), units.energy, "kcal"),
-    });
+    onSave(
+      {
+        ...settings,
+        customPercent: num(custom),
+        weeklyKg,
+        floorKcal: convert(num(floorText), units.energy, "kcal"),
+      },
+      adaptive ? choice : undefined,
+    );
   };
 
   return (
@@ -150,6 +193,29 @@ export function CalculationScreen({
             };
           })}
         />
+        {adaptive ? (
+          <div className="mt-2 border-t border-rule pt-2">
+            <Switch
+              label={t.measured}
+              checked={choice.measured && !under18}
+              disabled={under18}
+              onChange={(measured) => choose({ measured })}
+              hint={
+                under18
+                  ? t.notOffered
+                  : adaptive.reading === null
+                    ? t.measuredNone
+                    : adaptive.reading.current
+                      ? t.measuredWould(
+                          energyAmount(adaptive.reading.kcal, units.energy),
+                          strings.today.shortDay(adaptive.reading.date),
+                        )
+                      : t.measuredOld(strings.today.shortDay(adaptive.reading.date))
+              }
+            />
+            <p className="text-footnote text-ink-secondary">{t.measuredHint}</p>
+          </div>
+        ) : null}
       </Card>
 
       <Card>
@@ -166,6 +232,34 @@ export function CalculationScreen({
           }))}
         />
       </Card>
+
+      {adaptive ? (
+        <Card>
+          <h2 className="text-body font-bold">{t.energyUse}</h2>
+          <ChoiceList
+            label={t.energyUse}
+            value={under18 ? "formula" : choice.source}
+            onChange={(source) => choose({ source })}
+            options={SOURCES.map((source) => ({
+              value: source,
+              label: t.energyUses[source],
+              detail: t.energyUseDetails[source],
+              disabled: source === "adaptive" && under18 ? t.notOffered : undefined,
+            }))}
+          />
+          {choice.source === "adaptive" && !under18 ? (
+            <div className="mt-2 flex flex-col gap-1 text-subhead">
+              <p className={adaptive.enough ? "" : "font-semibold"}>
+                {adaptive.enough
+                  ? t.adaptiveUsing(adaptive.have.days, adaptive.have.weights)
+                  : t.adaptiveNeeds(adaptive.have.days, adaptive.have.weights)}
+              </p>
+              {adaptive.enough ? null : <p>{t.adaptiveUntil}</p>}
+              <p className="text-footnote text-ink-secondary">{t.loggedDay}</p>
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card>
         <h2 className="text-body font-bold">{t.mode}</h2>

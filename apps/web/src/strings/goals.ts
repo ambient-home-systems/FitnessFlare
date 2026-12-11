@@ -198,6 +198,28 @@ export const goalsStrings = {
     under18:
       "Some choices open when you turn 18. Until then the target is set to keep you fuelled while you grow.",
     notOffered: "Not offered under 18",
+    energyUse: "Energy you use",
+    energyUses: {
+      formula: "From the formula",
+      adaptive: "From your food and weight",
+    },
+    energyUseDetails: {
+      formula: "Resting energy times activity. The usual.",
+      adaptive:
+        "An estimate from what you log and how your weight moves, blended with the formula.",
+    },
+    adaptiveNeeds: (days: number, weights: number) =>
+      `Needs 20 logged days and 6 weights across 14 days in the last 28. You have ${days} ${days === 1 ? "day" : "days"} and ${weights} ${weights === 1 ? "weight" : "weights"}.`,
+    adaptiveUsing: (days: number, weights: number) =>
+      `Using ${days} logged days and ${weights} weights.`,
+    adaptiveUntil: "Until there is enough, the formula's figure is used.",
+    loggedDay: "A day counts when its food comes to at least half of that day's resting energy.",
+    measured: "Use my measured resting energy",
+    measuredWould: (figure: string, day: string) => `Would use ${figure}, measured on ${day}.`,
+    measuredOld: (day: string) =>
+      `Your latest, from ${day}, is more than 90 days old. Log a new one in Check-in, under Measurements.`,
+    measuredNone: "No measured figure yet. Log one in Check-in, under Measurements.",
+    measuredHint: "From a clinic or a scale. Used for 90 days after it is measured.",
     breakdown: "How today's target is worked out",
     noTarget: (what: string) => `No target yet: add ${what}.`,
     save: "Save",

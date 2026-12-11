@@ -274,6 +274,32 @@ export const todayStrings = {
     stonesPounds: (stones: number, pounds: number) => `${stones} st ${pounds} lb`,
     percent: (value: string) => `${value}%`,
     show: (step: string) => `Show how ${step} is worked out`,
+    adaptive: {
+      formulaFigure: "The formula's figure",
+      estimate: "From your food and weight",
+      estimateDetail: (
+        before: string,
+        days: number,
+        mean: string,
+        trend: string,
+        trendEnergy: string,
+      ) =>
+        `An estimate. Over the 28 days before ${before}: ${mean} logged on average across ${days} days, and a weight trend of ${trend} a week, which is ${trendEnergy} a day at 7,700 kcal a kilogram.`,
+      used: "Used today",
+      usedDetail: (share: string) =>
+        `An estimate: ${share} from your food and weight, the rest from the formula.`,
+      held: "Held within 25% of the formula's figure.",
+      notEnough: "Not enough to go on yet. Using the formula's figure.",
+      notEnoughDetail: (days: number, weights: number) =>
+        `Needs 20 logged days and 6 weights across 14 days in the last 28. You have ${days} ${days === 1 ? "day" : "days"} and ${weights} ${weights === 1 ? "weight" : "weights"}.`,
+      measuredOn: (day: string) => `Measured on ${day}`,
+      measuredDetail: (formula: string, figure: string) =>
+        `Your measured resting energy is used in place of the formula. ${formula} would give ${figure}.`,
+      ranOut: (day: string) =>
+        `Your measured figure from ${day} is more than 90 days old, so the formula is used. Log a new one in Check-in, under Measurements.`,
+      noneYet:
+        "You have no measured figure yet, so the formula is used. Log one in Check-in, under Measurements.",
+    },
   },
 
   allNutrients: {

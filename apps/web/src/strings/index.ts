@@ -1,4 +1,5 @@
 import { checkInStrings } from "./checkIn";
+import { exportStrings, fieldNames, fileSize, importStrings } from "./data";
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
 import { foodsStrings } from "./foods";
 import { goalsStrings } from "./goals";
@@ -71,6 +72,10 @@ export const strings = {
   today: todayStrings,
   checkIn: checkInStrings,
   trends: trendsStrings,
+  imports: importStrings,
+  exports: exportStrings,
+  fieldNames,
+  fileSize,
   log: logStrings,
   foods: foodsStrings,
   goals: goalsStrings,
