@@ -326,7 +326,6 @@ describe("review (§31.4)", () => {
 describe("the import's result and undo (§31.5, §31.6)", () => {
   const links = {
     day: (date: string) => ({ to: `/today/${date}` }),
-    again: { to: "/again" },
     imports: { to: "/imports" },
   };
   const done = {
@@ -357,6 +356,7 @@ describe("the import's result and undo (§31.5, §31.6)", () => {
         onAsk={onAsk}
         onUndo={onUndo}
         onRetry={NOTHING}
+        onAgain={NOTHING}
       />,
     );
     const days = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
@@ -380,6 +380,7 @@ describe("the import's result and undo (§31.5, §31.6)", () => {
         onAsk={onAsk}
         onUndo={onUndo}
         onRetry={NOTHING}
+        onAgain={NOTHING}
       />,
     );
     expect(screen.getByText(t.job.undoBody(4170))).toBeTruthy();
@@ -401,6 +402,7 @@ describe("the import's result and undo (§31.5, §31.6)", () => {
         onAsk={NOTHING}
         onUndo={NOTHING}
         onRetry={NOTHING}
+        onAgain={NOTHING}
       />,
     );
     expect(screen.getByText(t.job.nothingWritten)).toBeTruthy();

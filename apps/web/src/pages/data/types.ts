@@ -40,7 +40,9 @@ export type ChooseState =
   | { step: "choosing" }
   | { step: "refused"; refusal: FileRefusal }
   | { step: "sending"; share: number }
-  | { step: "reading" };
+  | { step: "reading" }
+  /** Sending the file or starting its import failed; the file is still chosen (T2.21). */
+  | { step: "failed" };
 
 /** A file the member has chosen, before it is sent. */
 export type ChosenFile = { name: string; bytes: number };
@@ -119,7 +121,9 @@ export type BadReason =
   | { why: "missing"; field: string }
   | { why: "tooLong"; field: string }
   | { why: "notNumber"; field: string }
-  | { why: "under18" };
+  | { why: "under18" }
+  /** A body fat estimate on a day the profile has no adult's birth date (§22.3). */
+  | { why: "estimate" };
 
 /** Review (§31.4), as the page gives it. */
 export type Review = {
@@ -153,7 +157,13 @@ export type ReviewChoices = {
 };
 
 /** Why an import job failed, a code the job can end with (§31.5). */
-export type ImportFailure = "fileGone" | "unreadable" | "tooManyRows" | "stuck" | "server";
+export type ImportFailure =
+  | "fileGone"
+  | "unreadable"
+  | "tooManyRows"
+  | "empty"
+  | "stuck"
+  | "server";
 
 /** An import past review: writing, its result, and undoing it (§31.5, §31.6). */
 export type ImportJob =

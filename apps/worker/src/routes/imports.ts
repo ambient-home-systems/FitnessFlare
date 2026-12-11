@@ -240,6 +240,7 @@ async function detailOf(
   }
   return {
     import: summary,
+    fileId: input.fileId,
     mapping,
     review,
     job: await jobView(scope, run, undo, summary.status),

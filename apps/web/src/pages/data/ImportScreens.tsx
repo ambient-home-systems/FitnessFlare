@@ -1,5 +1,6 @@
 import {
   type LocalDate,
+  normalHeader,
   TRANSFER_COLUMNS,
   TRANSFER_FILES,
   type TransferFile,
@@ -264,6 +265,7 @@ export function ChooseFileScreen({
   }
   const sending = state.step === "sending";
   const refusal = state.step === "refused" ? state.refusal : null;
+  const sendFailed = state.step === "failed";
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!kind) {
@@ -274,6 +276,7 @@ export function ChooseFileScreen({
   };
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      {sendFailed ? <Notice problem>{c.failed}</Notice> : null}
       <Card>
         <h2 className="text-body font-bold">{c.file}</h2>
         <p className="text-footnote text-ink-secondary">{c.fileHint}</p>
@@ -346,6 +349,36 @@ function questionKey(q: MappingQuestion): string {
   return q.kind === "unit" ? `unit:${q.field}` : q.kind;
 }
 
+/**
+ * The questions to ask with the columns as they are now chosen: a unit is
+ * asked for a field only while a column is matched to it, and not when that
+ * column's header already names this app's field, which says its unit
+ * (`weight_kg`). The header shown is the column's.
+ */
+export function shownQuestions(
+  questions: readonly MappingQuestion[],
+  columns: readonly { header: string }[],
+  fields: readonly (string | null)[],
+): MappingQuestion[] {
+  return questions.flatMap((q): MappingQuestion[] => {
+    if (q.kind !== "unit") return [q];
+    const at = fields.indexOf(q.field);
+    const header = columns[at]?.header;
+    if (at < 0 || header === undefined || normalHeader(header) === normalHeader(q.field)) return [];
+    return [{ ...q, header }];
+  });
+}
+
+/** What the member has chosen on the mapping screen, as it stands. */
+export type MappingChoice = {
+  columns: (string | null)[];
+  answers: Answers;
+  mealNames: MealName[];
+};
+
+/** A saved mapping being renamed or deleted, asked in its row. */
+type SavedEdit = { id: string; mode: "rename"; name: string } | { id: string; mode: "delete" };
+
 /** One question the file cannot answer, as a picker. */
 function Question({
   question,
@@ -399,6 +432,7 @@ export function MappingScreen({
   status,
   savedName,
   savingMapping,
+  savedProblem = false,
   offline,
   onUseSaved,
   onRenameSaved,
@@ -413,17 +447,17 @@ export function MappingScreen({
   status: "ready" | "continuing" | "failed";
   /** The name a mapping was just saved under. */
   savedName: string | null;
+  /** Saving, renaming or deleting a saved mapping, or using one, was busy. */
   savingMapping: boolean;
+  /** Saving, renaming or deleting a saved mapping failed. */
+  savedProblem?: boolean;
   offline: boolean;
   onUseSaved: (id: string) => void;
-  onRenameSaved: (id: string) => void;
+  onRenameSaved: (id: string, name: string) => void;
   onDeleteSaved: (id: string) => void;
-  onSaveMapping: (name: string) => void;
-  onContinue: (answer: {
-    columns: (string | null)[];
-    answers: Answers;
-    mealNames: MealName[];
-  }) => void;
+  /** Saves the columns and answers as they stand, under a name. */
+  onSaveMapping: (name: string, current: MappingChoice) => void;
+  onContinue: (answer: MappingChoice) => void;
   onCancel: () => void;
 }) {
   const m = t.mapping;
@@ -434,12 +468,13 @@ export function MappingScreen({
   const [meals, setMeals] = useState(mapping.mealNames);
   const [name, setName] = useState("");
   const [tried, setTried] = useState(false);
+  const [edit, setEdit] = useState<SavedEdit | null>(null);
   if (offline) return <NeedsConnection words={t.needsConnection} />;
 
+  const questions = shownQuestions(mapping.questions, mapping.columns, fields);
   const missingNeeds = mapping.needs.filter((need) => !fields.includes(need.name));
   const unanswered =
-    mapping.questions.some((q) => !answers[questionKey(q)]) ||
-    meals.some((meal) => meal.mealType === null);
+    questions.some((q) => !answers[questionKey(q)]) || meals.some((meal) => meal.mealType === null);
   const newTypes = meals.filter((meal) => meal.mealType === "new").length;
   const roomLeft = mapping.mealTypeRoom - newTypes;
   const fieldOptions = [
@@ -486,29 +521,75 @@ export function MappingScreen({
           ) : null}
           {canSave ? (
             <ul className="mt-2 [&>li+li]:border-t [&>li+li]:border-rule">
-              {mapping.saved.map((s) => (
-                <li key={s.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 text-body">{s.name}</span>
-                  <button
-                    type="button"
-                    aria-label={m.rename(s.name)}
-                    onClick={() => onRenameSaved(s.id)}
-                    className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm text-accent hover:bg-surface-sunk"
-                  >
-                    <Pencil aria-hidden="true" size={20} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={m.remove(s.name)}
-                    onClick={() => onDeleteSaved(s.id)}
-                    className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm text-danger hover:bg-surface-sunk"
-                  >
-                    <Trash2 aria-hidden="true" size={20} />
-                  </button>
-                </li>
-              ))}
+              {mapping.saved.map((s) =>
+                edit?.id === s.id && edit.mode === "rename" ? (
+                  <li key={s.id} className="flex flex-col gap-2 py-2">
+                    <TextField
+                      label={m.renameLabel(s.name)}
+                      value={edit.name}
+                      onChange={(next) => setEdit({ ...edit, name: next })}
+                      maxLength={60}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Button variant="secondary" onClick={() => setEdit(null)}>
+                        {m.keep}
+                      </Button>
+                      <Button
+                        disabled={edit.name.trim() === ""}
+                        busy={savingMapping ? m.savingMapping : false}
+                        onClick={() => {
+                          onRenameSaved(s.id, edit.name.trim());
+                          setEdit(null);
+                        }}
+                      >
+                        {m.renameSave}
+                      </Button>
+                    </div>
+                  </li>
+                ) : edit?.id === s.id && edit.mode === "delete" ? (
+                  <li key={s.id} className="flex flex-col gap-2 py-2">
+                    <p className="text-subhead">{m.removeAsk(s.name)}</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Button variant="secondary" onClick={() => setEdit(null)}>
+                        {m.keep}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        busy={savingMapping ? m.savingMapping : false}
+                        onClick={() => {
+                          onDeleteSaved(s.id);
+                          setEdit(null);
+                        }}
+                      >
+                        {m.removeConfirm}
+                      </Button>
+                    </div>
+                  </li>
+                ) : (
+                  <li key={s.id} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 text-body">{s.name}</span>
+                    <button
+                      type="button"
+                      aria-label={m.rename(s.name)}
+                      onClick={() => setEdit({ id: s.id, mode: "rename", name: s.name })}
+                      className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm text-accent hover:bg-surface-sunk"
+                    >
+                      <Pencil aria-hidden="true" size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={m.remove(s.name)}
+                      onClick={() => setEdit({ id: s.id, mode: "delete" })}
+                      className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm text-danger hover:bg-surface-sunk"
+                    >
+                      <Trash2 aria-hidden="true" size={20} />
+                    </button>
+                  </li>
+                ),
+              )}
             </ul>
           ) : null}
+          {savedProblem ? <FieldProblem>{m.savedFailed}</FieldProblem> : null}
         </Card>
       ) : null}
 
@@ -561,12 +642,12 @@ export function MappingScreen({
         </ul>
       </Card>
 
-      {mapping.questions.length > 0 ? (
+      {questions.length > 0 ? (
         <>
           <SectionTitle>{m.questions}</SectionTitle>
           <Card>
             <div className="flex flex-col gap-4">
-              {mapping.questions.map((q) => (
+              {questions.map((q) => (
                 <Question
                   key={questionKey(q)}
                   question={q}
@@ -625,7 +706,9 @@ export function MappingScreen({
             className="mt-3"
             disabled={name.trim() === ""}
             busy={savingMapping ? m.savingMapping : false}
-            onClick={() => onSaveMapping(name.trim())}
+            onClick={() =>
+              onSaveMapping(name.trim(), { columns: fields, answers, mealNames: meals })
+            }
           >
             {m.save}
           </Button>
@@ -633,6 +716,9 @@ export function MappingScreen({
             <p role="status" className="mt-2 text-subhead">
               {m.savedNow(savedName)}
             </p>
+          ) : null}
+          {savedProblem && mapping.saved.length === 0 ? (
+            <FieldProblem>{m.savedFailed}</FieldProblem>
           ) : null}
         </Card>
       ) : null}
@@ -674,6 +760,8 @@ export function badWords(reason: BadReason): string {
       return r.date;
     case "under18":
       return r.under18;
+    case "estimate":
+      return r.estimate;
     case "range":
       return r.range(name(reason.field));
     case "missing":
@@ -965,6 +1053,7 @@ export function ImportJobScreen({
   onAsk,
   onUndo,
   onRetry,
+  onAgain,
 }: {
   fileName: string;
   kind: TransferFile;
@@ -974,11 +1063,13 @@ export function ImportJobScreen({
   /** A press is being sent. */
   busy: boolean;
   offline: boolean;
-  links: { day: (date: LocalDate) => Target; again: Target; imports: Target };
+  links: { day: (date: LocalDate) => Target; imports: Target };
   onStop: () => void;
   onAsk: (asking: boolean) => void;
   onUndo: () => void;
   onRetry: () => void;
+  /** "Import it again": a new import of the same file, while it is kept (§31.6). */
+  onAgain: () => void;
 }) {
   const j = t.job;
   const head = (
@@ -1154,9 +1245,14 @@ export function ImportJobScreen({
           </ul>
           {job.fileKeptUntil ? (
             <>
-              <AppLink link={links.again} className={`${linkButton} mt-4`}>
+              <Button
+                full
+                className="mt-4"
+                busy={busy ? strings.common.loading : false}
+                onClick={onAgain}
+              >
                 {j.again}
-              </AppLink>
+              </Button>
               <p className="mt-1 text-footnote text-ink-secondary">
                 {j.againHint(strings.today.longDay(job.fileKeptUntil))}
               </p>

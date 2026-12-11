@@ -64,7 +64,7 @@ type RequestOptions<T extends z.ZodType> = {
  * last member's data be saved on the phone again (T1.23, issue #62).
  */
 export function neededSession(path: string): boolean {
-  return /^\/(me|profiles|admin|providers)(\/|\?|$)/.test(path);
+  return /^\/(me|profiles|admin|providers|import-mappings)(\/|\?|$)/.test(path);
 }
 
 export async function api<T extends z.ZodType>(

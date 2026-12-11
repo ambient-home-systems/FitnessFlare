@@ -4,7 +4,7 @@ import {
   addDays,
   csvRecord,
   type ImportAnswers,
-  type ImportDetail,
+  ImportDetail,
   type ImportsResponse,
   LIMITS,
   newId,
@@ -125,7 +125,8 @@ async function upload(who: MemberActorName, content: string | Uint8Array): Promi
 
 async function detail(who: MemberActorName, id: string): Promise<ImportDetail> {
   const answer = await ok(as(who, "GET", `/imports/${id}`), 200);
-  return (await answer.json()) as ImportDetail;
+  // Every answer is read through the shape the app parses it with (T2.21).
+  return ImportDetail.parse(await answer.json());
 }
 
 /** Starts an import of a file and runs it to where it waits: its mapping, its review, or its end. */

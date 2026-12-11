@@ -6,6 +6,12 @@
 const rows = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "row" : "rows"}`;
 const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 const count = (n: number) => n.toLocaleString("en-US");
+const LONG_DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export const importStrings = {
   title: "Import",
@@ -51,6 +57,25 @@ export const importStrings = {
   },
   under18: "Fasting opens when you turn 18.",
 
+  /** A unit a column's numbers may be in, for the mapping's questions. */
+  unitNames: {
+    kg: "Kilograms",
+    lb: "Pounds",
+    st: "Stones",
+    ml: "Millilitres",
+    l: "Litres",
+    floz: "Fluid ounces",
+    cup: "Cups",
+    kcal: "Kilocalories",
+    kj: "Kilojoules",
+  } as Record<string, string>,
+  openFailed: {
+    title: "This import did not load",
+    body: "Check the connection and try again.",
+  },
+  /** A date from a file as one order reads it: "3 April 2026". */
+  dateRead: (date: string) => LONG_DATE.format(new Date(`${date}T12:00:00Z`)),
+  notFound: "This import is not here. It may have been someone else's link.",
   choose: {
     title: "Import a file",
     back: "Import",
@@ -74,6 +99,7 @@ export const importStrings = {
     readingHint:
       "You can leave this screen. The import goes on, and it is here when you come back.",
     needsKind: "Choose what the file holds.",
+    failed: "The file could not be sent. It is still chosen; try again.",
   },
 
   mapping: {
@@ -117,7 +143,14 @@ export const importStrings = {
     appliedMissing: (headers: string) =>
       `This file has no column called ${headers}. The rest still apply.`,
     rename: (name: string) => `Rename ${name}`,
+    renameLabel: (name: string) => `New name for "${name}"`,
+    renameSave: "Rename",
     remove: (name: string) => `Delete ${name}`,
+    removeAsk: (name: string) =>
+      `Delete "${name}"? Imports that used it keep their answers; it is no longer offered.`,
+    removeConfirm: "Delete",
+    keep: "Keep it",
+    savedFailed: "The saved mapping could not be changed. Try again.",
     saveForHousehold: "Save this mapping for the household",
     saveName: "Name",
     saveHint: "Keeps the column names and your answers above. Any member can use it.",
@@ -152,6 +185,7 @@ export const importStrings = {
       tooLong: (field: string) => `${field} is too long`,
       notNumber: (field: string) => `${field} is not a number`,
       under18: "a fast on a day you were under 18",
+      estimate: "a body fat estimate needs your birth date, as an adult, in your profile",
     },
     downloadBad: "Download these rows",
     downloadBadHint: "A CSV of them, with the reason added to each.",
@@ -185,6 +219,11 @@ export const importStrings = {
     foodsFile:
       "Each row makes a food, private to you. You can share one afterwards from the food editor.",
     nothing: "Nothing in this file can be imported.",
+    customKinds: "Your own categories",
+    notEnded: "Not ended",
+    wentToSleep: "Went to sleep",
+    length: "Length",
+    per: "Nutrients for",
     import: "Import",
     importCount: (n: number) => `Import ${rows(n)}`,
     starting: "Starting…",
@@ -223,6 +262,7 @@ export const importStrings = {
       fileGone: "The file was removed before the import finished.",
       unreadable: "Part of the file could not be read as CSV.",
       tooManyRows: "The file has more than 200,000 rows, the most one import can bring in.",
+      empty: "The file has a header and no rows.",
       stuck: "The import stopped answering and was ended.",
       server: "Something went wrong on our side.",
     },

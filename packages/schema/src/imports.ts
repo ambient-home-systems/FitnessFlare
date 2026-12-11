@@ -22,6 +22,7 @@ import {
   type GlucoseUnit,
   type TemperatureUnit,
   type Unit,
+  Unit as UnitSchema,
 } from "./units";
 
 /*
@@ -422,23 +423,43 @@ export function scanText(text: string): FileScan {
 // ---------------------------------------------------------------------------
 // What the member is shown to map (§31.3).
 
-export type MappingQuestionView =
-  | { kind: "dateOrder"; example: string }
-  | { kind: "decimal"; example: string }
-  | { kind: "unit"; field: string; header: string; choices: Unit[] };
+export const MappingQuestionView = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("dateOrder"), example: z.string() }),
+  z.object({ kind: z.literal("decimal"), example: z.string() }),
+  z.object({
+    kind: z.literal("unit"),
+    field: z.string(),
+    header: z.string(),
+    choices: z.array(UnitSchema),
+  }),
+]);
+export type MappingQuestionView = z.infer<typeof MappingQuestionView>;
 
-export type MealNameView = { name: string; rows: number; mealType: string | null };
+export const MealNameView = z.object({
+  name: z.string(),
+  rows: z.number().int(),
+  mealType: z.string().nullable(),
+});
+export type MealNameView = z.infer<typeof MealNameView>;
 
 /** What the mapping screen is given, less what the phone words itself (§31.3). */
-export type MappingView = {
-  columns: { header: string; samples: string[]; field: string | null; matched: boolean }[];
-  needs: string[];
-  questions: MappingQuestionView[];
-  mealNames: MealNameView[];
-  totalsOnly: boolean;
+export const MappingView = z.object({
+  columns: z.array(
+    z.object({
+      header: z.string(),
+      samples: z.array(z.string()),
+      field: z.string().nullable(),
+      matched: z.boolean(),
+    }),
+  ),
+  needs: z.array(z.string()),
+  questions: z.array(MappingQuestionView),
+  mealNames: z.array(MealNameView),
+  totalsOnly: z.boolean(),
   /** The file is wholly in this app's format: review follows without mapping. */
-  ownFormat: boolean;
-};
+  ownFormat: z.boolean(),
+});
+export type MappingView = z.infer<typeof MappingView>;
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -1022,49 +1043,78 @@ export const UndoImportRequest = z.object({ id: Id }).strict();
 export type UndoImportRequest = z.infer<typeof UndoImportRequest>;
 
 /** What review shows (§31.4), less what the phone words and formats itself. */
-export type ReviewView = {
-  counts: { label: string; rows: number }[];
-  first: string | null;
-  last: string | null;
-  days: number;
-  /** The first ten rows as they will be stored, in stored units. */
-  sample: unknown[];
-  bad: { count: number; first: { line: number; reason: BadReason }[] };
-  existingDays: number;
-  distinctFoods: number | null;
-  rowsByDay: [string, number][];
-  keptUntil: string;
-};
+export const ReviewView = z.object({
+  counts: z.array(z.object({ label: z.string(), rows: z.number().int() })),
+  first: LocalDate.nullable(),
+  last: LocalDate.nullable(),
+  days: z.number().int(),
+  /** The first ten rows as they will be stored, in stored units: this app's rows (`TransferRow`). */
+  sample: z.array(z.unknown()),
+  bad: z.object({
+    count: z.number().int(),
+    first: z.array(z.object({ line: z.number().int(), reason: BadReasonSchema })),
+  }),
+  existingDays: z.number().int(),
+  distinctFoods: z.number().int().nullable(),
+  rowsByDay: z.array(z.tuple([LocalDate, z.number().int()])),
+  keptUntil: LocalDate,
+});
+export type ReviewView = z.infer<typeof ReviewView>;
 
 /** An import past review: writing, its result, and undoing it (§31.5, §31.6). */
-export type ImportJobView =
-  | { state: "importing"; written: number; total: number; stopping: boolean }
-  | {
-      state: "done";
-      stopped: boolean;
-      written: number;
-      skippedExisting: number;
-      skippedRange: number;
-      bad: number;
-      foodsMade: number;
-      first: string | null;
-      last: string | null;
-    }
-  | { state: "failed"; failure: string; written: number; fileKeptUntil: string | null }
-  | { state: "undoing"; removed: number; total: number }
-  | { state: "undone"; removed: number; kept: number; fileKeptUntil: string | null }
-  | { state: "cancelled" };
+export const ImportJobView = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("importing"),
+    written: z.number().int(),
+    total: z.number().int(),
+    stopping: z.boolean(),
+  }),
+  z.object({
+    state: z.literal("done"),
+    stopped: z.boolean(),
+    written: z.number().int(),
+    skippedExisting: z.number().int(),
+    skippedRange: z.number().int(),
+    bad: z.number().int(),
+    foodsMade: z.number().int(),
+    first: LocalDate.nullable(),
+    last: LocalDate.nullable(),
+  }),
+  z.object({
+    state: z.literal("failed"),
+    /** The code the job ended with (`file_gone`, `unreadable`, `too_many_rows`, `empty`, `stuck`, ...). */
+    failure: z.string(),
+    written: z.number().int(),
+    fileKeptUntil: LocalDate.nullable(),
+  }),
+  z.object({
+    state: z.literal("undoing"),
+    removed: z.number().int(),
+    total: z.number().int(),
+  }),
+  z.object({
+    state: z.literal("undone"),
+    removed: z.number().int(),
+    kept: z.number().int(),
+    fileKeptUntil: LocalDate.nullable(),
+  }),
+  z.object({ state: z.literal("cancelled") }),
+]);
+export type ImportJobView = z.infer<typeof ImportJobView>;
 
 /** `GET /imports/:id`: an import at the step it is on. */
-export type ImportDetail = {
-  import: ImportSummary;
+export const ImportDetail = z.object({
+  import: ImportSummary,
+  /** The file it reads, an asset of kind `import`: "Import it again" starts a new import of it (§31.6). */
+  fileId: Id,
   /** While it waits for its mapping. */
-  mapping: (MappingView & { mealTypeRoom: number }) | null;
+  mapping: MappingView.extend({ mealTypeRoom: z.number().int() }).nullable(),
   /** While it waits for review. */
-  review: ReviewView | null;
+  review: ReviewView.nullable(),
   /** Once review is past, or it ended. */
-  job: ImportJobView | null;
-};
+  job: ImportJobView.nullable(),
+});
+export type ImportDetail = z.infer<typeof ImportDetail>;
 
 // ---------------------------------------------------------------------------
 // Saved mappings (§8.2, feature spec §31.3): the install's, made by the owner or an admin.
@@ -1088,6 +1138,8 @@ export const SavedMapping = z
 export type SavedMapping = z.infer<typeof SavedMapping>;
 
 export const SavedMappingsResponse = z.object({ mappings: z.array(SavedMapping) });
+export const SavedMappingResponse = z.object({ mapping: SavedMapping });
+export type SavedMappingResponse = z.infer<typeof SavedMappingResponse>;
 export type SavedMappingsResponse = z.infer<typeof SavedMappingsResponse>;
 
 /** `PATCH /admin/import-mappings/:id`: a new name. */
