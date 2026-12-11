@@ -294,7 +294,7 @@ describe("the weight history", () => {
 });
 
 describe("Check-in's settings", () => {
-  it("turning Measurements on turns on Waist and Body fat, and lists only what is connected", async () => {
+  it("turning Measurements on turns on Waist and Body fat, and lists all eight", async () => {
     const sent: PutSettingsRequest[] = [];
     stubApi({
       "GET /me": ok(alexMe),
@@ -308,7 +308,9 @@ describe("Check-in's settings", () => {
     });
     await renderAt("/more/check-in");
     const list = await screen.findByRole("list", { name: c.settings.whatToShow });
-    expect(within(list).queryByText(c.things.fasting)).toBeNull();
+    for (const thing of ["fasting", "mood", "mindfulness", "sleep", "photos"] as const) {
+      expect(within(list).getByRole("switch", { name: c.things[thing] })).toBeTruthy();
+    }
     fireEvent.click(within(list).getByRole("switch", { name: c.things.measurements }));
     fireEvent.click(screen.getByRole("button", { name: c.sheet.save }));
     await waitFor(() => expect(sent).toHaveLength(1));

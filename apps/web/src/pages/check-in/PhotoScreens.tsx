@@ -17,9 +17,8 @@ import { type Photo, type PhotoPlace, POSES, type Pose } from "./types";
 const t = strings.checkIn.photos;
 
 /**
- * What the chooser asks the phone for (§28). HEIC is taken as the iPhone
- * sends it only if T2.7's check on staging passes; until then the page
- * passes the list without it, and the phone gives a JPEG.
+ * What the chooser asks the phone for (§28): JPEG, PNG, and HEIC as the
+ * iPhone sends it, which T2.7 found the image service takes.
  */
 export const PHOTO_TYPES = "image/jpeg,image/png,image/heic";
 
@@ -342,12 +341,8 @@ export function AllPhotosScreen({
         <Rows>
           {sorted.map((day) => (
             <li key={day.date}>
-              <button
-                type="button"
-                aria-label={t.openDay(strings.today.longDay(day.date))}
-                onClick={() => onOpenDay(day.date)}
-                className={OPEN_ROW}
-              >
+              <button type="button" onClick={() => onOpenDay(day.date)} className={OPEN_ROW}>
+                <span className="sr-only">{t.openDay(strings.today.longDay(day.date))}</span>
                 <span className="w-24 flex-none text-body">{strings.today.shortDay(day.date)}</span>
                 <span className="flex min-w-0 flex-1 gap-2">
                   {POSES.flatMap((pose) => day.photos.filter((photo) => photo.pose === pose)).map(

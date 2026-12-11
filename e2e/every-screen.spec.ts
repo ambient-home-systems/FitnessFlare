@@ -167,6 +167,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/more/passkeys",
       "/more/authenticator",
       "/more/password-resets",
+      // Check-in's screens of their own and its settings (T2.18, T2.19), each empty.
+      "/check-in/weight",
+      "/check-in/fasting",
+      "/check-in/mood",
+      "/check-in/mindfulness",
+      "/check-in/mindfulness/timer",
+      "/check-in/sleep",
+      "/check-in/photos",
+      `/check-in/photos?day=${today}`,
+      "/check-in/photos/compare",
+      "/more/check-in",
+      "/more/check-in?view=fasting",
+      "/more/check-in/categories",
+      "/more/check-in/mood-tags",
     ]) {
       await visit(path);
     }

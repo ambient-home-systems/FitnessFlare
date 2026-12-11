@@ -118,3 +118,76 @@ export async function api<T extends z.ZodType>(
   }
   return options.schema.parse(await response.json());
 }
+
+/**
+ * A file's bytes sent to the API with `PUT`, reporting how far it has got
+ * (T2.19: a progress photo). `fetch` cannot say how much of a body has been
+ * sent, so this one request goes through `XMLHttpRequest`; what it answers is
+ * read as `api()` reads an answer, and fails in the same ways.
+ */
+export function upload<T extends z.ZodType>(
+  path: string,
+  file: Blob,
+  options: { schema: T; signal?: AbortSignal; onProgress?: (share: number) => void },
+): Promise<z.output<T>> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    request.open("PUT", `/api/v1${path}`);
+    request.responseType = "text";
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        options.onProgress?.(event.loaded / event.total);
+      }
+    };
+    request.onerror = () => reject(new UnreachableError(new Error("Upload failed")));
+    request.onabort = () => reject(new DOMException("The upload was cancelled", "AbortError"));
+    request.onload = () => {
+      options.signal?.removeEventListener("abort", abort);
+      let body: unknown = null;
+      try {
+        body = JSON.parse(request.responseText);
+      } catch {
+        body = null;
+      }
+      if (request.status === 401) {
+        markSignedOut();
+        reject(new SignedOutError());
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        const parsed = ErrorBody.safeParse(body);
+        reject(
+          parsed.success
+            ? new ApiError(
+                request.status,
+                parsed.data.error.code,
+                parsed.data.error.message,
+                parsed.data.error.issues ?? [],
+                body,
+              )
+            : new ApiError(
+                request.status,
+                "unknown",
+                `The server answered ${request.status}`,
+                [],
+                body,
+              ),
+        );
+        return;
+      }
+      if (neededSession(path)) markSignedIn();
+      try {
+        resolve(options.schema.parse(body));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    if (options.signal?.aborted) {
+      reject(new DOMException("The upload was cancelled", "AbortError"));
+      return;
+    }
+    options.signal?.addEventListener("abort", abort, { once: true });
+    request.send(file);
+  });
+}

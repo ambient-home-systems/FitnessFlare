@@ -65,6 +65,14 @@ export const keys = {
   readings: (profileId: string, kind: string, to: string) =>
     [profileId, "readings", kind, to] as const,
   categories: (profileId: string) => [profileId, "categories"] as const,
+  /**
+   * T2.19's lists between two days: fasts, mood entries, mindfulness and
+   * sleep sessions. Histories, fetched with a connection; not kept.
+   */
+  checkInList: (profileId: string, what: string, from: string, to: string) =>
+    [profileId, "checkInList", what, from, to] as const,
+  /** Progress photos (T2.19): never kept on the phone (feature spec §28). */
+  photos: (profileId: string) => [profileId, "photos"] as const,
   latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
   usualGoal: (profileId: string, date: string) => [profileId, "usualGoal", date] as const,
   dayGoal: (profileId: string, date: string) => [profileId, "dayGoal", date] as const,

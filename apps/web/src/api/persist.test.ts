@@ -65,6 +65,25 @@ describe("what is kept on the phone", () => {
     expect(keptKey([ID, "somethingNew"])).toBe(false);
   });
 
+  it("never keeps a progress photo, or T2.19's histories (feature spec §28)", async () => {
+    expect(keptKey(keys.photos(ID))).toBe(false);
+    expect(keptKey(keys.checkInList(ID, "fasts", "1900-01-01", "2026-12-01"))).toBe(false);
+    const storage = memoryStorage();
+    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const client = filled();
+    client.setQueryData(keys.photos(ID), {
+      photos: [{ id: "photo-in-memory", assetId: "asset-in-memory" }],
+    });
+    // A day of Check-in names the poses only, never a photo's ID or address.
+    client.setQueryData(keys.checkIn(ID, "2026-12-01"), { photos: ["front"] });
+    await persistQueryClientSave({ queryClient: client, ...options });
+    const saved = storage.getItem(STORAGE_KEY) ?? "";
+    expect(saved).toContain("front");
+    expect(saved).not.toContain("photo-in-memory");
+    expect(saved).not.toContain("asset-in-memory");
+    expect(saved).not.toContain("progress-photos");
+  });
+
   it("saves and reads back only what is kept", async () => {
     const storage = memoryStorage();
     const persister = createPersister(storage, 0);
