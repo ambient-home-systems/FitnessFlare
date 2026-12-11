@@ -401,6 +401,8 @@ Nothing is written before the member has seen what will be. Review shows: how ma
 - **Writing** is the `write` stage, many times: each message writes a few hundred rows in one batch, with IDs that were made when the file was read, so a stage delivered twice writes once. Every row names its job.
 - **Undo.** An import that has finished can be removed whole: every row that names it and has not been changed since. Rows the member has edited are kept and counted.
 
+**As built (T2.12, 11 Dec 2026), mock only.** Importing's screens are drawn from `apps/web/src/pages/data/` at `/mock/import` and the four addresses under it, and the export at `/mock/export`; what each is given is in that folder's `types.ts`, for T2.14 and T2.17 to map a job's `result` to. Two things beyond the feature spec's §31.1 list were drawn: an import being undone is listed as "Undoing" with how far, and a review left seven days shows as Cancelled with that reason. No column of another product is named; the mock files' headers are invented.
+
 ### 8.4 No history import
 
 Dropped on 10 Dec 2026 ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). This section planned a one-time import of each member's history from the old instance's exports, after a survey of one export (T2.1) and a rehearsal on staging (T2.15). The household has no history there worth bringing, and the owner chose to start fresh, so none of it is built.
@@ -425,6 +427,8 @@ This project's own design. The reference product has one; only the idea, that ex
 - **It is tried before it steers anyone** (T2.16). There is no imported history to try it on ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)), and a member who starts fresh gets no estimate for about four weeks, since it needs 20 days that count. So it is tried on invented histories, each made from an expenditure that is known, which a real history never tells: a steady weight, a steady loss, a gain, a change of course halfway, a scale that wanders a kilogram either way, days missed and days half logged. For each, week by week, the estimate is set beside the figure the history was made from, and the owner sees that as a chart before the setting is offered in the app. If it does badly, the constants change or the setting stays out, and the plan says which.
 - **It is looked at again on real days.** Once this app holds eight weeks of the owner's own logging with weights, which is four for a first estimate and four more to judge it by, the same chart is drawn from those days and the outcome recorded here. That is an issue opened at the gate. It does not hold the gate (decision 14).
 - **Cost.** The day view gains one aggregate over 28 days, in its existing batch of reads, through `scope.query()` with its own matrix case.
+
+**As built (T2.12, 11 Dec 2026), mock only.** The setting and the measured switch are drawn in calculation settings at `/mock/calculation/adaptive`, and the breakdown's new lines in `BreakdownLines`, from optional fields of the screens' `Breakdown` (`expenditure`, `measured`) that T2.16 fills. `CalculationScreen` draws neither unless it is given `adaptive`, so nothing reaches the connected page before the trial has been shown to the owner.
 
 ## 10. The gate
 

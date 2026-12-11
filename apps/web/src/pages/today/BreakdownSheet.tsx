@@ -24,6 +24,14 @@ export function heightText(cm: number, unit: HeightUnit): string {
   return strings.today.amount(formatAmount(cm, "cm"), strings.units.cm);
 }
 
+/** A change of weight a week, signed: "−0.5 lb". Stones are said in pounds, as a change is small. */
+export function weightChangeText(kg: number, unit: WeightUnit): string {
+  const shown = unit === "st" ? "lb" : unit;
+  const value = formatAmount(convert(Math.abs(kg), "kg", shown), shown);
+  const sign = kg > 0 ? "+" : kg < 0 ? "−" : "";
+  return `${sign}${strings.today.amount(value, strings.units[shown])}`;
+}
+
 /** One numbered line: its name and result, opening to show how it was worked out. */
 function Step({
   n,
@@ -96,7 +104,16 @@ export function BreakdownLines({
   units: TodayUnits;
 }) {
   const kcal = (n: number) => energyAmount(n, units.energy);
-  const { resting, activity, goal, floor, source } = breakdown;
+  const { resting, activity, goal, floor, source, expenditure, measured } = breakdown;
+  const a = t.adaptive;
+  const formulaText = t.restingDetail(
+    t.formulas[resting.formula],
+    weightText(resting.weightKg, units.weight),
+    resting.heightCm === null ? null : heightText(resting.heightCm, units.height),
+    resting.age,
+  );
+  const signedKcal = (n: number) =>
+    `${n > 0 ? "+" : n < 0 ? "−" : ""}${energyAmount(Math.abs(n), units.energy)}`;
   const calculated = source.kind === "calculated";
   const sourceWords =
     source.kind === "typed"
@@ -127,15 +144,29 @@ export function BreakdownLines({
         </h3>
       ) : null}
       <ol className="[&>li+li]:border-t [&>li+li]:border-rule [&>li]:ml-4">
-        <Step n={++n} name={t.steps.resting} result={kcal(resting.kcal)}>
-          {t.restingDetail(
-            t.formulas[resting.formula],
-            weightText(resting.weightKg, units.weight),
-            resting.heightCm === null ? null : heightText(resting.heightCm, units.height),
-            resting.age,
-          )}
-        </Step>
-        <Step n={++n} name={t.steps.activity} result={kcal(activity.kcal)}>
+        {measured?.kind === "used" ? (
+          <Step
+            n={++n}
+            name={a.measuredOn(strings.today.shortDay(measured.date))}
+            result={kcal(measured.kcal)}
+          >
+            {a.measuredDetail(formulaText, kcal(measured.formulaKcal))}
+          </Step>
+        ) : (
+          <Step n={++n} name={t.steps.resting} result={kcal(resting.kcal)}>
+            {formulaText}
+            {measured?.kind === "ranOut" ? (
+              <span className="mt-1 block">{a.ranOut(strings.today.shortDay(measured.date))}</span>
+            ) : measured?.kind === "none" ? (
+              <span className="mt-1 block">{a.noneYet}</span>
+            ) : null}
+          </Step>
+        )}
+        <Step
+          n={++n}
+          name={expenditure ? a.formulaFigure : t.steps.activity}
+          result={kcal(activity.kcal)}
+        >
           {t.activityDetail(
             t.levels[activity.level],
             new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(
@@ -144,6 +175,28 @@ export function BreakdownLines({
             kcal(resting.kcal),
           )}
         </Step>
+        {expenditure?.kind === "notEnough" ? (
+          <Step n={++n} name={a.notEnough} result={kcal(activity.kcal)}>
+            {a.notEnoughDetail(expenditure.have.days, expenditure.have.weights)}
+          </Step>
+        ) : null}
+        {expenditure?.kind === "estimate" ? (
+          <>
+            <Step n={++n} name={a.estimate} result={kcal(expenditure.estimateKcal)}>
+              {a.estimateDetail(
+                strings.today.shortDay(expenditure.before),
+                expenditure.have.days,
+                kcal(expenditure.meanKcal),
+                weightChangeText(expenditure.kgPerWeek, units.weight),
+                signedKcal(expenditure.trendKcal),
+              )}
+            </Step>
+            <Step n={++n} name={a.used} result={kcal(expenditure.usedKcal)}>
+              {a.usedDetail(percent(expenditure.share * 100))}
+              {expenditure.held ? <span className="mt-1 block">{a.held}</span> : null}
+            </Step>
+          </>
+        ) : null}
         <Step
           n={++n}
           name={t.steps.goal}
