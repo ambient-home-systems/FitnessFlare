@@ -53,6 +53,9 @@ export type ScopeActor = {
 /** The word a route may use for the actor's own profile. */
 export const OWN_PROFILE = "me";
 
+/** D1's limit on the parameters bound to one statement. */
+const MAX_BOUND_PARAMETERS = 100;
+
 /** How long an idempotency key's answer is kept (§3.1). */
 const IDEMPOTENCY_KEY_MS = 24 * 60 * 60 * 1000;
 
@@ -346,6 +349,49 @@ export class Scope {
   }
 
   /**
+   * Inserts many rows into the profile, as `insert()` does each one, in as
+   * few statements as D1's 100 bound parameters a statement allow (T2.14's
+   * importer). Each row takes the client's ID; one already there is left as
+   * it is. Answers one write per statement, for one `write()`, each
+   * answering the rows it made.
+   */
+  insertMany<T extends SQLiteTable>(
+    table: T,
+    rows: readonly Omit<InferInsertModel<T>, ManagedKeys>[],
+    options: { onConflict?: "id" | "any" } = {},
+  ): Write<InferSelectModel<T>[]>[] {
+    const info = this.#check(table, "write");
+    if (rows.length === 0) return [];
+    const now = new Date().toISOString();
+    const full = rows.map((values) => {
+      const given = values as Record<string, unknown>;
+      checkValues(info, given);
+      if (typeof given[info.id.key] !== "string") {
+        throw new Error(`${info.name}: a create takes the client's ID`);
+      }
+      const row: Record<string, unknown> = { ...given, [info.owner.key]: this.profileId };
+      if (info.createdBy) row[info.createdBy.key] = this.profileId;
+      if (info.createdAt) row[info.createdAt.key] = now;
+      if (info.updatedAt) row[info.updatedAt.key] = now;
+      return row;
+    });
+    // Drizzle binds every column of the table for each row, defaults included.
+    const columns = Object.keys(getTableColumns(table)).length;
+    const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMETERS / columns));
+    const writes: Write<InferSelectModel<T>[]>[] = [];
+    for (let i = 0; i < full.length; i += perStatement) {
+      const statement = this.#orm
+        .insert(table as SQLiteTable)
+        // Cast: each row is the caller's values plus the columns set above.
+        .values(full.slice(i, i + perStatement) as never)
+        .onConflictDoNothing(options.onConflict === "any" ? undefined : { target: info.id.column })
+        .returning();
+      writes.push(makeWrite(this, statement));
+    }
+    return writes;
+  }
+
+  /**
    * Changes a row of the profile if it is still at the version the caller
    * read, and moves it to the next version. The answer is the changed row, or
    * nothing when the row is missing, belongs elsewhere or has moved on.
@@ -437,6 +483,30 @@ export class Scope {
   }
 
   /**
+   * Deletes rows of the profile by ID, those that also meet any further
+   * conditions, in one statement: the IDs go in as one JSON parameter.
+   * Answers the IDs deleted. T2.14's undo removes an import's rows this way.
+   */
+  removeMany<T extends SQLiteTable>(
+    table: T,
+    ids: readonly string[],
+    ...where: (SQL | undefined)[]
+  ): Write<{ id: string }[]> {
+    const info = this.#check(table, "write");
+    const statement = this.#orm
+      .delete(table as SQLiteTable)
+      .where(
+        and(
+          sql`${info.id.column} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+          this.#own(info),
+          ...where,
+        ),
+      )
+      .returning({ id: info.id.column });
+    return makeWrite(this, statement);
+  }
+
+  /**
    * The key of the object kept beside a row of a profile table (§9):
    * `<table>/<profile ID>/<row ID>`. Derived, never stored, and always inside
    * this profile, so a scope can reach no other profile's objects.
@@ -507,9 +577,17 @@ export class Scope {
    * stream, never read here. Null when there is none. Throws `Forbidden` if
    * the scope may not read the table.
    */
-  async getObject<T extends SQLiteTable>(table: T, id: string): Promise<R2ObjectBody | null> {
+  async getObject<T extends SQLiteTable>(
+    table: T,
+    id: string,
+    /** Only these bytes of it: the importer reads a file a piece at a time (T2.14). */
+    range?: { readonly offset: number; readonly length: number },
+  ): Promise<R2ObjectBody | null> {
     const info = this.#check(table, "read");
-    return await this.#bucket.get(this.#objectKey(info, id));
+    const key = this.#objectKey(info, id);
+    return await (range === undefined
+      ? this.#bucket.get(key)
+      : this.#bucket.get(key, { range: { offset: range.offset, length: range.length } }));
   }
 
   /**

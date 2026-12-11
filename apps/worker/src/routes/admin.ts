@@ -7,7 +7,10 @@ import {
   type MembersResponse,
   type ProviderSettingsResponse,
   PutProviderSettingsRequest,
+  RenameSavedMappingRequest,
   type ResetLinkResponse,
+  SavedMapping,
+  type SavedMappingsResponse,
   UpdateMemberRequest,
 } from "@fitnessflare/schema";
 import { type Context, Hono } from "hono";
@@ -20,12 +23,15 @@ import {
   adminScope,
   createInvitation,
   deleteOpenInvitation,
+  deleteSavedMapping,
   getMember,
   listMembers,
   listOpenInvitations,
+  listSavedMappings,
   providerSettingsSummary,
   recordPasswordReset,
   saveProviderSettings,
+  saveSavedMapping,
   unenrolledUserId,
   updateMember,
 } from "../data";
@@ -191,5 +197,34 @@ export const adminRoutes = new Hono<AppEnv>()
   })
   .delete("/invitations/:id", async (c) => {
     await deleteOpenInvitation(admin(c), c.req.param("id"));
+    return c.body(null, 204);
+  })
+  // Saved import mappings (T2.14, feature spec §31.3): the install's, made
+  // by the owner or an admin for any member to use. Header pairs and
+  // answers only; the schema has no room for a value from a file.
+  .get("/import-mappings", async (c) => {
+    const body: SavedMappingsResponse = { mappings: await listSavedMappings(admin(c)) };
+    return c.json(body);
+  })
+  .put("/import-mappings/:id", jsonBody(SavedMapping), async (c) => {
+    const mapping = c.req.valid("json");
+    if (mapping.id !== c.req.param("id")) {
+      return c.json(errorBody("id_mismatch", "The ID in the path and the body differ"), 400);
+    }
+    if (!(await saveSavedMapping(admin(c), mapping))) {
+      return c.json(errorBody("too_many", "The install keeps no more saved mappings"), 409);
+    }
+    return c.json({ mapping });
+  })
+  .patch("/import-mappings/:id", jsonBody(RenameSavedMappingRequest), async (c) => {
+    const scope = admin(c);
+    const found = (await listSavedMappings(scope)).find((m) => m.id === c.req.param("id"));
+    if (!found) return notFound(c);
+    const mapping = { ...found, name: c.req.valid("json").name };
+    await saveSavedMapping(scope, mapping);
+    return c.json({ mapping });
+  })
+  .delete("/import-mappings/:id", async (c) => {
+    await deleteSavedMapping(admin(c), c.req.param("id"));
     return c.body(null, 204);
   });

@@ -785,11 +785,18 @@ export const CASES = {
   jobs: {
     async seed(profileId) {
       const id = newId();
+      // An import (T2.14), so the import routes, which read only imports, reach it too.
+      const input = JSON.stringify({
+        fileId: newId(),
+        kind: "weight",
+        fileName: "weights.csv",
+        timeZone: "UTC",
+      });
       await env.DB.prepare(
         `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, result, error_code, error_message, attempts, finished_at, version, created_at, updated_at)
-         VALUES (?, ?, 'export', 'queued', 'write', 'null', '{"cursor":null,"steps":0,"data":null}', NULL, NULL, NULL, 0, NULL, 1, ?, ?)`,
+         VALUES (?, ?, 'import_csv', 'queued', 'scan', ?, '{"cursor":null,"steps":0,"data":null}', NULL, NULL, NULL, 0, NULL, 1, ?, ?)`,
       )
-        .bind(id, profileId, now(), now())
+        .bind(id, profileId, input, now(), now())
         .run();
       return id;
     },

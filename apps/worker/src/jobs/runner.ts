@@ -130,7 +130,12 @@ export type StageAnswer =
       readonly data: unknown;
       readonly writes: readonly Write[];
     }
-  | { readonly kind: "review"; readonly data: unknown; readonly result: unknown }
+  | {
+      readonly kind: "review";
+      readonly data: unknown;
+      readonly result: unknown;
+      readonly writes: readonly Write[];
+    }
   | { readonly kind: "done"; readonly result: unknown; readonly writes: readonly Write[] };
 
 /** The answers a handler gives. */
@@ -148,9 +153,12 @@ export const stage = {
       writes: options.writes ?? [],
     };
   },
-  /** Wait for the member: no message is sent. A route sends the next one with their answer. */
-  review(result: unknown, data: unknown = null): StageAnswer {
-    return { kind: "review", data, result };
+  /**
+   * Wait for the member: no message is sent. A route sends the next one with
+   * their answer. `writes` are the stage's own, as with `next()`.
+   */
+  review(result: unknown, data: unknown = null, writes: readonly Write[] = []): StageAnswer {
+    return { kind: "review", data, result, writes };
   },
   /** The job is done. */
   done(result: unknown, writes: readonly Write[] = []): StageAnswer {
@@ -289,7 +297,7 @@ async function runStage(
             work: { ...run.work, steps },
             result: answer.result,
           };
-  const writes = answer.kind === "review" ? [] : answer.writes;
+  const writes = answer.writes;
   try {
     await scope.write([endStage(scope, job, change), ...writes]);
   } catch (error) {

@@ -1,3 +1,4 @@
+import { SAVED_MAPPINGS_MAX, SavedMapping } from "@fitnessflare/schema";
 import { eq } from "drizzle-orm";
 import { installSettings } from "./schema";
 import { type AdminScope, type SystemScope, systemOrm } from "./system";
@@ -146,4 +147,61 @@ export async function saveProviderSettings(
   }
   const [first, ...rest] = statements;
   if (first) await db.batch([first, ...rest]);
+}
+
+// ---------------------------------------------------------------------------
+// Saved import mappings (T2.14, Phase 2 plan §8.2): the install's, each a
+// row of its own keyed `import_mapping:<id>`. Made, renamed and deleted by
+// the owner or an admin; read by any member, to fill a mapping screen. A
+// mapping holds header pairs and answers, never a value from a file.
+
+const MAPPING_PREFIX = "import_mapping:";
+
+/** The install's saved mappings, by name. One that no longer reads is left out. */
+export async function listSavedMappings(scope: SystemScope | AdminScope): Promise<SavedMapping[]> {
+  const stored = await rows(scope);
+  const out: SavedMapping[] = [];
+  for (const [key, row] of stored) {
+    if (!key.startsWith(MAPPING_PREFIX)) continue;
+    try {
+      const parsed = SavedMapping.safeParse(JSON.parse(row.value));
+      if (parsed.success) out.push(parsed.data);
+    } catch {
+      // Not JSON: not one of ours.
+    }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Saves a mapping under its ID, or replaces the one there. Refuses past
+ * `SAVED_MAPPINGS_MAX`: answers false.
+ */
+export async function saveSavedMapping(scope: AdminScope, mapping: SavedMapping): Promise<boolean> {
+  const db = systemOrm(scope, "write");
+  const existing = await listSavedMappings(scope);
+  if (!existing.some((m) => m.id === mapping.id) && existing.length >= SAVED_MAPPINGS_MAX) {
+    return false;
+  }
+  const now = new Date().toISOString();
+  const value = JSON.stringify(SavedMapping.parse(mapping));
+  await db
+    .insert(installSettings)
+    .values({
+      key: `${MAPPING_PREFIX}${mapping.id}`,
+      value,
+      updatedByMemberId: scope.actorMemberId,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: installSettings.key,
+      set: { value, updatedByMemberId: scope.actorMemberId, updatedAt: now },
+    });
+  return true;
+}
+
+/** Deletes a saved mapping. Deleting one already gone changes nothing. */
+export async function deleteSavedMapping(scope: AdminScope, id: string): Promise<void> {
+  const db = systemOrm(scope, "write");
+  await db.delete(installSettings).where(eq(installSettings.key, `${MAPPING_PREFIX}${id}`));
 }

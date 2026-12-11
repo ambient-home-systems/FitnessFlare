@@ -85,6 +85,9 @@ export class CsvReader {
   private ended = false;
   private records = 0;
   private line = 1;
+  /** Characters taken in so far, a byte order mark included. */
+  private pos = 0;
+  private endOfRecord = 0;
 
   constructor(options: CsvReadOptions = {}) {
     this.delimiter = options.delimiter ?? ",";
@@ -101,17 +104,32 @@ export class CsvReader {
     return this.records;
   }
 
+  /**
+   * How many characters of the text pushed so far, from its very start, end
+   * with the last record handed back: where a reader started afresh would
+   * pick up from (T2.14's importer reads a file a piece at a time). A line
+   * break's LF after a CR may be left over; a new reader skips it as an
+   * empty line.
+   */
+  get recordEnd(): number {
+    return this.endOfRecord;
+  }
+
   push(chunk: string): string[][] {
     if (this.ended) throw new Error("The reader has ended");
     let text = chunk;
     if (this.first && text.length > 0) {
       this.first = false;
-      if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+      if (text.charCodeAt(0) === 0xfeff) {
+        text = text.slice(1);
+        this.pos++;
+      }
     }
     const out: string[][] = [];
     const d = this.delimiter;
     for (let i = 0; i < text.length; i++) {
       const c = text[i] as string;
+      this.pos++;
       if (this.afterCR) {
         this.afterCR = false;
         if (c === "\n") continue;
@@ -180,6 +198,7 @@ export class CsvReader {
     if (this.touched || this.record.length > 0) {
       this.endCell();
       out.push(this.takeRecord());
+      this.endOfRecord = this.pos;
     }
     return out;
   }
@@ -205,6 +224,7 @@ export class CsvReader {
     if (!empty || this.keepEmptyLines) {
       this.endCell();
       out.push(this.takeRecord());
+      this.endOfRecord = this.pos;
     }
     this.state = "start";
     this.line++;

@@ -265,3 +265,29 @@ describe("guardText", () => {
     }
   });
 });
+
+describe("recordEnd", () => {
+  it("says where the last record handed back ends, so a reader can start again there", () => {
+    const text = '﻿a,b\r\n"x\r\ny",2\r\nlast,3';
+    const reader = new CsvReader();
+    const firstTwo = reader.push(text.slice(0, 16));
+    expect(firstTwo).toEqual([
+      ["a", "b"],
+      ["x\r\ny", "2"],
+    ]);
+    // After the CR of the second record: the LF is left for the next reader, which skips it.
+    expect(text.slice(0, reader.recordEnd)).toBe('﻿a,b\r\n"x\r\ny",2\r');
+    const again = new CsvReader();
+    expect([...again.push(text.slice(reader.recordEnd)), ...again.end()]).toEqual([["last", "3"]]);
+  });
+
+  it("counts the last record at the end, and stays put on a record not finished", () => {
+    const reader = new CsvReader();
+    reader.push("a,b\n");
+    expect(reader.recordEnd).toBe(4);
+    reader.push("c,d");
+    expect(reader.recordEnd).toBe(4);
+    reader.end();
+    expect(reader.recordEnd).toBe(7);
+  });
+});

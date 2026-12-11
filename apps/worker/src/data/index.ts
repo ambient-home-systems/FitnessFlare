@@ -21,10 +21,13 @@ export {
   RowMoved,
 } from "./core/errors";
 export {
+  deleteSavedMapping,
+  listSavedMappings,
   type ProviderSettingsSummary,
   providerSettingsSummary,
   readProviderSettings,
   saveProviderSettings,
+  saveSavedMapping,
 } from "./core/install-settings";
 export {
   activeMember,
@@ -148,6 +151,31 @@ export {
   withOwnNutrients,
 } from "./repos/goals";
 export {
+  derivedId,
+  diarySnapshot,
+  existingKeys,
+  IMPORT_TABLES,
+  type ImportContext,
+  importContext,
+  importedCounts,
+  importFileAsset,
+  importFileStream,
+  importRowWrites,
+  importSetupWrites,
+  mealTypeByName,
+  type NewCategory,
+  type NewMealType,
+  type PreparedRow,
+  type PrepareTools,
+  prepareRow,
+  putWorkFile,
+  readImportBytes,
+  readWorkFile,
+  removeImportFiles,
+  UNDO_ROWS,
+  undoImportWrites,
+} from "./repos/imports";
+export {
   cancelJob,
   cancelStaleReviews,
   claimJob,
@@ -160,9 +188,11 @@ export {
   type JobChange,
   type JobRun,
   type JobWork,
+  listJobRuns,
   listJobs,
   loadJobRun,
   type NewJob,
+  resumeJob,
   STALE_REVIEW_MS,
   STUCK_JOB_MS,
 } from "./repos/jobs";

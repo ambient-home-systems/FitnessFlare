@@ -25,6 +25,7 @@ import {
   presetRoutes,
   weeklyPlanRoutes,
 } from "./routes/goals";
+import { importMappingRoutes, importRoutes } from "./routes/imports";
 import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { jobRoutes } from "./routes/jobs";
@@ -86,6 +87,7 @@ export function createApp() {
     .route("/me", meRoutes)
     .route("/admin", adminRoutes)
     .route("/providers", providerRoutes)
+    .route("/import-mappings", importMappingRoutes)
     .route("/profiles/:profileId/water-entries", waterRoutes)
     .route("/profiles/:profileId/water-containers", waterContainerRoutes)
     .route("/profiles/:profileId/goal", goalRoutes)
@@ -106,6 +108,7 @@ export function createApp() {
     .route("/profiles/:profileId/meals", mealRoutes)
     .route("/profiles/:profileId/meal-favorites", mealFavouriteRoutes)
     .route("/profiles/:profileId/jobs", jobRoutes)
+    .route("/profiles/:profileId/imports", importRoutes)
     .route("/profiles/:profileId/measurement-categories", measurementCategoryRoutes)
     .route("/profiles/:profileId/measurements", measurementRoutes)
     .route("/profiles/:profileId/check-in", checkInRoutes)

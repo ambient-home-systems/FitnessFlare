@@ -166,16 +166,18 @@ describe("matchHeader", () => {
 describe("a row that cannot be read", () => {
   it("names the column of a cell that is not a number, or not JSON", () => {
     expect(issuesOf("weight", { date: "2026-11-01", weight_kg: "72,3" })).toEqual([
-      { column: "weight_kg", message: "Not a number" },
+      { column: "weight_kg", message: "Not a number", code: "notNumber" },
     ]);
     expect(issuesOf("mood", { date: "2026-11-01", time: "09:00", tags: "[rested" })).toEqual([
-      { column: "tags", message: "Not JSON" },
+      { column: "tags", message: "Not JSON", code: "notJson" },
     ]);
   });
 
   it("names a required cell left empty, and a date that is not one", () => {
     const issues = issuesOf("water", { date: "2026-02-30", amount_ml: "" });
     expect(issues.map((i) => i.column).sort()).toEqual(["amount_ml", "date"]);
+    expect(issues.find((i) => i.column === "amount_ml")?.code).toBe("missing");
+    expect(issues.find((i) => i.column === "date")?.code).toBe("invalid");
   });
 
   it("needs energy in a diary row, by its column", () => {
@@ -188,7 +190,9 @@ describe("a row that cannot be read", () => {
       energy_kcal: "",
       protein_g: "4",
     });
-    expect(issues).toEqual([{ column: "energy_kcal", message: "Energy is needed" }]);
+    expect(issues).toEqual([
+      { column: "energy_kcal", message: "Energy is needed", code: "missing" },
+    ]);
   });
 
   it("refuses a negative nutrient, and a meal's name without its servings", () => {
@@ -210,22 +214,22 @@ describe("a row that cannot be read", () => {
     const at = { date: "2026-11-01" };
     expect(
       issuesOf("measurements", { ...at, kind: "bloodPressure", value: "76", value2: "118" }),
-    ).toEqual([{ column: "value2", message: "pairOrder" }]);
+    ).toEqual([{ column: "value2", message: "pairOrder", code: "invalid" }]);
     expect(issuesOf("measurements", { ...at, kind: "bloodPressure", value: "118" })).toEqual([
-      { column: "value2", message: "value2Needed" },
+      { column: "value2", message: "value2Needed", code: "missing" },
     ]);
     expect(issuesOf("measurements", { ...at, kind: "waist", value: "34", unit: "in" })).toEqual([
-      { column: "unit", message: "Stored in cm" },
+      { column: "unit", message: "Stored in cm", code: "invalid" },
     ]);
     expect(issuesOf("measurements", { ...at, kind: "waist", value: "3000" })).toEqual([
-      { column: "value", message: "valueOutOfRange" },
+      { column: "value", message: "valueOutOfRange", code: "invalid" },
     ]);
     expect(issuesOf("measurements", { ...at, kind: "steps", value: "10.5" })).toEqual([
-      { column: "value", message: "wholeNumber" },
+      { column: "value", message: "wholeNumber", code: "invalid" },
     ]);
     expect(
       issuesOf("measurements", { ...at, kind: "waist", value: "80", method: "deurenberg" }),
-    ).toEqual([{ column: "method", message: "methodNotTaken" }]);
+    ).toEqual([{ column: "method", message: "methodNotTaken", code: "invalid" }]);
     expect(
       issuesOf("measurements", { ...at, kind: "kneeAngle", value: "80" }).map((i) => i.column),
     ).toEqual(["kind"]);

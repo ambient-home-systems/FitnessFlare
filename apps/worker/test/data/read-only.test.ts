@@ -96,6 +96,9 @@ const WRITERS = [
   "deleteProgressPhoto",
   "makePhotoCopies",
   "sweepUnplacedPhotos",
+  "putWorkFile",
+  "removeImportFiles",
+  "resumeJob",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */
@@ -108,6 +111,8 @@ const SYSTEM_WRITERS = new Set([
   "updateMember",
   "forgetOldIdempotencyKeys",
   "removeObjectsOfFormerMembers",
+  "saveSavedMapping",
+  "deleteSavedMapping",
 ]);
 
 const EXPORTS = new Map<string, unknown>(Object.entries(data));
