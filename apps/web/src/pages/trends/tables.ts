@@ -161,11 +161,12 @@ export function waterTable(days: WaterDay[], ctx: Context): TableModel {
   ]);
 }
 
-export function weightTable(days: WeightDay[], ctx: Context): TableModel {
+export function weightTable(days: WeightDay[], ctx: Context, leadIn: WeightDay[] = []): TableModel {
   const unit = ctx.units.weight === "st" ? "lb" : ctx.units.weight;
   const w = (kg: number) =>
     strings.today.amount(ONE.format(convert(kg, "kg", unit)), strings.units[unit]);
-  const line = smoothed(days, (d) => d.kg);
+  // The six days before the range are in the line, so its first days are a mean of seven too.
+  const line = smoothed([...leadIn, ...days], (d) => d.kg);
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   const first = sorted[0];
   const last = sorted.at(-1);

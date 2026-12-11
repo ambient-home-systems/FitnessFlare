@@ -353,7 +353,7 @@ function pointSlots(ctx: Context) {
 }
 
 export function weightSection(
-  rows: Rows<WeightDay> & { goalKg: number | null },
+  rows: Rows<WeightDay> & { goalKg: number | null; leadIn?: WeightDay[] },
   ctx: Context,
 ): SectionModel | null {
   if (rows.days.length === 0) return null;
@@ -362,7 +362,8 @@ export function weightSection(
   const format = (v: number) => ONE.format(v);
   const withUnit = (v: number) => amount(format(v), strings.units[unit]);
   const { grain, slots } = pointSlots(ctx);
-  const line = smoothed(rows.days, (d) => d.kg);
+  // The six days before the range are in the line, so its first days are a mean of seven too.
+  const line = smoothed([...(rows.leadIn ?? []), ...rows.days], (d) => d.kg);
   const values = slotMeans(rows.days, slots, (d) => shown(d.kg));
   const smooth = slotMeans(rows.days, slots, (d) => shown(line.get(d.date) as number));
   const sorted = [...rows.days].sort((a, b) => a.date.localeCompare(b.date));
@@ -505,18 +506,20 @@ export function measureSection(
         number: pairText(latest.systolic, latest.diastolic),
         unit,
         words: t.latestOn(strings.formatDay(latest.date)),
-        more: !ctx.compare
-          ? null
-          : beforeLatest
-            ? t.compareLine(
-                pairText(beforeLatest.systolic, beforeLatest.diastolic),
-                beforeWords(ctx),
-                strings.checkIn.pair(
-                  signed(latest.systolic - beforeLatest.systolic, (v) => WHOLE.format(v)),
-                  signed(latest.diastolic - beforeLatest.diastolic, (v) => WHOLE.format(v)),
-                ),
-              )
-            : t.compareNothing(beforeWords(ctx)),
+        // No rows before yet (still on their way) is no comparison line, as for the others.
+        more:
+          !ctx.compare || data.before === null
+            ? null
+            : beforeLatest
+              ? t.compareLine(
+                  pairText(beforeLatest.systolic, beforeLatest.diastolic),
+                  beforeWords(ctx),
+                  strings.checkIn.pair(
+                    signed(latest.systolic - beforeLatest.systolic, (v) => WHOLE.format(v)),
+                    signed(latest.diastolic - beforeLatest.diastolic, (v) => WHOLE.format(v)),
+                  ),
+                )
+              : t.compareNothing(beforeWords(ctx)),
       },
       readout: (i) => {
         const slot = slots[i] as Slot;

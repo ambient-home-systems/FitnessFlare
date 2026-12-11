@@ -5,8 +5,8 @@ import type { NutrientSetting } from "../today/types";
 
 /*
  * What Trends is given (feature spec §30; the Phase 2 plan's §7). T2.11
- * draws it from these shapes and fixtures; the task that connects it fills
- * them from `GET /trends/:section`, a row a day. Every value is in its stored
+ * draws it from these shapes and fixtures; T2.20 fills them from
+ * `GET /trends/:section`, a row a day (`fromServer.ts`). Every value is in its stored
  * unit and converted only where it is shown. A day with nothing logged has
  * no row: it is a gap, never a zero (§30.2).
  */
@@ -102,8 +102,11 @@ export type TrendSections = {
   energy: Loadable<Rows<EnergyDay>>;
   nutrients: Loadable<Rows<NutrientDay>>;
   water: Loadable<Rows<WaterDay>>;
-  /** With the goal weight, in kilograms, where one is set. */
-  weight: Loadable<Rows<WeightDay> & { goalKg: number | null }>;
+  /**
+   * With the goal weight, in kilograms, where one is set, and the weights of
+   * the six days before the range, which the smoothed line reads too (T2.8).
+   */
+  weight: Loadable<Rows<WeightDay> & { goalKg: number | null; leadIn?: WeightDay[] }>;
   measurements: Loadable<{ rows: MeasureRows; before: MeasureRows | null }>;
   sleep: Loadable<Rows<SleepDay>>;
   mood: Loadable<Rows<MoodDay>>;

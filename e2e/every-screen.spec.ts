@@ -181,6 +181,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/more/check-in?view=fasting",
       "/more/check-in/categories",
       "/more/check-in/mood-tags",
+      // Trends and two of its tables (T2.20), on the day logged above.
+      "/trends",
+      "/trends?range=7&compare=1",
+      "/trends/energy",
+      "/trends/weight",
     ]) {
       await visit(path);
     }

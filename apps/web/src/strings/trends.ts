@@ -182,6 +182,7 @@ export const trendsStrings = {
     download: "Download CSV",
     downloadLine: "The file holds exact values in grams, millilitres and kilocalories.",
     downloadOffline: "Downloading needs a connection.",
+    downloadFailed: "The file did not download. Check the connection and try again.",
     downloading: "Preparing the file…",
     failed: { title: "The table did not load", body: "Check the connection and try again." },
     loading: "Loading the table…",
