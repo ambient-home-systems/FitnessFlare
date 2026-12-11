@@ -15,6 +15,7 @@ import { useSettings } from "../../api/today";
 import { strings } from "../../strings";
 import type { Target } from "../../ui/AppLink";
 import { phoneTimeZone } from "../today/useToday";
+import { DAY_SHEET_KINDS, type DaySheet, DaySheets } from "./DaySheets";
 import { EstimateSheet } from "./EstimateSheet";
 import { localOf, measurementName } from "./format";
 import {
@@ -37,13 +38,18 @@ import { type SheetStatus, WeightSheet } from "./WeightSheet";
 
 const c = strings.checkIn;
 
-/** The Check-in sheet open, and the day it is for. */
-export type CheckInSheet =
+/** The sheets of weight, measurements and vitals (T2.18). */
+type MeasureSheet =
   | { kind: "weight"; date: LocalDate }
   | { kind: "measurements"; date: LocalDate; estimate?: { value: number; method: EstimateMethod } }
   | { kind: "estimate"; date: LocalDate }
   | { kind: "vitals"; date: LocalDate }
   | { kind: "vital"; date: LocalDate; vital: Vital; readingId?: string };
+
+/** The Check-in sheet open, and the day it is for: T2.18's, or T2.19's (`DaySheet`). */
+export type CheckInSheet = MeasureSheet | DaySheet;
+
+const isDaySheet = (sheet: CheckInSheet): sheet is DaySheet => DAY_SHEET_KINDS.has(sheet.kind);
 
 /** What a delete offers to put back for five seconds (§18.1), and how. */
 export type CheckInUndo = { message: string; run: () => Promise<unknown> };
@@ -64,6 +70,24 @@ function nowTime(): string {
 
 const conflicted = (error: unknown) => error instanceof ApiError && error.status === 409;
 
+type SheetProps<S> = {
+  profileId: string;
+  sheet: S;
+  today: LocalDate;
+  online: boolean;
+  /** Asks again for the member's answers after a write. */
+  refresh: () => Promise<unknown>;
+  onSheet: (next: CheckInSheet | null) => void;
+  onUndo: (undo: CheckInUndo) => void;
+};
+
+/** Check-in's sheets on real data: T2.18's here, T2.19's in `DaySheets`. */
+export function CheckInSheets(props: SheetProps<CheckInSheet>) {
+  const { sheet } = props;
+  if (isDaySheet(sheet)) return <DaySheets {...props} sheet={sheet} />;
+  return <MeasureSheets {...props} sheet={sheet} />;
+}
+
 /**
  * Check-in's sheets on real data (T2.18): weight, measurements with the
  * body fat estimate, and vitals with a reading. Each reads the day it is
@@ -72,7 +96,7 @@ const conflicted = (error: unknown) => error instanceof ApiError && error.status
  * histories follow. A delete closes the sheet and offers Undo, which sends
  * the same row again with its own ID.
  */
-export function CheckInSheets({
+function MeasureSheets({
   profileId,
   sheet,
   today,
@@ -80,16 +104,7 @@ export function CheckInSheets({
   refresh,
   onSheet,
   onUndo,
-}: {
-  profileId: string;
-  sheet: CheckInSheet;
-  today: LocalDate;
-  online: boolean;
-  /** Asks again for the member's answers after a write. */
-  refresh: () => Promise<unknown>;
-  onSheet: (next: CheckInSheet | null) => void;
-  onUndo: (undo: CheckInUndo) => void;
-}) {
+}: SheetProps<MeasureSheet>) {
   const date = sheet.date;
   const day = useCheckInDay(profileId, date);
   const settings = useSettings(profileId);
@@ -283,7 +298,7 @@ export function CheckInSheets({
   }
 
   const reading = sheet.readingId ? readings.find((r) => r.id === sheet.readingId) : undefined;
-  const back: CheckInSheet = { kind: "vitals", date };
+  const back: MeasureSheet = { kind: "vitals", date };
   return (
     <VitalReadingSheet
       key={`${sheet.vital}-${reading?.id ?? "new"}-${reading?.version ?? 0}`}

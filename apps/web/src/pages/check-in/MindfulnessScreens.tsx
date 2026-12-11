@@ -145,7 +145,8 @@ function SessionForm({
 function SessionRow({ session, onOpen }: { session: MindfulSession; onOpen: () => void }) {
   return (
     <li>
-      <button type="button" aria-label={t.open(session.time)} onClick={onOpen} className={OPEN_ROW}>
+      <button type="button" onClick={onOpen} className={OPEN_ROW}>
+        <span className="sr-only">{t.open(session.time)}</span>
         <span className="w-14 flex-none self-start pt-px text-subhead text-ink-secondary tabular-nums">
           {session.time}
         </span>

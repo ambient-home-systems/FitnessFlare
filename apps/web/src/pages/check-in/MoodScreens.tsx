@@ -126,7 +126,8 @@ function entryWords(entry: MoodEntry): string[] {
 function EntryRow({ entry, onOpen }: { entry: MoodEntry; onOpen: () => void }) {
   return (
     <li>
-      <button type="button" aria-label={t.open(entry.time)} onClick={onOpen} className={OPEN_ROW}>
+      <button type="button" onClick={onOpen} className={OPEN_ROW}>
+        <span className="sr-only">{t.open(entry.time)}</span>
         <span className="w-14 flex-none self-start pt-px text-subhead text-ink-secondary tabular-nums">
           {entry.time}
         </span>

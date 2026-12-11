@@ -685,10 +685,10 @@ export function FastHistoryScreen({
                 <li key={fast.id}>
                   <button
                     type="button"
-                    aria-label={t.openFast(strings.today.longDay(day))}
                     onClick={() => onOpen(fast.id)}
                     className="transition-ff flex min-h-touch w-full items-center gap-3 py-2 text-left hover:bg-surface-sunk"
                   >
+                    <span className="sr-only">{t.openFast(strings.today.longDay(day))}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-body">{strings.today.shortDay(day)}</span>
                       {fast.endedAt === null ? (

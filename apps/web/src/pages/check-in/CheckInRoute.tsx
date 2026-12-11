@@ -1,8 +1,11 @@
 import { useParams, useSearch } from "@tanstack/react-router";
-import { CategoriesPage, WhatToShowPage } from "./CheckInSettingsPages";
+import { CategoriesPage, MoodTagsPage, WhatToShowPage } from "./CheckInSettingsPages";
+import { FastingPage, MindfulHistoryPage, MoodHistoryPage, SleepPage, TimerPage } from "./DayPages";
 import { MeasurementHistoryPage, VitalHistoryPage, WeightHistoryPage } from "./HistoryPage";
 
-// The routes' components (T2.18): each reads what the route has already checked.
+import { ComparePage, PhotosPage } from "./PhotoPages";
+
+// The routes' components (T2.18, T2.19): each reads what the route has already checked.
 
 export function WeightHistoryRoute() {
   return <WeightHistoryPage />;
@@ -25,4 +28,39 @@ export function WhatToShowRoute() {
 
 export function CategoriesRoute() {
   return <CategoriesPage />;
+}
+
+export function MoodTagsRoute() {
+  return <MoodTagsPage />;
+}
+
+export function FastingRoute() {
+  const { fast } = useSearch({ from: "/check-in/fasting" });
+  return <FastingPage fastId={fast} />;
+}
+
+export function MoodRoute() {
+  return <MoodHistoryPage />;
+}
+
+export function MindfulnessRoute() {
+  return <MindfulHistoryPage />;
+}
+
+export function TimerRoute() {
+  return <TimerPage />;
+}
+
+export function SleepRoute() {
+  const { night } = useSearch({ from: "/check-in/sleep" });
+  return <SleepPage nightId={night} />;
+}
+
+export function PhotosRoute() {
+  const { day } = useSearch({ from: "/check-in/photos" });
+  return <PhotosPage key={day ?? "all"} day={day} />;
+}
+
+export function CompareRoute() {
+  return <ComparePage />;
 }

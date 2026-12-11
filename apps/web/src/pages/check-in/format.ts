@@ -297,7 +297,9 @@ export function rowValue(day: CheckInDay, thing: CheckInThing): string | null {
       return day.fasting.started.map((fast) => duration(fastMinutes(fast, day.now))).join(", ");
     }
     case "mood": {
-      if (day.mood.latest === null) return null;
+      if (day.mood.count === 0) return null;
+      // Entries with no mood (only energy, tags or a note) are counted.
+      if (day.mood.latest === null) return t.card.entries(day.mood.count);
       const word = t.moods[day.mood.latest] ?? "";
       return day.mood.count > 1 ? t.card.moodCount(word, day.mood.count) : word;
     }

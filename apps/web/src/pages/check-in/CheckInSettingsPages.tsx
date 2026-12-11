@@ -27,6 +27,7 @@ import {
   under18On,
   withCheckIn,
 } from "./fromServer";
+import { MoodTagsScreen } from "./MoodScreens";
 
 const c = strings.checkIn;
 
@@ -34,9 +35,6 @@ const c = strings.checkIn;
 const whatToShow = (view?: Exclude<SettingsView, "main">): Target =>
   view ? { to: "/more/check-in", search: { view } } : { to: "/more/check-in" };
 const CATEGORIES: Target = { to: "/more/check-in/categories" };
-
-/** The views this release offers: fasting's opens with T2.19. */
-export type OfferedView = "measurements" | "vitals";
 
 const TITLES: Record<SettingsView, string> = {
   main: c.settings.whatToShow,
@@ -110,7 +108,7 @@ function WhatToShowContent({ me, view }: { me: MeResponse; view: SettingsView })
       offline={!online}
       offered={CONNECTED_THINGS}
       links={{
-        open: (next) => whatToShow(next === "fasting" ? undefined : next),
+        open: (next) => whatToShow(next),
         categories: CATEGORIES,
       }}
       onSave={(chosen) =>
@@ -237,6 +235,45 @@ export function CategoriesPage() {
       back={{ label: strings.more.title, target: { to: "/more" } }}
     >
       {(me) => <CategoriesContent key={me.member.id} me={me} />}
+    </SignedInFrame>
+  );
+}
+
+function MoodTagsContent({ me }: { me: MeResponse }) {
+  const profileId = me.member.id;
+  const online = useOnline();
+  const settings = useSettings(profileId);
+  const save = useSave(profileId);
+  const waiting = waitFor([settings]);
+  if (waiting || !settings.data) return waiting;
+  const { settings: current, version } = settings.data;
+  return (
+    <MoodTagsScreen
+      key={save.round}
+      tags={current.checkIn.moodTags}
+      status={save.status === "saved" ? "ready" : save.status}
+      offline={!online}
+      onSave={(tags) =>
+        void save.run(() =>
+          putSettings(profileId, {
+            version,
+            settings: { ...current, checkIn: { ...current.checkIn, moodTags: tags } },
+          }),
+        )
+      }
+    />
+  );
+}
+
+/** Mood tags, under More (feature spec §29.3): the member's own list. Entries keep their words. */
+export function MoodTagsPage() {
+  return (
+    <SignedInFrame
+      place="more"
+      title={c.settings.moodTags}
+      back={{ label: strings.more.title, target: { to: "/more" } }}
+    >
+      {(me) => <MoodTagsContent key={me.member.id} me={me} />}
     </SignedInFrame>
   );
 }

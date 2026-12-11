@@ -10,11 +10,17 @@ import {
   type Measurement,
   type MeasurementCategory,
   type Profile,
+  type Fast as ServerFast,
+  type MindfulSession as ServerMindful,
+  type MoodEntry as ServerMood,
+  type ProgressPhoto as ServerPhoto,
+  type SleepSession as ServerSleep,
   type WeightEntry as ServerWeight,
   type Settings,
   SHEET_MEASUREMENT_KINDS,
   VITAL_KINDS,
 } from "@fitnessflare/schema";
+import { localOf } from "./format";
 import {
   BUILT_IN_MEASUREMENTS,
   type BuiltInMeasurement,
@@ -26,9 +32,16 @@ import {
   type EstimateInputs,
   type EstimateMethod,
   type EstimateResults,
+  type Fast,
+  type FastSummary,
   type MeasurementField,
   type MeasurementKind,
+  type MindfulSession,
+  type MoodEntry,
+  type MoodLevel,
+  type Photo,
   type Reading,
+  type SleepSession,
   VITALS,
   type Vital,
   type VitalReading,
@@ -42,11 +55,19 @@ import {
  */
 
 /**
- * The things this release connects. Fasting, mood, mindfulness, sleep and
- * photos are connected by T2.19; until then they are neither listed in What
- * to show nor drawn on the card, so no row opens a screen that is not there.
+ * The things the app connects: all eight since T2.19 connected fasting,
+ * mood, mindfulness, sleep and photos.
  */
-export const CONNECTED_THINGS: readonly CheckInThing[] = ["weight", "measurements", "vitals"];
+export const CONNECTED_THINGS: readonly CheckInThing[] = [
+  "weight",
+  "measurements",
+  "vitals",
+  "fasting",
+  "mood",
+  "mindfulness",
+  "sleep",
+  "photos",
+];
 
 const ESTIMATE_METHODS: Record<EstimateMethod, BodyFatMethod> = {
   tape: "hodgdonBeckett",
@@ -233,12 +254,111 @@ export function checkInDay(input: {
       on: vitalsOn(answer, choices.vitals),
       readings: answer.measurements.filter((m) => isVital(m.kind)).map(toVital),
     },
-    // T2.19 connects these; until then the card shows nothing of them.
-    fasting: { open: null, started: [] },
-    mood: { latest: null, count: 0 },
-    mindfulness: { minutes: 0 },
-    sleep: { minutes: 0, count: 0 },
-    photos: { count: 0 },
+    fasting: {
+      open: answer.openFast ? fastSummary(answer.openFast) : null,
+      started: answer.fasts.map(fastSummary),
+    },
+    mood: { latest: latestMood(answer.mood), count: answer.mood.length },
+    mindfulness: { minutes: answer.mindfulness.reduce((sum, s) => sum + s.minutes, 0) },
+    sleep: {
+      minutes: answer.sleep.reduce(
+        (sum, s) => sum + Math.max(0, minutesBetween(s.startedAt, s.endedAt)),
+        0,
+      ),
+      count: answer.sleep.length,
+    },
+    photos: { count: answer.photos.length },
+  };
+}
+
+// T2.19: fasting, mood, mindfulness, sleep and photos.
+
+const minutesBetween = (from: string, to: string) =>
+  Math.floor((Date.parse(to) - Date.parse(from)) / 60_000);
+
+function fastSummary(fast: ServerFast): FastSummary {
+  return { startedAt: fast.startedAt, endedAt: fast.endedAt, targetHours: fast.targetHours };
+}
+
+export function toFast(fast: ServerFast): Fast {
+  return { ...fastSummary(fast), id: fast.id, version: fast.version, note: fast.note };
+}
+
+/** The mood word Today's row shows: the latest entry's that has a mood (§20.1). */
+function latestMood(entries: ServerMood[]): MoodLevel | null {
+  const sorted = [...entries].sort((a, b) => a.localTime.localeCompare(b.localTime));
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const mood = sorted[i]?.mood;
+    if (mood != null) return mood as MoodLevel;
+  }
+  return null;
+}
+
+export function toMood(entry: ServerMood): MoodEntry {
+  return {
+    id: entry.id,
+    version: entry.version,
+    date: entry.localDate,
+    time: entry.localTime,
+    mood: entry.mood as MoodLevel | null,
+    energy: entry.energy as MoodLevel | null,
+    tags: entry.tags,
+    note: entry.note,
+  };
+}
+
+export function toMindful(session: ServerMindful): MindfulSession {
+  return {
+    id: session.id,
+    version: session.version,
+    date: session.localDate,
+    time: session.localTime,
+    minutes: session.minutes,
+    kind: session.kind,
+    note: session.note,
+  };
+}
+
+export function toSleep(session: ServerSleep): SleepSession {
+  return {
+    id: session.id,
+    version: session.version,
+    date: session.localDate,
+    bedAt: session.startedAt,
+    wakeAt: session.endedAt,
+    note: session.note,
+    stages: session.stages && session.stages.length > 0 ? session.stages : null,
+  };
+}
+
+/** A photo's shape when the install made no display copy: the 3 by 4 of the places. */
+const NO_COPY_SIZE = { width: 1536, height: 2048 };
+
+/** A photo as the screens draw it: its display copy's address, or its thumbnail's in a list. */
+export function toPhoto(photo: ServerPhoto, src: string): Photo {
+  return {
+    id: photo.id,
+    date: photo.localDate,
+    pose: photo.pose,
+    src,
+    width: photo.width ?? NO_COPY_SIZE.width,
+    height: photo.height ?? NO_COPY_SIZE.height,
+  };
+}
+
+/**
+ * The bedtime and wake time a new sleep session begins at (§27): those of
+ * the member's last session, as local times, or 23:00 and 07:00.
+ */
+export function usualSleep(
+  sessions: SleepSession[],
+  timeZone: string,
+): { bed: string; wake: string } {
+  const last = [...sessions].sort((a, b) => b.wakeAt.localeCompare(a.wakeAt))[0];
+  if (!last) return { bed: "23:00", wake: "07:00" };
+  return {
+    bed: localOf(last.bedAt, timeZone).slice(11),
+    wake: localOf(last.wakeAt, timeZone).slice(11),
   };
 }
 

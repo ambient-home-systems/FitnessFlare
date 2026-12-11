@@ -139,3 +139,164 @@ test("a member checks in from Today and corrects an earlier weight", async ({
   await expect(page.getByRole("button", { name: /181 lb/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /182 lb/ })).toHaveCount(0);
 });
+
+/** A small JPEG drawn by the browser itself: invented, with nothing of a camera in it. */
+async function drawnJpeg(page: import("@playwright/test").Page, shade: string): Promise<Buffer> {
+  const bytes = await page.evaluate(async (fill) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 300;
+    canvas.height = 400;
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.fillStyle = fill;
+      context.fillRect(0, 0, 300, 400);
+    }
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.8));
+    return blob ? [...new Uint8Array(await blob.arrayBuffer())] : [];
+  }, shade);
+  return Buffer.from(bytes);
+}
+
+// T2.19: a fast started last night and ended this morning; mood,
+// mindfulness and sleep logged from Today; photos on two days, compared;
+// nothing of a photo in the phone's saved copy. A fast left overnight on a
+// real phone, and a photo taken on an iPhone, are the owner's checks.
+test("a member fasts, logs mood, mindfulness and sleep, and compares photos", async ({
+  page,
+  baseURL,
+  browserName,
+  clientAddress,
+}) => {
+  const rae = {
+    name: "Rae",
+    email: newAddress("rae", browserName),
+    password: "a long password for rae",
+  };
+  await acceptInvitation(page, await invite(baseURL ?? "", rae.email, clientAddress), rae);
+  const api = await signedInApi(baseURL ?? "", rae, clientAddress);
+  const me = (await (await api.get("/api/v1/me")).json()) as { member: { id: string } };
+  const base = `/api/v1/profiles/${me.member.id}`;
+  const made = await api.put(`${base}/profile`, {
+    data: {
+      id: uuidv7(),
+      effectiveFrom: dayBefore(0),
+      birthDate: "1990-06-01",
+      sex: "female",
+      heightCm: 168,
+      goalWeightKg: null,
+    },
+  });
+  expect(made.status(), await made.text()).toBeLessThan(300);
+  // Everything T2.19 connects, turned on in What to show.
+  const current = (await (await api.get(`${base}/settings`)).json()) as {
+    settings: { checkIn: Record<string, unknown> };
+    version: number;
+  };
+  const put = await api.put(`${base}/settings`, {
+    data: {
+      version: current.version,
+      settings: {
+        ...current.settings,
+        checkIn: {
+          ...current.settings.checkIn,
+          on: ["fasting", "mood", "mindfulness", "sleep", "photos"],
+        },
+      },
+    },
+  });
+  expect(put.status(), await put.text()).toBeLessThan(300);
+
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Check-in" }) });
+  const yesterday = dayBefore(1);
+  const today = dayBefore(0);
+
+  // A fast started at 20:00 last night, counting on Today, then ended now.
+  await page.goto("/today");
+  await expectToday(page);
+  await card.getByRole("button", { name: /Start a fast/ }).click();
+  await page.getByRole("radio", { name: "Earlier" }).check({ force: true });
+  await page.getByLabel("Start time").fill(`${yesterday}T20:00`);
+  expect(await blocking(page), "Starting a fast").toEqual([]);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const fastRow = card.getByRole("button", { name: / of 16 h/ });
+  await expect(fastRow).toBeVisible();
+  await fastRow.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fasting" })).toBeVisible();
+  expect(await blocking(page), "A fast under way").toEqual([]);
+  await page.getByRole("button", { name: "End fast" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End fast" }).click();
+  await expect(page.getByText(/^Ended /)).toBeVisible();
+  await page.goto("/check-in/fasting");
+  await expect(page.getByRole("heading", { level: 1, name: "All fasts" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Open the fast that started/ })).toHaveCount(1);
+  expect(await blocking(page), "Every fast").toEqual([]);
+
+  // A mood with a tag, a typed mindfulness session, and a night.
+  await page.goto("/today");
+  await card.getByRole("button", { name: /Add mood/ }).click();
+  await page.getByRole("button", { name: "4 Good" }).click();
+  await page.getByRole("button", { name: "Family", exact: true }).click();
+  expect(await blocking(page), "The mood sheet").toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("Good", { exact: true })).toBeVisible();
+
+  await card.getByRole("button", { name: /Add mindfulness/ }).click();
+  await page.getByLabel("Minutes").fill("12");
+  await page.getByLabel("Started at").fill("00:00");
+  expect(await blocking(page), "The mindfulness sheet").toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("12 min", { exact: true })).toBeVisible();
+
+  await card.getByRole("button", { name: /Add sleep/ }).click();
+  await page.getByLabel("Bedtime").fill(`${yesterday}T22:30`);
+  await page.getByLabel("Wake time").fill(`${today}T00:00`);
+  expect(await blocking(page), "The sleep sheet").toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("1 h 30 min", { exact: true })).toBeVisible();
+
+  // The timer, before it starts, and Mood tags under More.
+  await page.goto("/check-in/mindfulness/timer");
+  await expect(page.getByRole("heading", { level: 1, name: "Timer" })).toBeVisible();
+  expect(await blocking(page), "The timer").toEqual([]);
+  await page.goto("/more/check-in/mood-tags");
+  await expect(page.getByRole("heading", { level: 1, name: "Mood tags" })).toBeVisible();
+  expect(await blocking(page), "Mood tags").toEqual([]);
+
+  // A front photo yesterday and today, then the two compared.
+  for (const [day, shade] of [
+    [yesterday, "#8a8a8a"],
+    [today, "#5a5a5a"],
+  ] as const) {
+    await page.goto(`/check-in/photos?day=${day}`);
+    await page.getByLabel("Add a front photo").setInputFiles({
+      name: "front.jpg",
+      mimeType: "image/jpeg",
+      buffer: await drawnJpeg(page, shade),
+    });
+    await expect(page.getByRole("button", { name: "Open the front photo" })).toBeVisible();
+  }
+  expect(await blocking(page), "A day's photos").toEqual([]);
+  await page.goto("/check-in/photos/compare");
+  await expect(page.getByRole("heading", { level: 1, name: "Compare" })).toBeVisible();
+  await expect(page.locator("figure img")).toHaveCount(2);
+  expect(await blocking(page), "Comparing").toEqual([]);
+
+  // Today's row says how many poses; the phone's saved copy holds no photo.
+  await page.goto("/today");
+  await expect(card.getByText("1 of 3", { exact: true })).toBeVisible();
+  const photos = (await (await api.get(`${base}/progress-photos`)).json()) as {
+    photos: { id: string; assetId: string }[];
+  };
+  expect(photos.photos).toHaveLength(2);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("fitnessflare:cache") ?? ""))
+    .toContain('"photos":["front"]');
+  const saved = await page.evaluate(() => localStorage.getItem("fitnessflare:cache") ?? "");
+  for (const photo of photos.photos) {
+    expect(saved).not.toContain(photo.id);
+    expect(saved).not.toContain(photo.assetId);
+  }
+  expect(saved).not.toContain("progress-photos");
+});

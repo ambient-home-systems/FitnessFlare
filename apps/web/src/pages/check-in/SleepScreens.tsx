@@ -96,7 +96,8 @@ function SessionRow({
   const to = timeIn(session.wakeAt, timeZone);
   return (
     <li>
-      <button type="button" aria-label={t.open(from, to)} onClick={onOpen} className={OPEN_ROW}>
+      <button type="button" onClick={onOpen} className={OPEN_ROW}>
+        <span className="sr-only">{t.open(from, to)}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-body">{t.session(from, to)}</span>
           {session.stages ? <RowNote>{t.withStages}</RowNote> : null}

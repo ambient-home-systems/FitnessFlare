@@ -337,6 +337,7 @@ export const checkInStrings = {
     andMore: (more: number) => `and ${more} more`,
     fastOf: (gone: string, target: string) => `${gone} of ${target}`,
     moodCount: (word: string, count: number) => `${word} · ${count} entries`,
+    entries: (count: number) => (count === 1 ? "1 entry" : `${count} entries`),
     sleepCount: (total: string, count: number) => `${total} · ${count} sessions`,
     photosOf: (count: number) => `${count} of 3`,
     setUp: "Set up Check-in",

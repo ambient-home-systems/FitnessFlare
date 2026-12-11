@@ -227,11 +227,67 @@ const vitalHistoryRoute = createRoute({
   path: "/check-in/vitals/$kind",
   component: onDemand(checkInFile, "VitalHistoryRoute"),
 });
+// T2.19: fasting, mood, mindfulness, sleep and photos. A fast, a night and
+// a day's photos are opened on their list's address, with a search value.
+const idSearch =
+  <K extends string>(name: K) =>
+  (raw: Record<string, unknown>): Partial<Record<K, string>> =>
+    typeof raw[name] === "string" && raw[name] !== ""
+      ? ({ [name]: raw[name] } as Partial<Record<K, string>>)
+      : {};
+const fastingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/fasting",
+  validateSearch: idSearch("fast"),
+  component: onDemand(checkInFile, "FastingRoute"),
+});
+const moodRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/mood",
+  component: onDemand(checkInFile, "MoodRoute"),
+});
+const mindfulnessRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/mindfulness",
+  component: onDemand(checkInFile, "MindfulnessRoute"),
+});
+const timerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/mindfulness/timer",
+  component: onDemand(checkInFile, "TimerRoute"),
+});
+const sleepRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/sleep",
+  validateSearch: idSearch("night"),
+  component: onDemand(checkInFile, "SleepRoute"),
+});
+const photosRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/photos",
+  validateSearch: (raw: Record<string, unknown>): { day?: string } =>
+    typeof raw.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.day) ? { day: raw.day } : {},
+  component: onDemand(checkInFile, "PhotosRoute"),
+});
+const compareRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/check-in/photos/compare",
+  component: onDemand(checkInFile, "CompareRoute"),
+});
+const moodTagsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/check-in/mood-tags",
+  component: onDemand(checkInFile, "MoodTagsRoute"),
+});
 const whatToShowRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/check-in",
-  validateSearch: (raw: Record<string, unknown>): { view?: "measurements" | "vitals" } =>
-    raw.view === "measurements" || raw.view === "vitals" ? { view: raw.view } : {},
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { view?: "measurements" | "vitals" | "fasting" } =>
+    raw.view === "measurements" || raw.view === "vitals" || raw.view === "fasting"
+      ? { view: raw.view }
+      : {},
   component: onDemand(checkInFile, "WhatToShowRoute"),
 });
 const categoriesRoute = createRoute({
@@ -639,6 +695,14 @@ const routeTree = rootRoute.addChildren([
   vitalHistoryRoute,
   whatToShowRoute,
   categoriesRoute,
+  fastingRoute,
+  moodRoute,
+  mindfulnessRoute,
+  timerRoute,
+  sleepRoute,
+  photosRoute,
+  compareRoute,
+  moodTagsRoute,
   passkeysRoute,
   authenticatorRoute,
   passwordResetsRoute,
