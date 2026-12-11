@@ -358,13 +358,13 @@ export function MockImportJob() {
             date === MOCK_TODAY
               ? { to: "/mock/today" }
               : { to: "/mock/today", search: { scene: "past" } },
-          again: { to: "/mock/import/review" },
           imports: { to: IMPORTS_PATH },
         }}
         onStop={() => go("stopping")}
         onAsk={(asking) => go(asking ? "undo-asking" : "done")}
         onUndo={() => go("undoing")}
         onRetry={() => go("importing")}
+        onAgain={NOTHING}
       />
       <MockControls screen="importJob" scene={scene} path={path} />
     </Screen>

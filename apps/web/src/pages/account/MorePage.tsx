@@ -55,6 +55,8 @@ export function MorePage() {
               categories: { to: "/more/check-in/categories" },
               moodTags: { to: "/more/check-in/mood-tags" },
             },
+            // Your data (T2.21): importing. The export comes with its job (T2.17).
+            yourData: { import: { to: "/more/import" } },
             // The household is for the owner and admins (T0.17).
             ...(me.member.role === "member"
               ? {}

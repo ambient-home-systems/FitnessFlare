@@ -73,6 +73,11 @@ export const keys = {
     [profileId, "checkInList", what, from, to] as const,
   /** Progress photos (T2.19): never kept on the phone (feature spec §28). */
   photos: (profileId: string) => [profileId, "photos"] as const,
+  /** Importing (T2.21): the member's imports and one import. Never kept: importing needs a connection. */
+  imports: (profileId: string) => [profileId, "imports"] as const,
+  import: (profileId: string, id: string) => [profileId, "import", id] as const,
+  /** The household's saved mappings, read by any member and kept under their ID like the rest. */
+  savedMappings: (profileId: string) => [profileId, "savedMappings"] as const,
   latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
   usualGoal: (profileId: string, date: string) => [profileId, "usualGoal", date] as const,
   dayGoal: (profileId: string, date: string) => [profileId, "dayGoal", date] as const,

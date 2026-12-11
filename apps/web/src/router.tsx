@@ -295,6 +295,23 @@ const categoriesRoute = createRoute({
   path: "/more/check-in/categories",
   component: onDemand(checkInFile, "CategoriesRoute"),
 });
+// Importing under More (T2.21): the member's imports, choosing a file, and one import.
+const importFile = () => import("./pages/data/ImportRoute");
+const importsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/import",
+  component: onDemand(importFile, "ImportsPage"),
+});
+const importNewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/import/new",
+  component: onDemand(importFile, "ImportFilePage"),
+});
+const importRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/import/$importId",
+  component: onDemand(importFile, "ImportRoute"),
+});
 const passkeysRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/passkeys",
@@ -695,6 +712,9 @@ const routeTree = rootRoute.addChildren([
   vitalHistoryRoute,
   whatToShowRoute,
   categoriesRoute,
+  importsRoute,
+  importNewRoute,
+  importRoute,
   fastingRoute,
   moodRoute,
   mindfulnessRoute,

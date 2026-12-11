@@ -96,8 +96,8 @@ export function MoreScreen({
     trends?: Target;
     /** Check-in's settings (feature spec §29). */
     checkIn?: Record<"whatToShow" | "categories", Target> & { moodTags?: Target };
-    /** Importing and the export (feature spec §31, §32). */
-    yourData?: Record<"import" | "export", Target>;
+    /** Importing and the export (feature spec §31, §32). The export is drawn only when given. */
+    yourData?: { import: Target; export?: Target };
   };
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
@@ -224,11 +224,13 @@ export function MoreScreen({
                 icon={<Upload aria-hidden="true" size={22} />}
                 label={c.import}
               />
-              <LinkRow
-                target={links.yourData.export}
-                icon={<Download aria-hidden="true" size={22} />}
-                label={c.export}
-              />
+              {links.yourData.export ? (
+                <LinkRow
+                  target={links.yourData.export}
+                  icon={<Download aria-hidden="true" size={22} />}
+                  label={c.export}
+                />
+              ) : null}
             </Rows>
           </Card>
         </>

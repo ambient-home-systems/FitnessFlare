@@ -1,6 +1,6 @@
-import { addDays, type LocalDate, TRANSFER_COLUMNS, type TransferFile } from "@fitnessflare/schema";
-import { fieldLabel } from "../pages/data/ImportScreens";
-import type { ImportSummary, Mapping, MappingField, Review } from "../pages/data/types";
+import { addDays, type LocalDate, type TransferFile } from "@fitnessflare/schema";
+import { fieldsOf } from "../pages/data/fromServer";
+import type { ImportSummary, Mapping, Review } from "../pages/data/types";
 import type { Breakdown } from "../pages/today/types";
 import { strings } from "../strings";
 import { MEAL_TYPES } from "./goals";
@@ -84,14 +84,6 @@ export const LARGE_FILE = { name: "everything.csv", bytes: 31_400_000 };
 
 // ---------------------------------------------------------------------------
 // Mapping.
-
-/** This app's fields for a kind, named in plain words. */
-export function fieldsOf(kind: TransferFile): MappingField[] {
-  return TRANSFER_COLUMNS[kind].map((column) => ({
-    name: column.name,
-    label: fieldLabel(column.name),
-  }));
-}
 
 const label = (kind: TransferFile, name: string) =>
   fieldsOf(kind).find((f) => f.name === name)?.label ?? name;
