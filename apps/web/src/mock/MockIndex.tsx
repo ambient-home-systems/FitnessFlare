@@ -55,6 +55,8 @@ const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "sleep", target: { to: "/mock/check-in/sleep" } },
   { key: "photos", target: { to: "/mock/check-in/photos" } },
   { key: "placement", target: { to: "/mock/placement" } },
+  { key: "trends", target: { to: "/mock/trends" } },
+  { key: "trendsTable", target: { to: "/mock/trends/table" } },
   { key: "whatToShow", target: { to: "/mock/settings/check-in" } },
   { key: "categories", target: { to: "/mock/settings/categories" } },
   { key: "moodTags", target: { to: "/mock/settings/mood-tags" } },

@@ -79,7 +79,7 @@ const SHEETS = "/mock/check-in/sheets";
 const HISTORY = "/mock/check-in/history";
 const WHAT_TO_SHOW = "/mock/settings/check-in";
 const CATEGORIES_PATH = "/mock/settings/categories";
-export const TRENDS: Target = { to: "/mock/shell/goals" };
+export const TRENDS: Target = { to: "/mock/trends" };
 export const TODAY_BACK = { label: strings.shell.places.today, target: { to: "/mock/check-in" } };
 export const MORE_BACK = {
   label: strings.more.title,

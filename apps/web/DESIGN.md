@@ -27,6 +27,9 @@ colors:
   scrim: "rgb(17 24 39 / 0.4)"
   qr-ink: "#000000"
   qr-ground: "#ffffff"
+  sleep-deep: "#3f4bb0"
+  sleep-rem: "#8a3fb0"
+  sleep-awake: "#8a8a90"
   ink-dark: "#f2f2f7"
   ink-secondary-dark: "#a1a1aa"
   ground-dark: "#000000"
@@ -52,6 +55,9 @@ colors:
   scrim-dark: "rgb(0 0 0 / 0.6)"
   qr-ink-dark: "#000000"
   qr-ground-dark: "#ffffff"
+  sleep-deep-dark: "#8f97ff"
+  sleep-rem-dark: "#c88bef"
+  sleep-awake-dark: "#8e8e93"
 typography:
   large:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, \"Helvetica Neue\", sans-serif"
@@ -206,6 +212,7 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Notice** (notice, on-notice): tells the member something about the app's state or a problem. As built in T0.11: a band across the top of the page for a standing condition (offline, signed out, and from T0.19 a reset link someone made for the member), an inline notice in the column for a problem with what was just tried (a wrong password), and a box under a field for that field's problem. A problem always carries the warning icon and is announced at once. Problems are never red text: red is for destructive actions only.
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
+- **Sleep stages** (sleep-deep, sleep-rem, sleep-awake; T2.11): the stages of a night in Trends, with the accent for light sleep. Never used for anything else, and never read by colour alone (see Charts).
 - **QR code** (qr-ink, qr-ground): black on white in both themes, on purpose, since not every scanner reads a code drawn the other way round. Used only for QR codes (T0.11).
 
 ### Named Rules
@@ -356,6 +363,24 @@ On Today's nutrients card and All nutrients: the name in body, the amount on the
 ### The Undo band (T1.2)
 After a delete, or water added from a button, a band floats the tab bar's height up for five seconds: the card colour with the overlay shadow, what happened on the left and "Undo" in the accent on the right. It is an overlay, so it takes the overlay shadow, and it is a status, not a notice.
 
+### Charts (T2.11)
+
+Trends' charts are this app's own, drawn as SVG by React in `src/ui/charts/` with `d3-scale` and `d3-shape` for the arithmetic (the Phase 2 plan's §7.3, decision 4). Four shapes cover every section: bars against a goal (`BarChart`), a line with points (`LineChart`), a pair a day (`RangeBarChart`, blood pressure) and stacked bars (`StackedBarChart`, sleep). Each sits in `ChartFrame`, which draws the axes, the mark and the touch and keyboard behaviour, so every chart reads the same way. The house style, for the design gate (T2.13):
+
+- **One series per chart**, except the three macros, which are three small charts under energy, each in its own colour.
+- **The accent for the member's own values**: bars, points and lines. A macro keeps its fixed colour.
+- **A goal is a quiet line**: dashed, 1.5 px, in secondary ink, stepped where the goal changed and broken on a day with none. A fast's target is a short ink mark across its bar.
+- **At most three lines across**, hairlines in the rule colour, their values in a gutter on the right in footnote secondary ink. Bars start at zero; a line fits its values (weight's axis does not start at zero). The values fill the plot, with a little room above, rather than stopping at a round top.
+- **The first, middle and last dates** along the foot, in footnote secondary ink.
+- **Bars** are most of their slot, 1.5 to 24 px wide, with rounded tops only. A day with nothing logged is a gap, never a zero.
+- **Points** are solid dots; an estimated body fat is a ring. A day taken several times has a faint bar of the accent from its lowest to its highest behind its point. Weight's points sit under its smoothed line, drawn as a curve; readings are joined with straight lines, so no shape is invented between them.
+- **Sleep's stages** stack from the foot: deep (solid, sleep-deep), light (solid, accent), REM (hatched, sleep-rem), awake (outlined, sleep-awake), a hair apart, with a key under the chart in the same order. A night without stages is a plain accent bar.
+- **The value under a finger** replaces the headline in the line above the chart: the day (or week, or month) and its value, with the goal where there is one. The marked slot keeps its full colour, the rest fall to 40%, and a hairline in secondary ink runs through it. Nothing floats over the chart. Lifting the finger brings the headline back.
+- **A headline** is a number in title 1, its unit in subhead secondary ink beside it, and its words in footnote under it. With Compare on, a line in ink under that gives the range before and the difference, a signed number with no arrow or colour. The smaller charts (macros, mood and energy) use body bold for the number.
+- **No animation**: a chart is drawn at once, at the width its card gives it.
+- **Every chart has "Show as table"**, and its spoken summary says the table follows. To a screen reader a chart is one image named by its summary; it is one stop for the keyboard, and the arrow keys move the mark.
+- **Grouping**: up to 90 days a bar is a day, then a week (the member's first day of the week), then beyond two years a month. Weight and readings keep a point a day up to a year.
+
 ### Screen states
 Every screen handles loading, empty, error and offline. As built in T0.11:
 - **Loading:** skeleton shapes in the skeleton colour where the content will be, pulsing gently, still when the device asks for reduced motion; "Loading…" for assistive technology.
@@ -387,4 +412,5 @@ As built in T0.12: the energy ring, three quarters full, white on the accent tea
 - **Don't** make dark by inverting light, or by reading `prefers-color-scheme` in a component.
 - **Don't** use aggressive dark-neon styling, flames, "beast mode" or hype.
 - **Don't** turn Today into a dense dashboard of charts and tiles.
+- **Don't** put a range band, a colour or a word of judgement behind or on a chart: the app is a record (feature spec §18.4).
 - **Don't** use the word Cloudflare or its flare shapes in the name, icon or logo.

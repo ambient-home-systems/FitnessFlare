@@ -405,6 +405,18 @@ const mockPlacementRoute = createRoute({
   validateSearch: validateScene("placement"),
   component: onDemand(() => import("./mock/MockCheckIn"), "MockPlacement"),
 });
+const mockTrendsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/trends",
+  validateSearch: validateScene("trends"),
+  component: onDemand(() => import("./mock/MockTrends"), "MockTrends"),
+});
+const mockTrendsTableRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/trends/table",
+  validateSearch: validateScene("trendsTable"),
+  component: onDemand(() => import("./mock/MockTrends"), "MockTrendsTable"),
+});
 const mockWhatToShowRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/settings/check-in",
@@ -590,6 +602,8 @@ const routeTree = rootRoute.addChildren([
   mockPhotosRoute,
   mockMoodTagsRoute,
   mockPlacementRoute,
+  mockTrendsRoute,
+  mockTrendsTableRoute,
   mockWhatToShowRoute,
   mockCategoriesRoute,
   mockPasskeysRoute,

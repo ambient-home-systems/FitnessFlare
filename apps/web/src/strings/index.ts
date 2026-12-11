@@ -23,6 +23,7 @@ import {
   twoFactorStrings,
 } from "./signIn";
 import { todayStrings } from "./today";
+import { trendsStrings } from "./trends";
 
 export { formatDay, formatDayIn, formatDayTime } from "./dates";
 export { MIN_PASSWORD_LENGTH } from "./signIn";
@@ -69,6 +70,7 @@ export const strings = {
   share: shareStrings,
   today: todayStrings,
   checkIn: checkInStrings,
+  trends: trendsStrings,
   log: logStrings,
   foods: foodsStrings,
   goals: goalsStrings,

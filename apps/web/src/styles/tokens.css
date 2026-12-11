@@ -60,6 +60,13 @@
   /* The camera's view while scanning (T1.3): dark in both themes, as a viewfinder is. */
   --ff-camera: #000000;
   --ff-on-camera: #ffffff;
+
+  /* Sleep stages in Trends (T2.11): light sleep is the accent; the other three
+     are told apart by pattern and order as well (deep solid, REM hatched,
+     awake outlined), so no stage is read by colour alone. */
+  --ff-sleep-deep: #3f4bb0;
+  --ff-sleep-rem: #8a3fb0;
+  --ff-sleep-awake: #8a8a90;
 }
 
 :root[data-theme="dark"] {
@@ -102,6 +109,10 @@
   /* The camera's view while scanning (T1.3): dark in both themes, as a viewfinder is. */
   --ff-camera: #000000;
   --ff-on-camera: #ffffff;
+
+  --ff-sleep-deep: #8f97ff;
+  --ff-sleep-rem: #c88bef;
+  --ff-sleep-awake: #8e8e93;
 }
 
 :root {
