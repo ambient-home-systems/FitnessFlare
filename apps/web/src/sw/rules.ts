@@ -88,3 +88,24 @@ export function keepable(
   }
   return true;
 }
+
+/**
+ * What the page posts to a new release's worker that is waiting, to have it
+ * take over now rather than when every window of the old one has closed. An
+ * app installed on an iPhone is never closed, only hidden, so without this it
+ * could keep an old release for days while the server moves on.
+ */
+export const ACTIVATE = "fitnessflare:activate";
+
+/** How long after one reload for a new release the page will not reload for another. */
+export const RELOAD_GAP_MS = 60_000;
+
+/**
+ * Whether the page may reload to show a new release now, given when it last
+ * did (`null` for never, in this window). A reload that brought back the same
+ * mismatch must not become a loop.
+ */
+export function mayReload(lastReloadAt: number | null, now: number): boolean {
+  if (lastReloadAt === null || now < lastReloadAt) return true;
+  return now - lastReloadAt >= RELOAD_GAP_MS;
+}

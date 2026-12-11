@@ -1,6 +1,6 @@
 import { HealthResponse } from "@fitnessflare/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, SignedOutError, UnreachableError } from "./client";
+import { ApiError, api, SignedOutError, UnreachableError, whenOutOfDate } from "./client";
 import { isSignedOut, markSignedIn } from "./session";
 
 afterEach(markSignedIn);
@@ -24,6 +24,26 @@ describe("api()", () => {
 
     answer(200, { status: "something else" });
     await expect(api("/health", { schema: HealthResponse })).rejects.toThrow();
+  });
+
+  it("says the app may be out of date when an answer does not fit, and only then", async () => {
+    const outOfDate = vi.fn();
+    whenOutOfDate(outOfDate);
+    try {
+      answer(200, { status: "ok" });
+      await api("/health", { schema: HealthResponse });
+      answer(404, { error: { code: "not_found", message: "Not found" } });
+      await expect(api("/health", { schema: HealthResponse })).rejects.toBeInstanceOf(ApiError);
+      expect(outOfDate).not.toHaveBeenCalled();
+
+      // A newer server's answer with a field this release does not know.
+      answer(200, { status: "ok", added: true });
+      const strict = HealthResponse.strict();
+      await expect(api("/health", { schema: strict })).rejects.toThrow();
+      expect(outOfDate).toHaveBeenCalledTimes(1);
+    } finally {
+      whenOutOfDate(() => undefined);
+    }
   });
 
   it("sends a body as JSON", async () => {
