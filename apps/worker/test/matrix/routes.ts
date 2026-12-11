@@ -67,6 +67,27 @@ export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/admin/providers", kind: "admin" },
   { method: "PUT", path: "/api/v1/admin/providers", kind: "admin" },
   { method: "GET", path: "/api/v1/admin/invitations", kind: "admin" },
+  // T2.14: the install's saved import mappings, header pairs and answers; no profile data.
+  { method: "GET", path: "/api/v1/import-mappings", kind: "signedIn" },
+  { method: "GET", path: "/api/v1/admin/import-mappings", kind: "admin" },
+  {
+    method: "PUT",
+    path: "/api/v1/admin/import-mappings/:id",
+    kind: "admin",
+    why: "A saved import mapping of the install's; header pairs and answers, no profile data",
+  },
+  {
+    method: "PATCH",
+    path: "/api/v1/admin/import-mappings/:id",
+    kind: "admin",
+    why: "A saved import mapping of the install's; header pairs and answers, no profile data",
+  },
+  {
+    method: "DELETE",
+    path: "/api/v1/admin/import-mappings/:id",
+    kind: "admin",
+    why: "A saved import mapping of the install's; header pairs and answers, no profile data",
+  },
   { method: "POST", path: "/api/v1/admin/invitations", kind: "admin" },
   {
     method: "DELETE",
@@ -182,6 +203,16 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/jobs", "jobs", "read"),
   route("GET", "/jobs/:id", "jobs", "read"),
   route("POST", "/jobs/:id/cancel", "jobs", "write"),
+  // T2.14: importing, an import job and its undo.
+  route("GET", "/imports", "jobs", "read"),
+  route("POST", "/imports", "jobs", "write"),
+  route("GET", "/imports/:id", "jobs", "read"),
+  route("POST", "/imports/:id/mapping", "jobs", "write"),
+  route("POST", "/imports/:id/start", "jobs", "write"),
+  route("POST", "/imports/:id/cancel", "jobs", "write"),
+  route("POST", "/imports/:id/retry", "jobs", "write"),
+  route("POST", "/imports/:id/undo", "jobs", "write"),
+  route("GET", "/imports/:id/bad-rows", "jobs", "read"),
 
   route("GET", "/measurement-categories", "measurement_categories", "read"),
   route("POST", "/measurement-categories", "measurement_categories", "write"),

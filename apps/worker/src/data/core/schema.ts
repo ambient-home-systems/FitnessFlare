@@ -153,11 +153,15 @@ export const waterEntries = sqliteTable(
     createdByMemberId: text("created_by_member_id").references(() => members.id, {
       onDelete: "set null",
     }),
+    importJobId: text("import_job_id"),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [index("water_entries_member_date_idx").on(table.memberId, table.localDate)],
+  (table) => [
+    index("water_entries_member_import_idx").on(table.memberId, table.importJobId),
+    index("water_entries_member_date_idx").on(table.memberId, table.localDate),
+  ],
 );
 
 /**
@@ -414,11 +418,15 @@ export const weightEntries = sqliteTable(
     localDate: text("local_date").notNull(),
     weightKg: real("weight_kg").notNull(),
     loggedAt: text("logged_at").notNull(),
+    importJobId: text("import_job_id"),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [uniqueIndex("weight_entries_member_date_unique").on(table.memberId, table.localDate)],
+  (table) => [
+    index("weight_entries_member_import_idx").on(table.memberId, table.importJobId),
+    uniqueIndex("weight_entries_member_date_unique").on(table.memberId, table.localDate),
+  ],
 );
 
 /**
@@ -455,11 +463,13 @@ export const foods = sqliteTable(
     nutrients: text("nutrients").notNull().default("{}"),
     portions: text("portions").notNull().default("[]"),
     notes: text("notes"),
+    importJobId: text("import_job_id"),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
+    index("foods_owner_import_idx").on(table.ownerMemberId, table.importJobId),
     uniqueIndex("foods_owner_source_unique").on(table.ownerMemberId, table.source, table.sourceId),
     index("foods_owner_barcode_idx").on(table.ownerMemberId, table.barcode),
     index("foods_barcode_idx").on(table.barcode),
@@ -596,11 +606,13 @@ export const diaryEntries = sqliteTable(
     fatG: real("fat_g"),
     note: text("note"),
     loggedAt: text("logged_at").notNull(),
+    importJobId: text("import_job_id"),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
+    index("diary_entries_member_import_idx").on(table.memberId, table.importJobId),
     index("diary_entries_member_date_idx").on(table.memberId, table.localDate),
     index("diary_entries_meal_type_idx").on(table.mealTypeId),
     index("diary_entries_food_idx").on(table.foodId),
@@ -717,6 +729,7 @@ export const measurements = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
+    index("measurements_member_import_idx").on(table.memberId, table.importJobId),
     index("measurements_member_kind_date_idx").on(table.memberId, table.kind, table.localDate),
     uniqueIndex("measurements_member_date_once_unique").on(
       table.memberId,
@@ -751,6 +764,7 @@ export const fasts = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
+    index("fasts_member_import_idx").on(table.memberId, table.importJobId),
     index("fasts_member_date_idx").on(table.memberId, table.localDate),
     uniqueIndex("fasts_member_open_unique").on(table.memberId).where(sql`${table.endedAt} IS NULL`),
   ],
@@ -779,7 +793,10 @@ export const moodEntries = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [index("mood_entries_member_date_idx").on(table.memberId, table.localDate)],
+  (table) => [
+    index("mood_entries_member_import_idx").on(table.memberId, table.importJobId),
+    index("mood_entries_member_date_idx").on(table.memberId, table.localDate),
+  ],
 );
 
 /**
@@ -803,7 +820,10 @@ export const mindfulSessions = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [index("mindful_sessions_member_date_idx").on(table.memberId, table.localDate)],
+  (table) => [
+    index("mindful_sessions_member_import_idx").on(table.memberId, table.importJobId),
+    index("mindful_sessions_member_date_idx").on(table.memberId, table.localDate),
+  ],
 );
 
 /**
@@ -835,7 +855,10 @@ export const sleepSessions = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [index("sleep_sessions_member_date_idx").on(table.memberId, table.localDate)],
+  (table) => [
+    index("sleep_sessions_member_import_idx").on(table.memberId, table.importJobId),
+    index("sleep_sessions_member_date_idx").on(table.memberId, table.localDate),
+  ],
 );
 
 /**

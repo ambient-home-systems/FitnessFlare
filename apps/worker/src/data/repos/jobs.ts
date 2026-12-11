@@ -186,6 +186,19 @@ async function finish(
   throw new Error("The job kept changing while it was being ended");
 }
 
+/** The member's jobs of one kind, newest first, with their input: imports and their undos (T2.14). */
+export async function listJobRuns(scope: Scope, kinds: readonly JobKind[]): Promise<JobRun[]> {
+  const rows = await scope
+    .rows(jobs, inArray(jobs.kind, [...kinds]))
+    .orderBy(desc(jobs.createdAt), desc(jobs.id))
+    .limit(LIMITS.jobsListed * 2);
+  return rows.map((row) => ({
+    job: toJob(row),
+    input: parse(row.input),
+    work: JSON.parse(row.work) as JobWork,
+  }));
+}
+
 /** Fails a job that has not finished, with why. Answers it as it now is. */
 export function failJob(
   scope: Scope,
@@ -202,6 +215,35 @@ export function failJob(
  */
 export function cancelJob(scope: Scope, id: string): Promise<Job | null> {
   return finish(scope, id, "cancelled", null);
+}
+
+/**
+ * Sets a job going again at a stage, for a route acting on its member's
+ * answer (T2.14: a mapping, a review, "Try again"): `queued`, its attempts
+ * and any error cleared, with the work it carries on from. Null when the
+ * job has moved since `version` was read. The caller then sends the
+ * stage's message (`queueJob()`).
+ */
+export async function resumeJob(
+  scope: Scope,
+  id: string,
+  version: number,
+  change: { stage: string; work: JobWork },
+): Promise<Job | null> {
+  scope.mustWrite(jobs);
+  const [updated] = await scope.write([
+    scope.update(jobs, id, version, {
+      status: "queued",
+      stage: change.stage,
+      work: JSON.stringify(change.work),
+      attempts: 0,
+      errorCode: null,
+      errorMessage: null,
+      finishedAt: null,
+    }),
+  ]);
+  const row = updated[0];
+  return row ? toJob(row) : null;
 }
 
 /** Deletes a finished job. One still to finish is left alone: it is cancelled first. */
@@ -251,6 +293,9 @@ export async function cancelStaleReviews(scope: Scope, now: Date): Promise<numbe
       scope.update(jobs, row.id, row.version, {
         status: "cancelled",
         finishedAt: now.toISOString(),
+        // So the Import screen can say why (feature spec §31.4).
+        errorCode: "review_expired",
+        errorMessage: "The review was left for seven days.",
       }),
     ]);
     if (updated[0]) cancelled++;

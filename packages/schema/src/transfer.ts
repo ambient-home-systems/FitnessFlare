@@ -464,8 +464,15 @@ export type TransferRow<F extends TransferFile> = z.infer<(typeof TRANSFER_ROWS)
 // ---------------------------------------------------------------------------
 // Reading.
 
+/**
+ * What is wrong with a row, as a word an importer can explain (T2.14):
+ * a cell that is not a number or not JSON, a required value missing, text
+ * too long, or a value the row's rules refuse.
+ */
+export type TransferIssueCode = "notNumber" | "notJson" | "missing" | "tooLong" | "invalid";
+
 /** What one thing wrong with a row is, by the column it concerns (null for the row as a whole). */
-export type TransferIssue = { column: string | null; message: string };
+export type TransferIssue = { column: string | null; message: string; code: TransferIssueCode };
 
 /** How a file's header row matched its columns. */
 export type HeaderMatch = {
@@ -513,7 +520,9 @@ export function matchHeader(file: TransferFile, header: readonly string[]): Head
 
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-type Cell = { ok: true; value: unknown } | { ok: false; message: string };
+type Cell =
+  | { ok: true; value: unknown }
+  | { ok: false; message: string; code: "notNumber" | "notJson" };
 
 function decodeCell(type: ColumnType, raw: string): Cell {
   if (type === "text") {
@@ -523,15 +532,17 @@ function decodeCell(type: ColumnType, raw: string): Cell {
   if (cell === "") return { ok: true, value: null };
   switch (type) {
     case "number": {
-      if (!NUMBER.test(cell)) return { ok: false, message: "Not a number" };
+      if (!NUMBER.test(cell)) return { ok: false, message: "Not a number", code: "notNumber" };
       const value = Number(cell);
-      return Number.isFinite(value) ? { ok: true, value } : { ok: false, message: "Not a number" };
+      return Number.isFinite(value)
+        ? { ok: true, value }
+        : { ok: false, message: "Not a number", code: "notNumber" };
     }
     case "json":
       try {
         return { ok: true, value: JSON.parse(cell) };
       } catch {
-        return { ok: false, message: "Not JSON" };
+        return { ok: false, message: "Not JSON", code: "notJson" };
       }
     default:
       return { ok: true, value: cell };
@@ -561,7 +572,7 @@ export function readRow<F extends TransferFile>(
   match.columns.forEach((c, index) => {
     if (c === null) return;
     const cell = decodeCell(c.type, cells[index] ?? "");
-    if (!cell.ok) issues.push({ column: c.name, message: cell.message });
+    if (!cell.ok) issues.push({ column: c.name, message: cell.message, code: cell.code });
     else if (c.nutrient) {
       if (cell.value !== null) nutrients[c.nutrient] = cell.value as number;
     } else row[camel(c.name)] = cell.value;
@@ -574,8 +585,27 @@ export function readRow<F extends TransferFile>(
     issues: parsed.error.issues.map((issue) => ({
       column: columnOf(match.file, issue.path),
       message: issue.message,
+      code: issueCode(issue, row),
     })),
   };
+}
+
+/** What kind of problem a schema issue is, for an importer to explain. */
+function issueCode(
+  issue: { code: string; path: readonly PropertyKey[]; origin?: unknown; message: string },
+  row: Record<string, unknown>,
+): TransferIssueCode {
+  const [field] = issue.path;
+  if (issue.code === "too_big" && issue.origin === "string") return "tooLong";
+  if (issue.code === "invalid_type" && typeof field === "string" && row[field] === null) {
+    return "missing";
+  }
+  if (field === "nutrients" && issue.path.length === 1 && issue.message === "Energy is needed") {
+    return "missing";
+  }
+  // A reading's own rules name a value it lacks this way (`valueNeeded`, `value2Needed`).
+  if (issue.code === "custom" && /Needed$/.test(issue.message)) return "missing";
+  return "invalid";
 }
 
 /** The column a schema issue concerns, from its path. */

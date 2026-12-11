@@ -36,6 +36,7 @@ const own = {
   nutrient: "",
   preset: "",
   job: "",
+  importJob: "",
   category: "",
   measurement: "",
   fast: "",
@@ -260,6 +261,22 @@ beforeAll(async () => {
   )
     .bind(own.job, cast.owner.id, at, at)
     .run();
+  // A finished import of the owner's (T2.14), which could be undone.
+  own.importJob = newId();
+  await env.DB.prepare(
+    `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, result, attempts, version, created_at, updated_at)
+     VALUES (?, ?, 'import_csv', 'done', 'finish', ?, '{"cursor":null,"steps":5,"data":null}',
+             '{"written":1,"skippedExisting":0,"skippedRange":0,"bad":0,"foodsMade":0,"first":null,"last":null}',
+             1, 1, ?, ?)`,
+  )
+    .bind(
+      own.importJob,
+      cast.owner.id,
+      JSON.stringify({ fileId: newId(), kind: "water", fileName: "water.csv", timeZone: "UTC" }),
+      at,
+      at,
+    )
+    .run();
 });
 
 /** What the owner can read of their own rows: the same before the probes and after. */
@@ -276,6 +293,8 @@ async function ownersRows(): Promise<string[]> {
     "/foods/recent",
     "/meals/recent",
     `/jobs/${own.job}`,
+    `/imports/${own.importJob}`,
+    "/imports",
     "/measurement-categories",
     `/check-in/${DATE}`,
     `/check-in/${FAST_DATE}`,
@@ -571,6 +590,54 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     request: (id) => as("otherMember", "POST", `/jobs/${id}/cancel`),
   },
   {
+    name: "GET an import",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "GET", `/imports/${id}`),
+  },
+  {
+    name: "map an import",
+    ref: () => own.importJob,
+    request: (id) =>
+      as("otherMember", "POST", `/imports/${id}/mapping`, {
+        columns: ["date", "amount_ml"],
+        dateOrder: null,
+        decimal: null,
+        units: {},
+        mealTypes: {},
+      }),
+  },
+  {
+    name: "start an import",
+    ref: () => own.importJob,
+    request: (id) =>
+      as("otherMember", "POST", `/imports/${id}/start`, {
+        addToExisting: false,
+        from: null,
+        to: null,
+        makeFoods: false,
+      }),
+  },
+  {
+    name: "cancel an import",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "POST", `/imports/${id}/cancel`),
+  },
+  {
+    name: "try an import again",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "POST", `/imports/${id}/retry`),
+  },
+  {
+    name: "undo an import",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "POST", `/imports/${id}/undo`, { id: newId() }),
+  },
+  {
+    name: "download an import's bad rows",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "GET", `/imports/${id}/bad-rows`),
+  },
+  {
     name: "PATCH a measurement category",
     ref: () => own.category,
     request: (id) =>
@@ -748,6 +815,7 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/custom-nutrients",
       `/goal-presets?date=${DATE}`,
       "/jobs",
+      "/imports",
       "/measurement-categories",
       `/check-in/${DATE}`,
       `/check-in/${day(28)}`,
