@@ -1,6 +1,8 @@
 /** The addresses of the Goals place (T1.19). */
 export const goalsLinks = {
   goals: { to: "/goals" },
+  /** Goals from Today's energy card, so that back leads to Today (T2.20). */
+  fromToday: { to: "/goals", search: { from: "today" } },
   /** The usual goal; with a day, the goal for that one day, opened from Today. */
   edit: { to: "/goals/edit" },
   editDay: (date: string) => ({ to: "/goals/edit", search: { date } }),

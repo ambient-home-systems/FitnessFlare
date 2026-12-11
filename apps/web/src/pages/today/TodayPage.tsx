@@ -184,6 +184,8 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
         addFood: (mealId) => ({ to: "/log", search: { date, meal: mealId } }),
         profile: goalsLinks.profile,
         goal: goalsLinks.goals,
+        // Goals under More is one tap from here (decision 6, feature spec §19).
+        goals: goalsLinks.fromToday,
         dayGoal: goalsLinks.editDay(date),
         allNutrients: { to: "/today/nutrients", ...(date === today ? {} : { search: { date } }) },
         food: (entry) => (entry.foodId ? foodsLinks.food(entry.foodId) : null),

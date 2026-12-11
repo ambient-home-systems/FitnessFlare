@@ -10,7 +10,7 @@ import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
 import { ScreenProblem } from "../ui/ScreenProblem";
 import { AppShell } from "./AppShell";
-import type { Place } from "./nav";
+import type { Place, TabPlace } from "./nav";
 import { unseenReset, useResetSeen } from "./resetSeen";
 import { ShellLoading } from "./ShellLoading";
 
@@ -22,6 +22,12 @@ export const PLACE_LINKS: Record<Place, Target> = {
   goals: { to: "/goals" },
   more: { to: "/more" },
 };
+
+/**
+ * Trends, in Goals' place along the bottom since T2.20 (decision 6, feature
+ * spec §19). Goals is under More and one tap from Today's energy card.
+ */
+export const TRENDS_LINK: Target = { to: "/trends" };
 
 /** Signs out a sign-in that has no member behind it, then shows the sign-in screen saying why. */
 function Refused() {
@@ -76,7 +82,7 @@ export function SignedInFrame({
   headerExtra,
   children,
 }: {
-  place: Place;
+  place: TabPlace;
   title: string;
   back?: { label: string; target: Target };
   /** Beside the large title, such as Today's date stepper. */
@@ -114,6 +120,7 @@ export function SignedInFrame({
       headerExtra={headerExtra}
       me={me.data ? { name: me.data.member.displayName } : me.isError ? "failed" : "loading"}
       links={PLACE_LINKS}
+      trends={TRENDS_LINK}
       signInAgain={me.data && signedOut ? "/sign-in" : undefined}
       offline={!online}
       resetNotice={

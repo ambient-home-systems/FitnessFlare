@@ -19,7 +19,11 @@ export function TabBar({
 }: {
   place: TabPlace;
   links: Record<Place, Target>;
-  /** Phase 2's bar (decision 6): Trends in Goals' place, leading here. Mock screens only until approved. */
+  /**
+   * Phase 2's bar (decision 6): Trends in Goals' place, leading here. The app
+   * draws it since T2.20; a Phase 1 mock screen drawn without it keeps the
+   * bar it was approved with.
+   */
   trends?: Target;
 }) {
   const places: readonly TabPlace[] = trends ? TRENDS_PLACES : PLACES;
@@ -33,7 +37,9 @@ export function TabBar({
       <ul className="mx-auto grid h-[56px] max-w-[640px] grid-cols-5 px-2">
         {places.map((item) => {
           const Icon = item === "trends" ? TRENDS_ICON : PLACE_ICONS[item];
-          const current = item === place;
+          // With Goals under More, a Goals screen is inside More.
+          const current =
+            item === place || (trends !== undefined && place === "goals" && item === "more");
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">

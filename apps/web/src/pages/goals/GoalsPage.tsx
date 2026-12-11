@@ -1,4 +1,5 @@
 import { DEFAULT_CALCULATION_SETTINGS, type MeResponse, newId } from "@fitnessflare/schema";
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { deletePreset, putGoal, saveWeight } from "../../api/goals";
 import { useOnline } from "../../api/useOnline";
@@ -84,10 +85,19 @@ function GoalsContent({ me }: { me: MeResponse }) {
   );
 }
 
-/** Goals (feature spec §10), on the signed-in member's own goals. */
+/**
+ * Goals (feature spec §10), on the signed-in member's own goals. Under More
+ * since T2.20 (§19): back leads to where the member came from, Today's
+ * energy card (`?from=today`) or More.
+ */
 export function GoalsPage() {
+  const { from } = useSearch({ from: "/goals" });
+  const back =
+    from === "today"
+      ? { label: strings.shell.places.today, target: { to: "/today" } }
+      : { label: strings.shell.places.more, target: { to: "/more" } };
   return (
-    <SignedInFrame place="goals" title={strings.goals.title}>
+    <SignedInFrame place="goals" title={strings.goals.title} back={back}>
       {(me) => <GoalsContent key={me.member.id} me={me} />}
     </SignedInFrame>
   );

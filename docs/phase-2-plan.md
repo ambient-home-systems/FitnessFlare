@@ -415,6 +415,17 @@ API as built (T2.8). Every range is `?from&to`, both included.
 | `GET /profiles/:profileId/trends/mindfulness` | Mindfulness minutes a day |
 | `GET /profiles/:profileId/trends/:section/csv` | The section's file in this app's own CSV format, for each of the nine sections (`?kind` for measurements) |
 
+**As built (T2.20, 11 Dec 2026): Trends on real data.** No table, route, migration or settings field. What was built:
+
+- **The tab bar** is decision 6's, as the owner kept it at the design gate: Today, Foods, Log, Trends, More. `SignedInFrame` draws it on every page; a Phase 1 mock screen keeps the bar it was approved with. **Goals** is a row under More, and a Goals screen marks More in the tab bar. Today's energy card has "Goals" on its right (`/goals?from=today`), whose back leads to Today; from More, back leads to More.
+- **Trends** at `/trends` (`TrendsPage`) asks each section's route for the range on screen (`src/api/trends.ts`), and with Compare on, for the range of the same length before it. Each section loads and fails alone; a range change keeps the last answers on screen, dimmed, until the new ones come (TanStack Query's `keepPreviousData`); the range before, while it is on its way, adds no comparison line rather than "Nothing logged". "All" starts at `GET /trends`'s `first`. Weight's `leadIn` is read into the smoothed line (`smoothed()` over the six days before and the range), on the chart and in the table.
+- **Where Trends is** (`state.ts`): the range, a custom range's days, Compare and each picker's choice are in the address (`?range&from&to&compare&nutrient&measure`), so "Try 90 days" and a history's "See in Trends" are links, and are remembered for the member while the app stays open, so Trends opens on the range last used.
+- **The pickers.** Nutrients offers the nutrients the member shows on Today beyond energy and the macros, their own included, or every one of those when they show none. Measurements and vitals offers the kinds the server lists for the range; a kind picked before that is still in the range is asked for by name (`?kind`), and one that is not falls back to the first.
+- **A table** at `/trends/:section` with the range's days in its address. "Download CSV" fetches the section's file through `download()` in `src/api/client.ts` (so a refusal is an error on screen, never saved as the file) and saves it as the browser's own download (`saveFile.ts`). A failed download says so under the button.
+- **"See in Trends"** on the weight, measurement and vital histories opens Trends on that kind.
+- Trends' answers are not kept on the phone: their key (`trend`) is not among `KEPT_KINDS`, and with no connection Trends says it needs one.
+- **Checked**: the page tests in `apps/web/src/pages/trends/connected.test.tsx`; the end-to-end run's `e2e/trends.spec.ts` (a member's weights read back, a range change, the table, the CSV downloaded and read) and Trends with two tables in every-screen's axe run, in both themes, in Chromium. **The owner's check on an iPhone**: a CSV downloaded from Safari and from the installed app, and opened from Files.
+
 ### 7.5 The whole-profile export
 
 A job ([§4.4](#44-kinds-in-phase-2)): every CSV of §7.4, the member's foods and meals, their goals and settings as JSON, and, if ticked, their photos, written to one zip in R2 through a streamed zip writer and R2's multipart upload. The member downloads it for seven days, then the sweep removes it. It holds only the member's own data: the household's foods are included only where the member made them.

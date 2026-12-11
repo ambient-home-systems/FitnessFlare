@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { validateScene } from "./mock/scenes";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { validateTrendsSearch } from "./pages/trends/state";
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -144,6 +145,9 @@ const goalsFile = () => import("./pages/goals/GoalsRoute");
 const goalsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/goals",
+  // Where Goals was opened from (T2.20): Today's energy card, or More.
+  validateSearch: (raw: Record<string, unknown>): { from?: "today" } =>
+    raw.from === "today" ? { from: "today" } : {},
   component: onDemand(goalsFile, "GoalsPage"),
 });
 const editGoalRoute = createRoute({
@@ -311,6 +315,20 @@ const importRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/import/$importId",
   component: onDemand(importFile, "ImportRoute"),
+});
+// Trends (T2.20): one range and its sections, and a section's table.
+const trendsFile = () => import("./pages/trends/TrendsRoute");
+const trendsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/trends",
+  validateSearch: validateTrendsSearch,
+  component: onDemand(trendsFile, "TrendsRoute"),
+});
+const trendsTableRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/trends/$section",
+  validateSearch: validateTrendsSearch,
+  component: onDemand(trendsFile, "TrendsTableRoute"),
 });
 const passkeysRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -707,6 +725,8 @@ const routeTree = rootRoute.addChildren([
   mealTypesSettingsRoute,
   nutrientSettingsRoute,
   containersSettingsRoute,
+  trendsRoute,
+  trendsTableRoute,
   weightHistoryRoute,
   measurementHistoryRoute,
   vitalHistoryRoute,

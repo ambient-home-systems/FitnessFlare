@@ -89,29 +89,7 @@ export async function api<T extends z.ZodType>(
     throw new UnreachableError(error);
   }
 
-  if (response.status === 401) {
-    markSignedOut();
-    throw new SignedOutError();
-  }
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    const parsed = ErrorBody.safeParse(body);
-    throw parsed.success
-      ? new ApiError(
-          response.status,
-          parsed.data.error.code,
-          parsed.data.error.message,
-          parsed.data.error.issues ?? [],
-          body,
-        )
-      : new ApiError(
-          response.status,
-          "unknown",
-          `The server answered ${response.status}`,
-          [],
-          body,
-        );
-  }
+  await refused(response);
   if (neededSession(path)) markSignedIn();
   if (!options.schema) {
     return undefined as z.output<T>;
@@ -190,4 +168,42 @@ export function upload<T extends z.ZodType>(
     options.signal?.addEventListener("abort", abort, { once: true });
     request.send(file);
   });
+}
+
+/** Throws for an answer that is not a success, as `api()` reads one. */
+async function refused(response: Response): Promise<void> {
+  if (response.status === 401) {
+    markSignedOut();
+    throw new SignedOutError();
+  }
+  if (response.ok) return;
+  const body: unknown = await response.json().catch(() => null);
+  const parsed = ErrorBody.safeParse(body);
+  throw parsed.success
+    ? new ApiError(
+        response.status,
+        parsed.data.error.code,
+        parsed.data.error.message,
+        parsed.data.error.issues ?? [],
+        body,
+      )
+    : new ApiError(response.status, "unknown", `The server answered ${response.status}`, [], body);
+}
+
+/**
+ * A file the API answers, such as a section's CSV (T2.20), read whole as a
+ * blob so that a refusal is told apart from the file: an error is thrown as
+ * `api()` throws it, never saved as if it were the file.
+ */
+export async function download(path: string, signal?: AbortSignal): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, { signal });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new UnreachableError(error);
+  }
+  await refused(response);
+  if (neededSession(path)) markSignedIn();
+  return response.blob();
 }

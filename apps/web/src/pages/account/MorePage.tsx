@@ -41,6 +41,8 @@ export function MorePage() {
             passkeys: { to: "/more/passkeys" },
             twoFactor: { to: "/more/authenticator" },
             passwordResets: { to: "/more/password-resets" },
+            // Goals is under More since Trends took its place in the tab bar (T2.20).
+            goals: { to: "/goals" },
             // The Food and units settings (T1.20), the member's own.
             settings: {
               profile: { to: "/more/profile" },

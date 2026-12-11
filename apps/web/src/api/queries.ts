@@ -73,6 +73,11 @@ export const keys = {
     [profileId, "checkInList", what, from, to] as const,
   /** Progress photos (T2.19): never kept on the phone (feature spec §28). */
   photos: (profileId: string) => [profileId, "photos"] as const,
+  /** Trends (T2.20): a section over a range, and what it picks. Never kept on the phone (the plan's §7.2). */
+  trend: (profileId: string, section: string, from: string, to: string, picked: string) =>
+    [profileId, "trend", section, from, to, picked] as const,
+  /** The member's first day with anything logged, where Trends' "All" starts. Not kept. */
+  trendsStart: (profileId: string) => [profileId, "trendsStart"] as const,
   /** Importing (T2.21): the member's imports and one import. Never kept: importing needs a connection. */
   imports: (profileId: string) => [profileId, "imports"] as const,
   import: (profileId: string, id: string) => [profileId, "import", id] as const,

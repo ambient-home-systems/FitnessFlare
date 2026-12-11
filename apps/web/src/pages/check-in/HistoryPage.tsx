@@ -98,7 +98,13 @@ function HistoryContent({ me, of, today }: { me: MeResponse; of: HistoryOf; toda
         today={today}
         units={units}
         offline={!online}
-        links={{}}
+        // "See in Trends" opens Trends on this kind, in the range last used (T2.20).
+        links={{
+          trends:
+            of.which === "weight"
+              ? { to: "/trends" }
+              : { to: "/trends", search: { measure: of.key } },
+        }}
         onOpen={open}
         onAddForDay={addFor}
         onRetry={retry}
