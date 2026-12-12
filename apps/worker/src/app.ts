@@ -16,6 +16,7 @@ import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
 import { fastRoutes, mindfulRoutes, moodRoutes, sleepRoutes } from "./routes/checkin";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
+import { exportRoutes } from "./routes/exports";
 import { favouriteRoutes, foodRoutes } from "./routes/foods";
 import {
   calculationRoutes,
@@ -109,6 +110,7 @@ export function createApp() {
     .route("/profiles/:profileId/meal-favorites", mealFavouriteRoutes)
     .route("/profiles/:profileId/jobs", jobRoutes)
     .route("/profiles/:profileId/imports", importRoutes)
+    .route("/profiles/:profileId/exports", exportRoutes)
     .route("/profiles/:profileId/measurement-categories", measurementCategoryRoutes)
     .route("/profiles/:profileId/measurements", measurementRoutes)
     .route("/profiles/:profileId/check-in", checkInRoutes)

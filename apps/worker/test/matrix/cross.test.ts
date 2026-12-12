@@ -295,6 +295,8 @@ async function ownersRows(): Promise<string[]> {
     `/jobs/${own.job}`,
     `/imports/${own.importJob}`,
     "/imports",
+    `/exports/${own.job}`,
+    "/exports",
     "/measurement-categories",
     `/check-in/${DATE}`,
     `/check-in/${FAST_DATE}`,
@@ -638,6 +640,21 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     request: (id) => as("otherMember", "GET", `/imports/${id}/bad-rows`),
   },
   {
+    name: "GET an export",
+    ref: () => own.job,
+    request: (id) => as("otherMember", "GET", `/exports/${id}`),
+  },
+  {
+    name: "download an export",
+    ref: () => own.job,
+    request: (id) => as("otherMember", "GET", `/exports/${id}/file`),
+  },
+  {
+    name: "delete an export",
+    ref: () => own.job,
+    request: (id) => as("otherMember", "DELETE", `/exports/${id}`),
+  },
+  {
     name: "PATCH a measurement category",
     ref: () => own.category,
     request: (id) =>
@@ -816,6 +833,7 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/goal-presets?date=${DATE}`,
       "/jobs",
       "/imports",
+      "/exports",
       "/measurement-categories",
       `/check-in/${DATE}`,
       `/check-in/${day(28)}`,

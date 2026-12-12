@@ -1,3 +1,4 @@
+import { exportProfile } from "./export";
 import { importCsv, importUndo } from "./imports";
 import type { JobHandlers } from "./runner";
 
@@ -9,4 +10,8 @@ import type { JobHandlers } from "./runner";
  * A handler is given its job, its member's scope and its tools, and nothing
  * else: it never opens a profile or sees an actor (`pnpm check:data`).
  */
-export const HANDLERS: JobHandlers = { import_csv: importCsv, import_undo: importUndo };
+export const HANDLERS: JobHandlers = {
+  import_csv: importCsv,
+  import_undo: importUndo,
+  export: exportProfile,
+};

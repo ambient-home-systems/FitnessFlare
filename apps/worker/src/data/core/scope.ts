@@ -573,6 +573,30 @@ export class Scope {
   }
 
   /**
+   * Starts an object beside a row of the profile whose length is not known
+   * before it is written (T2.17: an export). The bytes go to R2 through its
+   * multipart upload a part at a time, so no more than one part is held:
+   * every part but the last is `partBytes` long, as R2 needs (at least
+   * 5 MiB, all the same size). Nothing is under the key until `close()`;
+   * `abort()` lets the parts go. Throws `Forbidden` before anything is sent
+   * if the scope may not write the table. The key is derived as
+   * `putObject()`'s is, so it is always inside this profile.
+   */
+  async writeObject<T extends SQLiteTable>(
+    table: T,
+    id: string,
+    partBytes: number = OBJECT_PART_BYTES,
+  ): Promise<ObjectWriter> {
+    const info = this.#check(table, "write");
+    const key = this.#objectKey(info, id);
+    if (!Number.isInteger(partBytes) || partBytes < MIN_PART_BYTES) {
+      throw new Error(`A part is at least ${MIN_PART_BYTES} bytes`);
+    }
+    const upload = await this.#bucket.createMultipartUpload(key);
+    return new ObjectWriter(upload, partBytes);
+  }
+
+  /**
    * The object beside a row of the profile, as R2 gives it: its body is a
    * stream, never read here. Null when there is none. Throws `Forbidden` if
    * the scope may not read the table.
@@ -739,6 +763,91 @@ function failedNotNull(error: unknown, column: string): boolean {
 /** Bytes as lower-case hex. */
 function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** R2's smallest part but the last (checked 12 Dec 2026: 5 MiB; every part but the last the same size). */
+export const MIN_PART_BYTES = 5 * 1024 * 1024;
+
+/** The part an object written in parts is sent in. */
+export const OBJECT_PART_BYTES = 8 * 1024 * 1024;
+
+/** R2 takes at most this many parts. */
+const MAX_PARTS = 10_000;
+
+/**
+ * An object being written in parts (`Scope.writeObject()`). Bytes are
+ * gathered into one part's buffer and sent when it is full; the length and
+ * SHA-256 of the whole are counted as they pass. Holds at most one part.
+ */
+export class ObjectWriter {
+  readonly #upload: R2MultipartUpload;
+  readonly #partBytes: number;
+  readonly #parts: R2UploadedPart[] = [];
+  readonly #hashing: WritableStreamDefaultWriter<Uint8Array>;
+  readonly #digest: DigestStream;
+  #buffer: Uint8Array;
+  #filled = 0;
+  #bytes = 0;
+  #ended = false;
+
+  constructor(upload: R2MultipartUpload, partBytes: number) {
+    this.#upload = upload;
+    this.#partBytes = partBytes;
+    this.#buffer = new Uint8Array(partBytes);
+    this.#digest = new crypto.DigestStream("SHA-256");
+    this.#hashing = this.#digest.getWriter();
+  }
+
+  /** Bytes written so far. */
+  get bytes(): number {
+    return this.#bytes;
+  }
+
+  /** The largest number of bytes this writer holds at once: one part. */
+  get heldBytes(): number {
+    return this.#buffer.byteLength;
+  }
+
+  /** Adds bytes to the object, sending each part as it fills. */
+  async write(chunk: Uint8Array): Promise<void> {
+    if (this.#ended) throw new Error("The object is already closed");
+    if (chunk.byteLength === 0) return;
+    await this.#hashing.write(chunk);
+    this.#bytes += chunk.byteLength;
+    let at = 0;
+    while (at < chunk.byteLength) {
+      const take = Math.min(this.#partBytes - this.#filled, chunk.byteLength - at);
+      this.#buffer.set(chunk.subarray(at, at + take), this.#filled);
+      this.#filled += take;
+      at += take;
+      if (this.#filled === this.#partBytes) await this.#send();
+    }
+  }
+
+  async #send(): Promise<void> {
+    if (this.#parts.length >= MAX_PARTS) throw new Error("The object has too many parts");
+    // R2 is given a copy, and the buffer is used again for the next part.
+    const part = this.#buffer.slice(0, this.#filled);
+    this.#parts.push(await this.#upload.uploadPart(this.#parts.length + 1, part));
+    this.#filled = 0;
+  }
+
+  /** Sends what is left and makes the object. Answers its length and SHA-256 (hex). */
+  async close(): Promise<{ bytes: number; sha256: string }> {
+    if (this.#ended) throw new Error("The object is already closed");
+    this.#ended = true;
+    // R2 needs at least one part, which may be empty when nothing was written.
+    if (this.#filled > 0 || this.#parts.length === 0) await this.#send();
+    await this.#hashing.close();
+    await this.#upload.complete(this.#parts);
+    return { bytes: this.#bytes, sha256: hex(await this.#digest.digest) };
+  }
+
+  /** Lets the parts go: nothing is left under the key. */
+  async abort(): Promise<void> {
+    this.#ended = true;
+    await this.#upload.abort();
+  }
 }
 
 /**

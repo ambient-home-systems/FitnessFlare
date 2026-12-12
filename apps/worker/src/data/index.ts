@@ -54,6 +54,7 @@ export {
 export type { PolicyTable, ProfileTable } from "./core/policy";
 export {
   type CredentialLimit,
+  type ObjectWriter,
   OWN_PROFILE,
   openProfile,
   type Scope,
@@ -99,6 +100,21 @@ export {
   updateDiaryEntry,
   updateMealType,
 } from "./repos/diary";
+export {
+  type ExportAssetKind,
+  type ExportPhoto,
+  exportAssetWrite,
+  exportFile,
+  exportObject,
+  exportPhotoPage,
+  exportSettings,
+  ownFoodRows,
+  ownMeals,
+  photoContent,
+  photoCount,
+  removeExportAssets,
+  startExportObject,
+} from "./repos/exports";
 export {
   createFast,
   deleteFast,
