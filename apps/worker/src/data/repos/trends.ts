@@ -1,4 +1,6 @@
 import {
+  type AdaptiveWindow,
+  adaptiveWindowRange,
   addDays,
   BUILT_IN_MEASUREMENT_KINDS,
   BUILT_IN_NUTRIENT_KEYS,
@@ -54,7 +56,7 @@ import {
   weightEntries,
 } from "../core/schema";
 import type { Scope } from "../core/scope";
-import { dayGoal, type GoalInputs } from "./diary";
+import { dailyEnergyQuery, dayGoal, type GoalInputs, measuredOf } from "./diary";
 import type { CalculationRow, GoalRow, PlanRow, PresetRow } from "./goals";
 
 // Trends on the server (T2.8; Phase 2 plan §7.2 and §7.4, feature spec §30).
@@ -100,12 +102,14 @@ function inForce<T>(rows: readonly T[], date: (row: T) => string, day: string): 
  * before the range are the latest one each, as the day view reads them.
  */
 function goalReads(scope: Scope, from: string, to: string) {
+  // The adaptive estimate of the range's first day reads the 28 days before it (T2.16).
+  const lead = adaptiveWindowRange(from).from;
   return [
     scope.rows(customNutrients),
     scope.rows(profiles, lte(profiles.effectiveFrom, to)),
-    scope.rows(weightEntries, between(weightEntries.localDate, from, to)),
+    scope.rows(weightEntries, between(weightEntries.localDate, lead, to)),
     scope
-      .rows(weightEntries, lt(weightEntries.localDate, from))
+      .rows(weightEntries, lt(weightEntries.localDate, lead))
       .orderBy(desc(weightEntries.localDate))
       .limit(1),
     scope.rows(calculationSettings, lte(calculationSettings.effectiveFrom, to)),
@@ -122,7 +126,32 @@ function goalReads(scope: Scope, from: string, to: string) {
       .rows(measurements, eq(measurements.kind, "bodyFat"), lt(measurements.localDate, from))
       .orderBy(desc(measurements.localDate))
       .limit(1),
+    // Measured resting energy (T2.16): a few readings at most, all read.
+    scope.rows(
+      measurements,
+      eq(measurements.kind, "restingEnergy"),
+      lte(measurements.localDate, to),
+    ),
+    dailyEnergyQuery(scope, lead, to),
   ] as const;
+}
+
+/** The rows of a sorted list whose date is in [from, to], found by halving. */
+function within<T>(rows: readonly T[], date: (row: T) => string, from: string, to: string): T[] {
+  const first = (day: string) => {
+    let low = 0;
+    let high = rows.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (date(rows[middle] as T) < day) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const start = first(from);
+  let end = start;
+  while (end < rows.length && date(rows[end] as T) <= to) end++;
+  return rows.slice(start, end);
 }
 
 type GoalReadRows = {
@@ -135,7 +164,7 @@ function goalsFrom(rows: GoalReadRows): {
   on: (day: string) => DayGoal;
 } {
   const [custom, profileRows, weights, weightBefore, calcRows, usualRows, dayRows, planRows] = rows;
-  const [, , , , , , , , presetRows, bodyFats, bodyFatBefore] = rows;
+  const [, , , , , , , , presetRows, bodyFats, bodyFatBefore, restingRows, energyDays] = rows;
   const own = new Set(custom.map((row) => customNutrientKey(row.id)));
   const sortedProfiles = byDate(
     profileRows,
@@ -167,9 +196,26 @@ function goalsFrom(rows: GoalReadRows): {
     (r) => r.localDate,
     (r) => r.updatedAt,
   );
+  const sortedResting = byDate(
+    restingRows,
+    (r) => r.localDate,
+    (r) => r.updatedAt,
+  );
+  const loggedDays = energyDays as { date: string; kcal: number }[];
   const dayGoals = new Map((dayRows as GoalRow[]).map((row) => [row.forDate as string, row]));
   const presets = presetRows as PresetRow[];
   const known = new Map<string, DayGoal>();
+  // The 28 days before a day, as the day view reads them (T2.16).
+  const windowOn = (day: string): AdaptiveWindow => {
+    const { from: start, to: end } = adaptiveWindowRange(day);
+    return {
+      days: within(loggedDays, (d) => d.date, start, end),
+      weights: within(sortedWeights, (r) => r.localDate, start, end).map((r) => ({
+        date: r.localDate,
+        kg: r.weightKg,
+      })),
+    };
+  };
   return {
     own,
     on(day) {
@@ -184,6 +230,8 @@ function goalsFrom(rows: GoalReadRows): {
         plan: inForce(sortedPlans, (r) => r.effectiveFrom, day),
         presets,
         bodyFat: inForce(sortedFat, (r) => r.localDate, day)?.value ?? null,
+        measuredResting: measuredOf(inForce(sortedResting, (r) => r.localDate, day)),
+        adaptive: windowOn(day),
       };
       const goal = dayGoal(day, own, inputs);
       known.set(day, goal);

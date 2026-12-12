@@ -109,6 +109,8 @@ export const ALEX_CALC: CalcSettings = {
   weeklyKg: -0.5,
   floor: "standard",
   floorKcal: 1700,
+  expenditure: "formula",
+  measuredResting: false,
 };
 
 /** What each formula needs that Alex has not given: only body fat, which arrives in Phase 2. */

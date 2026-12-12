@@ -130,6 +130,7 @@ describe("the target, step by step", () => {
       age: 30,
       leanKg: null,
       kcal: 1780,
+      measured: null,
     });
     // 1780 × 1.2
     expect(calculated(result).activity).toEqual({ level: "sitting", multiplier: 1.2, kcal: 2136 });

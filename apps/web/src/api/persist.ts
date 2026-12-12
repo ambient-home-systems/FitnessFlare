@@ -143,8 +143,10 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
  *
  * 2 (T1.23): a meal item may have no name and no ID, and an entry no food or meal ID.
  * 3 (T2.18): the settings hold three more units and Check-in's choices.
+ * 4 (T2.16): a day's energy target holds the adaptive estimate, the energy used and a
+ *   measured resting energy; calculation settings hold "Energy you use" and the switch.
  */
-export const CACHE_VERSION = "3";
+export const CACHE_VERSION = "4";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(
