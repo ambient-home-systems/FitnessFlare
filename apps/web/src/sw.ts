@@ -7,10 +7,13 @@
  * comes from the saved query cache (src/api/persist.ts), not from here.
  *
  * A new release waits until every window of the old one has closed, so a
- * page never loads one release's files into another's. Built by
+ * page never loads one release's files into another's, unless the page asks
+ * it to take over (`ACTIVATE`): the page then reloads at once, so it too never
+ * mixes two releases (`src/sw/register.ts`). Built by
  * vite-plugin-pwa (injectManifest), which fills in `__WB_MANIFEST`.
  */
 import {
+  ACTIVATE,
   cacheName,
   isAppCache,
   keepable,
@@ -59,6 +62,10 @@ self.addEventListener("activate", (event) => {
       }
     })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === ACTIVATE) void self.skipWaiting();
 });
 
 async function fromCache(url: string, request: Request): Promise<Response> {
