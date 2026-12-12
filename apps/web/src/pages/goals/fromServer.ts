@@ -1,12 +1,20 @@
 import {
+  ADAPTIVE_MIN_DAYS,
+  ADAPTIVE_MIN_SPAN_DAYS,
+  ADAPTIVE_MIN_WEIGHTS,
+  type AdaptiveWindow,
+  addDays,
   type CalculationSettings,
   DEFAULT_CALCULATION_SETTINGS,
+  daysBetween,
+  type EnergyInput,
   type EnergyTarget,
   energyTarget,
   type Formula,
   type GoalPreset,
   type LocalDate,
   localDateIn,
+  MEASURED_RESTING_DAYS,
   newId,
   type WeeklyPlan as ServerPlan,
   type Profile as ServerProfile,
@@ -14,6 +22,7 @@ import {
   WEEKDAYS,
   type WeightEntry,
 } from "@fitnessflare/schema";
+import type { AdaptiveChoice, AdaptiveOffer } from "./CalculationScreen";
 import { missingFor } from "./goals";
 import type { GoalSource, Preset, Profile, WeeklyPlan } from "./types";
 
@@ -74,6 +83,10 @@ export type TargetInputs = {
   settings: CalculationSettings | null;
   /** The latest body fat on or before the day, as the day view reads it (T2.18). */
   bodyFatPercent?: number | null;
+  /** What the adaptive estimate reads: the 28 days before the day, as the day view reads them (T2.21). */
+  adaptive?: AdaptiveWindow | null;
+  /** The latest measured resting energy on or before the day (T2.21). */
+  measuredResting?: { date: LocalDate; kcal: number } | null;
 };
 
 /** The Calculated target for a day, as the day view gives it, for settings the member is trying. */
@@ -82,14 +95,78 @@ export function calculatedTarget(
   settings?: CalculationSettings,
 ): EnergyTarget {
   return energyTarget({
+    ...calculatedInput(inputs),
+    settings: settings ?? inputs.settings ?? DEFAULT_CALCULATION_SETTINGS,
+  });
+}
+
+function calculatedInput(inputs: TargetInputs): Omit<EnergyInput, "settings"> {
+  return {
     day: inputs.day,
     birthDate: inputs.profile?.birthDate ?? null,
     sex: inputs.profile?.sex ?? null,
     heightCm: inputs.profile?.heightCm ?? null,
     weightKg: inputs.weight?.weightKg ?? null,
     bodyFatPercent: inputs.bodyFatPercent ?? null,
-    settings: settings ?? inputs.settings ?? DEFAULT_CALCULATION_SETTINGS,
+    adaptive: inputs.adaptive ?? null,
+    measuredResting: inputs.measuredResting ?? null,
+  };
+}
+
+/**
+ * What calculation settings offer for "Energy you use" and a measured
+ * resting energy (§33), from the day's inputs: the choice saved, what the
+ * 28 days before the day hold (counted as the estimate counts them, with the
+ * formula's resting energy), and the latest reading with whether it is
+ * within 90 days.
+ */
+export function adaptiveOfferOf(inputs: TargetInputs, saved: CalculationSettings): AdaptiveOffer {
+  const tried = energyTarget({
+    ...calculatedInput(inputs),
+    settings: { ...saved, expenditure: "adaptive", measuredResting: false },
   });
+  const estimate = tried.calculation.kind === "calculated" ? tried.calculation.adaptive : null;
+  const have = estimate?.have ?? countOf(inputs.adaptive ?? null);
+  const reading = inputs.measuredResting ?? null;
+  return {
+    initial: { source: saved.expenditure, measured: saved.measuredResting },
+    have,
+    enough:
+      have.days >= ADAPTIVE_MIN_DAYS &&
+      have.weights >= ADAPTIVE_MIN_WEIGHTS &&
+      have.spanDays >= ADAPTIVE_MIN_SPAN_DAYS,
+    reading:
+      reading === null
+        ? null
+        : {
+            ...reading,
+            current:
+              reading.date <= inputs.day &&
+              reading.date >= addDays(inputs.day, -MEASURED_RESTING_DAYS),
+          },
+  };
+}
+
+/** The window counted without a resting energy to measure days by: every logged day counts. */
+function countOf(window: AdaptiveWindow | null): AdaptiveOffer["have"] {
+  const dates = (window?.weights ?? []).map((w) => w.date).sort();
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  return {
+    days: window?.days.length ?? 0,
+    weights: dates.length,
+    spanDays: first && last && dates.length > 1 ? daysBetween(first, last) : 0,
+  };
+}
+
+/** The settings with the choice made on the screen. */
+export function withChoice(
+  settings: CalculationSettings,
+  choice: AdaptiveChoice | undefined,
+): CalculationSettings {
+  return choice
+    ? { ...settings, expenditure: choice.source, measuredResting: choice.measured }
+    : settings;
 }
 
 /** What each formula needs that the member has not given. */

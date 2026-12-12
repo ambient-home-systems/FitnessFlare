@@ -1,4 +1,6 @@
 import {
+  type AdaptiveInputs,
+  addDays,
   type CalculationSettings,
   type DayResponse,
   DEFAULT_CALCULATION_SETTINGS,
@@ -113,6 +115,25 @@ function dayOf(date: LocalDate, settings: CalculationSettings = DEFAULT_CALCULAT
   return day;
 }
 
+/** No food or weight in the 28 days before today, and no measured resting energy. */
+const NO_INPUTS: AdaptiveInputs = { window: { days: [], weights: [] }, measuredResting: null };
+
+/**
+ * Enough for the adaptive estimate: 24 days logged at 2,200 kcal, and a
+ * weight every third day falling 0.05 kg a day, with a resting energy
+ * measured ten days ago.
+ */
+const ENOUGH_INPUTS: AdaptiveInputs = {
+  window: {
+    days: Array.from({ length: 24 }, (_, i) => ({ date: addDays(TODAY, -28 + i), kcal: 2200 })),
+    weights: Array.from({ length: 9 }, (_, i) => ({
+      date: addDays(TODAY, -27 + 3 * i),
+      kg: 80 - 0.15 * i,
+    })),
+  },
+  measuredResting: { date: addDays(TODAY, -10), kcal: 1650 },
+};
+
 type Answers = Record<string, StubAnswer | ((r: StubRequest) => StubAnswer)>;
 const base = (extra: Answers = {}): Answers => ({
   "GET /me": ok(alexMe),
@@ -121,7 +142,7 @@ const base = (extra: Answers = {}): Answers => ({
   [`GET ${P}/days/${TODAY}`]: ok(dayOf(TODAY)),
   [`GET ${P}/goal-presets`]: ok({ presets: [TRAINING] }),
   [`GET ${P}/weekly-plan`]: ok({ plan: null }),
-  [`GET ${P}/calculation-settings`]: ok({ calculation: null }),
+  [`GET ${P}/calculation-settings`]: ok({ calculation: null, inputs: NO_INPUTS }),
   [`GET ${P}/profile`]: ok({ profile: PROFILE }),
   [`GET ${P}/weight-entries`]: ok({ entries: [WEIGHT] }),
   [`GET ${P}/goal`]: ok({ goal: USUAL }),
@@ -163,6 +184,78 @@ describe("calculation settings on real data", () => {
     // No row starts today: a new one does, so the days before keep theirs.
     expect(sent[0]?.version).toBeUndefined();
     await waitFor(() => expect(router.state.location.pathname).toBe("/goals"));
+  });
+});
+
+describe("Energy you use on real data (T2.21)", () => {
+  it("works out the adaptive target from the day's inputs, as the day view does, and saves the choice", async () => {
+    const sent: PutCalculationSettingsRequest[] = [];
+    stubApi(
+      base({
+        [`GET ${P}/calculation-settings`]: ok({ calculation: null, inputs: ENOUGH_INPUTS }),
+        [`PUT ${P}/calculation-settings`]: ({ body }) => {
+          sent.push(body as PutCalculationSettingsRequest);
+          return ok({ calculation: null });
+        },
+      }),
+    );
+    await renderAt("/goals/calculation");
+    const adaptive = { ...DEFAULT_CALCULATION_SETTINGS, expenditure: "adaptive" as const };
+    const both = { ...adaptive, measuredResting: true };
+    const kcal = (settings: CalculationSettings) =>
+      energyAmount(
+        energyTarget({
+          day: TODAY,
+          birthDate: PROFILE.birthDate,
+          sex: PROFILE.sex,
+          heightCm: PROFILE.heightCm,
+          weightKg: WEIGHT.weightKg,
+          bodyFatPercent: null,
+          settings,
+          adaptive: ENOUGH_INPUTS.window,
+          measuredResting: ENOUGH_INPUTS.measuredResting,
+        }).target as number,
+        "kcal",
+      );
+    expect(kcal(adaptive)).not.toBe(kcal(DEFAULT_CALCULATION_SETTINGS));
+    expect(kcal(both)).not.toBe(kcal(adaptive));
+
+    await screen.findAllByText(kcal(DEFAULT_CALCULATION_SETTINGS));
+    // The reading is offered with its figure and day before the switch is on.
+    expect(
+      screen.getByText(
+        g.calc.measuredWould(
+          energyAmount(1650, "kcal"),
+          strings.today.shortDay(ENOUGH_INPUTS.measuredResting?.date as LocalDate),
+        ),
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${g.calc.energyUses.adaptive}`) }),
+    );
+    expect(screen.getByText(g.calc.adaptiveUsing(24, 9))).toBeTruthy();
+    expect(screen.getAllByText(kcal(adaptive)).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("switch", { name: g.calc.measured }));
+    expect(screen.getAllByText(kcal(both)).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: g.calc.save }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      effectiveFrom: TODAY,
+      settings: { expenditure: "adaptive", measuredResting: true },
+    });
+  });
+
+  it("says what is still needed when the 28 days hold too little", async () => {
+    stubApi(base());
+    await renderAt("/goals/calculation");
+    fireEvent.click(
+      await screen.findByRole("radio", { name: new RegExp(`^${g.calc.energyUses.adaptive}`) }),
+    );
+    expect(screen.getAllByText(g.calc.adaptiveNeeds(0, 0)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(g.calc.adaptiveUntil).length).toBeGreaterThan(0);
   });
 });
 

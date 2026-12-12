@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import {
   addDays,
+  CalculationDayResponse,
   DayResponse,
   DEFAULT_CALCULATION_SETTINGS,
   EnergyTrendResponse,
@@ -101,6 +102,33 @@ beforeAll(async () => {
   await profile("otherMember", START, "1990-01-01");
   await seedHistory("otherMember", START, 28, 5000, () => 60);
   expect((await chooseAdaptive("owner", START)).status).toBe(201);
+});
+
+describe("calculation settings send the day's inputs (T2.21)", () => {
+  it("gives the 28 days before the day, the member's own alone, so the phone's breakdown is the day view's", async () => {
+    const answer = await as("owner", "GET", `/calculation-settings?date=${DAY}`);
+    expect(answer.status).toBe(200);
+    const { calculation, inputs } = CalculationDayResponse.parse(await answer.json());
+    expect(calculation?.settings.expenditure).toBe("adaptive");
+    expect(inputs.window.days).toHaveLength(28);
+    expect(inputs.window.days.every((d) => d.kcal === 2000)).toBe(true);
+    expect(inputs.window.weights).toHaveLength(14);
+    expect(inputs.window.weights.every((w) => w.kg > 60)).toBe(true);
+    expect(inputs.measuredResting).toBeNull();
+    // The same figure as the day view's, from the same inputs.
+    const calc = calculated(await day("owner", DAY));
+    const adaptive = calc.adaptive;
+    if (adaptive?.kind !== "estimate") throw new Error("expected an estimate");
+    const mean = inputs.window.days.reduce((sum, d) => sum + d.kcal, 0) / inputs.window.days.length;
+    expect(mean).toBe(adaptive.meanKcal);
+  });
+
+  it("gives another member's day nothing of the owner's", async () => {
+    const answer = await as("otherMember", "GET", `/calculation-settings?date=${DAY}`);
+    const { inputs } = CalculationDayResponse.parse(await answer.json());
+    expect(inputs.window.days.every((d) => d.kcal === 5000)).toBe(true);
+    expect(inputs.window.weights.every((w) => w.kg === 60)).toBe(true);
+  });
 });
 
 describe("the adaptive target in the day view", () => {

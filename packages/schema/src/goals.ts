@@ -217,11 +217,35 @@ export const StoredCalculationSettings = z.object({
 });
 export type StoredCalculationSettings = z.infer<typeof StoredCalculationSettings>;
 
-/** `GET /calculation-settings?date=`: those in force, or null for a new member's defaults. */
+/**
+ * What the adaptive estimate and a measured resting energy read for a day
+ * (T2.16): the energy logged and the weights of the 28 days before it, and
+ * the latest resting energy reading on or before it. Sent with calculation
+ * settings so the phone works out the same breakdown the day view does.
+ */
+export const AdaptiveInputs = z.object({
+  window: z.object({
+    days: z.array(z.object({ date: LocalDate, kcal: z.number() })),
+    weights: z.array(z.object({ date: LocalDate, kg: z.number() })),
+  }),
+  measuredResting: z.object({ date: LocalDate, kcal: z.number() }).nullable(),
+});
+export type AdaptiveInputs = z.infer<typeof AdaptiveInputs>;
+
+/** `PUT /calculation-settings`: the row saved. */
 export const CalculationSettingsResponse = z.object({
   calculation: StoredCalculationSettings.nullable(),
 });
 export type CalculationSettingsResponse = z.infer<typeof CalculationSettingsResponse>;
+
+/**
+ * `GET /calculation-settings?date=`: those in force, or null for a new
+ * member's defaults, with the adaptive estimate's inputs for the day (T2.21).
+ */
+export const CalculationDayResponse = CalculationSettingsResponse.extend({
+  inputs: AdaptiveInputs,
+});
+export type CalculationDayResponse = z.infer<typeof CalculationDayResponse>;
 
 export const PutCalculationSettingsRequest = z
   .object({

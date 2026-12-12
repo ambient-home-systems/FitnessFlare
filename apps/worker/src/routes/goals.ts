@@ -1,5 +1,5 @@
 import {
-  type CalculationSettingsResponse,
+  type CalculationDayResponse,
   CreateCustomNutrientRequest,
   type CustomNutrientResponse,
   type CustomNutrientsResponse,
@@ -21,6 +21,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../auth/types";
 import {
+  adaptiveInputsOn,
   calculationOn,
   createCustomNutrient,
   dayGoalOn,
@@ -176,9 +177,13 @@ export const weeklyPlanRoutes = new Hono<AppEnv>()
 /** `/api/v1/profiles/:profileId/calculation-settings`: those in force on a day, and saving them from a day. */
 export const calculationRoutes = new Hono<AppEnv>()
   .get("/", profileRoute("calculation_settings", "read"), queryParams(DayQuery), async (c) => {
-    const body: CalculationSettingsResponse = {
-      calculation: await calculationOn(c.get("scope"), c.req.valid("query").date),
-    };
+    const scope = c.get("scope");
+    const { date } = c.req.valid("query");
+    const [calculation, inputs] = await Promise.all([
+      calculationOn(scope, date),
+      adaptiveInputsOn(scope, date),
+    ]);
+    const body: CalculationDayResponse = { calculation, inputs };
     return c.json(body);
   })
   .put(

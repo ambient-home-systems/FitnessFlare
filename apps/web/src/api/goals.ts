@@ -1,4 +1,5 @@
 import {
+  CalculationDayResponse,
   CalculationSettingsResponse,
   type CreateWeightEntryRequest,
   GoalPresetResponse,
@@ -56,7 +57,7 @@ export function useCalculation(profileId: string, date: LocalDate) {
     queryKey: keys.calculation(profileId, date),
     queryFn: ({ signal }) =>
       api(`${base(profileId)}/calculation-settings?date=${date}`, {
-        schema: CalculationSettingsResponse,
+        schema: CalculationDayResponse,
         signal,
       }),
   });

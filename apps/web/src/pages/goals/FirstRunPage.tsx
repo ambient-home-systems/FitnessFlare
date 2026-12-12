@@ -80,7 +80,7 @@ function FirstRunContent({ profileId }: { profileId: string }) {
   const units = (settings.data?.settings ?? DEFAULT_SETTINGS).units;
   const current = profile.data?.profile ?? null;
   const stored = calculation.data?.calculation ?? null;
-  const breakdown = energy ? breakdownFrom(energy) : null;
+  const breakdown = energy ? breakdownFrom(energy, today) : null;
   const target = energy ? calculatedKcal(energy) : null;
 
   const save = async (values: FirstRunValues) => {
