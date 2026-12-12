@@ -213,6 +213,12 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/imports/:id/retry", "jobs", "write"),
   route("POST", "/imports/:id/undo", "jobs", "write"),
   route("GET", "/imports/:id/bad-rows", "jobs", "read"),
+  // T2.17: the whole-profile export, a job of the member's own.
+  route("GET", "/exports", "jobs", "read"),
+  route("POST", "/exports", "jobs", "write"),
+  route("GET", "/exports/:exportId", "jobs", "read"),
+  route("GET", "/exports/:exportId/file", "jobs", "read"),
+  route("DELETE", "/exports/:exportId", "jobs", "write"),
 
   route("GET", "/measurement-categories", "measurement_categories", "read"),
   route("POST", "/measurement-categories", "measurement_categories", "write"),

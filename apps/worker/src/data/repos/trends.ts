@@ -42,6 +42,7 @@ import {
   customNutrients,
   diaryEntries,
   fasts,
+  foods,
   goalPresets,
   goalSets,
   mealTypes,
@@ -682,7 +683,12 @@ function builtInTotals(basis: string, factor: number): DiaryRow["nutrients"] {
   return out;
 }
 
-function diaryRows(scope: Scope, from: string, to: string): AsyncGenerator<DiaryRow> {
+function diaryRows(
+  scope: Scope,
+  from: string,
+  to: string,
+  linkFoods: boolean,
+): AsyncGenerator<DiaryRow> {
   type Row = typeof diaryEntries.$inferSelect;
   let names: Map<string, string> | null = null;
   return pages<Row, DiaryRow>(
@@ -700,6 +706,9 @@ function diaryRows(scope: Scope, from: string, to: string): AsyncGenerator<Diary
     async (rows) => {
       names ??= new Map((await scope.rows(mealTypes)).map((row) => [row.id, row.name]));
       const meals = names;
+      // In a whole export, an entry names its food in the foods file when the
+      // member made it; a household food of another member is never named.
+      const own = linkFoods ? await ownFoodIds(scope, rows) : new Set<string>();
       return rows.map((row) => {
         const fromMeal = row.mealServings === null ? null : row.mealName;
         return {
@@ -710,7 +719,7 @@ function diaryRows(scope: Scope, from: string, to: string): AsyncGenerator<Diary
           amount: row.quantity,
           unit: row.unitLabel,
           // A reference within one export; a download of one file has no foods to name.
-          foodId: null,
+          foodId: row.foodId !== null && own.has(row.foodId) ? row.foodId : null,
           fromMeal,
           mealServings: fromMeal === null ? null : row.mealServings,
           loggedAt: row.loggedAt,
@@ -720,6 +729,19 @@ function diaryRows(scope: Scope, from: string, to: string): AsyncGenerator<Diary
       });
     },
   );
+}
+
+/** Which of a page's foods the member made: only those are in an export's foods file. */
+async function ownFoodIds(
+  scope: Scope,
+  rows: readonly { foodId: string | null }[],
+): Promise<Set<string>> {
+  const ids = [...new Set(rows.flatMap((row) => (row.foodId === null ? [] : [row.foodId])))];
+  if (ids.length === 0) return new Set();
+  const found = await scope
+    .rows(foods, sql`${foods.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`)
+    .then((own) => own.map((food) => food.id));
+  return new Set(found);
 }
 
 function waterRows(scope: Scope, from: string, to: string): AsyncGenerator<WaterRow> {
@@ -917,9 +939,11 @@ export function transferRows<F extends TransferFile>(
   from: string,
   to: string,
   kind?: string,
+  /** A whole export: a diary row names its food when the member made it. */
+  linkFoods = false,
 ): AsyncGenerator<TransferRow<F>> {
   const rows: Record<Exclude<TransferFile, "foods">, () => AsyncGenerator<unknown>> = {
-    diary: () => diaryRows(scope, from, to),
+    diary: () => diaryRows(scope, from, to, linkFoods),
     water: () => waterRows(scope, from, to),
     weight: () => weightRows(scope, from, to),
     measurements: () => measurementRows(scope, from, to, kind),

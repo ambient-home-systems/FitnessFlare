@@ -98,6 +98,8 @@ const WRITERS = [
   "sweepUnplacedPhotos",
   "putWorkFile",
   "removeImportFiles",
+  "removeExportAssets",
+  "startExportObject",
   "resumeJob",
 ] as const;
 

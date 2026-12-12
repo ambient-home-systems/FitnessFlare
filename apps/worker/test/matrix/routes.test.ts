@@ -130,6 +130,42 @@ async function seededPresetId(profileId: string): Promise<string> {
 }
 
 /**
+ * A finished export of the owner's (T2.17), with its zip's row and object, so
+ * that every export route reaches something real: the jobs case seeds an
+ * import, which the export routes do not read.
+ */
+async function seededExportId(profileId: string): Promise<string> {
+  const id = newId();
+  const zipId = newId();
+  const at = new Date().toISOString();
+  const zip = new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)]);
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO assets (id, member_id, kind, content_type, bytes, sha256, status, version, created_at, updated_at)
+       VALUES (?, ?, 'export', 'application/zip', ?, ?, 'stored', 1, ?, ?)`,
+    ).bind(zipId, profileId, zip.length, "0".repeat(64), at, at),
+    env.DB.prepare(
+      `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, result, attempts, finished_at, version, created_at, updated_at)
+       VALUES (?, ?, 'export', 'done', 'finish', '{"photos":false}', ?, ?, 0, ?, 1, ?, ?)`,
+    ).bind(
+      id,
+      profileId,
+      JSON.stringify({
+        cursor: null,
+        steps: 13,
+        data: { parts: [], zipId, bytes: zip.length, photos: 0 },
+      }),
+      JSON.stringify({ zipId, bytes: zip.length, photos: 0, files: 11 }),
+      at,
+      at,
+      at,
+    ),
+  ]);
+  await env.BLOBS.put(`assets/${profileId}/${zipId}`, zip);
+  return id;
+}
+
+/**
  * A route's path with its parameters filled in. Under a profile, `:id` is a
  * row seeded in the owner's profile just now, so a caller who is let in
  * reaches a real row, and a 404 can only be a refusal; elsewhere it is an ID
@@ -150,6 +186,7 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   const mealTypeId = row.path.includes(":mealTypeId") ? await CASES.meal_types.seed(profileId) : "";
   // A preset is named by its own ID, which its versions share: one of the owner's.
   const presetId = row.path.includes(":presetId") ? await seededPresetId(profileId) : "";
+  const exportId = row.path.includes(":exportId") ? await seededExportId(profileId) : "";
   return row.path
     .replace(":profileId", profileId)
     .replace(":token", "not-a-token")
@@ -158,6 +195,7 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
     .replace(":mealId", mealId)
     .replace(":mealTypeId", mealTypeId)
     .replace(":presetId", presetId)
+    .replace(":exportId", exportId)
     .replace(":date", FIXTURE_DATE)
     .replace(":code", "5012345678900")
     .replace("/auth/*", "/auth/get-session");

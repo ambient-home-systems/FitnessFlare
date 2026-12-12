@@ -161,7 +161,7 @@ export const TEMPORARY_ASSET_MS = 7 * 24 * 60 * 60 * 1000;
  * join `ASSET_KINDS` with the tasks that make them (T2.14, T2.17); the sweep
  * already knows them.
  */
-export const TEMPORARY_ASSET_KINDS = ["import", "import_work", "export"] as const;
+export const TEMPORARY_ASSET_KINDS = ["import", "import_work", "export", "export_work"] as const;
 
 /** What one profile's sweep removed. */
 export type AssetSweep = { stalePending: number; temporary: number; strayObjects: number };
