@@ -357,14 +357,19 @@ describe("a stage that fails", () => {
 });
 
 describe("the Worker's own queue handler", () => {
-  it("fails a job of a kind no task has built yet, and gives up on a dead letter", async () => {
+  it("runs a job's stage through its kind's handler, and gives up on a dead letter", async () => {
+    // Every kind has its handler since T2.17: an export's first stage runs and moves on.
     const job = await newJob();
     const ctx = createExecutionContext();
     const batch = batchOf(QUEUE, messageFor(job));
     await worker.queue(batch as MessageBatch<never>, env);
     const result = await getQueueResult(batch, ctx);
     expect(result.explicitAcks).toHaveLength(1);
-    expect(await getJob(owner, job.id)).toMatchObject({ error: { code: "unsupported" } });
+    expect(await getJob(owner, job.id)).toMatchObject({
+      status: "running",
+      stage: "write",
+      error: null,
+    });
 
     const stuck = await newJob();
     const dead = batchOf(DEAD_LETTERS, messageFor(stuck));

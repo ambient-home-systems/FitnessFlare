@@ -29,7 +29,7 @@ export type FoodRow = typeof foods.$inferSelect;
 /** The four nutrients kept in columns; protein, carbs and fat may be unknown. */
 const COLUMNS = { protein: "proteinG", carbs: "carbsG", fat: "fatG" } as const;
 
-function nutrientsOf(row: FoodRow): NutrientAmounts {
+export function nutrientsOf(row: FoodRow): NutrientAmounts {
   const others = JSON.parse(row.nutrients) as NutrientAmounts;
   const amounts: NutrientAmounts = { ...others, energy: row.energyKcal };
   for (const [key, column] of Object.entries(COLUMNS) as [keyof typeof COLUMNS, keyof FoodRow][]) {

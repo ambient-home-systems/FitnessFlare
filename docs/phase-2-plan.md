@@ -61,7 +61,7 @@ Checked on 10 Dec 2026 against the live Cloudflare docs, npm, the household's Re
 | `fflate` 0.8.4 (MIT, no dependencies) writes a zip as a stream | npm registry | The whole-profile export ([§7.5](#75-the-whole-profile-export)) |
 | The reference product's public pages describe three generic CSV importers and a whole-account CSV export. They do not say what the export holds, and describe no way to import its own export | Its data import and sharing pages, read 10 Dec 2026 | It mattered to the history import, which is dropped ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)). The importers of [§8](#8-importing) read this app's own format or a mapping the member makes, and do not depend on it |
 
-**Not verified, and who checks:** R2 multipart upload in the local simulator (T2.17). HEIC through the Images binding was confirmed by T2.7 (the table above).
+**Not verified, and who checks:** R2 multipart upload in the local simulator was confirmed by T2.17 (12 Dec 2026): the Workers Vitest integration takes `createMultipartUpload()`, parts and `complete()`, and the export's tests write a 12 MiB object in two parts through it. R2's rules were read the same day: every part but the last at least 5 MiB and all the same size, at most 10,000 parts, an upload left unfinished aborted after seven days. HEIC through the Images binding was confirmed by T2.7 (the table above).
 
 ## 3. Conflicts with the build plan and the outline
 
@@ -429,6 +429,25 @@ API as built (T2.8). Every range is `?from&to`, both included.
 ### 7.5 The whole-profile export
 
 A job ([§4.4](#44-kinds-in-phase-2)): every CSV of §7.4, the member's foods and meals, their goals and settings as JSON, and, if ticked, their photos, written to one zip in R2 through a streamed zip writer and R2's multipart upload. The member downloads it for seven days, then the sweep removes it. It holds only the member's own data: the household's foods are included only where the member made them.
+
+**As built (T2.17, 12 Dec 2026).**
+
+- **The zip** holds, in this order, `diary.csv`, `water.csv`, `weight.csv`, `measurements.csv`, `sleep.csv`, `mood.csv`, `fasts.csv`, `mindfulness.csv` and `foods.csv` (this app's own format, `transfer.ts`, every day there is), `meals.json`, `settings.json`, and, when ticked, `photos/<day>-<pose>.<jpg|png|heic>`, each photo as it was sent (`EXPORT_FILES`, `exportPhotoName()` in the shared package's `exports.ts`). Its name when downloaded is `fitnessflare-export-<day>.zip`, the day in the member's time zone.
+- **Only the member's own.** Every read is the scope's `rows()`, which reaches the profile's own rows alone: `foods.csv` and `meals.json` hold what the member made, never a household food or meal of another member's. A diary row names its food in `foods.csv` (`food_id`, the food's stored ID, a reference within the export) only when the member made it; one of another member's is there by the name and amounts the entry kept, as the diary always holds them. A meal's item names its food or meal only when it is the member's own, and keeps its name only while the member can read it (as the meal screen shows it, T1.23). `settings.json` holds the dated profile, settings, goals, presets, weekly plans, calculation settings, the member's own nutrients (so they travel here, not in a CSV column), meal types, measurement categories and water containers, without member IDs or versions.
+- **The job**, `export` (`src/jobs/export.ts`): `write`, one stage a file, reads it a page at a time (`LIMITS.csvPageRows` for the CSVs, 500 for foods and meals), deflates it as it goes and keeps it as an asset of kind `export_work`; `pack` streams those, then the photos, into one zip, kept as an asset of kind `export`; `finish` lets the `export_work` files go. A stage delivered twice writes once: its object is written before its row, and a second run's object, with no row, is swept as a stray. A zip past 4 GiB or 65,535 entries fails as `too_large` (there is no ZIP64), and a file gone before packing as `part_gone`.
+- **The zip writer** is this project's own, `src/zip.ts` (no R2 code): stored and deflated entries, UTF-8 names, a data descriptor where the CRC is not known before (a photo), written from PKWARE's APPNOTE; `CompressionStream("deflate-raw")` deflates. `fflate` was not needed: each file is deflated in its own stage, so `pack` copies deflated bytes whose sums are already counted, which fflate's streaming zip would count again. Checked with Info-ZIP's `unzip -t` and Python's `zipfile`.
+- **The multipart helper** is `Scope.writeObject(table, id)`, answering an `ObjectWriter` (`write()`, `close()` with the length and SHA-256, `abort()`): the key is derived as `putObject()`'s is, the right checked first, and at most one part (8 MiB, `OBJECT_PART_BYTES`) is held. Memory stays flat: rows a page at a time, text deflated in 64 KiB pieces, one part held per object; a profile of 100,000 diary entries is exported in the tests.
+- **Kept seven days**: `export` and `export_work` are among the sweep's `TEMPORARY_ASSET_KINDS`; an export whose zip the sweep took shows as `removed`.
+
+API as built:
+
+| Route | Does |
+| --- | --- |
+| `GET /profiles/:profileId/exports` | The member's export, newest (`ExportView`: `making`, `ready` with its size, when it was made and when it is removed, `failed` with the job's code, or `removed`), and how many progress photos they have |
+| `POST /profiles/:profileId/exports` | `{ id, photos }`: makes one. One at a time: while one is being made, 409 `export_running`; one ready, failed or removed is deleted first, file and all. Sent again with the same ID, answers it. Read-only: 403 |
+| `GET /profiles/:profileId/exports/:exportId` | One export |
+| `GET /profiles/:profileId/exports/:exportId/file` | The zip, `application/zip`, as an attachment; 404 once it is gone |
+| `DELETE /profiles/:profileId/exports/:exportId` | "Delete now": cancels one being made, removes its files and the export |
 
 ## 8. Importing
 
