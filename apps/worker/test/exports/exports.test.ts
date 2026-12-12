@@ -377,6 +377,7 @@ describe("the export", () => {
     await sweepAssets(scope, new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
     const after = ExportView.parse(await (await as("owner", "GET", `/exports/${made.id}`)).json());
     expect(after.status).toBe("removed");
+    expect(after.removesAt).not.toBeNull();
     expect((await as("owner", "GET", `/exports/${made.id}/file`)).status).toBe(404);
   });
 

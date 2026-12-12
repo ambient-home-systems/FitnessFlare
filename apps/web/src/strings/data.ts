@@ -340,6 +340,7 @@ export const exportStrings = {
   needsConnection:
     "The export needs a connection. Making and downloading one is never done on the phone alone.",
   readOnly: "This sign-in can only read. Sign in in full to make an export.",
+  pressFailed: "That did not go through. Check the connection and try again.",
   loading: "Loading your export…",
   loadFailed: {
     title: "Your export did not load",

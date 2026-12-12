@@ -449,6 +449,8 @@ API as built:
 | `GET /profiles/:profileId/exports/:exportId/file` | The zip, `application/zip`, as an attachment; 404 once it is gone |
 | `DELETE /profiles/:profileId/exports/:exportId` | "Delete now": cancels one being made, removes its files and the export |
 
+**As built (the export connected, the rest of T2.21, 12 Dec 2026).** The export is under More at `/more/export` (`ExportPage`, `exportFromServer.ts`, `src/api/exports.ts`), on the screen the owner approved at T2.13: it asks again every two seconds while one is being made; "Make export" sends an ID made once per press, so a press sent again makes one export; "Download" is a plain link to the file's route, so a large zip is never held in the phone's memory; a read-only sign-in learns it cannot make one from the server's 403; a press that did not go through says so (a line the mock gained, its `press-failed` scene). A removed export's `removesAt` is now worked out from when its job ended, so the screen can say on which day it went. The end-to-end run makes an export through the real job and queue, downloads the zip and deletes it, with axe on each state (`e2e/export.spec.ts`). Downloading it on an iPhone, from Safari and installed, is the owner's check.
+
 ## 8. Importing
 
 ### 8.1 This app's own format
@@ -513,7 +515,7 @@ API as built:
 - **Mapping.** Every unit question of a kind is given to the screen, and one is asked only while a column is matched to its field and that column's header does not name the field itself, so a column matched by hand is asked about too; only the questions asked are sent. A date question offers the two orders the example can be read in, worded on the phone. A saved mapping fills the columns by header, matched as the server matches them, with its answers, and lists the headers the file lacks; the owner and admins save the columns and answers as they stand (header pairs and answers only), and rename or delete one in its row, asked first.
 - **Review** words the sample on the phone from the stored rows, in the member's units (a built-in measurement and a vital as Check-in shows them; a custom category in its own label). "Download these rows" fetches `bad-rows` from the API's own address. A refused body fat estimate is worded (`estimate`), and a job that ends `empty` has words of its own; `stuck`, `looping` and `retries_exhausted` read as "stopped answering".
 - **The job**: Stop, Try again, Undo (its ID made once) and the first and last day written as links to Today. **"Import it again"** after an undo starts a new import of the same file, so `GET /imports/:id` now gives the file's ID (`fileId`). The import views are Zod schemas in the shared package (`ImportDetail`), which the worker's tests read every answer through.
-- **Not connected here:** the export (§7.5) needs its job, T2.17, and the adaptive setting (§9) needs T2.16; neither is built, so More shows Import alone under Your data, and both stay on their mock screens until their server tasks land. The end-to-end run imports a weight file through the real job and queue, reviews, imports and undoes it, with axe on each step (`e2e/import.spec.ts`).
+- **Not connected here:** the export (§7.5) needed its job, T2.17, and is connected since (see §7.5); the adaptive setting (§9) waits for T2.16's trial. The end-to-end run imports a weight file through the real job and queue, reviews, imports and undoes it, with axe on each step (`e2e/import.spec.ts`).
 
 ### 8.4 No history import
 

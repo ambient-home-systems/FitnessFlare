@@ -140,10 +140,12 @@ describe("the Import screen", () => {
       name: new RegExp(`^${strings.checkIn.more.import}`),
     });
     expect(link.getAttribute("href")).toBe("/more/import");
-    // The export comes with its job (T2.17): not offered yet.
+    // The export is offered beside it since T2.17 (export.test.tsx).
     expect(
-      screen.queryByRole("link", { name: new RegExp(`^${strings.checkIn.more.export}`) }),
-    ).toBeNull();
+      screen
+        .getByRole("link", { name: new RegExp(`^${strings.checkIn.more.export}`) })
+        .getAttribute("href"),
+    ).toBe("/more/export");
 
     cleanup();
     stubApi(page());

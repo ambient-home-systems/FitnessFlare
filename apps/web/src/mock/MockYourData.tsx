@@ -413,6 +413,7 @@ export function MockExport() {
         loadFailed={false}
         offline={scene === "offline"}
         readOnly={scene === "read-only"}
+        pressFailed={scene === "press-failed"}
         downloadHref="#"
         onAsk={(asking) =>
           go(
