@@ -36,6 +36,7 @@ import {
   WeightEntryResponse,
 } from "@fitnessflare/schema";
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { z } from "zod";
 import { api, upload } from "./client";
 import { keys } from "./queries";
@@ -64,6 +65,27 @@ export function checkInQuery(profileId: string, date: LocalDate) {
 
 export function useCheckInDay(profileId: string, date: LocalDate, enabled = true) {
   return useQuery({ ...checkInQuery(profileId, date), enabled });
+}
+
+/**
+ * Whether a day's Check-in may be edited from what the cache holds: once an
+ * answer has arrived since the sheet opened, or when none is on its way (it
+ * was fresh, or the phone has no connection). A stale answer drawn while its
+ * fetch is under way could lack a weight or reading saved since, so a Save
+ * from it would make a second row where it should change the first.
+ */
+export function freshForEditing(
+  query: { dataUpdatedAt: number; fetchStatus: string },
+  openedAt: number,
+): boolean {
+  return query.dataUpdatedAt >= openedAt || query.fetchStatus !== "fetching";
+}
+
+/** A day's Check-in for a sheet that edits it: nothing until `freshForEditing()`. */
+export function useCheckInDayToEdit(profileId: string, date: LocalDate) {
+  const [openedAt] = useState(() => Date.now());
+  const day = useCheckInDay(profileId, date);
+  return freshForEditing(day, openedAt) ? day.data : undefined;
 }
 
 /** Check-in for the days before today, fetched ahead so they open with no connection (§20.1). */
