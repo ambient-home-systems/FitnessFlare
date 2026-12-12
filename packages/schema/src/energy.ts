@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ageOn, type LocalDate } from "./dates";
+import {
+  type AdaptiveEstimate,
+  type AdaptiveWindow,
+  adaptiveEstimate,
+  MEASURED_RESTING_DAYS,
+} from "./adaptive";
+import { addDays, ageOn, type LocalDate } from "./dates";
 import { KCAL_PER_GRAM } from "./nutrients";
 import type { Sex } from "./profile";
 
@@ -35,6 +41,14 @@ export type GoalMode = z.infer<typeof GoalMode>;
 
 export const FloorSetting = z.enum(["standard", "custom", "off"]);
 export type FloorSetting = z.infer<typeof FloorSetting>;
+
+/**
+ * Where the energy a member uses comes from (feature spec §33.1, T2.16): the
+ * formula's resting energy times activity, or the adaptive estimate from
+ * their food and weight, blended with it.
+ */
+export const ExpenditureSource = z.enum(["formula", "adaptive"]);
+export type ExpenditureSource = z.infer<typeof ExpenditureSource>;
 
 /** What a formula needs that the member has not given. */
 export type Missing = "birthDate" | "sex" | "height" | "weight" | "bodyFat";
@@ -98,6 +112,10 @@ export const CalculationSettings = z
     floor: FloorSetting,
     /** The custom floor, in kilocalories; kept when the floor is not custom. */
     floorKcal: z.number().min(0).max(MAX_ENERGY_KCAL),
+    /** Energy you use (T2.16): settings saved before it read as the formula. */
+    expenditure: ExpenditureSource.default("formula"),
+    /** Use a measured resting energy in place of the formula's (T2.16, §33.3). */
+    measuredResting: z.boolean().default(false),
   })
   .strict();
 export type CalculationSettings = z.infer<typeof CalculationSettings>;
@@ -111,6 +129,8 @@ export const DEFAULT_CALCULATION_SETTINGS: CalculationSettings = {
   weeklyKg: 0,
   floor: "standard",
   floorKcal: FLOOR_MINIMUM_KCAL.female,
+  expenditure: "formula",
+  measuredResting: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -216,22 +236,29 @@ export function floorOffered(floor: FloorSetting, under18: boolean): boolean {
   return !under18 || floor === "standard";
 }
 
+/** A setting the under-18 rule can hold (feature spec §11.6, §33). */
+export type HeldSetting = "formula" | "mode" | "floor" | "expenditure" | "measured";
+
 /**
  * What saving these settings would break on a day the member is under 18,
  * for the server to refuse on every save (feature spec §11.6). Empty when
- * they may be saved, and always at 18 or over or with no birth date.
+ * they may be saved, and always at 18 or over or with no birth date. Under
+ * 18 neither the adaptive estimate nor a measured resting energy is offered
+ * (§33.1, §33.3).
  */
 export function settingsNotOffered(
   settings: CalculationSettings,
   age: number | null,
-): ("formula" | "mode" | "floor")[] {
+): HeldSetting[] {
   const under18 = age !== null && age < 18;
-  const out: ("formula" | "mode" | "floor")[] = [];
+  const out: HeldSetting[] = [];
   if (!formulaOffered(settings.formula, under18)) out.push("formula");
   if (!modeOffered(settings.mode, under18, settings.weeklyKg, settings.customPercent)) {
     out.push("mode");
   }
   if (!floorOffered(settings.floor, under18)) out.push("floor");
+  if (under18 && settings.expenditure === "adaptive") out.push("expenditure");
+  if (under18 && settings.measuredResting) out.push("measured");
   return out;
 }
 
@@ -261,7 +288,21 @@ export type EnergyInput = {
   settings: CalculationSettings;
   /** The day's goal energy: calculated, or a number the member typed (step 5). Calculated if left out. */
   energy?: { kind: "calculated" } | { kind: "typed"; kcal: number };
+  /** What the adaptive estimate reads: the 28 days before the day (T2.16). Read only when chosen. */
+  adaptive?: AdaptiveWindow | null;
+  /** The latest measured resting energy on or before the day (T2.16), however old. */
+  measuredResting?: { date: LocalDate; kcal: number } | null;
 };
+
+/**
+ * The resting energy a measured reading gave in place of the formula's
+ * (feature spec §33.3): `used` with the reading and the formula's figure for
+ * comparison, or `ranOut` when the switch is on and no reading is from the
+ * 90 days before the day.
+ */
+export type MeasuredResting =
+  | { kind: "used"; date: LocalDate; kcal: number; formulaKcal: number }
+  | { kind: "ranOut"; date: LocalDate | null };
 
 /** The calculation, step by step (feature spec §11.5), each with what it came to. */
 export type Calculation = {
@@ -274,8 +315,19 @@ export type Calculation = {
     /** Lean mass, for Katch-McArdle and Cunningham. */
     leanKg: number | null;
     kcal: number;
+    /** A measured resting energy, when the switch is on (T2.16); null when it is off. */
+    measured: MeasuredResting | null;
   };
+  /** Resting energy times activity: the formula's figure. */
   activity: { level: ActivityLevel; multiplier: number; kcal: number };
+  /**
+   * The adaptive estimate, when "From your food and weight" is chosen
+   * (T2.16): too little to go on, or the estimate and the figure used. Null
+   * when the formula is chosen.
+   */
+  adaptive: AdaptiveEstimate | null;
+  /** The energy used, that the goal mode applies to: the formula's figure or the adaptive one. */
+  expenditure: number;
   goal: {
     mode: GoalMode;
     /** The change in percent of the expenditure; for a weekly change, what it comes to. */
@@ -300,7 +352,7 @@ export type EnergyTarget = {
   age: number | null;
   under18: boolean;
   /** What the under-18 rule held in place of the member's settings, for the screen's line. */
-  held: ("formula" | "mode" | "floor")[];
+  held: HeldSetting[];
   /**
    * The standard floor, shown beside a custom floor or none: the higher of
    * resting energy and the fixed minimum, or the minimum with no resting energy.
@@ -412,8 +464,34 @@ function calculate(
   const restingKcal = restingEnergy(formula, weightKg, input.heightCm, age, input.sex, leanKg);
   if (restingKcal === null) return { kind: "tooYoung" };
 
+  // A measured resting energy, when the switch is on and the rule allows it (§33.3).
+  const measuredOn = input.settings.measuredResting && !(age !== null && age < 18);
+  const reading = input.measuredResting ?? null;
+  const fresh =
+    reading !== null &&
+    reading.date <= input.day &&
+    reading.date >= addDays(input.day, -MEASURED_RESTING_DAYS);
+  const measured: MeasuredResting | null = !measuredOn
+    ? null
+    : fresh
+      ? { kind: "used", date: reading.date, kcal: reading.kcal, formulaKcal: restingKcal }
+      : { kind: "ranOut", date: reading?.date ?? null };
+  const resting = measured?.kind === "used" ? measured.kcal : restingKcal;
+
   const multiplier = ACTIVITY_MULTIPLIERS[input.settings.activity];
-  const expenditure = restingKcal * multiplier;
+  const formulaExpenditure = resting * multiplier;
+
+  // The adaptive estimate, when chosen and the rule allows it (§33.1).
+  const adaptiveOn = input.settings.expenditure === "adaptive" && !(age !== null && age < 18);
+  const adaptive = adaptiveOn
+    ? adaptiveEstimate(
+        input.day,
+        input.adaptive ?? { days: [], weights: [] },
+        formulaExpenditure,
+        resting,
+      )
+    : null;
+  const expenditure = adaptive?.kind === "estimate" ? adaptive.usedKcal : formulaExpenditure;
 
   const { percent, changeKcal } = goalChange(mode, input.settings, expenditure);
   const afterGoal = expenditure + changeKcal;
@@ -423,8 +501,8 @@ function calculate(
       ? null
       : floorSetting === "custom"
         ? { kcal: input.settings.floorKcal, by: "custom" as const }
-        : restingKcal > minimum
-          ? { kcal: restingKcal, by: "resting" as const }
+        : resting > minimum
+          ? { kcal: resting, by: "resting" as const }
           : { kcal: minimum, by: "minimum" as const };
   const moved =
     floor !== null && afterGoal < floor.kcal
@@ -439,9 +517,12 @@ function calculate(
       heightCm: formula === "mifflin" || formula === "harris" ? input.heightCm : null,
       age,
       leanKg: formula === "katch" || formula === "cunningham" ? leanKg : null,
-      kcal: restingKcal,
+      kcal: resting,
+      measured,
     },
-    activity: { level: input.settings.activity, multiplier, kcal: expenditure },
+    activity: { level: input.settings.activity, multiplier, kcal: formulaExpenditure },
+    adaptive,
+    expenditure,
     goal: { mode, percent, changeKcal, kcal: afterGoal },
     floor: { setting: floorSetting, kcal: floor?.kcal ?? null, moved },
     calculated: moved?.to ?? afterGoal,

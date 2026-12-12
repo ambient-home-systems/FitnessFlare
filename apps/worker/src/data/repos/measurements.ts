@@ -666,6 +666,21 @@ function lastBefore(scope: Scope, localDate: string) {
 }
 
 /** The latest body fat on or before a day: what Katch-McArdle and Cunningham use (feature spec §22.3). */
+/**
+ * The latest measured resting energy on or before a day (T2.16, feature spec
+ * §33.3), however old: `energyTarget()` decides whether it is recent enough.
+ */
+export function restingEnergyOnQuery(scope: Scope, localDate: string) {
+  return scope
+    .rows(
+      measurements,
+      eq(measurements.kind, "restingEnergy"),
+      lte(measurements.localDate, localDate),
+    )
+    .orderBy(desc(measurements.localDate))
+    .limit(1);
+}
+
 export function bodyFatOnQuery(scope: Scope, localDate: string) {
   return scope
     .rows(measurements, eq(measurements.kind, "bodyFat"), lte(measurements.localDate, localDate))

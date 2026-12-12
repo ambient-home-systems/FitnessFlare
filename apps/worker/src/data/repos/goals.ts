@@ -5,6 +5,7 @@ import {
   type GoalPreset,
   type GoalSource,
   GoalValues,
+  type HeldSetting,
   LIMITS,
   type PutCalculationSettingsRequest,
   type PutDayGoalRequest,
@@ -82,7 +83,7 @@ export type GoalRefusal =
   | { refused: "unknown_nutrient"; keys: string[] }
   | { refused: "no_preset" }
   | { refused: "too_many" }
-  | { refused: "not_offered"; fields: ("formula" | "mode" | "floor")[] };
+  | { refused: "not_offered"; fields: HeldSetting[] };
 
 async function checkNutrients(scope: Scope, values: GoalValues): Promise<GoalRefusal | null> {
   const keys = foreignCustomKeys(

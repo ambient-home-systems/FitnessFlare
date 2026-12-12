@@ -1,4 +1,6 @@
 import {
+  type AdaptiveWindow,
+  adaptiveWindowRange,
   basisFactor,
   basisWithPlural,
   type CreateDiaryEntryRequest,
@@ -26,7 +28,7 @@ import {
   type WaterEntry,
   withPlurals,
 } from "@fitnessflare/schema";
-import { asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { IdempotencyKeyTaken } from "../core/errors";
 import {
   calculationSettings,
@@ -57,7 +59,42 @@ import {
   toPlan,
   withOwnNutrients,
 } from "./goals";
-import { bodyFatOnQuery } from "./measurements";
+import { bodyFatOnQuery, restingEnergyOnQuery } from "./measurements";
+
+/**
+ * The energy logged on each day of a range that has any, oldest first: what
+ * the adaptive estimate reads (T2.16, Phase 2 plan §9). An aggregate, which
+ * `rows()` cannot express, so it is a `scope.query()`: `own()` keeps the
+ * entries to this profile, and its matrix case is in
+ * `test/goals/adaptive.test.ts`. The day view and Trends both read it.
+ */
+export function dailyEnergyQuery(scope: Scope, from: string, to: string) {
+  return scope.query([diaryEntries], (db, own) =>
+    db
+      .select({
+        date: diaryEntries.localDate,
+        kcal: sql<number>`total(${diaryEntries.energyKcal})`,
+      })
+      .from(diaryEntries)
+      .where(
+        and(own(diaryEntries), gte(diaryEntries.localDate, from), lte(diaryEntries.localDate, to)),
+      )
+      .groupBy(diaryEntries.localDate)
+      .orderBy(asc(diaryEntries.localDate)),
+  );
+}
+
+/** The adaptive estimate's window for a day: the energy logged and the weights of the 28 days before. */
+function adaptiveReads(scope: Scope, localDate: string) {
+  const { from, to } = adaptiveWindowRange(localDate);
+  return [
+    dailyEnergyQuery(scope, from, to),
+    scope
+      .rows(weightEntries, gte(weightEntries.localDate, from), lte(weightEntries.localDate, to))
+      .orderBy(asc(weightEntries.localDate)),
+  ] as const;
+}
+
 import { keepNutrients, ownCustomKeys, sortCustomNutrients } from "./nutrients";
 import { type CreateResult, sortContainers, toWaterEntry, type UpdateResult } from "./water";
 
@@ -608,6 +645,9 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     planRows,
     presetRows,
     bodyFatRows,
+    restingRows,
+    windowDays,
+    windowWeights,
   ] = await scope.read([
     scope.rows(mealTypes),
     scope
@@ -641,6 +681,8 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       .limit(1),
     scope.rows(goalPresets, lte(goalPresets.effectiveFrom, localDate)),
     bodyFatOnQuery(scope, localDate),
+    restingEnergyOnQuery(scope, localDate),
+    ...adaptiveReads(scope, localDate),
   ]);
   let types = typeRows as MealTypeRow[];
   if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
@@ -679,6 +721,16 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
       plan: (planRows as PlanRow[])[0] ?? null,
       presets: presetRows as PresetRow[],
       bodyFat: (bodyFatRows as { value: number | null }[])[0]?.value ?? null,
+      measuredResting: measuredOf(
+        (restingRows as { localDate: string; value: number | null }[])[0],
+      ),
+      adaptive: {
+        days: windowDays as { date: string; kcal: number }[],
+        weights: (windowWeights as (typeof weightEntries.$inferSelect)[]).map((row) => ({
+          date: row.localDate,
+          kg: row.weightKg,
+        })),
+      },
     }),
     customNutrients: custom,
   };
@@ -697,7 +749,18 @@ export type GoalInputs = {
   presets: PresetRow[];
   /** The latest body fat on or before the day, in percent (T2.5). */
   bodyFat: number | null;
+  /** The latest measured resting energy on or before the day (T2.16). */
+  measuredResting: { date: string; kcal: number } | null;
+  /** The 28 days before the day, for the adaptive estimate (T2.16). */
+  adaptive: AdaptiveWindow | null;
 };
+
+/** A resting energy reading as the target reads it, or null. */
+export function measuredOf(
+  row: { localDate: string; value: number | null } | undefined | null,
+): { date: string; kcal: number } | null {
+  return row && row.value !== null ? { date: row.localDate, kcal: row.value } : null;
+}
 
 /**
  * The day's goal, where it came from, its energy target and its macros in
@@ -728,6 +791,8 @@ export function dayGoal(localDate: string, own: ReadonlySet<string>, rows: GoalI
       ? toCalculation(rows.calculation).settings
       : DEFAULT_CALCULATION_SETTINGS,
     energy: values.energy,
+    adaptive: rows.adaptive,
+    measuredResting: rows.measuredResting,
   });
   return { values, source: chosen.source, energy, macros: macroGrams(values, energy.target) };
 }

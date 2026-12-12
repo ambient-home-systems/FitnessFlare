@@ -9,6 +9,7 @@
  * that make their schemas (T1.8 to T1.14). T2.4 added a profile's worth of
  * rows in this app's CSV format (`transfer.ts`), one list per file.
  */
+export * from "./adaptive";
 export * from "./assets";
 export * from "./members";
 export * from "./transfer";

@@ -1,3 +1,4 @@
+export * from "./adaptive";
 export * from "./api";
 export * from "./assets";
 export * from "./bodyfat";
