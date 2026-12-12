@@ -7,7 +7,7 @@ import {
   saveMeasurementDay,
   updateMeasurement,
   updateWeight,
-  useCheckInDay,
+  useCheckInDayToEdit,
 } from "../../api/checkIn";
 import { ApiError } from "../../api/client";
 import { saveWeight, useProfile } from "../../api/goals";
@@ -106,7 +106,7 @@ function MeasureSheets({
   onUndo,
 }: SheetProps<MeasureSheet>) {
   const date = sheet.date;
-  const day = useCheckInDay(profileId, date);
+  const day = { data: useCheckInDayToEdit(profileId, date) };
   const settings = useSettings(profileId);
   const profile = useProfile(profileId, date);
   const [status, setStatus] = useState<SheetStatus>("ready");

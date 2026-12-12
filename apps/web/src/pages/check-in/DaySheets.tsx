@@ -12,7 +12,7 @@ import {
   updateMindful,
   updateMood,
   updateSleep,
-  useCheckInDay,
+  useCheckInDayToEdit,
   useSleepSessions,
 } from "../../api/checkIn";
 import { ApiError } from "../../api/client";
@@ -100,7 +100,7 @@ export function DaySheets({
 }) {
   const navigate = useNavigate();
   const date = sheet.date;
-  const day = useCheckInDay(profileId, date);
+  const day = { data: useCheckInDayToEdit(profileId, date) };
   const settings = useSettings(profileId);
   const profile = useProfile(profileId, today);
   const around = useSleepSessions(
