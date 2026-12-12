@@ -316,6 +316,12 @@ const importRoute = createRoute({
   path: "/more/import/$importId",
   component: onDemand(importFile, "ImportRoute"),
 });
+// The export under More (T2.17, the rest of T2.21): the member's export.
+const exportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/export",
+  component: onDemand(() => import("./pages/data/ExportPage"), "ExportPage"),
+});
 // Trends (T2.20): one range and its sections, and a section's table.
 const trendsFile = () => import("./pages/trends/TrendsRoute");
 const trendsRoute = createRoute({
@@ -735,6 +741,7 @@ const routeTree = rootRoute.addChildren([
   importsRoute,
   importNewRoute,
   importRoute,
+  exportRoute,
   fastingRoute,
   moodRoute,
   mindfulnessRoute,
