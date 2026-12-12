@@ -1422,6 +1422,7 @@ export const mockStrings = {
       failed: ["Failed", "With photos, the file grew too large: what failed, and Try again."],
       removed: ["Removed", "The last export was removed seven days after it was made."],
       "read-only": ["Read-only", "A read-only sign-in: it cannot make or download an export."],
+      "press-failed": ["Not sent", "Make export pressed with the connection dropping: it says so."],
       loading: ["Loading", "While the export's state arrives."],
       offline: ["Offline", "One card says the export needs a connection."],
     },

@@ -72,6 +72,7 @@ export function ExportScreen({
   loadFailed,
   offline,
   readOnly,
+  pressFailed = false,
   downloadHref,
   onAsk,
   onMake,
@@ -92,6 +93,8 @@ export function ExportScreen({
   offline: boolean;
   /** A read-only sign-in, which cannot make an export. */
   readOnly: boolean;
+  /** The last press (make, replace or delete) did not reach the server. */
+  pressFailed?: boolean;
   /** Where "Download" leads: the export's own route, which needs a full sign-in. */
   downloadHref: string;
   onAsk: (asking: "replace" | "delete" | null) => void;
@@ -144,7 +147,11 @@ export function ExportScreen({
       {t.make}
     </Button>
   );
-  const readOnlyLine = readOnly ? <Notice>{t.readOnly}</Notice> : null;
+  const readOnlyLine = readOnly ? (
+    <Notice>{t.readOnly}</Notice>
+  ) : pressFailed ? (
+    <Notice problem>{t.pressFailed}</Notice>
+  ) : null;
 
   switch (current.state) {
     case "none":

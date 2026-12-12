@@ -64,7 +64,15 @@ async function viewOf(scope: Scope, run: JobRun): Promise<ExportView> {
   if (job.status !== "done") return { ...base, status: "making" };
   const result = job.result as ExportResult;
   const file = await exportFile(scope, result.zipId);
-  if (file === null) return { ...base, status: "removed" };
+  // Removed by the sweep seven days after it was made, or a part of it lost:
+  // the day it went is worked out from when the job ended, near enough.
+  if (file === null) {
+    return {
+      ...base,
+      status: "removed",
+      removesAt: job.finishedAt === null ? null : removesAt(job.finishedAt),
+    };
+  }
   return {
     ...base,
     status: "ready",

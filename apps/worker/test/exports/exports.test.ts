@@ -299,7 +299,12 @@ describe("the export", () => {
     // Nothing of the other member's, by ID or by value, anywhere in it.
     const all = [...files.values()].map(text).join("\n");
     expect(all).not.toContain(cast.otherMember.id);
-    expect(all).not.toContain("777");
+    // The other member's 777 ml, as a value: a cell of any CSV, never a run of
+    // digits inside an ID or a time, which can hold "777" by chance.
+    for (const [name, bytes] of files) {
+      if (!name.endsWith(".csv")) continue;
+      expect(readCsv(text(bytes)).flat()).not.toContain("777");
+    }
     expect(all).not.toContain("Their lunch");
     expect(all).not.toContain("Their secret snack");
   });
@@ -377,6 +382,7 @@ describe("the export", () => {
     await sweepAssets(scope, new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
     const after = ExportView.parse(await (await as("owner", "GET", `/exports/${made.id}`)).json());
     expect(after.status).toBe("removed");
+    expect(after.removesAt).not.toBeNull();
     expect((await as("owner", "GET", `/exports/${made.id}/file`)).status).toBe(404);
   });
 

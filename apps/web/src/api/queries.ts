@@ -81,6 +81,8 @@ export const keys = {
   /** Importing (T2.21): the member's imports and one import. Never kept: importing needs a connection. */
   imports: (profileId: string) => [profileId, "imports"] as const,
   import: (profileId: string, id: string) => [profileId, "import", id] as const,
+  /** The member's export (T2.17): where it stands. Never kept: the export needs a connection. */
+  export: (profileId: string) => [profileId, "export"] as const,
   /** The household's saved mappings, read by any member and kept under their ID like the rest. */
   savedMappings: (profileId: string) => [profileId, "savedMappings"] as const,
   latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
