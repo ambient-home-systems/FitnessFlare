@@ -147,8 +147,12 @@ export function AppShell({
             <span aria-hidden="true">{back.label}</span>
           </AppLink>
         ) : null}
-        {/* A long title, such as a weekday beside Today's date, sends what sits beside it to the next line. */}
-        <div className="flex flex-wrap items-end justify-between gap-x-2">
+        {/*
+          A long title beside something wide, such as a weekday beside Today's date, sends what sits
+          beside it to the next line. Beside the initial alone, a long title wraps within its own
+          room and the initial stays at its side (T2.22).
+        */}
+        <div className={`flex ${headerExtra ? "flex-wrap" : ""} items-end justify-between gap-x-2`}>
           <h1 className="min-w-0 text-large font-extrabold tracking-[-0.02em] break-words">
             {title}
           </h1>

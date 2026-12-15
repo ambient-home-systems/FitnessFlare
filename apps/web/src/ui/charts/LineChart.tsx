@@ -38,7 +38,12 @@ export function LineChart({
   gutter?: number;
 }) {
   const shown = points.filter((p): p is LinePoint => p !== null);
-  const values = shown.flatMap((p) => [p.value, p.low ?? p.value, p.high ?? p.value]);
+  // The smoothed line is fitted too: its first days carry the days before the
+  // range, so it can start above or below every point (T2.22).
+  const values = [
+    ...shown.flatMap((p) => [p.value, p.low ?? p.value, p.high ?? p.value]),
+    ...(smooth ?? []).filter((v): v is number => v !== null),
+  ];
   const axis = valueAxis(values, height, { fromZero: false, fixed });
   const [top, foot] = [axis.y(axis.ticks.at(-1) ?? 0), axis.y(axis.ticks[0] ?? 0)];
   const goalShown =

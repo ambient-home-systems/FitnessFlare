@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BarChart } from "./BarChart";
 import { bands, barPath, slotAt, stepMark, steppedPath, valueAxis } from "./geometry";
+import { LineChart } from "./LineChart";
 
 afterEach(cleanup);
 
@@ -124,5 +125,31 @@ describe("a chart", () => {
     expect(screen.getByTestId("mark").textContent).toBe("0");
     fireEvent.pointerUp(chart, { pointerId: 1 });
     expect(screen.getByTestId("mark").textContent).toBe("none");
+  });
+});
+
+describe("a line chart", () => {
+  it("fits its smoothed line as well as its points, so the line never leaves the plot (T2.22)", () => {
+    // Weight's line carries the days before the range: here it starts well above every point.
+    render(
+      <LineChart
+        points={[{ value: 181 }, { value: 180.8 }, { value: 180.6 }]}
+        smooth={[182.4, 181.6, 180.9]}
+        tick={String}
+        summary="Weight, the last 3 days."
+        dates={["1 Nov", "2 Nov", "3 Nov"]}
+        mark={null}
+        onMark={() => {}}
+      />,
+    );
+    const line = screen.getByRole("img").querySelector("path[fill='none']");
+    const ys = [...(line?.getAttribute("d") ?? "").matchAll(/[MLC ,]?(-?[\d.]+),(-?[\d.]+)/g)].map(
+      (m) => Number(m[2]),
+    );
+    expect(ys.length).toBeGreaterThan(0);
+    for (const y of ys) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(160);
+    }
   });
 });
