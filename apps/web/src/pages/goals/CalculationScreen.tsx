@@ -52,7 +52,7 @@ export type EnergySource = "formula" | "adaptive";
 /** The two Phase 2 additions, as chosen (§33). T2.16 stores them with the calculation settings. */
 export type AdaptiveChoice = { source: EnergySource; measured: boolean };
 
-/** What the Phase 2 additions are given (§33), once T2.16's trial has been shown to the owner. */
+/** What the Phase 2 additions are given (§33); the owner accepted T2.16's trial on 12 Dec 2026. */
 export type AdaptiveOffer = {
   initial: AdaptiveChoice;
   /** What "From your food and weight" has to go on in the last 28 days. */
@@ -105,7 +105,7 @@ export function CalculationScreen({
   offline: boolean;
   /**
    * "Energy you use" and "Use my measured resting energy" (§33). Left out,
-   * neither is drawn: they are offered only after T2.16's trial.
+   * neither is drawn (the first-run profile, for one).
    */
   adaptive?: AdaptiveOffer;
   /** Each change, so the page can work the breakdown out again. */

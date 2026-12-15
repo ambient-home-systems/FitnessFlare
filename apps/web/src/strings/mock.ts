@@ -260,7 +260,7 @@ export const mockStrings = {
     adaptive: {
       name: "Calculation: energy you use",
       detail:
-        "From your food and weight, and a measured resting energy, with the breakdown in each state. New in T2.12; offered only after T2.16's trial.",
+        "From your food and weight, and a measured resting energy, with the breakdown in each state. New in T2.12; connected in T2.21 after T2.16's trial.",
     },
     categories: {
       name: "Measurement categories, under More",

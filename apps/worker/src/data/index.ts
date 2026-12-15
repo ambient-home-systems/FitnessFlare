@@ -84,6 +84,7 @@ export {
 } from "./repos/assets";
 export type { CheckInRefusal } from "./repos/checkin";
 export {
+  adaptiveInputsOn,
   copyDay,
   createDiaryEntry,
   createMealType,

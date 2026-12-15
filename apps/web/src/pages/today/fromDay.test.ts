@@ -1,14 +1,17 @@
 import {
+  addDays,
   type DayGoal,
   type DayResponse,
+  DEFAULT_CALCULATION_SETTINGS,
   DEFAULT_SETTINGS,
   type DiaryEntry,
   type EnergyTarget,
+  energyTarget,
   NEW_MEMBER_GOAL,
 } from "@fitnessflare/schema";
 import { describe, expect, it } from "vitest";
 import { FOODS, MOCK_DAYS } from "../../mock/today";
-import { breakdownOf, coachFor, mealsOf, todayDay } from "./fromDay";
+import { breakdownFrom, breakdownOf, coachFor, mealsOf, todayDay } from "./fromDay";
 
 // T1.15: the day view as Today draws it.
 
@@ -228,25 +231,90 @@ describe("the day view on Today", () => {
 
 describe("the breakdown", () => {
   it("is the calculation when the goal's energy is calculated, whatever set the goal", () => {
-    expect(breakdownOf(goal({ source: { kind: "day" } }))?.source).toEqual({ kind: "calculated" });
+    expect(breakdownOf(goal({ source: { kind: "day" } }), "2026-11-30")?.source).toEqual({
+      kind: "calculated",
+    });
   });
 
   it("names what set the target when energy was typed", () => {
     const typed = { ...NEW_MEMBER_GOAL, energy: { kind: "typed" as const, kcal: 2000 } };
-    expect(breakdownOf(goal({ values: typed }))?.source).toEqual({ kind: "typed" });
-    expect(breakdownOf(goal({ values: typed, source: { kind: "day" } }))?.source).toEqual({
+    expect(breakdownOf(goal({ values: typed }), "2026-11-30")?.source).toEqual({ kind: "typed" });
+    expect(
+      breakdownOf(goal({ values: typed, source: { kind: "day" } }), "2026-11-30")?.source,
+    ).toEqual({
       kind: "day",
     });
     expect(
       breakdownOf(
         goal({ values: typed, source: { kind: "weekly", presetId: id(5), name: "Training" } }),
+        "2026-11-30",
       )?.source,
     ).toEqual({ kind: "weekly", preset: "Training" });
   });
 
   it("is absent with nothing calculated", () => {
     expect(
-      breakdownOf(goal({ energy: energy({ calculation: { kind: "tooYoung" }, target: null }) })),
+      breakdownOf(
+        goal({ energy: energy({ calculation: { kind: "tooYoung" }, target: null }) }),
+        "2026-11-30",
+      ),
     ).toBeNull();
+  });
+});
+
+describe("the adaptive lines of the breakdown (T2.21)", () => {
+  const DAY = "2026-12-12";
+  const target = (
+    settings: Partial<typeof DEFAULT_CALCULATION_SETTINGS>,
+    measuredResting: { date: string; kcal: number } | null = null,
+  ) =>
+    energyTarget({
+      day: DAY,
+      birthDate: "1985-04-02",
+      sex: "male",
+      heightCm: 178,
+      weightKg: 80,
+      bodyFatPercent: null,
+      settings: { ...DEFAULT_CALCULATION_SETTINGS, ...settings },
+      adaptive: {
+        days: Array.from({ length: 28 }, (_, i) => ({ date: addDays(DAY, -28 + i), kcal: 2300 })),
+        weights: Array.from({ length: 10 }, (_, i) => ({
+          date: addDays(DAY, -28 + 3 * i),
+          kg: 82 - 0.1 * i,
+        })),
+      },
+      measuredResting,
+    });
+
+  it("words a loss as a negative trend, the estimate the mean less it", () => {
+    const b = breakdownFrom(target({ expenditure: "adaptive" }), DAY);
+    const e = b?.expenditure;
+    if (e?.kind !== "estimate") throw new Error("expected an estimate");
+    expect(e.before).toBe(DAY);
+    expect(e.kgPerWeek).toBeLessThan(0);
+    expect(e.trendKcal).toBeLessThan(0);
+    expect(e.estimateKcal).toBeCloseTo(e.meanKcal - e.trendKcal, 9);
+    expect(e.have).toEqual({ days: 28, weights: 10, spanDays: 27 });
+  });
+
+  it("leaves both out with the formula and the switch off", () => {
+    const b = breakdownFrom(target({}), DAY);
+    expect(b?.expenditure).toBeUndefined();
+    expect(b?.measured).toBeUndefined();
+  });
+
+  it("gives a measured reading used, run out, or none yet", () => {
+    const used = breakdownFrom(
+      target({ measuredResting: true }, { date: "2026-12-01", kcal: 1700 }),
+      DAY,
+    );
+    expect(used?.measured).toMatchObject({ kind: "used", kcal: 1700, date: "2026-12-01" });
+    const old = breakdownFrom(
+      target({ measuredResting: true }, { date: "2026-08-01", kcal: 1700 }),
+      DAY,
+    );
+    expect(old?.measured).toEqual({ kind: "ranOut", date: "2026-08-01" });
+    const none = breakdownFrom(target({ measuredResting: true }), DAY);
+    expect(none?.measured).toEqual({ kind: "none" });
   });
 });

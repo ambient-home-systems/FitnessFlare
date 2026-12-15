@@ -138,7 +138,7 @@ export function goalsOf(goal: DayGoal): NutrientAmounts {
  * the day, the week's preset or the usual goal set it in place of the
  * calculation only when its energy was typed.
  */
-export function breakdownOf(goal: DayGoal): Breakdown | null {
+export function breakdownOf(goal: DayGoal, day: LocalDate): Breakdown | null {
   const typed = goal.values.energy.kind === "typed";
   const source: Breakdown["source"] = !typed
     ? { kind: "calculated" }
@@ -147,7 +147,7 @@ export function breakdownOf(goal: DayGoal): Breakdown | null {
       : goal.source.kind === "weekly"
         ? { kind: "weekly", preset: goal.source.name }
         : { kind: "typed" };
-  return breakdownFrom(goal.energy, source);
+  return breakdownFrom(goal.energy, day, source);
 }
 
 /**
@@ -157,6 +157,8 @@ export function breakdownOf(goal: DayGoal): Breakdown | null {
  */
 export function breakdownFrom(
   energy: EnergyTarget,
+  /** The day the target is for: the adaptive estimate reads the 28 days before it. */
+  day: LocalDate,
   source: Breakdown["source"] = { kind: "calculated" },
 ): Breakdown | null {
   const calculation = energy.calculation;
@@ -178,6 +180,48 @@ export function breakdownFrom(
     },
     floor: calculation.floor.moved,
     calculated: calculation.calculated,
+    ...expenditureOf(calculation.adaptive, day),
+    ...measuredOf(calculation.resting.measured),
+  };
+}
+
+type Calculated = Extract<EnergyTarget["calculation"], { kind: "calculated" }>;
+
+/**
+ * The adaptive estimate's lines (§33.2), when it is chosen. The screen words
+ * the trend as a change, negative when weight is lost; the estimate counts it
+ * as energy the body gave, positive then. The figures are the same.
+ */
+function expenditureOf(
+  adaptive: Calculated["adaptive"],
+  day: LocalDate,
+): Pick<Breakdown, "expenditure"> {
+  if (adaptive === null) return {};
+  if (adaptive.kind === "notEnough") {
+    return { expenditure: { kind: "notEnough", have: adaptive.have } };
+  }
+  return {
+    expenditure: {
+      kind: "estimate",
+      have: adaptive.have,
+      before: day,
+      meanKcal: adaptive.meanKcal,
+      kgPerWeek: adaptive.kgPerWeek,
+      trendKcal: -adaptive.trendKcal,
+      estimateKcal: adaptive.estimateKcal,
+      usedKcal: adaptive.usedKcal,
+      share: adaptive.share,
+      held: adaptive.held,
+    },
+  };
+}
+
+/** A measured resting energy's line (§33.3), when the switch is on. */
+function measuredOf(measured: Calculated["resting"]["measured"]): Pick<Breakdown, "measured"> {
+  if (measured === null) return {};
+  if (measured.kind === "used") return { measured };
+  return {
+    measured: measured.date === null ? { kind: "none" } : { kind: "ranOut", date: measured.date },
   };
 }
 
@@ -275,7 +319,7 @@ export function todayDay(input: {
     shown: settings.shown.filter(
       (key) => known.has(key as NutrientKey) && !macros.has(key),
     ) as NutrientKey[],
-    breakdown: breakdownOf(day.goal),
+    breakdown: breakdownOf(day.goal, day.date),
   };
   return { ...shape, coach: coachFor(shape, input.recent) };
 }

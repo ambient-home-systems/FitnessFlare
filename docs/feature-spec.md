@@ -1215,7 +1215,7 @@ States drawn: nothing made; with photos ticked; making; ready; ready with one da
 
 ## 33. The adaptive target and a measured resting energy
 
-Two additions to calculation settings ([§11](#11-calculation-settings)). The estimate itself is the plan's §9 and this project's own; this section is how it is offered and explained. **It is offered in the app only after T2.16's trial has been shown to the owner.** With no imported history, the trial runs on invented histories made from a known expenditure (the plan's §9); it is looked at again on the owner's own days once there are eight weeks of them, which does not hold the gate. If the trial fails, the first setting stays out and §33.1 is withdrawn. A member who starts fresh gets no estimate for about four weeks, and the screen's count of days and weights ([§33.1](#331-energy-you-use)) is what tells them so.
+Two additions to calculation settings ([§11](#11-calculation-settings)). The estimate itself is the plan's §9 and this project's own; this section is how it is offered and explained. **It is offered in the app only after T2.16's trial has been shown to the owner** (the owner accepted it on 12 Dec 2026). With no imported history, the trial runs on invented histories made from a known expenditure (the plan's §9); it is looked at again on the owner's own days once there are eight weeks of them, which does not hold the gate. If the trial fails, the first setting stays out and §33.1 is withdrawn. A member who starts fresh gets no estimate for about four weeks, and the screen's count of days and weights ([§33.1](#331-energy-you-use)) is what tells them so.
 
 ### 33.1 Energy you use
 

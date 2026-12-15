@@ -736,6 +736,29 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
   };
 }
 
+/**
+ * The adaptive estimate's inputs for a day, read as the day view reads them:
+ * the 28 days before it and the latest resting energy reading (T2.16). The
+ * calculation settings route sends them, so the phone's live breakdown is
+ * the day view's.
+ */
+export async function adaptiveInputsOn(scope: Scope, localDate: string) {
+  const [restingRows, days, weights] = await scope.read([
+    restingEnergyOnQuery(scope, localDate),
+    ...adaptiveReads(scope, localDate),
+  ]);
+  return {
+    window: {
+      days: days as { date: string; kcal: number }[],
+      weights: (weights as (typeof weightEntries.$inferSelect)[]).map((row) => ({
+        date: row.localDate,
+        kg: row.weightKg,
+      })),
+    },
+    measuredResting: measuredOf((restingRows as { localDate: string; value: number | null }[])[0]),
+  };
+}
+
 /** The rows in force on a day that its goal and target come from. */
 export type GoalInputs = {
   profile: typeof profiles.$inferSelect | null;
