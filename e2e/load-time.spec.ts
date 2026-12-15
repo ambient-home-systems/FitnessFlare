@@ -2,12 +2,12 @@ import { expect, test } from "./fixtures";
 import { acceptInvitation, invite, newAddress, uuidv7 } from "./helpers";
 
 /**
- * How long Today takes to show a full day on a slow phone and a slow
- * connection (T1.22), ported from Recipeflare. The phone is imitated: the
- * processor is held to a quarter of its speed and the network to a slow 4G
- * link. It is a guard against the app growing heavy, with room to spare; it
- * is not a measurement of any real phone. Chromium only, since the imitation
- * is Chromium's own (the DevTools protocol).
+ * How long Today takes to show a full day, with its Check-in (T2.22), on a
+ * slow phone and a slow connection (T1.22), ported from Recipeflare. The
+ * phone is imitated: the processor is held to a quarter of its speed and the
+ * network to a slow 4G link. It is a guard against the app growing heavy,
+ * with room to spare; it is not a measurement of any real phone. Chromium
+ * only, since the imitation is Chromium's own (the DevTools protocol).
  */
 
 const SLOW_4G = {
@@ -87,6 +87,51 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
     },
   });
 
+  // Check-in on Today (T2.22): every thing on, with something logged for
+  // most, so the card asks for the day's Check-in as well as the diary.
+  const settings = (await (await page.request.get("/api/v1/profiles/me/settings")).json()) as {
+    settings: { checkIn: Record<string, unknown> };
+    version: number;
+  };
+  await send("PUT", "/settings", {
+    version: settings.version,
+    settings: {
+      ...settings.settings,
+      checkIn: {
+        ...settings.settings.checkIn,
+        on: [
+          "weight",
+          "measurements",
+          "vitals",
+          "fasting",
+          "mood",
+          "mindfulness",
+          "sleep",
+          "photos",
+        ],
+        measurements: ["waist", "bodyFat"],
+        vitals: ["restingHeartRate", "bloodPressure"],
+      },
+    },
+  });
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  await send("POST", "/weight-entries", { id: uuidv7(), localDate: today, weightKg: 72 });
+  await send("POST", "/measurements", { id: uuidv7(), localDate: today, kind: "waist", value: 82 });
+  await send("POST", "/mood-entries", {
+    id: uuidv7(),
+    localDate: today,
+    localTime: "00:00",
+    mood: 4,
+    energy: 4,
+    tags: [],
+  });
+  await send("POST", "/sleep-sessions", {
+    id: uuidv7(),
+    localDate: today,
+    startedAt: hoursAgo(9),
+    endedAt: hoursAgo(1),
+  });
+
   // A phone that has never opened the app: the session, and nothing else.
   const state = await page.context().storageState();
   const phone = await browser.newContext({
@@ -103,11 +148,16 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
     await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
     const row = slow.getByRole("button", { name: /Slow Phone Food 20/ });
+    const mood = slow
+      .locator("section")
+      .filter({ has: slow.getByRole("heading", { level: 2, name: "Check-in" }) })
+      .getByText("Good", { exact: true });
 
     // The first visit ever: everything comes over the network.
     let started = Date.now();
     await slow.goto("/today");
     await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(mood).toBeVisible({ timeout: 30_000 });
     const first = Date.now() - started;
 
     // Once the app is on the phone, its own files no longer travel. The
@@ -118,6 +168,7 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
     started = Date.now();
     await slow.reload();
     await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(mood).toBeVisible({ timeout: 30_000 });
     expect(await slow.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     const again = Date.now() - started;
 

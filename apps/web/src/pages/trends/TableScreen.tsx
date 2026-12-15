@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import { Fragment } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -153,7 +154,22 @@ export function TableScreen({
         <p className="mt-2 text-footnote text-ink-secondary">
           {offline ? c.downloadOffline : c.downloadLine}
         </p>
-        <p className="mt-1 text-footnote break-all text-ink-secondary">{table.csv}</p>
+        {/* The name breaks either side of "to", never inside a date or ".csv" (T2.22). */}
+        <p className="mt-1 text-footnote break-words text-ink-secondary">
+          {table.csv.split("-to-").map((part, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a piece of the name is its place in it.
+            <Fragment key={i}>
+              {i > 0 ? (
+                <>
+                  -<wbr />
+                  to-
+                  <wbr />
+                </>
+              ) : null}
+              <span className="whitespace-nowrap">{part}</span>
+            </Fragment>
+          ))}
+        </p>
       </Card>
     </>
   );

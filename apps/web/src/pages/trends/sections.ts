@@ -114,6 +114,11 @@ export type Context = {
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const ONE = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/**
+ * A value up a chart's axis: as many decimals as the round number needs, so
+ * two lines a half-unit apart never read the same (T2.22).
+ */
+const AXIS = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const UP_TO_TWO = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const NOTHING = "–";
 
@@ -389,7 +394,7 @@ export function weightSection(
       smooth,
       goal: rows.goalKg === null ? null : shown(rows.goalKg),
     },
-    tick: (v) => WHOLE.format(v),
+    tick: (v) => AXIS.format(v),
     headline: {
       number: format(shown(latest.kg)),
       unit: strings.units[unit],
@@ -501,7 +506,7 @@ export function measureSection(
         kind: "pair",
         pairs: sys.map((s, i) => (s === null ? null : { high: s, low: dia[i] as number })),
       },
-      tick: (v) => WHOLE.format(v),
+      tick: (v) => AXIS.format(v),
       headline: {
         number: pairText(latest.systolic, latest.diastolic),
         unit,
@@ -580,7 +585,7 @@ export function measureSection(
           : { value: v, low: lows[i] ?? undefined, high: highs[i] ?? undefined, hollow: hollow[i] },
       ),
     },
-    tick: f,
+    tick: (v) => AXIS.format(v),
     headline: {
       number: f(shown(latest.mean)),
       unit: symbol,

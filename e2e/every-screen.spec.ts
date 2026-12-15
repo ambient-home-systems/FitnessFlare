@@ -11,11 +11,14 @@ import {
 } from "./helpers";
 
 // Every screen of the app, checked by axe in both themes (T1.22), with data
-// on it: a member with a food, a meal, an entry, a goal, a preset and a water
-// container. Today's sheets and the log sheet are opened too, and the owner's
-// household and food-provider screens are checked as the owner. The sign-in
-// screens are checked in accessibility.spec.ts. It catches what a machine
-// can; it does not replace using the app with VoiceOver.
+// on it: a member with a food, a meal, an entry, a goal, a preset, a water
+// container, and every thing of Check-in on Today with something in each
+// history (T2.22). Today's sheets, Check-in's sheets and the log sheet are
+// opened too, and the owner's household and food-provider screens are
+// checked as the owner. The sign-in screens are checked in
+// accessibility.spec.ts; each step of an import and the export's states in
+// import.spec.ts and export.spec.ts. It catches what a machine can; it does
+// not replace using the app with VoiceOver.
 
 /** Waits until a screen has drawn its data and its colours have settled, then asks axe. */
 async function check(page: Page, what: string): Promise<void> {
@@ -132,6 +135,82 @@ for (const colorScheme of ["light", "dark"] as const) {
       sort: 0,
     });
 
+    // Check-in (T2.22): every thing on Today, and something in each history,
+    // so the histories, a fast and a night are checked with rows on them.
+    const settings = (await (await page.request.get("/api/v1/profiles/me/settings")).json()) as {
+      settings: { checkIn: Record<string, unknown> };
+      version: number;
+    };
+    await send("PUT", "/settings", {
+      version: settings.version,
+      settings: {
+        ...settings.settings,
+        checkIn: {
+          ...settings.settings.checkIn,
+          on: [
+            "weight",
+            "measurements",
+            "vitals",
+            "fasting",
+            "mood",
+            "mindfulness",
+            "sleep",
+            "photos",
+          ],
+          measurements: ["waist", "bodyFat"],
+          vitals: ["restingHeartRate", "bloodPressure"],
+        },
+      },
+    });
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    await send("POST", "/measurements", {
+      id: uuidv7(),
+      localDate: today,
+      kind: "waist",
+      value: 80,
+    });
+    await send("POST", "/measurements", {
+      id: uuidv7(),
+      localDate: today,
+      localTime: "00:00",
+      kind: "bloodPressure",
+      value: 118,
+      value2: 76,
+    });
+    const fastId = uuidv7();
+    await send("POST", "/fasts", {
+      id: fastId,
+      localDate: today,
+      // Short, so it starts on the phone's today at any hour.
+      startedAt: hoursAgo(2),
+      endedAt: hoursAgo(1),
+      targetHours: 16,
+    });
+    await send("POST", "/mood-entries", {
+      id: uuidv7(),
+      localDate: today,
+      localTime: "00:00",
+      mood: 4,
+      energy: 3,
+      tags: ["Family"],
+    });
+    await send("POST", "/mindful-sessions", {
+      id: uuidv7(),
+      localDate: today,
+      localTime: "00:00",
+      minutes: 10,
+      kind: "meditation",
+    });
+    const nightId = uuidv7();
+    await send("POST", "/sleep-sessions", {
+      id: nightId,
+      localDate: today,
+      startedAt: hoursAgo(9),
+      endedAt: hoursAgo(1),
+      asleepMinutes: 450,
+      awakeMinutes: 20,
+    });
+
     const visit = async (path: string) => {
       await page.goto(path);
       await check(page, `${path}, ${colorScheme}`);
@@ -169,11 +248,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/more/password-resets",
       // Check-in's screens of their own and its settings (T2.18, T2.19), each empty.
       "/check-in/weight",
+      "/check-in/measurements/waist",
+      "/check-in/measurements/bodyFat",
+      "/check-in/vitals/bloodPressure",
+      "/check-in/vitals/restingHeartRate",
       "/check-in/fasting",
+      `/check-in/fasting?fast=${fastId}`,
       "/check-in/mood",
       "/check-in/mindfulness",
       "/check-in/mindfulness/timer",
       "/check-in/sleep",
+      `/check-in/sleep?night=${nightId}`,
       "/check-in/photos",
       `/check-in/photos?day=${today}`,
       "/check-in/photos/compare",
@@ -185,7 +270,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/trends",
       "/trends?range=7&compare=1",
       "/trends/energy",
+      "/trends/nutrients",
+      "/trends/water",
       "/trends/weight",
+      "/trends/measurements",
+      "/trends/sleep",
+      "/trends/mood",
+      "/trends/fasting",
+      "/trends/mindfulness",
+      // Importing and the export (T2.21), before either is used.
+      "/more/import",
+      "/more/import/new",
+      "/more/export",
     ]) {
       await visit(path);
     }
@@ -202,6 +298,27 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.waitForFunction(() => document.getAnimations().length === 0);
       expect(await blocking(page), `${what}, ${colorScheme}`).toEqual([]);
       await page.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+
+    // Check-in's sheets over Today, one for each thing but photos, which is a page.
+    const card = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { level: 2, name: "Check-in" }) });
+    for (const thing of [
+      /weight/i,
+      /measurements/i,
+      /vitals/i,
+      /fast/i,
+      /mood/i,
+      /mindful/i,
+      /sleep/i,
+    ]) {
+      await card.getByRole("button", { name: thing }).first().click();
+      await expect(page.getByRole("dialog"), `${thing}'s sheet`).toBeVisible();
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+      expect(await blocking(page), `${thing}'s sheet, ${colorScheme}`).toEqual([]);
+      await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
 

@@ -60,4 +60,24 @@ describe("Trends' answers on the screens (T2.20)", () => {
     expect(weightTable(days, ctx).rows[0]?.cells[1]).toContain("80.0");
     expect(weightSection({ days, before: null, goalKg: null, leadIn }, ctx)).not.toBeNull();
   });
+
+  it("labels each line up weight's axis with its own number, a half-pound apart too (T2.22)", () => {
+    const ctx: Context = {
+      range: "7",
+      from: "2026-12-05",
+      to: "2026-12-11",
+      units: { ...US_CHECK_IN_UNITS, weight: "lb" },
+      weekStart: "sunday",
+      compare: false,
+    };
+    // 181.3 lb down to 180.1 lb: the axis's round numbers are half a pound apart.
+    const days = [0, 1, 2, 3, 4, 5, 6].map((n) => ({
+      date: `2026-12-${String(5 + n).padStart(2, "0")}` as "2026-12-05",
+      kg: (181.3 - n * 0.2) * 0.45359237,
+    }));
+    const chart = weightSection({ days, before: null, goalKg: null }, ctx)?.charts[0];
+    expect(chart).toBeDefined();
+    const labels = [180, 180.5, 181, 181.5].map((v) => chart?.tick(v));
+    expect(labels).toEqual(["180", "180.5", "181", "181.5"]);
+  });
 });
