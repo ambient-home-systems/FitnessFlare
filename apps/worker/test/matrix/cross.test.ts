@@ -792,6 +792,56 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.photoAsset,
     request: (id) => as("otherMember", "GET", `/assets/${id}/content`),
   },
+  // T2.23: IDs the Phase 2 routes take in a query or a body.
+  {
+    name: "DELETE a photo's asset",
+    ref: () => own.photoAsset,
+    request: (id) => as("otherMember", "DELETE", `/assets/${id}`),
+  },
+  {
+    name: "start an import from another member's file",
+    ref: () => own.photoAsset,
+    request: (assetId) =>
+      as("otherMember", "POST", "/imports", {
+        id: newId(),
+        assetId,
+        kind: "water",
+        fileName: "water.csv",
+      }),
+  },
+  {
+    name: "a category's trend",
+    ref: () => own.category,
+    request: (id) =>
+      as(
+        "otherMember",
+        "GET",
+        `/trends/measurements?from=${day(1)}&to=${day(30)}&kind=custom:${id}`,
+      ),
+  },
+  {
+    name: "a custom nutrient's trend",
+    ref: () => own.nutrient,
+    request: (id) =>
+      as(
+        "otherMember",
+        "GET",
+        `/trends/nutrients?from=${day(1)}&to=${day(30)}&nutrient=custom:${id}`,
+      ),
+  },
+];
+
+const RANGE = `from=${day(1)}&to=${day(30)}`;
+const TREND_SECTIONS = ["weight", "sleep", "mood", "mindfulness", "measurements"] as const;
+/** Trends over the owner's day, and each section's download (T2.23). */
+const TREND_READS = [
+  "/trends",
+  ...["energy", "water", "fasting", ...TREND_SECTIONS].flatMap((section) => [
+    `/trends/${section}?${RANGE}`,
+    `/trends/${section}/csv?${RANGE}`,
+  ]),
+  `/trends/nutrients?${RANGE}&nutrient=protein`,
+  `/trends/nutrients/csv?${RANGE}`,
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -816,6 +866,22 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
 
   it("leaves the owner's rows as they were", async () => {
     expect(await ownersRows()).toEqual(before);
+  });
+
+  it("gives the other member no day of the owner's in Trends (T2.23)", async () => {
+    // The owner has a weight, a night, a mood, a session and a waist on DATE;
+    // the other member has logged none of these.
+    for (const section of TREND_SECTIONS) {
+      const mine = await as("owner", "GET", `/trends/${section}?${RANGE}`);
+      expect(await mine.text(), section).toContain(DATE);
+      const theirs = await as("otherMember", "GET", `/trends/${section}?${RANGE}`);
+      expect(theirs.status, section).toBe(200);
+      expect(await theirs.text(), section).not.toContain(DATE);
+      const file = await as("otherMember", "GET", `/trends/${section}/csv?${RANGE}`);
+      expect(file.status, section).toBe(200);
+      // The header alone: no row.
+      expect((await file.text()).trim().split("\n"), section).toHaveLength(1);
+    }
   });
 
   it("finds nothing of the owner's in the other member's lists", async () => {
@@ -844,6 +910,8 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/mindful-sessions?from=${DATE}&to=${DATE}`,
       `/sleep-sessions?from=${DATE}&to=${DATE}`,
       "/progress-photos",
+      // T2.23: Trends and its downloads read sums, which hold no ID to look for.
+      ...TREND_READS,
     ];
     for (const path of reads) {
       const text = await (await as("otherMember", "GET", path)).text();

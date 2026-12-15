@@ -648,6 +648,32 @@ Each task is one pull request with its ID in the title, built by Opus unless the
 
 T2.2 starts as soon as the plan is approved. T2.3 and T2.4 can run beside it, and T2.5 to T2.8 follow T2.3 and T2.4, one migration at a time. The mock tasks T2.9 to T2.12 need T2.2 and can run beside the server tasks. T2.14 needs T2.3, T2.4 and T2.8's CSV writer. T2.16 needs T2.5 and waits for nothing else, since its trial is on invented histories. T2.18 to T2.21 need T2.13. T2.23 follows T2.22, and T2.25 follows T2.23; the gate's week may begin once T2.18 to T2.20 are connected ([§10.2](#102-where-and-when)).
 
+### As built (T2.23, 15 Dec 2026)
+
+The review of everything since T1.23, at `main` as it stood after T2.21 (one reader: `data/`, `src/jobs/`, every Phase 2 route, the sweep, the photos' addresses and the phone's saved copy; `auth/` has not changed since T1.23). It found no way for one member to read or change another member's rows or files, no write a read-only credential could make, and nothing to fix. Every Phase 2 route is in the route table, every Phase 2 table has a matrix case, and every writing repository function is in `test/data/read-only.test.ts`. What the task named:
+
+- **A queue message cannot be made to run in another member's scope.** Only `src/jobs/` names the queue, and a message's member is the scope's own (`queueJob()`, and the runner's next message). The runner opens the profile of the member the message names and reads the job through that scope, so a message naming one member and another's job finds nothing and is dropped, on the dead-letter queue too (`test/jobs/runner.test.ts`). A route that carries a job on (`resumeJob()`) reads it through the caller's own scope first.
+- **The sweep cannot read one member's rows into another's.** `sweepMember()` is given one scope and holds nothing between members; the two functions that are not a member's (`forgetOldIdempotencyKeys()`, `removeObjectsOfFormerMembers()`) read no profile row, and the second deletes only under an ID no member row has (`test/jobs/sweep.test.ts`).
+- **No export holds another member's row.** Every file is read with `rows()`, which reaches the profile's own rows alone, so a household food or meal another member made is not in it; an item of the member's own meal that names one keeps its name only while the member can read it, and never its ID (`test/exports/exports.test.ts`).
+
+And what else was read:
+
+- **The scope's new helpers** (`insertMany()`, `updateOrFail()`, `removeMany()`, `remove()` with conditions, `writeObject()`, `getObject()` with a range, `listObjects()`) each set or check the owner and derive the key from the scope, as the helpers before them do. Every `scope.query()` (Trends' sums and means, the day's counts, the adaptive window, an import's days and counts) names `own()` on its one table; none joins a table or holds a subquery.
+- **An import's working files** are assets of kind `import_work`, which no client can declare (`ASSET_KINDS`), so the rows a `write` stage reads back are the ones the server prepared. Every row is written through the member's scope with an ID made on the server, and a food an import makes is private.
+- **Saved mappings** are the install's and read by every member, as §8.2 has it: header pairs and answers, with no room for a value from a file, and nothing that says who saved one.
+- **Photos** are placed only from an asset of the member's own, and an image is served through the member's scope, `private, no-cache`, so the session is checked before each use. The phone keeps none; of Phase 2's answers it keeps only a day of Check-in, under the member's profile ID (`KEPT_KINDS`).
+- **The Worker's log.** An error nobody foresaw is logged as it is. The database library puts the values bound to a failed statement in its error only when asked (`paramsInErrors`), and `data/core` does not ask; `test/data/failed-statement.test.ts` now fails if an upgrade changes that.
+
+Added with the review, each passing as the code stands: probes in `test/matrix/cross.test.ts` for the IDs Phase 2's routes take in a query or a body (a category's and a custom nutrient's trend, an import started from another member's file, another member's photo asset deleted) and Trends and its downloads read as the other member; and the test of a failed statement's error.
+
+Three things need nothing now and are written down for later:
+
+- **Guards that name one table.** The import and export routes are guarded as `jobs` and reach `assets` and the tables a file is written to, as logging a meal reaches `meals` under `diary_entries` (T1.23's note). Every profile table still has the same rights for the one scope that opens, and each repository checks each table again.
+- **A disabled member's leftovers** (an export's zip, an import's file) wait until the member is active again or gone, as [§4.5](#45-as-built-t23-10-dec-2026) says: the sweep opens no profile for a member who is not active. Nobody else can read them. If a disabled member's export should go after its seven days all the same, that is a decision for the owner.
+- **Not authorization:** `sweepAssets()` removes an object with no row, and since T2.14 a job's stage writes its object a moment before its row (a working file, an export's file). A sweep that lists a profile's objects in that moment would remove one, and the stage after it would fail as "file gone", to be tried again by the member. The comment there still says an object is written only after its row.
+
+T2.22 runs beside this review. What its pull request changes under `apps/worker/src/` or `apps/web/src/api/` is read against this note before the gate (T2.25).
+
 ## What was read
 
 The reference product's public feature pages, on its documentation site, on 10 Dec 2026: the feature index; check-in; measurements; reports; importing your data; sharing (for its export); calculation settings. They were read for what the product does. No text, name, threshold of its own design, image or layout was taken from them, its repository was not opened, and the two pages that list its schema were not read.
