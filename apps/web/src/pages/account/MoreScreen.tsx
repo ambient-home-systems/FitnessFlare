@@ -5,12 +5,15 @@ import {
   ClipboardList,
   CupSoda,
   Download,
+  Dumbbell,
+  Info,
   KeyRound,
   LogOut,
   RotateCcwKey,
   Ruler,
   ShieldCheck,
   SlidersHorizontal,
+  SquareLibrary,
   Tags,
   Target as TargetIcon,
   Upload,
@@ -98,6 +101,14 @@ export function MoreScreen({
     checkIn?: Record<"whatToShow" | "categories", Target> & { moodTags?: Target };
     /** Importing and the export (feature spec §31, §32). The export is drawn only when given. */
     yourData?: { import: Target; export?: Target };
+    /** The Training place (Phase 3, feature spec §39), in placement (a). */
+    training?: Target;
+    /** Foods as a row, in placement (b) of Phase 3's decision 4, where Training takes its tab. */
+    foods?: Target;
+    /** The catalog's sources, for the owner and admins (feature spec §55.1). */
+    exerciseLibrary?: Target;
+    /** Credits, for every member (feature spec §55.2). */
+    credits?: Target;
   };
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
@@ -157,6 +168,31 @@ export function MoreScreen({
                   target={links.trends}
                   icon={<ChartLine aria-hidden="true" size={22} />}
                   label={c.trends}
+                />
+              ) : null}
+            </Rows>
+          </Card>
+        </>
+      ) : null}
+      {links.training || links.foods ? (
+        <>
+          <SectionTitle>
+            {links.training ? strings.training.more.training : strings.training.more.foods}
+          </SectionTitle>
+          <Card flush>
+            <Rows>
+              {links.training ? (
+                <LinkRow
+                  target={links.training}
+                  icon={<Dumbbell aria-hidden="true" size={22} />}
+                  label={strings.training.more.training}
+                />
+              ) : null}
+              {links.foods ? (
+                <LinkRow
+                  target={links.foods}
+                  icon={<Apple aria-hidden="true" size={22} />}
+                  label={strings.training.more.foods}
                 />
               ) : null}
             </Rows>
@@ -252,6 +288,27 @@ export function MoreScreen({
                   label={strings.providerSettings.moreRow}
                 />
               ) : null}
+              {links.exerciseLibrary ? (
+                <LinkRow
+                  target={links.exerciseLibrary}
+                  icon={<SquareLibrary aria-hidden="true" size={22} />}
+                  label={strings.training.more.exerciseLibrary}
+                />
+              ) : null}
+            </Rows>
+          </Card>
+        </>
+      ) : null}
+      {links.credits ? (
+        <>
+          <SectionTitle>{strings.training.more.about}</SectionTitle>
+          <Card flush>
+            <Rows>
+              <LinkRow
+                target={links.credits}
+                icon={<Info aria-hidden="true" size={22} />}
+                label={strings.training.more.credits}
+              />
             </Rows>
           </Card>
         </>

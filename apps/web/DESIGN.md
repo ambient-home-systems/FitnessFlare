@@ -381,6 +381,13 @@ Trends' charts are this app's own, drawn as SVG by React in `src/ui/charts/` wit
 - **Every chart has "Show as table"**, and its spoken summary says the table follows. To a screen reader a chart is one image named by its summary; it is one stop for the keyboard, and the arrow keys move the mark.
 - **Grouping**: up to 90 days a bar is a day, then a week (the member's first day of the week), then beyond two years a month. Weight and readings keep a point a day up to a year.
 
+### Training's library (T3.9)
+- **The muscle diagram** (`pages/training/MuscleDiagram.tsx`): this project's own drawing of a body, front and back side by side, drawn on the phone. The body is the sunk fill with the control line; a muscle the exercise mainly works is filled in the accent, one it also works is outlined in the accent at 2 px on the card colour, and every other muscle is a hairline. A key under it says which is which, and a line under that says the same in words ("Works: chest. Also: shoulders and triceps."), which is what a screen reader reads: the drawing is never the only way to know. Shown wherever an exercise has no licensed picture.
+- **Pictures** sit full width at the top of their card, 4:3 on the sunk fill, each with its credit under it in footnote secondary ink and a link to it at its source; several are stepped with chevrons or swiped.
+- **The library's filters** are three pills under the search (Muscle, Equipment, Whose), each opening a sheet of choices; a set filter is filled in the accent and says its value.
+- **A catalog exercise has no mark.** A member's own carries Yours, Household or Private, as a food does.
+- **The band for a workout in progress** is a notice band, under the offline band and the reset notice, with "Resume".
+
 ### Screen states
 Every screen handles loading, empty, error and offline. As built in T0.11:
 - **Loading:** skeleton shapes in the skeleton colour where the content will be, pulsing gently, still when the device asks for reduced motion; "Loading…" for assistive technology.

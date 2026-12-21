@@ -24,6 +24,7 @@ import {
   twoFactorStrings,
 } from "./signIn";
 import { todayStrings } from "./today";
+import { trainingStrings } from "./training";
 import { trendsStrings } from "./trends";
 
 export { formatDay, formatDayIn, formatDayTime } from "./dates";
@@ -72,6 +73,7 @@ export const strings = {
   today: todayStrings,
   checkIn: checkInStrings,
   trends: trendsStrings,
+  training: trainingStrings,
   imports: importStrings,
   exports: exportStrings,
   fieldNames,

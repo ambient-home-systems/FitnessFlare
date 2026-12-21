@@ -1,6 +1,15 @@
 import type { LocalDate } from "@fitnessflare/schema";
-import { Globe, Plus, ScanBarcode, Search, TriangleAlert } from "lucide-react";
-import type { FormEvent } from "react";
+import {
+  Apple,
+  ChevronRight,
+  Dumbbell,
+  Globe,
+  Plus,
+  ScanBarcode,
+  Search,
+  TriangleAlert,
+} from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
 import { strings } from "../../strings";
 import { AppLink, type Target } from "../../ui/AppLink";
 import { BUTTON_BASE, BUTTON_VARIANTS } from "../../ui/Button";
@@ -38,6 +47,47 @@ export type AddFoodLinks = {
   /** A meal's own sheet (T1.4). */
   meal: (id: string) => Target;
 };
+
+/** Log's rows for Training (feature spec §39): a workout, and Foods in placement (b). */
+function TrainingRows({
+  workout,
+  open,
+  foods,
+}: {
+  workout: Target;
+  open: boolean;
+  foods?: Target;
+}) {
+  const w = strings.training.log;
+  const row = (target: Target, icon: ReactNode, label: string, hint?: string) => (
+    <li>
+      <AppLink
+        link={target}
+        className="transition-ff flex min-h-touch items-center gap-3 py-2 text-ink no-underline"
+      >
+        <span className="flex-none text-accent">{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-semibold">{label}</span>
+          {hint ? <span className="block text-footnote text-ink-secondary">{hint}</span> : null}
+        </span>
+        <ChevronRight aria-hidden="true" size={20} className="flex-none text-ink-secondary" />
+      </AppLink>
+    </li>
+  );
+  return (
+    <Card flush>
+      <Rows>
+        {row(
+          workout,
+          <Dumbbell aria-hidden="true" size={22} />,
+          open ? w.resume : w.workout,
+          open ? undefined : w.workoutHint,
+        )}
+        {foods ? row(foods, <Apple aria-hidden="true" size={22} />, w.foods, w.foodsHint) : null}
+      </Rows>
+    </Card>
+  );
+}
 
 export type AddFoodActions = {
   onTarget: (target: LogTarget) => void;
@@ -154,6 +204,7 @@ export function AddFoodScreen({
   links,
   sheet,
   actions,
+  training,
 }: {
   meals: MealOption[];
   target: LogTarget;
@@ -169,6 +220,12 @@ export function AddFoodScreen({
   links: AddFoodLinks;
   sheet: { choice: FoodChoice; status: LogSheetStatus } | null;
   actions: AddFoodActions;
+  /**
+   * Phase 3 (feature spec §39): "Workout" above the search, or "Resume
+   * workout" while one is open; and in placement (b) of decision 4, Foods,
+   * whose tab Training takes. Drawn on the mock screens until connected.
+   */
+  training?: { workout: Target; open: boolean; foods?: Target };
 }) {
   const searching = query.trim().length >= MIN_SEARCH;
   const shown = lists[list];
@@ -191,6 +248,7 @@ export function AddFoodScreen({
 
   return (
     <>
+      {training ? <TrainingRows {...training} /> : null}
       <Card label={t.target.label}>
         <div className="grid grid-cols-2 gap-3">
           <Select

@@ -15,6 +15,18 @@ afterEach(() => {
 /** Every mock address and the screen whose states it shows. */
 const ADDRESSES: [path: string, screen: MockScreen][] = [
   ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
+  ["/mock/training/placement", "trainingPlacement"],
+  ["/mock/training", "training"],
+  ["/mock/training/exercises", "exercises"],
+  ["/mock/training/exercise", "exercise"],
+  ["/mock/training/exercise-editor", "exerciseEditor"],
+  ["/mock/training/routines", "routines"],
+  ["/mock/training/routine", "routine"],
+  ["/mock/training/routine-editor", "routineEditor"],
+  ["/mock/training/plan", "plan"],
+  ["/mock/training/plan-editor", "planEditor"],
+  ["/mock/more/exercise-library", "exerciseLibrary"],
+  ["/mock/more/credits", "credits"],
   ["/mock/check-in", "checkIn"],
   ["/mock/check-in/sheets", "checkInSheets"],
   ["/mock/check-in/history", "checkInHistory"],
@@ -84,12 +96,24 @@ function isTarget(element: Element): boolean {
 }
 
 describe("the mock index", () => {
-  it("links to every Phase 2, Phase 1 and Phase 0 screen and nothing in the app links to it", async () => {
+  it("links to every Phase 3, Phase 2, Phase 1 and Phase 0 screen and nothing in the app links to it", async () => {
     await renderAt("/mock");
     const hrefs = within(screen.getByRole("main"))
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
+      "/mock/training/placement",
+      "/mock/training",
+      "/mock/training/exercises",
+      "/mock/training/exercise",
+      "/mock/training/exercise-editor",
+      "/mock/training/routines",
+      "/mock/training/routine",
+      "/mock/training/routine-editor",
+      "/mock/training/plan",
+      "/mock/training/plan-editor",
+      "/mock/more/exercise-library",
+      "/mock/more/credits",
       "/mock/check-in",
       "/mock/check-in/sheets",
       "/mock/check-in/history",

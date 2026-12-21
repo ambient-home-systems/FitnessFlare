@@ -45,6 +45,21 @@ const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "containersSettings", target: { to: "/mock/settings/containers" } },
 ];
 
+const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "trainingPlacement", target: { to: "/mock/training/placement" } },
+  { key: "training", target: { to: "/mock/training" } },
+  { key: "exercises", target: { to: "/mock/training/exercises" } },
+  { key: "exercise", target: { to: "/mock/training/exercise" } },
+  { key: "exerciseEditor", target: { to: "/mock/training/exercise-editor" } },
+  { key: "routines", target: { to: "/mock/training/routines" } },
+  { key: "routine", target: { to: "/mock/training/routine" } },
+  { key: "routineEditor", target: { to: "/mock/training/routine-editor" } },
+  { key: "plan", target: { to: "/mock/training/plan" } },
+  { key: "planEditor", target: { to: "/mock/training/plan-editor" } },
+  { key: "exerciseLibrary", target: { to: "/mock/more/exercise-library" } },
+  { key: "credits", target: { to: "/mock/more/credits" } },
+];
+
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "checkIn", target: { to: "/mock/check-in" } },
   { key: "checkInSheets", target: { to: "/mock/check-in/sheets" } },
@@ -104,6 +119,8 @@ export function MockIndex() {
   return (
     <PlainFrame title={t.index.title} intro={<p>{t.index.intro}</p>}>
       <ThemeSwitch />
+      <SectionTitle>{t.index.phase3}</SectionTitle>
+      <ScreenList screens={PHASE_3} />
       <SectionTitle>{t.index.phase2}</SectionTitle>
       <ScreenList screens={PHASE_2} />
       <SectionTitle>{t.index.phase1}</SectionTitle>

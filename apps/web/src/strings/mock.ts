@@ -15,6 +15,7 @@ export const mockStrings = {
     phase0: "Phase 0",
     phase1: "Phase 1",
     phase2: "Phase 2",
+    phase3: "Phase 3",
   },
   screens: {
     today: {
@@ -266,6 +267,64 @@ export const mockStrings = {
       name: "Measurement categories, under More",
       detail:
         "The member's own things to measure: new, archived, at the cap, and deleting. New in T2.9.",
+    },
+    training: {
+      name: "Training",
+      detail:
+        "The Training place: start or resume a workout, workouts waiting to be sent, and the rows to the rest. New in T3.9, for review.",
+    },
+    exercises: {
+      name: "Exercises",
+      detail:
+        "The library: searching on the phone, the three filters, choosing several for a routine, and before it is set up. New in T3.9.",
+    },
+    exercise: {
+      name: "An exercise",
+      detail:
+        "Pictures with their credits, or the muscle diagram; instructions, details, where it came from, and your settings. New in T3.9.",
+    },
+    exerciseEditor: {
+      name: "Exercise editor",
+      detail:
+        "An exercise of your own, new or changed: a name the library has, private, at 500. New in T3.9.",
+    },
+    routines: {
+      name: "Routines",
+      detail: "None yet, a list, and at 100. New in T3.9.",
+    },
+    routine: {
+      name: "A routine",
+      detail:
+        "Opened: its exercises and planned sets, a timer, an exercise gone from the library, deleting one on the plan. New in T3.9.",
+    },
+    routineEditor: {
+      name: "Routine editor",
+      detail:
+        "Planned sets, starting weights, each suggestion rule, supersets, moving, replacing, and the caps. New in T3.9.",
+    },
+    plan: {
+      name: "Plan",
+      detail:
+        "None, one week, four weeks in the second, starting later, ending, a deleted routine, stopping. New in T3.9.",
+    },
+    planEditor: {
+      name: "Plan editor",
+      detail:
+        "A routine or nothing on each weekday of each week, the cycle's length, and its dates. New in T3.9.",
+    },
+    exerciseLibrary: {
+      name: "Exercise library, under More",
+      detail:
+        "For the owner and admins: bringing the library in, its progress, the result with what was left out, a failure. New in T3.9.",
+    },
+    credits: {
+      name: "Credits, under More",
+      detail: "The sources the library came from, with their licenses. New in T3.9.",
+    },
+    trainingPlacement: {
+      name: "Where Training lives",
+      detail:
+        "Both placements of decision 4: Training under More with a row in Log, or Training in Foods' place in the tab bar; and the band while a workout is open. New in T3.9.",
     },
   },
   controls: {
@@ -1473,6 +1532,174 @@ export const mockStrings = {
       loading: ["Loading", "While the list arrives."],
       error: ["Error", "The list did not load."],
       offline: ["Offline", "No connection: nothing can be changed."],
+    },
+    training: {
+      start: ["Nothing open", "No plan for today: Start a workout, and the rows."],
+      plan: [
+        "Plan's routine",
+        "Today's routine from the plan first, and an empty workout under it.",
+      ],
+      open: [
+        "A workout open",
+        "Resume, and the band, which shows here because this is not the workout.",
+      ],
+      waiting: ["Waiting to send", "Two workouts kept on this phone, with their row."],
+      offline: [
+        "Offline",
+        "Starting and the rows still work; what they open says what needs a connection.",
+      ],
+    },
+    exercises: {
+      all: [
+        "All",
+        "The library by name: the catalog's with no mark, and the household's own with theirs.",
+      ],
+      search: [
+        "Search",
+        "“squat”: names that begin with it first, then those that hold it, starred first.",
+      ],
+      accents: ["Accents", "“plie” finds “Plié squat”: capitals and accents do not matter."],
+      "search-none": ["Nothing found", "With “New exercise” and the name filled in."],
+      filtered: ["Filtered", "Chest, from any equipment."],
+      "filter-sheet": ["A filter open", "The muscle filter's sheet."],
+      starred: ["Starred", "Whose: Starred."],
+      chooser: ["Choosing", "Opened from a routine: used lately first, two ticked."],
+      "not-set-up": [
+        "Not set up",
+        "Before the library is brought in: only the household's own, and the line.",
+      ],
+      loading: ["Loading", "Skeleton rows."],
+      failed: ["Failed", "The list did not arrive."],
+      offline: ["Offline", "Searching works; New exercise is off."],
+    },
+    exercise: {
+      pictures: [
+        "Pictures",
+        "Back squat from wger: two pictures, each with its credit; Alex's rest and note.",
+      ],
+      diagram: [
+        "Muscle diagram",
+        "Bench press, with no licensed picture: the diagram, and the same in words.",
+      ],
+      yours: ["Yours", "Alex's own, which the household sees: Edit and Delete."],
+      household: ["Household", "Someone else's: Make my own copy. Nobody is named."],
+      private: ["Private", "Alex's own, private, with no instructions."],
+      retired: [
+        "No longer in the library",
+        "Its source dropped it: it still opens, with the line.",
+      ],
+      saving: ["Saving a setting", "A setting saves as it changes."],
+      saved: ["Saved", "The setting saved."],
+      "settings-failed": ["Setting not saved", "It did not save."],
+      offline: [
+        "Offline, never opened",
+        "Drawn from the phone: instructions need a connection; settings are off.",
+      ],
+      delete: ["Deleting", "Asking first, and saying what stays."],
+      loading: ["Loading", "Skeletons."],
+      failed: ["Failed", "It did not arrive."],
+      gone: ["Gone", "Deleted, or made private by its maker."],
+    },
+    exerciseEditor: {
+      new: ["New", "Empty."],
+      named: ["From a search", "The name typed in the search filled in."],
+      edit: ["Editing", "Alex's own: changing a household exercise says it changes for everyone."],
+      taken: ["Name taken", "“Bench press”: allowed, and said first."],
+      conflict: ["Changed elsewhere", "Started again from the server's version."],
+      failed: ["Not saved", "The save failed."],
+      "at-cap": ["At 500", "No more can be made."],
+      leaving: ["Leaving with changes", "Asks before losing them."],
+      offline: ["Offline", "Saving is off."],
+    },
+    routines: {
+      list: ["A list", "Three routines: one is a timer."],
+      empty: ["None yet", "What a routine is for, and New routine."],
+      "at-cap": ["At 100", "New routine is off, and says why."],
+      offline: ["Offline", "Read and started, not made."],
+      loading: ["Loading", "Skeleton rows."],
+      failed: ["Failed", "They did not arrive."],
+    },
+    routine: {
+      opened: [
+        "Opened",
+        "Strength day A: a warm-up, work sets with starting weights, a drop set, a superset, each rule.",
+      ],
+      timer: ["A timer", "Intervals: a routine that is its timer."],
+      retired: [
+        "Exercise gone",
+        "Strength day B holds an exercise no longer in the library; it still starts.",
+      ],
+      delete: ["Deleting one on the plan", "Says it leaves the plan on Mondays and Thursdays."],
+      offline: ["Offline", "Start works; the rest is off."],
+    },
+    routineEditor: {
+      filled: ["Editing", "Strength day A: sets, starting weights, the rules, the superset A."],
+      new: ["New", "No exercises yet."],
+      range: ["Range problem", "Add reps, then weight, with the bottom over the top."],
+      retired: [
+        "Exercise gone",
+        "Strength day B, with Replace on the exercise no longer in the library.",
+      ],
+      chooser: ["Adding exercises", "The chooser over the editor."],
+      "at-30": ["At 30 exercises", "Add exercise gives way to the line."],
+      "at-20": ["At 20 sets", "Add a set gives way to the line."],
+      conflict: ["Changed elsewhere", "Started again from the server's version."],
+      leaving: ["Leaving with changes", "Asks before losing them."],
+      offline: ["Offline", "Saving is off."],
+    },
+    plan: {
+      "one-week": ["One week", "Strength day A on Mondays and Thursdays; today marked."],
+      "four-weeks": ["Four weeks", "Week 2 of 4, with its today marked."],
+      none: ["No plan", "What a plan is for, and Make a plan."],
+      ahead: ["Starting later", "Says when it begins; no today is marked."],
+      ending: ["With an end", "Its last day."],
+      deleted: ["Routine deleted", "Its days have nothing, said once."],
+      stopping: ["Stopping", "Asks first."],
+      offline: ["Offline", "Shown from the phone; changing is off."],
+      loading: ["Loading", "Skeletons."],
+      failed: ["Failed", "It did not arrive."],
+    },
+    planEditor: {
+      "four-weeks": ["Four weeks", "Changing the plan: from today, with an end."],
+      new: ["New", "One week, starting today."],
+      "no-routines": ["No routines", "Says there are none to put on it."],
+      conflict: ["Changed elsewhere", "Started again from the server's version."],
+      leaving: ["Leaving with changes", "Asks before losing them."],
+      offline: ["Offline", "Saving is off."],
+    },
+    exerciseLibrary: {
+      before: ["Before", "Nothing brought in yet."],
+      confirming: ["Asking first", "Says what will happen before it starts."],
+      reading: ["Reading exercises", "600 of 1,683."],
+      pictures: ["Fetching pictures", "120 of 410."],
+      done: ["Done", "What was added, and what was left out and why."],
+      update: ["An update", "Some exercises no longer at their source."],
+      failed: ["Failed", "Says what failed and what was kept, with Try again."],
+      stopped: ["Stopped", "Its starter is no longer an admin."],
+      offline: ["Offline", "Bringing in is off."],
+    },
+    credits: {
+      two: ["Two sources", "Both brought in, with their licenses."],
+      none: ["None", "Nothing brought in yet."],
+    },
+    trainingPlacement: {
+      "a-log": ["A: Log", "The recommended placement: Workout above the search in Log."],
+      "a-log-open": ["A: Log, a workout open", "Resume workout, and the band."],
+      "a-more": [
+        "A: More",
+        "Training as a row under More; Exercise library for the owner; Credits for all.",
+      ],
+      "a-member": ["A: More, a member", "A member who is not an admin: no Exercise library row."],
+      "a-band": [
+        "A: the band elsewhere",
+        "Any other screen, here Routines, carries the band while a workout is open; Resume leads back.",
+      ],
+      "b-training": [
+        "B: Training tab",
+        "The other placement: Training in Foods' place in the tab bar.",
+      ],
+      "b-log": ["B: Log", "Workout, and Foods, whose tab Training takes."],
+      "b-more": ["B: More", "Foods as a row under More."],
     },
   },
 } as const;
