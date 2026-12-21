@@ -31,7 +31,7 @@ function sourceFiles(dir: string): string[] {
 const files = sourceFiles(srcDir).map((path) => [path.slice(srcDir.length), path] as const);
 
 const SIZES_AND_KEYWORDS =
-  /^(caption|footnote|subhead|body|title[123]|large|left|center|right|justify|wrap|nowrap|balance|pretty|ellipsis|clip|current|inherit|collapse|separate|solid|dashed|dotted|double|none|hidden|\d.*|t|b|l|r|x|y|[tblrxy]-\d.*|offset-\d+)$/;
+  /^(caption|footnote|subhead|body|title[123]|large|timer|left|center|right|justify|wrap|nowrap|balance|pretty|ellipsis|clip|current|inherit|collapse|separate|solid|dashed|dotted|double|none|hidden|\d.*|t|b|l|r|x|y|[tblrxy]-\d.*|offset-\d+)$/;
 
 /** The colour names a source uses in Tailwind classes that the theme does not define. */
 function unknownColours(source: string): string[] {

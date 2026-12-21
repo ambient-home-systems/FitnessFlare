@@ -48,6 +48,7 @@
   --text-title2: var(--ff-text-title2);
   --text-title1: var(--ff-text-title1);
   --text-large: var(--ff-text-large);
+  --text-timer: var(--ff-text-timer);
 
   --spacing: 4px;
   --spacing-touch: var(--ff-touch);

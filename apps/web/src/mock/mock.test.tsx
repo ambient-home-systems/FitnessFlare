@@ -15,6 +15,8 @@ afterEach(() => {
 /** Every mock address and the screen whose states it shows. */
 const ADDRESSES: [path: string, screen: MockScreen][] = [
   ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
+  ["/mock/training/timers", "timers"],
+  ["/mock/training/settings", "trainingSettings"],
   ["/mock/check-in", "checkIn"],
   ["/mock/check-in/sheets", "checkInSheets"],
   ["/mock/check-in/history", "checkInHistory"],
@@ -84,12 +86,14 @@ function isTarget(element: Element): boolean {
 }
 
 describe("the mock index", () => {
-  it("links to every Phase 2, Phase 1 and Phase 0 screen and nothing in the app links to it", async () => {
+  it("links to every Phase 3, Phase 2, Phase 1 and Phase 0 screen and nothing in the app links to it", async () => {
     await renderAt("/mock");
     const hrefs = within(screen.getByRole("main"))
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
+      "/mock/training/timers",
+      "/mock/training/settings",
       "/mock/check-in",
       "/mock/check-in/sheets",
       "/mock/check-in/history",
