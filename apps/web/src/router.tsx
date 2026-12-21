@@ -322,6 +322,12 @@ const exportRoute = createRoute({
   path: "/more/export",
   component: onDemand(() => import("./pages/data/ExportPage"), "ExportPage"),
 });
+// The storage check (T3.3): on staging from its branch only, never merged.
+const storageCheckRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/storage-check",
+  component: onDemand(() => import("./pages/check/StorageCheckPage"), "StorageCheckPage"),
+});
 // Trends (T2.20): one range and its sections, and a section's table.
 const trendsFile = () => import("./pages/trends/TrendsRoute");
 const trendsRoute = createRoute({
@@ -742,6 +748,7 @@ const routeTree = rootRoute.addChildren([
   importNewRoute,
   importRoute,
   exportRoute,
+  storageCheckRoute,
   fastingRoute,
   moodRoute,
   mindfulnessRoute,

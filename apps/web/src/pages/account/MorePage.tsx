@@ -58,7 +58,12 @@ export function MorePage() {
               moodTags: { to: "/more/check-in/mood-tags" },
             },
             // Your data (T2.21): importing, and the export (T2.17).
-            yourData: { import: { to: "/more/import" }, export: { to: "/more/export" } },
+            yourData: {
+              import: { to: "/more/import" },
+              export: { to: "/more/export" },
+              // The storage check (T3.3), on staging from its branch only: never merged.
+              storageCheck: { to: "/more/storage-check" },
+            },
             // The household is for the owner and admins (T0.17).
             ...(me.member.role === "member"
               ? {}

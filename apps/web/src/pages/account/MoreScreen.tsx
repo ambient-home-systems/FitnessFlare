@@ -97,7 +97,7 @@ export function MoreScreen({
     /** Check-in's settings (feature spec §29). */
     checkIn?: Record<"whatToShow" | "categories", Target> & { moodTags?: Target };
     /** Importing and the export (feature spec §31, §32). The export is drawn only when given. */
-    yourData?: { import: Target; export?: Target };
+    yourData?: { import: Target; export?: Target; storageCheck?: Target };
   };
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
@@ -229,6 +229,13 @@ export function MoreScreen({
                   target={links.yourData.export}
                   icon={<Download aria-hidden="true" size={22} />}
                   label={c.export}
+                />
+              ) : null}
+              {links.yourData.storageCheck ? (
+                <LinkRow
+                  target={links.yourData.storageCheck}
+                  icon={<Download aria-hidden="true" size={22} />}
+                  label={strings.storageCheck.row}
                 />
               ) : null}
             </Rows>
