@@ -2,7 +2,7 @@
 
 21 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md) and the [Phase 2 plan](phase-2-plan.md), whose authorization layer, jobs, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 3 section this replaces. This document turns Phase 3 into buildable work.
 
-**Status: approved.** The owner approved this plan on 21 Dec 2026 with no other word, which accepts every default in [section 13](#13-decisions-for-the-owner). T3.0 is done; nothing else of Phase 3 is built yet, and T3.1, T3.3 and T3.4 come first. Phase 2's gate passed on 21 Dec 2026.
+**Status: approved.** The owner approved this plan on 21 Dec 2026 with no other word, which accepts every default in [section 13](#13-decisions-for-the-owner). T3.0 is done, and T3.1, the feature spec for the first half, is written ([sections 37 to 58](feature-spec.md#37-phase-3-strength-how-this-part-is-read) of the feature spec); nothing else of Phase 3 is built yet, and T3.3 and T3.4 are in hand. Phase 2's gate passed on 21 Dec 2026.
 
 ## Contents
 
@@ -161,6 +161,14 @@ The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-p
 ## 6. Strength
 
 How each screen behaves is the feature spec's to say (T3.1). This section fixes what the server holds and the rules that are not a matter of drawing.
+
+**As written (T3.1, 21 Dec 2026).** The feature spec's [sections 37 to 58](feature-spec.md#37-phase-3-strength-how-this-part-is-read) say how each screen of this section, of [§4](#4-the-exercise-library), [§7](#7-logging-with-no-connection) and [§8](#8-timers-and-guided-workouts) behaves. No decision was asked of the owner for it: everything it adds is a Default the owner sees drawn at T3.12. What it adds to this plan is listed in its [§58](feature-spec.md#58-what-this-changes-in-the-phase-3-plan), and the tasks named there build it:
+
+- **The shared package (T3.4)**: the ranges and caps of the spec's §38.7; a distance unit and a unit for weights lifted; the settings' new fields, each defaulted (a rest after each set, effort asked, Training on Today, the plates' unit, a count of pairs a plate size); the Defaults of the rules: warm-ups at 50%, 70% and 85% of the first work set for 8, 5 and 2 reps, a step of 5 lb or 2.5 kg, the lower of two equally near weights from the plate calculator, a tenth less rounded to the step; `progression.ts` answering which case a suggestion is and its numbers, never words; volume counting weight added to a bodyweight set and nothing for an assisted or plain one; no estimated maximum from added weight; a first time not a record.
+- **Routines (T3.4, T3.6)**: a planned set holds its kind and its reps, time or distance, and a work set may hold a starting weight used until the exercise has been logged once; the rule and its range of reps are on the routine's exercise. All inside `items`.
+- **Workouts (T3.7, T3.8)**: finishing sends the planned sets left as deleted rows; one workout open at a time is the phone's rule and the server does not refuse a second; a workout deleted on another device can be put back by a write with a higher `rev`; a set typed for an earlier day is done at the workout's start time.
+- **The screens (T3.9 to T3.11)**: the addresses of the spec's §39, the same under either placement of decision 4; a band on every screen while a workout is open; the states of a waiting workout in its §53.
+- **Own exercises (T3.6)**: "Make my own copy" of a catalog exercise copies no instructions and no pictures, which stay their author's.
 
 ### 6.1 A workout
 
