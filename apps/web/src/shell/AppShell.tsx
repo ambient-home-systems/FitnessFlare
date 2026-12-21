@@ -62,6 +62,7 @@ export function AppShell({
   links,
   signInAgain,
   offline = false,
+  offlineMessage,
   resetNotice,
   workout,
   trends,
@@ -81,6 +82,8 @@ export function AppShell({
   /** Set once a request has found the session ended: where signing in again starts. */
   signInAgain?: string;
   offline?: boolean;
+  /** What the offline band says, where a place says it its own way (training, feature spec §53.1). */
+  offlineMessage?: string;
   /** A reset link made for the member: the band stays until they acknowledge it on this phone. */
   resetNotice?: ResetNotice;
   /**
@@ -123,7 +126,7 @@ export function AppShell({
       ) : null}
       {offline ? (
         <Notice band icon={<WifiOff aria-hidden="true" size={20} />}>
-          {t.offline}
+          {offlineMessage ?? t.offline}
         </Notice>
       ) : null}
       {resetNotice ? (
