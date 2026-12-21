@@ -544,7 +544,7 @@ export function MockCheckInHistory() {
 
 // Both placements of decision 6 (feature spec §19).
 
-const MORE_LINKS = {
+export const MORE_LINKS = {
   passkeys: { to: "/mock/passkeys" },
   twoFactor: { to: "/mock/authenticator" },
   passwordResets: { to: "/mock/password-resets", search: { scene: "none" } },

@@ -2,6 +2,7 @@ import {
   Apple,
   CalendarDays,
   ChartLine,
+  Dumbbell,
   Ellipsis,
   type LucideIcon,
   Plus,
@@ -32,6 +33,15 @@ export const PLACE_ICONS: Record<Place, LucideIcon> = {
  * app draws it since T2.20.
  */
 export const TRENDS_PLACES = ["today", "foods", "log", "trends", "more"] as const;
-export type TabPlace = Place | "trends";
+export type TabPlace = Place | "trends" | "training";
 
 export const TRENDS_ICON: LucideIcon = ChartLine;
+
+/**
+ * The other placement of Phase 3's decision 4 (feature spec §39): Training
+ * in Foods' place, Foods reached from Add food and under More. Drawn on the
+ * mock screens only (T3.9), beside placement (a), for the design gate.
+ */
+export const TRAINING_PLACES = ["today", "training", "log", "trends", "more"] as const;
+
+export const TRAINING_ICON: LucideIcon = Dumbbell;

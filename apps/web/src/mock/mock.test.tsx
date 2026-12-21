@@ -15,6 +15,18 @@ afterEach(() => {
 /** Every mock address and the screen whose states it shows. */
 const ADDRESSES: [path: string, screen: MockScreen][] = [
   ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
+  ["/mock/training/placement", "trainingPlacement"],
+  ["/mock/training", "training"],
+  ["/mock/training/exercises", "exercises"],
+  ["/mock/training/exercise", "exercise"],
+  ["/mock/training/exercise-editor", "exerciseEditor"],
+  ["/mock/training/routines", "routines"],
+  ["/mock/training/routine", "routine"],
+  ["/mock/training/routine-editor", "routineEditor"],
+  ["/mock/training/plan", "plan"],
+  ["/mock/training/plan-editor", "planEditor"],
+  ["/mock/more/exercise-library", "exerciseLibrary"],
+  ["/mock/more/credits", "credits"],
   ["/mock/training/timers", "timers"],
   ["/mock/training/settings", "trainingSettings"],
   ["/mock/check-in", "checkIn"],
@@ -92,6 +104,18 @@ describe("the mock index", () => {
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
+      "/mock/training/placement",
+      "/mock/training",
+      "/mock/training/exercises",
+      "/mock/training/exercise",
+      "/mock/training/exercise-editor",
+      "/mock/training/routines",
+      "/mock/training/routine",
+      "/mock/training/routine-editor",
+      "/mock/training/plan",
+      "/mock/training/plan-editor",
+      "/mock/more/exercise-library",
+      "/mock/more/credits",
       "/mock/training/timers",
       "/mock/training/settings",
       "/mock/check-in",
