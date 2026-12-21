@@ -48,6 +48,8 @@ The planner reads the reference product's public feature pages for the phase and
 
 ## Phase 3 — Training
 
+**Planned in [phase-3-plan.md](phase-3-plan.md)** (approved by the owner on 21 Dec 2026), which replaces this section. Where the two differ, the plan wins.
+
 **Gate:** a planned strength workout and an imported run are both logged, with history and trends correct; every library exercise shows its instructions and images; a workout logged with no connection syncs later without duplicate sets.
 
 | Work | Notes | Policy |

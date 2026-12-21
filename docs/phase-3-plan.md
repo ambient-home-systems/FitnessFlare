@@ -1,0 +1,416 @@
+# FitnessFlare — Implementation Plan (Phase 3: Training)
+
+21 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md) and the [Phase 2 plan](phase-2-plan.md), whose authorization layer, jobs, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 3 section this replaces. This document turns Phase 3 into buildable work.
+
+**Status: approved.** The owner approved this plan on 21 Dec 2026 with no other word, which accepts every default in [section 13](#13-decisions-for-the-owner). T3.0 is done; nothing else of Phase 3 is built yet, and T3.1, T3.3 and T3.4 come first. Phase 2's gate passed on 21 Dec 2026.
+
+## Contents
+
+- [1. What Phase 3 is](#1-what-phase-3-is)
+- [2. What was checked, and what it changed](#2-what-was-checked-and-what-it-changed)
+- [3. Conflicts with the build plan and the outline](#3-conflicts-with-the-build-plan-and-the-outline)
+- [4. The exercise library](#4-the-exercise-library)
+- [5. Data model](#5-data-model)
+- [6. Strength](#6-strength)
+- [7. Logging with no connection](#7-logging-with-no-connection)
+- [8. Timers and guided workouts](#8-timers-and-guided-workouts)
+- [9. Activities](#9-activities)
+- [10. Routes and weather](#10-routes-and-weather)
+- [11. Training in Trends, the energy target, importing and export](#11-training-in-trends-the-energy-target-importing-and-export)
+- [12. The gate](#12-the-gate)
+- [13. Decisions for the owner](#13-decisions-for-the-owner)
+- [14. Task list](#14-task-list)
+- [What was read](#what-was-read)
+
+## 1. What Phase 3 is
+
+From the build plan's scope table and phase table, and the outline:
+
+| Feature | What it means here |
+| --- | --- |
+| Exercise library | Exercises with instructions, muscles, equipment and pictures, brought in from Free Exercise DB and wger, each under its stated license; a member's own exercises beside them |
+| Strength logging | A workout of exercises and sets: weight and reps, time or distance; supersets; warm-up sets; bodyweight exercises; a rest timer; records and an estimated one-rep maximum; a plate calculator |
+| Routines and plans | A routine is a saved workout to start from (the build plan's "presets"). A plan puts routines on days of the week |
+| Progression and coaching | What to lift next, worked out from what was lifted, by rules of this project's own design, each suggestion with its reason |
+| Logging with no connection | A workout is logged on the phone with no connection and reaches the server later, once, with no set written twice |
+| Interval and WOD workouts | Timers of fixed kinds (intervals, as many rounds as possible, every minute, for time) with the result logged |
+| Guided workouts | The app leads a routine: the next exercise, its picture, the set, the rest |
+| Imported activities | A run, walk, ride or hike from a file: its track drawn, its splits, heart rate against the member's zones |
+| Heart-rate zones | Five zones from a maximum or a reserve, or typed |
+| Shoes, fitness tests | Distance counted on a pair of shoes; a few published field tests with their results kept |
+| Run programs | Multi-week running programs written fresh for this project |
+| Route generation and weather | A loop of a chosen length from a routing server; the weather on an activity |
+| Training in Trends | Strength, running and consistency sections ("training consistency" and "running trends" in the build plan's Reports row) |
+| Exercise in the energy target | Energy used in training added to the day's target, by a rule the member chooses; different targets on different weekdays |
+| Workout CSV importer and export | A workout file through Phase 2's importer; training in the whole-profile export |
+
+**Gate (the build plan's):** a planned strength workout and an imported run are both logged, with history and trends correct; every library exercise shows its instructions and images; a workout logged with no connection syncs later without duplicate sets. [Section 12](#12-the-gate) says how each part is checked, and [conflict 1](#3-conflicts-with-the-build-plan-and-the-outline) is about the word "images".
+
+**Not in Phase 3**, though the reference product's pages now list them: recording a run with the phone's GPS, anything on a watch, sending workouts to Apple Health (all with the iOS app, after Phase 7); anything synced from a service (Phase 4); an assistant that reviews training (Phase 6); spoken instructions, a race plan builder and pace zones from a time trial (not in the build plan's scope table; Phase 7's scope walk decides). A missing one is not a bug in Phase 3.
+
+**Size.** This is the largest phase so far. It is planned as two halves, each with its own feature spec task and its own design gate, so that strength is on real data while activities are still being drawn: **3A** is the library, strength, routines, plans, timers and logging with no connection; **3B** is activities, zones, shoes, tests, programs, Trends, the energy target, importing and export. The gate is one, at the end ([decision 13](#13-decisions-for-the-owner)).
+
+## 2. What was checked, and what it changed
+
+Checked on 21 Dec 2026 against the live Cloudflare docs, npm, the two libraries' own repositories, and this repository's code. This session's network reached Cloudflare's docs, npm and GitHub; it did not reach wger's own site or documentation, Open-Meteo, or the Valhalla and map tile projects' sites, so what depends on them is under "Not verified" below.
+
+| Fact | Source | Effect on this plan |
+| --- | --- | --- |
+| **Free Exercise DB's data is public domain; its pictures are not cleared.** The exercise data (800 and more exercises as JSON) is released under The Unlicense. Its README now says of the pictures: do not assume they are public domain, and review who owns them before using them. Its issue 13 has asked since 2024 whose they are; in 2026 a reader said they appear to come from a commercial exercise site, and the maintainer wrote on 2 Aug and 14 Dec 2026 that they are looking at replacing them | The repository's README, `schema.json` and issue 13, read 21 Dec 2026 | [Conflict 1](#3-conflicts-with-the-build-plan-and-the-outline) and decision 1: its data is imported, its pictures are not |
+| Each Free Exercise DB exercise has, all required: an ID, a name, `force` (3 values), `level` (3), `mechanic` (2), `equipment` (12), primary and secondary muscles (from 17), a list of instruction steps, a `category` (7) and a list of picture paths | `schema.json` | Every exercise from it has instructions. [§4.2](#42-what-an-exercise-holds) maps its words to this project's own lists |
+| wger's code is AGPL-3.0-or-later. Its exercise data is "Creative Commons (see individual entries)". The licenses an entry can carry, from its own list: CC-BY-SA 3.0 and 4.0, CC-BY 4.0, CC0 1.0, and ODbL | Its README and `wger/core/fixtures/licenses.json`, read 21 Dec 2026 | Each exercise and each picture from wger is stored with its license, its author and its address, and shown with them ([§4.3](#43-licenses-kept-and-shown)). An entry whose license is not one of the four Creative Commons ones is not imported |
+| FIT parsers on npm: `fit-file-parser` 7.1.0 is MIT, depends only on `buffer`, takes a whole file as a `Buffer` or `ArrayBuffer`, and reads sessions, laps and records. `@garmin/fitsdk` 21.223.0 is under Garmin's FIT Protocol License: not an open-source license, it forbids licensing it so that source must be disclosed, and either side can end it | npm; the two repositories; Garmin's `LICENSE.txt`, read 21 Dec 2026 | `fit-file-parser`. Garmin's SDK cannot go into an AGPL-3.0-only project. The parser holds the whole file, so a file has a cap ([§9.2](#92-reading-a-file)) |
+| Workers: 128 MB per isolate; a request gets 30 seconds of CPU by default on Paid and 5 minutes at most; 10,000 subrequests a request on Paid; a request body of 100 MB on the Free and Pro plans; a static asset file of 25 MiB at most | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) (modified 17 Dec 2026) | An activity file is parsed in a job stage, never in a request. The catalog import fetches a bounded number of pictures a stage |
+| Queues are as Phase 2 found them: 128 KB a message, 15 minutes of wall time and 30 seconds of CPU a consumer invocation (5 minutes with `limits.cpu_ms`), a delay of up to 24 hours | [Queues limits](https://developers.cloudflare.com/queues/platform/limits/) (modified 30 Oct 2026) | The jobs of [§4.4](#44-bringing-it-in) and [§9.2](#92-reading-a-file) are Phase 2's mechanism unchanged |
+| D1: 10 GB a database, 2 MB a row, 100 bound parameters a statement, 1,000 queries a Worker invocation on Paid | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (modified 30 Nov 2026) | A track never sits in D1. A workout's sync is chunked and stays far inside 1,000 statements ([§7.3](#73-how-it-reaches-the-server)) |
+| Map libraries: `maplibre-gl` 6.23.0 (BSD-3-Clause, 18 dependencies, draws vector tiles with WebGL); `leaflet` 1.9.4 (BSD-2-Clause, none); `pmtiles` 4.5.0 (BSD-3-Clause, reads a single-file tile archive by byte range) | npm | [§9.4](#94-the-map) and decision 6. All three are compatible with AGPL-3.0-only |
+| Valhalla is MIT. It runs as a server from a Docker image. FOSSGIS hosts a public demonstration server with the whole planet, under a fair-use policy enforced in part by rate limits, and asks a published app to say so and send an `X-Client-Id` header. Its README lists routes, isochrones, elevation and map matching, and no request for a loop of a given length | Valhalla's README, read 21 Dec 2026 | [§10](#10-routes-and-weather) and decision 7. A loop is made by this project's own method from ordinary route requests |
+| Cloudflare Containers run a Docker image beside a Worker, on the Paid plan, reached through a Durable Object, and stop when idle. Instance types go from 256 MiB with 2 GB of disk to 12 GiB with 20 GB | [Containers](https://developers.cloudflare.com/containers/) and its limits page (modified 3 Dec 2026) | A Valhalla server for one region could run there. It is one of decision 7's options, and the costliest to look after |
+| The reference product's offline logging is in its phone apps only; its website needs a connection. Its timers are worked out from the clock. Its route generation has no server of its own: a member or an admin names a Valhalla server, and the page warns that route points go to it | Its public feature pages, read 21 Dec 2026 ([What was read](#what-was-read)) | This app is a website installed to the home screen, so [§7](#7-logging-with-no-connection) is designed for that and owes nothing to theirs. The warning about a routing server is taken seriously in decision 7 |
+| In this repository: an asset kind `track` exists and T0.9 tested it with a 5 MB object; the phone's saved copy of the query cache is in `localStorage`; `energyTarget()` takes no exercise yet; the policy table has three kinds (a profile table, a household library table, a system table) and an index kind; the scope has no helper that writes "only if newer" | `packages/schema/src/assets.ts`, `apps/web/src/api/persist.ts`, `packages/schema/src/energy.ts`, `apps/worker/src/data/core/policy.ts`, `scope.ts` | A track is an asset. Workouts waiting to be sent need a store with more room than `localStorage` ([§7.2](#72-what-the-phone-holds)). [§4.1](#41-two-kinds-of-exercise) asks for a fourth policy kind, and [§7.3](#73-how-it-reaches-the-server) for one new scope helper |
+
+**Not verified, and who checks.** Each is checked by the task named, and its result is written into this section before anything depends on it.
+
+| What | Why it matters | Who |
+| --- | --- | --- |
+| wger's API as it answers today: that each exercise and picture names its license and author, how many exercises have instructions in English, how many have pictures, and what its server asks of a client that reads everything once | The whole of [§4.4](#44-bringing-it-in) for wger. Needs the owner to allow wger's host for a session | T3.3 |
+| `fit-file-parser` inside the Workers runtime at the file cap: memory and CPU for a generated file of 8 MB | [§9.2](#92-reading-a-file)'s cap. If it does not fit, the cap comes down or the file is read with the package's raw reader | T3.3 |
+| On an iPhone, in the app installed to the home screen: that IndexedDB survives the app being closed and the phone restarted, that the app is not subject to Safari's seven-day clearing of a site's storage, and what `navigator.storage.persist()` answers | [§7.2](#72-what-the-phone-holds). A workout waiting to be sent must not be thrown away by the phone | T3.3; needs owner (their phone) |
+| Open-Meteo's terms today (from memory: free without a key for non-commercial use within a daily limit, its data under CC BY 4.0) | [§10.2](#102-weather) | T3.27 |
+| The FOSSGIS server's fair-use policy as written, and the terms of whichever public tile source decision 6 names | Decisions 6 and 7 | T3.27, T3.24 |
+
+## 3. Conflicts with the build plan and the outline
+
+None reopens a decision. Each is a fact found while planning, with the reading this plan takes so that the owner can object.
+
+1. **"Every library exercise shows its instructions and images."** Free Exercise DB's pictures have no known owner's leave ([§2](#2-what-was-checked-and-what-it-changed)), and the build plan itself says to confirm each library's content license first. Copying them into the install's bucket would be copying pictures nobody has licensed. **Reading:** Free Exercise DB's data is imported and its pictures are not. A picture is imported only where its source names a license that allows it, which today means wger's. Every exercise shows its instructions; it shows its pictures where it has licensed ones, and where it has none it shows a diagram of the muscles it works, drawn by this project from the exercise's own muscle list. The gate's sentence is read as: every library exercise shows its instructions, every picture stored is served, and no exercise shows a broken or missing picture. Decision 1.
+2. **The outline gives the library to its "owner", visible to the household.** An imported exercise has no member who made it. Made a household library row of the admin who ran the import, it could be edited by that one member, and would go when that member's rows go. **Reading:** imported exercises are a **catalog**: read by every member, written only by the install through the import. That is a fourth kind in the policy table, which the owner sees in T3.5's pull request ([§4.1](#41-two-kinds-of-exercise), decision 2). A member's own exercises are a household library table, as foods are.
+3. **"Timers that survive a locked phone."** A website cannot run, sound or vibrate while an iPhone is locked, and iOS has no way for a page to set a notification for later without a server sending it. **Reading:** every timer is worked out from the clock, as Phase 2's mindfulness timer is, so it is right the moment the phone is looked at again; its tone plays only with the app on screen; and a workout can keep the screen awake. A notification when a rest ends would need Web Push, which the outline puts in Phase 5 with reminders. Decision 8.
+4. **"Imported activities" and the household's devices.** The household's only wearable is the Apple Watch, whose workouts leave the phone only through an app that exports them, and such apps write FIT or GPX. The build plan names FIT alone. **Reading:** the importer reads FIT and GPX. Which app the owner uses to get a file out is theirs to choose and is not named here. A run can also be typed, with no track. Decision 5.
+5. **"Valhalla", and a Worker cannot be one.** Somebody's server gets the start point of every route asked for, and a start point is usually where a member lives. **Reading:** the app has no routing server of its own choosing. An install setting names one, set by the owner or an admin; with none set, route generation is not shown. Decision 7 is which server, if any.
+6. **"GPS display" needs a map, and map tiles come from somewhere.** A phone that fetches tiles from a public tile server tells it where the member ran. **Reading:** a track is always drawn on its own, as a line with its distance marks and an elevation profile, by this app's own SVG as the charts are. A map under it is decision 6.
+7. **"Adaptive coaching", "progression", "run programs".** These are the reference product's own design where it has them. **Reading:** this project designs its own ([§6.4](#64-progression-and-coaching), [§9.7](#97-run-programs)), smaller: suggestions for the next set from the sets before, with the reason shown; no reading of how a session felt, no reports of pain, no swapping of exercises by rule.
+8. **The outline's policy column** names family permissions for Phase 3's tables. Family sharing is gone. **Reading:** every Phase 3 table is private, but the catalog (conflict 2) and a member's own exercises, which follow the food library's rule. Routines and plans are private (decision 3).
+9. **"Hevy and similar."** An importer written for one product's export would name its columns in this repository. **Reading:** as Phase 2 decided for every importer: a workout file goes through the member's own mapping on screen, saved mappings live in the install, and no other product's column is named here ([§11.3](#113-importing-and-export)).
+10. **Exercise energy and the activity level.** The activity multiplier of [§7.2 of the first plan](implementation-plan.md#72-the-energy-target) already stands for a person's exercise. Adding logged exercise on top counts it twice. **Reading:** earning energy back is off unless chosen, and choosing it says what to do about the activity level ([§11.2](#112-the-energy-target)).
+11. **"Writing offline arrives with workouts in Phase 3"** (the first plan). **Reading:** workouts only. Food, water and Check-in still need a connection to log, as Phases 1 and 2 built them; the feature spec's "Logging check-ins offline: Phase 3, with logging offline" is not taken up, and decision 10 says so.
+
+## 4. The exercise library
+
+### 4.1 Two kinds of exercise
+
+- **Catalog exercises** come from an import. Every member reads them; nobody edits them in the app; an import replaces them. They live in `catalog_exercises` and `catalog_exercise_images`, under a new policy kind, `{ catalog: true }`: read through any profile scope's new `catalog()` helper, written only by `data/core/system.ts` functions that the catalog import calls. Nothing in a catalog row is a member's, so reading one tells nobody anything about anybody.
+- **A member's own exercises** live in `exercises`, a household library table (`{ owner: "member_id", household: "visibility" }`): visible to the household unless marked private, edited only by its maker, exactly as a food is.
+- **Whatever names an exercise** (a routine's item, a workout's exercise, a set) holds a reference, `catalog:<id>` or `own:<id>`, and a copy of the exercise's name and of what its sets record. A workout is a record of what was done: retiring or deleting an exercise never changes one, as a food never changes a diary entry.
+- **A member's settings for an exercise** (starred, a usual rest, a private note, the weight step) are their own rows in `exercise_settings`, for a catalog exercise or anyone's.
+
+### 4.2 What an exercise holds
+
+This project's own lists, in the shared package (`training.ts`), validated there and not with `CHECK`: muscles (the 17 of Free Exercise DB's schema are a good list and are facts, not design; wger's are mapped onto them), equipment, a category, a level, and **what a set of it records**: weight and reps; reps alone (bodyweight); added or assisted weight and reps (weighted bodyweight); time; distance and time. Free Exercise DB does not say what a set records, so the import works it out from the category and equipment by a table of this project's own, and a member can change it for themselves in their settings for the exercise.
+
+### 4.3 Licenses, kept and shown
+
+- Every catalog exercise and every picture holds its source, its license (one of `unlicense`, `cc0`, `cc-by-4.0`, `cc-by-sa-3.0`, `cc-by-sa-4.0`), its author where the source names one, and its address at the source.
+- An exercise's screen says where it came from, under which license and by whom, with a link, wherever the license asks for attribution; a "Credits" screen under More lists the sources. That is what CC-BY and CC-BY-SA ask of someone who shows the work.
+- **Nothing from wger is merged into another exercise's words.** An exercise's instructions come from one source, unchanged. Where both sources have an exercise of the same name, Free Exercise DB's text is kept and wger's pictures are shown beside it, each with its own credit: a collection, not an adaptation.
+- **The content is not in this repository.** It is fetched into an install by its owner. The repository's tests use invented exercises. `docs/licenses/exercise-sources.md` records each source, its license as read, the date, and the commit or API version read (the build plan's "confirmed and recorded").
+
+### 4.4 Bringing it in
+
+- A job, `catalog_import`, made only by an admin route (**More > Exercise library**, for the owner and admins). It is the first job that writes something that is not its member's: the runner checks through a system scope that the job's member is still the owner or an admin, and hands the handler a `catalog` tool that can write the two catalog tables and their objects and nothing else. No handler sees a system scope. `pnpm check:data` gains that one named use.
+- **Free Exercise DB** is read as one JSON file from its repository at a commit named in the shared package, so what is imported is what was reviewed. **wger** is read through its public API, a page a stage, with pictures fetched a few a stage and stored as R2 objects under `catalog_exercise_images/<id>`, checked by their first bytes as every stored file is (`blobs.ts`).
+- Each provider is a module in `src/providers/` that takes `fetch`, as the food providers do, so tests hand it invented answers.
+- Running it again updates: a row is matched by its source and the source's ID; one the source no longer has is marked retired, not deleted, since workouts name it.
+- **Reading.** The phone asks for the whole catalog's short form once (name, muscles, equipment, what a set records, whether it has a picture: about a thousand small rows), keeps it, and searches it on the phone, so the library can be searched with no connection and needs no full-text index. Instructions and pictures are asked for an exercise at a time. A picture is served to any signed-in member with the stored-file headers; the service worker keeps none, as its rule says.
+
+## 5. Data model
+
+This project's own tables, with the conventions of [§6 of the first plan](implementation-plan.md#6-data-model) and [§5 of the Phase 2 plan](phase-2-plan.md#5-data-model). Unless it says otherwise a table is **private** (`{ owner: "member_id" }`), and each ships with its policy entry and its matrix case.
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `catalog_exercises` | `source`, `source_id`, `name`, `category`, `equipment`, `level`, `records` (what a set records), `primary_muscles`, `secondary_muscles`, `instructions` (JSON lists), `license`, `author`, `source_url`, `retired`; unique on (`source`, `source_id`); versioned | **Catalog** ([§4.1](#41-two-kinds-of-exercise)) |
+| `catalog_exercise_images` | `exercise_id`, `sort`, `content_type`, `bytes`, `sha256`, `width`, `height`, `license`, `author`, `source_url` | **Catalog.** One R2 object each |
+| `exercises` | `member_id`, `visibility`, `name`, `category`, `equipment`, `records`, `primary_muscles`, `secondary_muscles`, `instructions` (text), `archived`; versioned | **Household library**, as `foods`. At most 500 a member. No pictures in Phase 3 |
+| `exercise_settings` | `member_id`, `exercise_ref`, `starred`, `rest_seconds`, `step_kg`, `records` (nullable: the member's own choice), `note`; unique on (`member_id`, `exercise_ref`); versioned | |
+| `routines` | `member_id`, `name`, `note`, `items` (JSON: exercises in order, each with its reference, name, group for a superset, and its planned sets), `timer` (JSON, nullable: [§8](#8-timers-and-guided-workouts)), `archived`; versioned | A routine's items are a JSON list on the routine, as a meal's are. At most 100 routines, 30 exercises in one, 20 sets an exercise |
+| `training_plans` | `member_id`, `name`, `days` (JSON: for each week of the cycle, which routine on which weekday), `starts_on`, `ends_on` (nullable); versioned | Dated, like the weekly goal plan: the plan in force on a day is the latest that starts on or before it |
+| `workouts` | `member_id`, `local_date`, `started_at`, `ended_at` (nullable), `name`, `kind` (`strength`, `timed`), `routine_id` (nullable), `result` (JSON, nullable: a timed workout's rounds, reps or time), `note`, `sets_done`, `volume_kg`, `duration_s` (summaries, written with the sets), `rev`, `deleted_at`, `import_job_id`; index on (`member_id`, `local_date`) | [§7.3](#73-how-it-reaches-the-server) for `rev` and `deleted_at` |
+| `workout_exercises` | `member_id`, `workout_id`, `sort`, `exercise_ref`, `name`, `records`, `superset` (nullable), `note`, `rev`, `deleted_at` | The name and what its sets record are copies |
+| `workout_sets` | `member_id`, `workout_id`, `workout_exercise_id`, `exercise_ref`, `local_date`, `sort`, `kind` (`warmup`, `work`, `drop`), `weight_kg`, `reps`, `duration_s`, `distance_m`, `effort` (nullable, 1 to 10), `done_at` (nullable), `rev`, `deleted_at`, `import_job_id`; index on (`member_id`, `exercise_ref`, `local_date`) | `exercise_ref` and `local_date` are repeated on the set so that an exercise's history and records are read from one table, with no join, through `scope.query()` |
+| `activities` | `member_id`, `local_date`, `started_at`, `ended_at`, `sport` (`run`, `walk`, `hike`, `ride`, `swim`, `other`), `name`, `source` (`file`, `typed`), `file_asset_id`, `track_asset_id`, `display_asset_id` (each nullable), `file_sha256` (nullable), `distance_m`, `moving_s`, `elapsed_s`, `ascent_m`, `descent_m`, `avg_hr`, `max_hr`, `avg_cadence`, `avg_power`, `energy_kcal`, `energy_source` (`device`, `estimate`, `typed`), `laps`, `splits`, `zone_seconds`, `weather` (JSON, each nullable), `shoe_id` (nullable), `test_kind` (nullable), `note`, `import_job_id`; unique on (`member_id`, `file_sha256`); index on (`member_id`, `local_date`); versioned | The summary a list and Trends need. The track is in R2 ([§9.3](#93-a-stored-track)). The same file sent twice is one activity |
+| `shoes` | `member_id`, `name`, `started_on`, `retired_on` (nullable), `start_distance_m`, `target_distance_m` (nullable), `usual` (for which sport, nullable); versioned | At most 50. A pair's distance is its start plus its activities', summed when read |
+| `fitness_tests` | `member_id`, `local_date`, `kind`, `value`, `value2` (nullable), `activity_id` (nullable), `note`; versioned | [§9.6](#96-shoes-and-fitness-tests) |
+| `program_enrolments` | `member_id`, `program` (a key of the shared package's list), `starts_on`, `weekdays` (JSON), `done` (JSON: session key to an activity ID or a tick), `ended_on` (nullable); unique on `member_id` where `ended_on` is null; versioned | One program at a time. The programs themselves are data in the shared package, not rows |
+
+Changes to tables that exist:
+
+- **`assets.kind`** gains `activity_file` (the file as sent, kept so it can be read again by a better reader) and `track_display`. `track` exists.
+- **`member_settings.settings`** gains `training`: the unit weights are typed in, the bar and the plates the member owns, the usual rest, the one-rep formula, whether a workout keeps the screen awake and whether its timers sound, and the heart-rate zones (method, a typed maximum, typed bounds). Each has a default, so a stored row reads as before.
+- **`calculation_settings.settings`** gains `exercise` (`none`, `all`, `half`) and `weekdayShift` (seven percentages), both defaulted ([§11.2](#112-the-energy-target)).
+- **`install_settings`** gains the routing server's address and the map tiles' source, set by the owner or an admin (decisions 6 and 7).
+
+Rules the tables depend on:
+
+- **Nothing is rounded before it is stored**, and weights are kilograms, distances metres, times seconds, whatever the member types in.
+- **Sizes** join `LIMITS`: 40 exercises and 400 sets in a workout; an activity file of 8 MB (T3.3 confirms it); 100,000 points in a stored track and 2,000 in its display copy; 500 laps; 20 workouts waiting on a phone.
+- **Migrations merge one at a time.** T3.5, T3.6, T3.7, T3.17 and T3.18 each add one.
+
+The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-planned): every route under `/api/v1/profiles/:profileId/`, declared with `profileRoute(table, access)`, with its row in the matrix's route table and a probe in `cross.test.ts` where it takes an ID. The catalog's routes are read routes any member may call and are declared on `catalog_exercises`. Each task adds its rows to an "API as built" table in this document.
+
+## 6. Strength
+
+How each screen behaves is the feature spec's to say (T3.1). This section fixes what the server holds and the rules that are not a matter of drawing.
+
+### 6.1 A workout
+
+- A workout is started empty, from a routine, or from the plan's routine for the day. Starting from a routine copies its exercises and planned sets into the workout; changing the workout never changes the routine, and the member is offered "Update the routine" at the end when they differ.
+- **A set** is of one kind: warm-up, work, or drop. It is planned until it has `done_at`, and only a done work or drop set counts toward records, volume and the next suggestion.
+- **A superset** is exercises sharing a letter in the workout; the screen walks them in turn. It changes nothing on the server but the letter.
+- **Bodyweight.** A set of a bodyweight exercise is its reps. A weighted or assisted one holds the weight added, negative when assisted. Volume and records for these are by reps and by weight added; the member's own weight is not added in (Default).
+- **Editing afterwards** is the same write as logging ([§7.3](#73-how-it-reaches-the-server)): a past workout can be changed or deleted, and one can be added for an earlier day. Nothing is logged for a day more than one day ahead, as in Check-in.
+
+### 6.2 Records and the one-rep estimate
+
+- **Estimated one-rep maximum** by Epley's formula (1985) or Brzycki's (1993), the member's choice, Epley by default, each implemented from its publication and tested against hand-worked cases, and given only for sets of 1 to 12 reps, beyond which neither was meant to be used.
+- **Records** for an exercise: the heaviest weight, the best estimated maximum, the most reps at each weight, the most volume in one workout; for a timed or distance exercise, the longest. They are worked out when read, from done sets, through `scope.query()` with its matrix case; nothing is stored, so a corrected set corrects the records.
+- **A record made in a workout** is marked on the phone as the set is ticked, from the bests it was given when the workout was opened, so it is marked with no connection too.
+
+### 6.3 Warm-ups and plates
+
+- **Warm-up sets** are offered from the first work set's weight by a rule of this project's own (a few lighter sets at fixed shares of it with fewer reps, each rounded to a weight the member's plates can make). They are a suggestion the member adds or ignores. The shares are named constants.
+- **The plate calculator** is one pure function in the shared package: a target, a bar, the plates owned; it answers the plates a side and the nearest weight that can be made. It runs on the phone.
+
+### 6.4 Progression and coaching
+
+This project's own design, one pure function in the shared package (`progression.ts`), tested against hand-worked cases, with every number a named constant and a Default the owner can change.
+
+- **A routine's exercise has a rule**: none; **add when done** (when every work set last time reached its planned reps, add the exercise's step); or **reps, then weight** (work within a range of reps; when every work set reaches the top of the range, add the step and start again at the bottom).
+- **The suggestion** for a set is the last workout's same set, moved by the rule. After two workouts running that fell short, it repeats the weight; after three, it suggests a tenth less. Each suggestion says why in a line ("All 3 sets at 8 last time: up 2.5 kg").
+- **It suggests and never writes.** A suggestion fills a planned set, which the member changes freely. Nothing changes a routine but the member.
+- **Not offered**: judgements of effort, pain or recovery, swapping an exercise for another, anything that reads as medical or as a verdict. `PRODUCT.md`'s voice applies.
+- **Under 18** the same suggestions are offered, since they only repeat what the member did and add a small step (Default; decision 11).
+
+### 6.5 Plans
+
+A plan is a cycle of one to eight weeks, each with a routine or nothing on each weekday, starting on a date. Today shows the day's routine and "Start". A day's routine not done is simply not done: nothing moves, and nothing is marked missed. One plan is in force at a time, by date.
+
+## 7. Logging with no connection
+
+The gate's third sentence, and the one part of this phase with no earlier pattern to copy. This app is a website installed to the home screen, so everything here must hold in iOS Safari with no background work at all.
+
+### 7.1 What it covers
+
+- **With no connection a member can**: start a workout (empty, from a routine, from the plan), log, change and remove its sets and exercises, add an exercise from the library, use the rest timer, the plate calculator and the suggestions, finish the workout, and see the workouts still waiting. They can do the same to a workout already on the phone from the last seven days.
+- **Needing a connection**: making or changing a routine, a plan or an exercise; an exercise's instructions and pictures unless already opened; history beyond what the phone holds; everything outside training, as before ([conflict 11](#3-conflicts-with-the-build-plan-and-the-outline)).
+- **A phone that has never opened Training with a connection** cannot start a workout without one, and says so: it would not know the member's units, routines or exercises.
+
+### 7.2 What the phone holds
+
+- **The saved copy** (the query cache, T1.21) gains, under the member's profile ID as its rule requires: the catalog's short form and the member's own exercises, their routines, the plan in force, their exercise settings, the last seven days of workouts, and for each exercise in a routine its last workout's sets and its bests. `CACHE_VERSION` is raised. The catalog's short form is too large for `localStorage` beside the rest, so the saved copy moves to IndexedDB in the task that adds it (T3.8).
+- **The workouts waiting** are a second store in IndexedDB, under the member's ID: each workout whole (itself, its exercises, its sets), with which rows have changes not yet taken by the server. It is the truth for a workout until the server has it.
+- **It is never thrown away by the app.** A waiting workout stays until the server has taken it or the member discards it, asked first. Signing out with workouts waiting sends them first, and if that fails says how many would be left on the phone and asks. They are kept under the member's ID and shown only to that member signed in again: another member signing in on the same phone sees nothing of them and is told nothing.
+- **The phone is asked to keep its storage** (`navigator.storage.persist()`), and T3.3 finds out on an iPhone what that is worth.
+
+### 7.3 How it reaches the server
+
+The rest of the app makes a row with the client's ID and changes it by naming the version it read. A phone with no connection cannot read a version, so a workout's three tables work differently, and only they do:
+
+- **Every row has a `rev`**, a counter the phone raises each time it changes that row, and **deleting is a change**: the row stays with `deleted_at` set.
+- **One write, `PUT /workouts/:id`**, carries the workout and those of its exercises and sets that have changes, each whole, with its `rev`. The server writes each with a new scope helper, `upsertNewer()`: insert the row, or, where a row of that ID is already the profile's own, replace it only when the `rev` sent is higher. All of it is one batch, chunked to the parameter cap, with the workout's summaries worked out again in the same batch.
+- **So the same write sent twice changes nothing the second time**, a write that arrives late and out of order cannot undo a newer one, and no set can be written twice, because a set is its ID. That is the gate's "without duplicate sets", and it holds without an idempotency key.
+- **The answer is the workout as the server now holds it.** The phone marks as taken every row whose stored `rev` is at least the one it sent, and redraws from the answer.
+- **The same set changed in two places.** Two phones that each changed a set from the same starting point both send the same `rev`. The first to arrive is kept; the second changes nothing, and that phone sees the stored set in the answer. One person on two phones at once is rare enough that this plan does not ask them a question about it; the feature spec says what the screen shows when a row the phone sent comes back different. A workout deleted on one phone and changed on another stays deleted unless the change has the higher `rev`.
+- **A row of another member's ID** is never replaced (the helper writes only where the stored row is the profile's own) and never answered; the write answers as it would for an ID nobody has, and a probe in `cross.test.ts` holds that.
+- **Deleted rows are kept**, small as they are, so that a write arriving months late cannot bring a set back. No list, record, Trends section or export reads them.
+- **With a connection the app uses the same write.** There is one way a set reaches the server, not an online way and an offline way that could disagree.
+
+### 7.4 When it is sent
+
+iOS gives a website no background sync, so sending happens only while the app is open: when a change is made with a connection, when the connection comes back, when the app is opened or returns to the screen, and every half minute while something waits. A workout that is waiting says so on Today and on itself. A write that the server refuses for a reason that will not pass (a workout past its caps, a session ended) is kept, marked with the reason, and not sent again until the member acts; a session that has ended asks the member to sign in and then sends.
+
+### 7.5 How it is checked
+
+- **In the Worker's tests**: the same write twice; writes in every order; a lower `rev` after a higher; a write split and sent as two; another member's IDs.
+- **In the web's tests**: the store and the sender against a server that fails, answers late, answers twice and loses the answer.
+- **In the end-to-end run**, in Chromium and WebKit: the connection cut, a whole workout logged, the app closed and opened again, the connection back; then the sets counted on the server.
+- **On an iPhone**, by a person, at the gate: there is no other way to know the installed app keeps a workout through aeroplane mode, a closed app and a locked phone.
+
+## 8. Timers and guided workouts
+
+- **Kinds**, generic and named in plain words: a rest timer between sets; **intervals** (work and rest, a number of rounds); **every minute** (a round starts each minute for a number of minutes); **as many rounds as possible** (in a set time); **for time** (a stopwatch, with an optional cap); and a list of steps each with its own time.
+- **A timer's shape** can be saved on a routine. Run with a routine it is a workout of kind `timed`; its result (rounds and reps, or the time) is kept with the workout, and its sets can be ticked as usual.
+- **Every timer is worked out from the clock** and kept on the phone under the member's ID, as T2.19's is: locking the phone, switching apps or closing the app loses nothing ([conflict 3](#3-conflicts-with-the-build-plan-and-the-outline)). The tone is Web Audio, opened by a press; the screen is kept awake where the member has chosen it and the browser allows.
+- **A guided workout** is the workout screen leading: it shows one exercise at a time with its picture and first instruction, the set to do, a large "Done", then the rest timer, then the next. Timed sets count down and tick themselves. It is a way of showing a workout, with nothing of its own on the server. It does not speak (not in Phase 3).
+
+## 9. Activities
+
+### 9.1 What an activity is
+
+A run, walk, hike, ride, swim or other, on a day, with a distance and a time. It comes from a file, with a track and often heart rate, or it is typed, with neither. Strength workouts are not activities and activities are not workouts: Today's Training card and Trends show both.
+
+### 9.2 Reading a file
+
+- The file is uploaded as an asset of kind `activity_file` in T0.9's two steps: FIT or GPX, told apart by its first bytes, at most 8 MB.
+- A job, `import_activity`: `read` parses the file (FIT with `fit-file-parser`; GPX with a small reader of this project's own, since GPX is plain XML with a published schema), works out the summary, splits, laps and time in zones with the shared package's functions, and writes the track and its display copy as assets; then it waits for **review**: the member sees the day, sport, distance, time and the line of the track, picks the sport and shoes if the guess is wrong, and saves. `save` writes the activity. Cancelling removes the files.
+- **The same file twice** is found by its SHA-256 and answers the activity already there.
+- **The day** an activity belongs to is the day it started in the member's time zone, shown at review and changeable there.
+- **Several files** can be chosen at once; each is its own job, at most ten waiting (Default).
+- **Memory.** The parser holds the whole file and makes an object a record. Eight megabytes is more than a day of recording at a point a second; T3.3 tries a generated file of that size in the Workers runtime and records what it used, before the cap is relied on.
+- **What is distrusted**: a file is somebody else's program's output. Every number read is range-checked by the shared schema; a point outside the world, a time that goes backwards and a heart rate outside the vital's range are dropped and counted; a file with no usable record fails with a reason the app can say.
+
+### 9.3 A stored track
+
+This project's own format, in the shared package (`track.ts`), versioned in its first field:
+
+- **The track** is one gzip-compressed JSON object of columns: seconds from the start, latitude and longitude as whole numbers of hundred-thousandths of a degree, elevation in decimetres, distance in metres, heart rate, cadence and power, each column delta-coded and any but time allowed to be absent. At most a point a second and 100,000 points; a longer recording is thinned evenly and says so.
+- **The display copy** is the same shape thinned to at most 2,000 points, which is what a phone draws and all it needs for the line, the elevation profile and the heart-rate chart.
+- **D1 holds only the summary**, with splits a kilometre or a mile worked out for both at import, laps as the device marked them, and seconds in each zone.
+- A track is its member's alone, served through their scope `private, no-cache`, never kept by the service worker, and in no saved copy.
+
+### 9.4 The map
+
+A track is always drawn without one ([conflict 6](#3-conflicts-with-the-build-plan-and-the-outline)). Decision 6 is whether a map goes under it, and from where: the install's own tiles (a single PMTiles file of the household's region in the install's bucket, served by the Worker, so nothing leaves), a public tile server (simplest, and it learns where members run), or no map. With a map, `maplibre-gl` is loaded only on an activity's screen.
+
+### 9.5 Heart-rate zones
+
+Five zones, by one of three methods, each from its publication and tested against hand-worked cases: a share of the maximum heart rate; a share of the reserve between resting and maximum (Karvonen's method), with the resting figure from Check-in's latest; or bounds the member types. The maximum is typed, or estimated from age by Tanaka, Monahan and Seals' formula (2001), and the app says which. The default bounds are the widely published tenths from 50% to 100%. Zones are numbered, not named, and no zone is called good or bad. **An activity's seconds in each zone are worked out when it is imported and kept**: changing zones later does not change past activities, and an activity can be read again from its file to use the new ones.
+
+### 9.6 Shoes and fitness tests
+
+- **Shoes**: a pair has a name, a start date and distance, and a target. An activity names a pair; a usual pair for a sport is picked for it at review. A pair past its target says so once, plainly.
+- **Fitness tests**, a short list of this project's own choosing from published protocols, each a number the member types or an activity they mark as the test: the 12-minute run (Cooper, 1968), with its published estimate of maximal oxygen uptake shown as an estimate for adults; a timed 5 km; a count of push-ups; a typed one-rep maximum for an exercise; a measured maximum heart rate, which the zones can then use. Results are kept and drawn over time. No result is graded, and no table of norms is shown.
+
+### 9.7 Run programs
+
+Written fresh for this project by T3.2, as data in the shared package (`programs.ts`): a few programs to start with (walking and running to a first 5 km; building from 5 km to 10 km; steady easy running). Each is weeks of sessions, a session a list of steps (walk, run, easy, by time or by distance). A member starts one on a date and picks their weekdays; Today shows the next session; a session is done when an activity is marked as it, or ticked by hand. Its steps can be run on the interval timer. A session not done waits, and the days after it move with it. The programs say plainly that they are general, not advice for a body or a condition. **The owner reads each program's content at the design gate** before it ships.
+
+## 10. Routes and weather
+
+Neither is part of the gate, and both wait on decisions; they are the last tasks, and either can be waived to Phase 7's scope walk.
+
+### 10.1 Routes
+
+A member asks for a loop of a length from a start point, for running, walking or riding. The Worker asks the routing server the install names for ordinary routes through points this project places around the start by its own method (Valhalla has no loop request), keeps the best of a few tries, and shows it on the activity's map or line with its length and climb. A route can be saved, and downloaded as GPX to follow in another app. The phone never talks to the routing server; the Worker does, so the server sees the install's address and the points, not the member's. With no server set, the feature is not shown.
+
+### 10.2 Weather
+
+The temperature, wind and sky at an activity's start, asked once when it is imported and kept on the activity; and the next hours' forecast on a planned run. The Worker asks Open-Meteo, with the place rounded to two decimals of a degree (about a kilometre), and shows its credit as its license asks. Off unless the owner or an admin turns it on for the install (decision 9).
+
+## 11. Training in Trends, the energy target, importing and export
+
+### 11.1 Trends
+
+New sections, each one route with a range in and a row a day out, grouped by week and month on the phone, each with its table and CSV, as [§7 of the Phase 2 plan](phase-2-plan.md#7-trends-tables-and-export) built them:
+
+| Section | Shows |
+| --- | --- |
+| Training days | Which days had a workout or an activity (the strip of days Phase 2 planned and did not need), days a week, and weeks in a row with at least one |
+| Strength | Workouts, work sets and volume a week; for one exercise the member picks, its best estimated maximum and heaviest set on each day it was done; work sets a muscle a week |
+| Running | Distance a week for a sport the member picks; each activity's pace; the longest; average heart rate against pace where a track has heart rate |
+| Heart-rate zones | Time in each zone a week, stacked |
+
+No race time is predicted and no "fitness" or "load" score is made up: Trends shows what was done.
+
+### 11.2 The energy target
+
+This project's own design, in the shared package's `energy.ts`, each number a named constant and a Default.
+
+- **A day's exercise energy** is the sum of its activities' and workouts' energy. An activity's is the device's figure where its file gives one; otherwise, and for a strength or timed workout, an estimate from the time, the member's weight and a metabolic equivalent for the sport from the 2011 Compendium of Physical Activities (Ainsworth and others), less what resting would have used in that time. The app says which each is.
+- **Earning it back** is a calculation setting, dated like the rest: `none` (the default), `all`, or `half`. With it on, the day's target is raised by that share of the day's exercise energy, after the goal mode and before the floor, and the breakdown on Today names the line.
+- **Not twice** ([conflict 10](#3-conflicts-with-the-build-plan-and-the-outline)). Turning it on says, once, that the activity level should now describe the day outside training, and offers to change it. With the **adaptive** figure of Phase 2 it is not offered: that estimate is worked out from what the member ate and weighed, so it already holds their training.
+- **Different days of the week.** `weekdayShift` moves each weekday's target by a percentage, the seven summing to zero and each within a quarter either way, so a week's total is unchanged. The floor still applies to each day. Not offered under 18, like everything that lowers a day's target.
+- The day view's answer changes shape, so `CACHE_VERSION` is raised; Trends' goal for a day is worked out the same way, as it is for the adaptive figure.
+
+### 11.3 Importing and export
+
+- **This app's format gains files**: `workouts` (a row a set: day, workout, exercise, set order and kind, weight, reps, time, distance, effort, note), `activities` (a row an activity, its summary) and `exercises` (the member's own).
+- **A workout file from elsewhere** goes through Phase 2's importer unchanged in shape: mapping on screen, a unit question for weight, review, writing in stages, undo. One new step in review: an exercise name the library does not have is matched by the member to one it does, or made as their own, as meal names are. No other product's column is named in this repository.
+- **The whole-profile export** gains those three files, routines, plans and training settings in `settings.json`, and, when ticked, `tracks/` as GPX, a file an activity. Tracks are left out unless ticked, as photos are: a track is where a member lives.
+
+## 12. The gate
+
+One member, the owner unless they name another, on an iPhone, in the app installed to the home screen:
+
+1. **A planned strength workout.** A plan with a routine on a day; on that day Today offers it; it is logged set by set with the rest timer, at least one superset and one warm-up; it is finished. Its history shows it. The records and the volume the app shows equal those worked out by hand from the sets typed, and Trends' Strength section shows the week.
+2. **An imported run.** A file from the household's own watch, got out by whatever app the owner chooses, is imported. Its distance, time and average heart rate equal what the watch's own app shows for that run, to the rounding the app displays. Its track is drawn, its splits and time in zones are shown, and Trends' Running section has it.
+3. **Every library exercise shows its instructions and images**, as [conflict 1](#3-conflicts-with-the-build-plan-and-the-outline) reads it. A test walks the whole imported catalog on staging: every exercise has instructions, every picture stored is served, every exercise has a picture or its muscle diagram, and every exercise and picture that needs a credit shows one. The owner opens ten exercises of their choosing.
+4. **A workout logged with no connection.** With the phone in aeroplane mode: a workout is started from a routine, logged, the app closed and opened again part way, and finished. The connection comes back and the workout is sent with no press. The sets on the server are the sets typed, each once; sending the same write again by hand changes nothing.
+
+The gate passes when all four are done with no workaround; a workaround is written up as an issue and fixed, or accepted by the owner in writing, as before.
+
+**Where:** on staging unless the owner says otherwise, as the last two gates were. **Who:** parts 1, 2 and 4 need a person and a phone. Phase 2's gate was run through the API at the owner's request; that cannot stand in for part 4, whose whole point is the phone, and this plan says so now rather than at the gate. The end-to-end run rehearses all four in Chromium and WebKit first (T3.29).
+
+**Not part of the gate:** timers and guided workouts beyond the rest timer, programs, shoes, tests, the energy setting, routes, weather, the workout importer. Each has its own acceptance checks in [§14](#14-task-list).
+
+## 13. Decisions for the owner
+
+Each has a default. Approving the plan with no other word accepts them. **Decided 21 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions).
+
+| # | Decision | Default |
+| --- | --- | --- |
+| 1 | **Exercise pictures.** Free Exercise DB's pictures have no known license. (a) Import its data without its pictures; show licensed pictures (wger's) where an exercise has them and this project's muscle diagram where it has none; read the gate so. (b) Import its pictures anyway, for a private household. (c) Hold the library until its maintainer replaces them | (a). (b) copies pictures nobody has leave to copy into an install of a public, AGPL project, and the build plan asks for the license to be confirmed first. The import can be run again when the source's pictures are cleared |
+| 2 | **A catalog kind in the policy table**: imported exercises read by every member, written only by the import. Or (b) household library rows belonging to whoever ran the import | The catalog kind. It is a new kind, not a loosened entry, and it holds nothing of any member's. You see it as a policy snapshot diff in T3.5 |
+| 3 | **Routines and plans**: each member's own, or shared in the household as meals are | Each member's own. A member can be given "share a routine" later; taking it back would be harder |
+| 4 | **Where Training lives.** The tab bar is Today, Foods, Log, Trends, More. (a) A Training card on Today (the day's routine, Start or Resume, the day's activities), "Workout" beside food in Log, and the rest (routines, plan, history, library, programs, shoes, tests) in a Training place under More. (b) Training takes Foods' place in the tab bar, and Foods is reached from Log and More | (a), drawn both ways at the first design gate before anything is connected, as decision 6 of Phase 2 was |
+| 5 | **Files read**: FIT and GPX, or FIT alone as the build plan names | FIT and GPX. The apps that get a workout off an Apple Watch write one or the other. TCX is not read |
+| 6 | **A map under a track.** (a) No map: the track as a line with its marks and profile. (b) The install's own tiles: you make one file of your region once and upload it; nothing leaves the app. (c) A public tile server: no work, and it sees where each member ran | (a) first, with (b) built so that a map appears when the install has a tiles file. (c) only on your word |
+| 7 | **A routing server for routes.** (a) None: route generation is not shown, and is taken up at Phase 7's scope walk. (b) The public FOSSGIS server, under its fair-use policy, which then sees every start point. (c) Your own Valhalla, on Cloudflare Containers or elsewhere, for your region | (a) until you name a server; the feature is built to an install setting so (b) or (c) is a setting, not a change to the code. T3.27 is built only if you choose (b) or (c) |
+| 8 | **A notification when a rest ends or a timer finishes**, with the phone locked | Not in Phase 3. It needs Web Push, which Phase 5 plans for reminders; the timers are right when the phone is looked at |
+| 9 | **Weather**, from Open-Meteo, with the place rounded to about a kilometre | Built, off until you turn it on for the install |
+| 10 | **What works with no connection**: workouts only, or food, water and Check-in too | Workouts only, as the build plan's gate asks. The rest would be a phase's work of its own on tables built for another way of writing |
+| 11 | **Under 18.** Suggestions for the next set, the programs, fitness tests and zones offered at any age; the weekday shift not offered under 18; earning energy back offered, since it only raises a day's target | As written. Any of them is yours to withhold |
+| 12 | **Earning energy back with the adaptive figure** | Not offered together ([§11.2](#112-the-energy-target)) |
+| 13 | **Two design gates** (strength, then activities) and one phase gate, or one of each | Two design gates, so strength is in use while activities are drawn |
+| 14 | **Who builds.** As before: this plan, the feature spec and the authorization review by Fable, every other task by Opus | As before |
+
+Things only the owner can do: allow wger's and the sources' hosts for the session that reads them, and try storage on their phone (T3.3); approve the catalog kind (T3.5); run the first import on staging and production (T3.13); approve the mock screens and read the programs (T3.12, T3.23); choose the app that gets a file off the watch, and the gate (T3.31).
+
+## 14. Task list
+
+Each task is one pull request with its ID in the title, built by Opus unless the last column says otherwise. Sizes are as in the first plan: S an hour or two of a session, M most of a session, L a full session that may need a second. "Needs owner" marks a dashboard step, a decision or an approval.
+
+| ID | Task | Acceptance checks | Size | Who |
+| --- | --- | --- | --- | --- |
+| T3.0 | **This plan.** | The owner approves it, with their answers to [§13](#13-decisions-for-the-owner) recorded in it and in the first plan's Decisions | M | Fable; needs owner |
+| T3.1 | **Feature spec, 3A.** New sections of `docs/feature-spec.md` for the library, an exercise, a workout and its sheets, routines, plans, timers, guided workouts, logging with no connection, Training on Today and under More, training settings | Every screen has its states and rules, the states of a waiting workout among them; every Default is marked; the reference product's pages read are listed and nothing of its design is taken | M | Fable; needs owner |
+| T3.2 | **Feature spec, 3B, and the programs.** Activities, importing a file, zones, shoes, tests, programs with their content, Training in Trends, the energy settings, the workout importer, the export's new files, routes and weather as decided | As T3.1; each program is written out week by week for the owner to read | M | Fable; needs owner |
+| T3.3 | **What was not verified.** wger's API read and each license counted; `fit-file-parser` at the cap in the Workers runtime; storage in the installed app on an iPhone. `docs/licenses/exercise-sources.md` | [§2](#2-what-was-checked-and-what-it-changed)'s "Not verified" table is filled in with what was found; a cap or a design that does not hold is changed in this plan in the same pull request | M | Opus; needs owner (hosts, phone) |
+| T3.4 | **Shared package, 3A.** `training.ts` (the lists, references, routines, workouts, the sync's shapes), `strength.ts` (the two one-rep formulas, records, volume, warm-ups, plates), `progression.ts`, `timers.ts` (each kind worked out from the clock), fixtures | Each formula matches hand-worked cases from its publication; the plate calculator's cases include a weight that cannot be made; each progression rule's cases are worked by hand; a timer's state is the same however often it is asked; every fixture validates | M | Opus |
+| T3.5 | **The catalog on the server.** The catalog policy kind and `catalog()`; the two tables; `catalog_import` with its tool; the two providers; pictures in R2; the read routes and the admin routes | A member reads the catalog and cannot write it by any route; an admin's import run twice leaves each exercise once; an exercise gone from its source is retired, not deleted; an entry with a license outside the list is not imported; a picture that is not an image is refused; `pnpm check:data` allows the one new use and refuses it in a handler; the policy snapshot's diff is in the pull request | L | Opus; needs owner (the policy kind) |
+| T3.6 | **Own exercises, exercise settings, routines and plans on the server.** | A private exercise is nobody else's and a household one is read by all and written by its maker; a routine keeps an item whose exercise was retired; the plan in force on a day is the latest starting on or before it; the matrix passes | M | Opus |
+| T3.7 | **Workouts on the server.** The three tables, `upsertNewer()`, `PUT /workouts/:id`, a day's training, an exercise's history and records, the last workout's sets | The checks of [§7.5](#75-how-it-is-checked) for the Worker; a deleted set is in no list, record or sum; records equal hand-worked ones and move when a set is corrected; a workout past its caps is refused whole; each `scope.query()` has its matrix case; the matrix and the cross-member probes pass | L | Opus |
+| T3.8 | **The phone's store and sender.** The saved copy moved to IndexedDB with Training's kept answers; the store of waiting workouts; sending | The checks of [§7.5](#75-how-it-is-checked) for the web; the saved copy still holds only the signed-in member's answers and a waiting workout is never drawn for another member; signing out with a workout waiting asks; an old saved copy in `localStorage` is dropped cleanly | L | Opus |
+| T3.9 | **Mock: the library, an exercise, routines, plans, Exercise library and Credits under More, both placements of decision 4.** | Every state at `/mock` on staging; an exercise with pictures and one with the muscle diagram; a credit shown | M | Opus |
+| T3.10 | **Mock: a workout.** Logging, sets of each kind, a superset, the rest timer, suggestions with their reasons, warm-ups, plates, a record, guided, finishing, history, an exercise's history, every waiting state | As above; no connection, waiting, sent, refused with a reason | L | Opus |
+| T3.11 | **Mock: timers.** Each kind running, paused, finished and logged; training settings | As above | S | Opus |
+| T3.12 | **Design gate, 3A.** The owner reviews T3.9 to T3.11 on a phone on staging | Approval recorded in the pull request; no screen is connected before it | S | Needs owner |
+| T3.13 | **The library, routines and plans** on real data, and the first import | The owner or an admin runs the import on staging; a member searches the library with no connection; a routine is made, put on a plan and offered on Today | M | Opus; needs owner (the import) |
+| T3.14 | **A workout** on real data, with and without a connection | A workout from a routine is logged on a phone start to finish; the same with the connection cut and the app closed part way; the end-to-end run counts the sets on the server | L | Opus; needs owner (phone check) |
+| T3.15 | **Timers and guided workouts** on real data | Each kind runs through a locked phone and is right on return; a timed workout's result is kept | M | Opus; needs owner (phone check) |
+| T3.16 | **Shared package, 3B.** `track.ts` (the format, thinning, splits, climb), `gpx.ts` (reader and writer), `zones.ts`, `activityEnergy.ts`, `fitnessTests.ts`, `programs.ts`, the transfer format's new files, fixtures | A track round-trips; splits and climb match a hand-worked track; each zone method and each test's estimate match hand-worked cases from its publication; a GPX written reads back equal; hostile XML (entities, depth, size) is refused | M | Opus |
+| T3.17 | **Activities on the server.** `activities`, `shoes`; `import_activity`; the track's assets; typed activities; the routes | A FIT and a GPX of the same invented run give the same summary; a file sent twice is one activity; a file at the cap is read; a file of rubbish fails with a reason; a stage delivered twice writes once; another member gets 404 on every address, the track's included; the matrix passes | L | Opus |
+| T3.18 | **Fitness tests and programs on the server.** | One program at a time, also when two starts race; a session done by an activity is undone when the activity is deleted; the matrix passes | M | Opus |
+| T3.19 | **Trends for training on the server**, and the CSV downloads | Each section's sums equal those worked by hand on a fixture; deleted rows are in none; each `scope.query()` has its matrix case; each download reads back equal | M | Opus |
+| T3.20 | **Exercise in the energy target.** The day's exercise energy, earning back, the weekday shift | Hand-worked cases for each; the week's total is unchanged by a shift; the floor holds on every day; the adaptive figure and earning back are refused together; under 18 the shift is refused; Trends' goal for a day equals the day view's | M | Opus |
+| T3.21 | **Mock: activities.** Choosing files, review, an activity with its track, splits, zones and shoes, a typed activity, shoes, zones in settings | Every state at `/mock`; a track with no heart rate; a file that failed | L | Opus |
+| T3.22 | **Mock: programs, tests, Training in Trends, the energy settings**, and routes and weather as decided | As above; the strip of days as a chart with its table and spoken summary | M | Opus |
+| T3.23 | **Design gate, 3B.** The owner reviews T3.21 and T3.22, and reads the programs | Approval recorded; no screen is connected before it | S | Needs owner |
+| T3.24 | **Activities, shoes and zones** on real data, with the map as decided | A file is imported from a phone start to finish; the track is drawn; nothing of a track is in the phone's saved copy | L | Opus; needs owner (a file from their watch) |
+| T3.25 | **Programs, tests, Trends and the energy settings** on real data | A program is started and a session marked done by an activity; every Trends section matches its table | M | Opus |
+| T3.26 | **The workout importer and the export.** The new files in both, exercise names matched in review, tracks in the export when ticked | A full invented profile exported and imported into an empty one reads equal, workouts and activities included; undo removes what the import wrote; an unmatched exercise is asked about, never guessed | M | Opus |
+| T3.27 | **Routes and weather.** Only what decisions 7 and 9 leave in | The Worker, not the phone, asks each service; with no setting nothing is shown and nothing is asked; a place is rounded before it is sent; each service's terms as read are recorded in [§2](#2-what-was-checked-and-what-it-changed) | M | Opus; needs owner (the settings) |
+| T3.28 | **Sweeps and limits.** The daily sweep gains activity files left at review, catalog pictures with no row and tracks with no activity; `docs/operations.md` | Each is removed for each of two members only inside that member's scope; a waiting review older than seven days is cancelled | S | Opus |
+| T3.29 | **End-to-end run and polish.** | The run, in Chromium and WebKit, rehearses the gate's four parts; axe finds nothing serious or critical on any new screen in either theme; the load-time guard still passes with Training on Today | M | Opus |
+| T3.30 | **Authorization review** of everything since T2.23: `data/`, `src/jobs/`, the catalog kind and its tool, `upsertNewer()`, every new route, the tracks' addresses, the phone's two stores | As T2.23. In particular: no member writes the catalog; a workout's write cannot touch or reveal another member's row; a waiting workout is never shown to another member on the same phone; no track is served or exported to anyone but its member | M | Fable |
+| T3.31 | **Gate.** The four parts of [§12](#12-the-gate), on a phone | Recorded in the pull request that closes the phase, with every workaround and what became of it | S | Needs owner |
+
+T3.1 and T3.3 start as soon as the plan is approved, and T3.4 beside them. T3.5 to T3.7 follow T3.4, one migration at a time, and T3.8 follows T3.7's shapes. The mock tasks T3.9 to T3.11 need T3.1. T3.13 to T3.15 need T3.12, and T3.14 needs T3.8. T3.2 can be written while 3A is built; T3.16 to T3.20 follow it; T3.21 and T3.22 need it; T3.24 to T3.26 need T3.23. T3.27 waits on its decisions. T3.30 follows T3.29, and T3.31 follows T3.30.
+
+## What was read
+
+The reference product's public feature pages, on its documentation site, on 21 Dec 2026: interval and WOD workouts; guided workouts; offline workouts; training programs; fitness tests; route generation; adaptive coaching; heart-rate zones; training consistency; running trends; and its exercise search, exercise database and exercise diary pages, which say almost nothing. They were read for what the product does. No text, name, threshold of its own design, image or layout was taken from them, its repository was not opened, and the two pages that list its schema were not read. The feature spec tasks (T3.1, T3.2) read the rest of that group of pages the same way and list them.
+
+Where this plan and that product do the same thing, it is because the build plan asks for the same behaviour: a library from the same two public sources, sets with weight and reps, supersets and warm-ups, records, timers of the usual kinds, files imported with their tracks, zones, shoes, programs, a workout logged with no connection. Where the behaviour is a matter of design, this project's own is used: the catalog and its credits, what a set records, the progression rules and every number in them, the warm-up rule, how a workout reaches the server and what happens when two phones disagree, the stored track's format, the list of fitness tests, the programs' content, the Trends sections, how exercise changes the energy target, and the gate's reading.
+
+Formulas are implemented from their publications: Epley (1985) and Brzycki (1993) for the one-rep estimate; Karvonen, Kentala and Mustala (1957) for the heart-rate reserve; Tanaka, Monahan and Seals (2001) for maximum heart rate from age; Cooper (1968) for the 12-minute run; Ainsworth and others (2011) for the Compendium's metabolic equivalents. T3.4 and T3.16 check each against its source before using it.
