@@ -727,6 +727,26 @@ describe("check-in sections", () => {
     expect(before.days).toEqual([]);
   });
 
+  it("gives a night with minutes asleep and awake but no stages as a total alone", async () => {
+    const later = addDays(day, 3);
+    await ok(
+      as("installOwner", "POST", "/sleep-sessions", {
+        id: newId(),
+        localDate: later,
+        startedAt: `${addDays(later, -1)}T22:45:00.000Z`,
+        endedAt: `${later}T06:30:00.000Z`,
+        asleepMinutes: 450,
+        awakeMinutes: 15,
+      }),
+    );
+    const sleep = await read(
+      "installOwner",
+      `/trends/sleep?from=${later}&to=${later}`,
+      SleepTrendResponse,
+    );
+    expect(sleep.days).toEqual([{ date: later, minutes: 450, stages: null }]);
+  });
+
   it("downloads each check-in file, which reads back equal", async () => {
     const sleep = await download<"sleep">("installOwner", "sleep", range);
     expect(sleep.rows).toHaveLength(2);

@@ -138,12 +138,22 @@ export function slotWhen(slot: Slot, grain: Grain | "fast"): string {
   return grain === "week" ? t.weekOf(slot.start) : t.monthOf(slot.start);
 }
 
-function footDates(slots: Slot[], grain: Grain | "fast"): readonly [string, string, string] {
+export function footDates(slots: Slot[], grain: Grain | "fast"): readonly [string, string, string] {
   const foot = footSlots(slots);
   if (!foot) return ["", "", ""];
   const label = (slot: Slot) =>
     grain === "month" ? t.footMonth(slot.start) : t.footDay(slot.start);
-  return [label(foot[0]), label(foot[1]), label(foot[2])];
+  const [first, middle, last] = [label(foot[0]), label(foot[1]), label(foot[2])];
+  // One slot is one mark, in the middle: its date once, under it. A date the
+  // foot already shows is not said again in the middle (two slots, or two
+  // fasts on one day).
+  if (slots.length === 1) return ["", middle, ""];
+  return [first, middle === first || middle === last ? "" : middle, last === first ? "" : last];
+}
+
+/** A tick in hours: whole hours as "8 h", a part of one as its duration, so no two ticks read alike. */
+function hoursTick(v: number): string {
+  return Number.isInteger(v) ? t.hours(WHOLE.format(v)) : duration(v * 60);
 }
 
 function signed(difference: number, format: (value: number) => string): string {
@@ -678,7 +688,7 @@ export function sleepSection(rows: Rows<SleepDay>, ctx: Context): SectionModel |
   const chart: ChartModel = {
     key: "sleep",
     series: { kind: "stack", stacks, layers },
-    tick: (v) => t.hours(WHOLE.format(v)),
+    tick: hoursTick,
     headline: {
       number: average === null ? NOTHING : duration(average),
       words: t.aNight(rows.days.length),
@@ -786,7 +796,7 @@ export function fastingSection(rows: Rows<FastRow>, ctx: Context): SectionModel 
       targets: fasts.map((f) => (f.targetMinutes === null ? null : f.targetMinutes / 60)),
       tone: "accent",
     },
-    tick: (v) => t.hours(WHOLE.format(v)),
+    tick: hoursTick,
     headline: {
       number: count(fasts.length),
       unit: t.fastsUnit(fasts.length),

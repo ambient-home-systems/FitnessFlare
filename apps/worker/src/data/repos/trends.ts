@@ -551,7 +551,10 @@ export async function sleepTrend(scope: Scope, from: string, to: string) {
       .select({
         date: sleepSessions.localDate,
         minutes: sql<number>`total(coalesce(${sleepSessions.asleepMinutes}, ${sessionMinutes}))`,
-        staged: sql<number>`count(coalesce(${sleepSessions.lightMinutes}, ${sleepSessions.deepMinutes}, ${sleepSessions.remMinutes}, ${sleepSessions.awakeMinutes}))`,
+        // A night has stages when it gives light, deep or REM minutes. Minutes awake
+        // alone (a tracker's summary, an import) are no breakdown: such a night is
+        // drawn by its total, as Trends would otherwise stack its awake minutes alone.
+        staged: sql<number>`count(coalesce(${sleepSessions.lightMinutes}, ${sleepSessions.deepMinutes}, ${sleepSessions.remMinutes}))`,
         awake: sql<number>`total(${sleepSessions.awakeMinutes})`,
         light: sql<number>`total(${sleepSessions.lightMinutes})`,
         deep: sql<number>`total(${sleepSessions.deepMinutes})`,
