@@ -1,10 +1,12 @@
-# FitnessFlare — Feature spec (Phases 1 and 2)
+# FitnessFlare — Feature spec (Phases 1 to 3)
 
 2 Dec 2026. Task T1.1 of the [implementation plan](implementation-plan.md). This document says how each Phase 1 screen behaves: what it shows, its states, its rules, and the decisions behind them. The mock tasks (T1.2 to T1.5) draw from it, the server tasks (T1.7 to T1.14) hold its rules, and the owner's review of the mocks (T1.6) sends its changes back into it.
 
 It was written from the [build plan](build-plan.md), the implementation plan, `PRODUCT.md`, `apps/web/DESIGN.md`, the reference product's public feature pages (read 2 Dec 2026, see [What was read](#what-was-read)), and the owner's answers of 2 Dec 2026.
 
 **Phase 2 begins at [section 17](#17-phase-2-how-this-part-is-read)**, added on 10 Dec 2026 by task T2.2 of the [Phase 2 plan](phase-2-plan.md). Sections 1 to 16 are Phase 1 as it was built and are changed only where a Phase 2 section says so.
+
+**Phase 3 begins at [section 37](#37-phase-3-strength-how-this-part-is-read)**, added on 21 Dec 2026 by task T3.1 of the [Phase 3 plan](phase-3-plan.md): sections 37 to 58 are its first half, strength. Its second half (T3.2) follows them. Sections 1 to 36 are changed only where a Phase 3 section says so.
 
 How to read it:
 
@@ -57,6 +59,32 @@ Phase 2:
 - [35. Not in Phase 2](#35-not-in-phase-2)
 - [36. What this changes in the Phase 2 plan](#36-what-this-changes-in-the-phase-2-plan)
 - [What was read for Phase 2](#what-was-read-for-phase-2)
+
+Phase 3, strength:
+
+- [37. Phase 3, strength: how this part is read](#37-phase-3-strength-how-this-part-is-read)
+- [38. Rules every training screen follows](#38-rules-every-training-screen-follows)
+- [39. Where Training is](#39-where-training-is)
+- [40. Training on Today](#40-training-on-today)
+- [41. The exercise library](#41-the-exercise-library)
+- [42. Starting a workout](#42-starting-a-workout)
+- [43. A workout](#43-a-workout)
+- [44. The rest timer](#44-the-rest-timer)
+- [45. Suggestions](#45-suggestions)
+- [46. Warm-ups and plates](#46-warm-ups-and-plates)
+- [47. Records and the estimated maximum](#47-records-and-the-estimated-maximum)
+- [48. History](#48-history)
+- [49. Routines](#49-routines)
+- [50. Plans](#50-plans)
+- [51. Timers](#51-timers)
+- [52. Guided workouts](#52-guided-workouts)
+- [53. Logging with no connection](#53-logging-with-no-connection)
+- [54. Training settings](#54-training-settings)
+- [55. Exercise library and Credits under More](#55-exercise-library-and-credits-under-more)
+- [56. The gate](#56-the-gate)
+- [57. Not in this half](#57-not-in-this-half)
+- [58. What this changes in the Phase 3 plan](#58-what-this-changes-in-the-phase-3-plan)
+- [What was read for Phase 3, strength](#what-was-read-for-phase-3-strength)
 
 ## Decisions
 
@@ -646,7 +674,7 @@ Things the reference product's food pages describe, or a member might expect, th
 | Blood alcohol and caffeine estimates | Phase 5 |
 | Logging by photo, voice or a picture of a label | Phase 6 |
 | Meal plans, allergens, NFC tags, national catalogues, Open Food Facts contribution | Phase 7, or the phase its plan gives it |
-| Logging offline | Phase 3 |
+| Logging offline | Phase 3, for workouts alone (Decided, 21 Dec 2026: [§53](#53-logging-with-no-connection)) |
 | A goal as a band with a lower and an upper number | Not planned. "Target" with its 5% either way stands in for it; the owner can ask for a band at the design gate |
 | Suggested goals for individual nutrients from guidelines | Not planned for Phase 1. A member types the goals they want |
 | Markdown in notes | Not planned. Notes are plain text |
@@ -1284,7 +1312,7 @@ None is a bug in Phase 2.
 | Paced breathing with patterns | Phase 7 if wanted (Decided) |
 | Ranges, colours, warnings or advice on a reading; fasting zones | Not planned (Decided for vitals) |
 | Reminders and notifications of any kind | Not planned for Phase 2 |
-| Logging check-ins offline | Phase 3, with logging offline |
+| Logging check-ins offline | Not built: Phase 3 logs workouts alone with no connection (Decided, 21 Dec 2026) |
 | Trends saved on the phone | Not in Phase 2 |
 | Typing sleep stages or time awake | Not planned. Stages come only from an import |
 | Sharing a photo, or a photo anywhere but its own screens | Not planned |
@@ -1316,3 +1344,636 @@ No page of the reference product was read for this part. It was written from the
 Everything that is a matter of design in sections 17 to 36 is this project's own and marked where it is a Default: the Check-in card and its rows; the sheets and histories; every range and cap; the estimate sheet for body fat; the vitals list and its one line; the fasting targets and the absence of zones; the mood and energy words and the starting tags; the timer; how sleep is typed; the photo screens and comparing; the layout of Trends, its headlines, smoothing, long ranges, comparing and spoken summaries; the import's steps, review, skipped days and undo; the export screen; and how the adaptive target is offered and explained.
 
 The two body fat methods are named from their publications, as the plan cites them.
+
+## 37. Phase 3, strength: how this part is read
+
+21 Dec 2026. Task T3.1 of the [Phase 3 plan](phase-3-plan.md). Sections 37 to 58 say how each screen of the plan's first half (3A) behaves: the exercise library, a workout and its sheets, routines, plans, timers, guided workouts, logging with no connection, Training on Today and under More, and training settings. The mock tasks (T3.9 to T3.11) draw from them, the shared package and server tasks (T3.4 to T3.8) hold their rules, and the owner's review of the mocks (T3.12) sends its changes back here. The second half (activities, zones, shoes, tests, programs, Training in Trends, the energy target, the workout importer and the export's new files) is T3.2's, and nothing here draws it.
+
+They were written from the Phase 3 plan as approved on 21 Dec 2026, whose sections 4 to 8 fix what the server and the phone hold, from `PRODUCT.md`, `apps/web/DESIGN.md` and sections 1 to 36 above. Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§58](#58-what-this-changes-in-the-phase-3-plan) lists what this part adds to the plan.
+
+**Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T3.12. No new decision was asked of the owner for this part: everything it adds is a Default.
+
+### 37.1 Decisions
+
+Made by the owner on 21 Dec 2026, with the plan: its [section 13](phase-3-plan.md#13-decisions-for-the-owner). Those that shape this half:
+
+| Decision | Choice | Where it shows |
+| --- | --- | --- |
+| Exercise pictures | Free Exercise DB's data is imported without its pictures. An exercise shows licensed pictures where it has them and this project's muscle diagram where it has none | [§41.2](#412-an-exercise) |
+| Imported exercises are a catalog | Read by every member, written only by the import. Nobody edits one in the app | [§38.6](#386-whose-things), [§55](#55-exercise-library-and-credits-under-more) |
+| Routines and plans | Each member's own. Nothing shares one | [§38.6](#386-whose-things), [§49](#49-routines), [§50](#50-plans) |
+| Where Training lives | A Training card on Today, "Workout" beside food in Log, and a Training place under More. The other placement (Training in Foods' place in the tab bar) is drawn beside it in T3.9 before anything is connected | [§39](#39-where-training-is), [§40](#40-training-on-today) |
+| No notification from a locked phone | Not in Phase 3. A timer is right when the phone is looked at again | [§44](#44-the-rest-timer), [§51](#51-timers) |
+| What works with no connection | Workouts only. Food, water and Check-in need a connection to log, as before | [§53](#53-logging-with-no-connection) |
+| Under 18 | Suggestions for the next set are offered at any age | [§38.5](#385-members-under-18) |
+
+## 38. Rules every training screen follows
+
+[Section 1](#1-rules-every-screen-follows) and [section 18](#18-rules-every-phase-2-screen-follows) hold on every training screen. This section adds what training needs, and says where a workout differs from everything built before it.
+
+### 38.1 States
+
+A workout is the one thing in the app that is written with no connection ([§53](#53-logging-with-no-connection)). So on the workout screen and its sheets, the Offline state of [§1.1](#11-states) does not turn a control off, and "Changed elsewhere" does not apply: a workout has no version to name. Beyond §1.1 and [§18.1](#181-states):
+
+| State | What the member sees |
+| --- | --- |
+| Kept on this phone | A workout, or changes to one, that the server does not have yet: one quiet line saying so, on the workout and wherever it is listed. Nothing is turned off |
+| Sending | The same line saying it is being sent. Nothing waits on it |
+| Sent | The line goes. Nothing celebrates |
+| Not sent, with a reason | For a workout the server refuses for a reason that will not pass: the reason in plain words and what the member can do. Everything typed stays |
+| Sign in to send | The session has ended: the band's "Sign in again", and a line that the workout will be sent after |
+| Came back different | A notice, once, when what the server holds is not what this phone sent ([§53.4](#534-when-a-workout-comes-back-different)) |
+| A timer under way | The time, worked out from the clock, wherever the member returns to it |
+| Needs a connection | For what the phone does not hold: making or changing a routine, a plan or an exercise, instructions and pictures never opened, history older than seven days. One line or one card, as §18.1 has it |
+
+Every other training screen (the library, an exercise, routines, plans, history, settings) follows §1.1 unchanged: offline it shows what the phone has saved, with its writing controls turned off.
+
+Removing a set or an exercise from a workout takes it away at once and offers "Undo" for five seconds in the band at the foot, as deleting a diary entry does. Deleting a whole workout, a routine or an exercise of the member's own asks first.
+
+### 38.2 Days and times
+
+- A workout belongs to the day it was started on, by the phone's calendar ([§1.2](#12-days)). One that runs past midnight stays on the day it started.
+- **Nothing in training is logged ahead.** A workout cannot be started or typed for a day after the phone's today (Default; the server refuses only a day more than one day after its own UTC date, as it does for Check-in). A plan may put a routine on a future day; that is planning, and the day shows it with nothing to start.
+- A workout's length is the time between its start and its end, both moments. While it is open the time gone is worked out from the start each time the screen is drawn, never counted in ticks.
+- A set is **planned** until it is ticked, and **done** from the moment it is ticked. Only done sets count, anywhere.
+
+### 38.3 Units
+
+| What | Choices | A new member's | Stored as |
+| --- | --- | --- | --- |
+| Weights lifted | lb; kg | The pounds or kilograms of the member's body weight unit; pounds for stones and pounds (Default) | Kilograms |
+| Distance | mi; km | mi (Default) | Metres |
+
+- Weights lifted is a training setting ([§54](#54-training-settings)), chosen apart from the body weight unit: a member may weigh themselves in stones and lift in kilograms. Distance joins Units ([§13.2](#132-units)) now, because a set can have one, and the second half uses the same setting for a run.
+- A weight lifted is shown with as many decimal places as it has, up to two ("225 lb", "102.5 kg", "1.25 kg"). Nothing is rounded before it is stored, so a weight typed in pounds reads back as typed.
+- A set's distance has its unit beside the field: metres or kilometres for a member on kilometres, yards or miles for one on miles (Default). It is stored in metres either way.
+- A set's time is typed and shown as minutes and seconds ("1:30"), and above an hour as hours, minutes and seconds.
+- Volume ([§47](#47-records-and-the-estimated-maximum)) is shown whole, in the unit weights are lifted in.
+
+### 38.4 A record and a suggestion, not a verdict
+
+[§18.4](#184-a-record-not-advice) holds for training. What it means here:
+
+- A set, a workout and a week get no praise and no warning. No workout is called good, hard or short; no day is called missed; nothing counts days in a row on these screens.
+- **A record is said, once and quietly**: the word "Record" beside the set and in the workout's summary. Nothing bursts, flashes or plays.
+- **A suggestion says what and why, in one line of numbers** ([§45](#45-suggestions)). It is never worded as an order or a judgement, and falling short of one is said as the numbers that were done.
+- The level a source gives an exercise ("Beginner") is shown as the source's fact, in the exercise's details, and nothing in the app chooses or hides an exercise by it.
+- Nothing here reads how a set felt. The optional effort number ([§43.2](#432-a-set)) is the member's own note: no word is put on it and nothing is worked out from it.
+- The coach's line on Today reads food alone, as before. Training does not feed it in this half.
+- `PRODUCT.md` holds: no hype, no "beast mode", nothing that assumes the member is an adult or wants to be bigger or smaller.
+
+### 38.5 Members under 18
+
+Everything in this half is offered to every member alike (Decided for suggestions, the plan's decision 11; Default for the rest): the library, workouts, routines, plans, timers, records, the estimated maximum, warm-ups and plates. The one line of [§11.6](#116-members-under-18) is not needed anywhere here. What the second half withholds under 18 is T3.2's to say.
+
+### 38.6 Whose things
+
+- **The catalog is nobody's.** An imported exercise carries no "Yours" or "Household" mark, cannot be edited or deleted by anyone in the app, and names its source instead of a person ([§41.2](#412-an-exercise)).
+- **A member's own exercise** follows the food library's rule ([§1.5](#15-whose-things)): the household sees it unless it is marked private, it is marked **Yours** or **Household** (and **Private**), no screen says which other member made it, and on a household exercise the action is "Make my own copy".
+- **Everything else is the member's alone** (Decided): their settings for an exercise, their routines, their plan, their workouts, their records. A household exercise shows a member only their own history of it.
+- Workouts waiting on a phone are shown only to the member who logged them ([§53.5](#535-signing-out-and-another-member)).
+
+### 38.7 Size caps and ranges
+
+Each guards against a typo or an abusive request, and none is a health rule: a number outside its range says "Check this number", never that it is too much. Those the plan's §5 names are marked; the rest are Defaults, and T3.4 adds each to `LIMITS`.
+
+| Thing | Cap or range |
+| --- | --- |
+| A member's own exercises, archived ones included | 500 (the plan) |
+| Routines; exercises in one; planned sets on an exercise | 100; 30; 20 (the plan) |
+| Exercises in a workout; sets in a workout | 40; 400 (the plan) |
+| Workouts waiting on one phone | 20 (the plan) |
+| Workouts open and not finished | 1 ([§42](#42-starting-a-workout)) |
+| A plan's cycle | 1 to 8 weeks (the plan) |
+| A weight lifted | 0 to 1,000 kg |
+| Weight added to a bodyweight set, or taken off | Up to 500 kg either way |
+| Reps in a set | 0 to 1,000 |
+| A set's time; a set's distance | 1 second to 24 hours; more than 0 and at most 1,000 km |
+| Effort | 1 to 10, whole |
+| A rest | 0 seconds to 60 minutes |
+| An exercise's weight step | More than 0 and at most 50 kg |
+| A bar; a plate; plate sizes owned; pairs of one size | 0 to 100 kg; more than 0 and at most 100 kg; 20; 1 to 20 |
+| A workout's length | More than 0 and at most 24 hours |
+| A timer: rounds; one span of work or rest; steps; its whole length | 1 to 100; 5 seconds to 60 minutes; 50; 6 hours |
+| The instructions of a member's own exercise | 5,000 characters |
+| A note on a workout, an exercise in it, a routine, or a member's note on an exercise | 2,000 characters, as elsewhere |
+
+## 39. Where Training is
+
+Decided: the plan's decision 4, placement (a), with (b) drawn beside it at the design gate.
+
+| Place | Address | Holds |
+| --- | --- | --- |
+| Today | `/today` | As before, with the Training card ([§40](#40-training-on-today)) |
+| Log | `/log` | As before, with one row above the search field: "Workout", which opens the start sheet ([§42](#42-starting-a-workout)), or "Resume workout" when one is open |
+| Training | `/training` | The Training place: "Start a workout" or "Resume"; workouts waiting to be sent, when there are any; then rows to Routines, Plan, History, Exercises, Timers and Training settings. Reached from the Training card's header on Today and from a "Training" row under More |
+| Its screens | `/training/workout/:id`; `/training/history`; `/training/exercises`, `/training/exercises/:ref`, `/training/exercises/new`; `/training/routines`, `/training/routines/:id`, `/training/routines/new`; `/training/plan`; `/training/timers`; `/training/waiting`; `/training/settings` | Each has a back link to where the member came from (addresses are a Default) |
+| More | `/more` | A new section, **Training**, with its one row. **Credits** (`/more/credits`), for everyone. **Exercise library** (`/more/exercise-library`), for the owner and admins, beside the household screens ([§55](#55-exercise-library-and-credits-under-more)). Units gains Distance ([§38.3](#383-units)) |
+
+- **A workout in progress has a band.** While a workout is open on this phone, every signed-in screen but the workout itself carries a band: "Workout in progress · 24 min" with "Resume" (Default). It is how a member who stepped away to log water finds their way back in one press. It sits with the offline band and the reset notice, and under them when they show.
+- **The other placement**, drawn in T3.9 at `/mock/placement` as Phase 2's was: Training takes Foods' place in the tab bar and opens `/training`; Foods is reached from Add food and from a row under More. The addresses do not change between the two, so choosing one at the gate changes the tab bar and the rows, not the screens.
+
+## 40. Training on Today
+
+A card titled "Training", under the meal cards and above Water (Default). It keeps Today a glance: at most a few rows, words and numbers, no chart.
+
+| The day | The card shows |
+| --- | --- |
+| Today, with a routine from the plan and nothing started | The routine's name, "From your plan", and "Start" |
+| Today, with no plan or nothing planned | "Start a workout" |
+| Today, with a workout open | Its name, the time gone and "Resume". Nothing else is offered to start |
+| Any day with finished workouts | A row a workout: its name, its length and its sets ("Upper body · 52 min · 18 sets"), opening it. On today, "Start a workout" stays under them |
+| A day in the past with nothing | "Add a workout", which opens one to type ([§48](#48-history)). No word says the day was missed, with a plan or without |
+| A day after today | The plan's routine for that day by name, or nothing. Nothing to start ([§38.2](#382-days-and-times)) |
+
+- A workout kept on this phone and not yet sent carries its line on its row ([§53.2](#532-what-a-waiting-workout-says)). It is drawn from the phone's own store, so it shows with no connection too.
+- The plan's routine for today is offered until a workout from it is finished on that day. Starting something else does not take it away.
+- The card's header has "Training" on its right, which opens the Training place.
+- **Turning it off.** "Show Training on Today" is a training setting, on for everyone (Default). Turned off, the card is not drawn, except on a day that has a workout, and while one is open: what was logged is never hidden.
+- The second half adds the day's activities to this card; nothing here draws them.
+- The card's rows come from their own answer and from the phone's store. If the answer does not arrive, the card alone shows the error state, with whatever the phone holds, and the rest of Today stands.
+- Training for today and the six days before is saved on the phone, as Today is.
+
+States drawn, beyond [§1.1](#11-states): a member who has never trained; a planned routine waiting; a workout open; one finished workout, and two; a planned routine beside a finished workout of another name; a workout kept on this phone, sending, and not sent with a reason; a day in the past with and without a workout; a day in the future with and without a planned routine; the card turned off; the card failing alone; offline, where "Start" and "Resume" still work.
+
+## 41. The exercise library
+
+`/training/exercises`. The catalog's exercises and the member's and household's own, in one list.
+
+### 41.1 The list and its search
+
+- **A search field**, and under it three filters, each a sheet of choices: muscle, equipment, and whose (All, Starred, Yours, Household).
+- **Searching happens on the phone**, against the short form the phone keeps, so it works with no connection and answers as each letter is typed, from the first. A name matches when it holds every word typed, in any order, whatever the capitals or accents.
+- **Order**: by name. With something typed: names that begin with it first, then names that hold it; within each, starred ones first (Default).
+- **A row**: the name, the muscle it mainly works, its equipment, a star when starred, and **Yours**, **Household** or **Private** on a member's own. A catalog row has no mark.
+- **"New exercise"** at the top ([§41.4](#414-your-own-exercises)).
+- **Opened to choose** (from a workout's or a routine's "Add exercise") the same list is a sheet: pressing a row adds it and returns, several can be ticked and added together, and exercises the member used most recently are listed first before anything is typed (Default).
+- **An exercise that has left the library** (a catalog one its source dropped, or one archived by its maker) is not listed and not found by searching. Wherever the member already has it, in a workout or a routine, it keeps its name and opens, with one line: "This exercise is no longer in the library." It can still be logged from a routine that holds it.
+- **Before the library has been brought in** ([§55](#55-exercise-library-and-credits-under-more)) the list holds only the household's own exercises, with one line: "The exercise library has not been set up yet. The owner or an admin does that under More." Everything else in training works with exercises of the member's own.
+
+### 41.2 An exercise
+
+`/training/exercises/:ref`, from top to bottom:
+
+- **The name**, the star, and its mark where it has one.
+- **Its pictures**, one at a time, swiped or stepped with buttons, each with its credit under it. **With no licensed picture, the muscle diagram** (Decided): this project's own drawing of a body, front and back, with the muscles the exercise mainly works filled and those it also works outlined. The same is always said in words under it ("Works: chest. Also: shoulders, triceps."), so the diagram is never the only way to know. The diagram is drawn on the phone from the short form and needs no connection.
+- **Instructions**, as numbered steps, unchanged from their source. A member's own exercise shows its text as typed.
+- **Details**: equipment, category, what a set records, and the source's level.
+- **Where it came from**, for a catalog exercise: the source by name, the license by name, the author where the source names one, and a link to the exercise at its source ("From wger, by A. Author, CC BY-SA 4.0"). Shown for every catalog exercise and picture, whether or not its license asks (Default): it is simpler to read than a rule about which do.
+- **Your settings** ([§41.3](#413-your-settings-for-an-exercise)).
+- **Your history**: the days the member did it, the newest first, each with its done sets in a line ("185 lb × 8, 8, 7"); and a chart of the best estimated maximum on each day, or for an exercise with no estimate the heaviest set, the most reps or the longest, drawn with Trends' line chart ([§30.3](#303-reading-a-chart)) (Default).
+- **Records** ([§47](#47-records-and-the-estimated-maximum)).
+- **Actions**: on the member's own, "Edit" and "Delete"; on a household one, "Make my own copy". A catalog exercise has "Make my own copy" too, which copies its name, lists and what a set records, and not its instructions or pictures, which are their author's (Default).
+
+Instructions and pictures are asked for an exercise at a time and kept on the phone once opened. Never opened and with no connection: the name, the diagram, the details and the member's settings are drawn, and one line says "Instructions need a connection." History beyond the phone's seven days says the same in its place.
+
+### 41.3 Your settings for an exercise
+
+The member's own, for any exercise, catalog or not. Each saves on its own and needs a connection.
+
+| Setting | What it does | With nothing chosen |
+| --- | --- | --- |
+| Star | Lists it first and under "Starred" | Not starred |
+| What a set records | Overrides the exercise's own for this member's workouts from then on ([§43.3](#433-what-a-set-records)). Past workouts keep what they recorded | The exercise's own |
+| Usual rest | The rest timer's length after a set of it | The member's usual rest ([§54](#54-training-settings)) |
+| Weight step | What a suggestion adds, and what its weights round to | 5 lb for a member lifting in pounds, 2.5 kg in kilograms (Default) |
+| Note | A private line shown under the exercise's name in a workout ("Seat at 4") | Nothing |
+
+### 41.4 Your own exercises
+
+`/training/exercises/new` and "Edit": a name; what a set records; equipment; category; the muscles it mainly works and those it also works, picked from the list; instructions as plain text; and "Private". No picture can be added in Phase 3, so a member's own exercise always shows the diagram.
+
+- Saving with a name the library already has is allowed, and says so first: "The library has an exercise called this." (Default).
+- **Editing a household exercise** changes its name and details for everyone from then on. Workouts already logged keep the name they were logged under.
+- **Deleting** asks first and says what happens: "Your workouts keep what you logged. It leaves the library." The exercise is archived, not removed: routines and workouts that name it, the member's and anyone's, keep it as an exercise that is no longer in the library.
+- **Making one private** takes it out of every other member's library. Their workouts and routines keep its name, as above.
+- The editor follows [§1.1](#11-states): unsaved changes ask before leaving, and a conflict starts it again from the server's version.
+
+### 41.5 The library's states
+
+Beyond [§1.1](#11-states): the list full; a search with results and with none ("Nothing found for 'x'." with "New exercise" and the name filled in); each filter; the list as a chooser, with two ticked; before the library is set up; an exercise with pictures and their credits; one with the muscle diagram; a member's own, a household one and a private one; one no longer in the library; settings being saved; history with a chart, with one day, and empty; instructions needing a connection; the editor new, filled, with a name already taken, changed elsewhere, and at 500 exercises; offline, where the list searches and nothing can be changed.
+
+## 42. Starting a workout
+
+The start sheet, opened by "Start a workout" on Today or in Training and by "Workout" in Log:
+
+- **The plan's routine for today**, first, when there is one.
+- **The member's routines**, the most recently used first.
+- **"Empty workout"**, which starts with no exercises.
+- **"Timer only"**, which opens Timers ([§51](#51-timers)).
+
+Rules:
+
+- **Starting from a routine** copies its exercises, their order, groups and planned sets into the workout, fills each planned set from the suggestion ([§45](#45-suggestions)), and opens the workout. The routine is not changed by anything done in the workout.
+- **A workout's name** is its routine's, or for an empty one the part of the day and the word "workout" ("Evening workout") (Default). It can be changed at any time.
+- **One workout is open at a time** on a phone (Default). With one open, the start sheet shows it with "Resume", and under it "Finish it and start another", which finishes it as [§43.7](#437-finishing) does first.
+- **The workout exists from the first press**: it is kept on the phone at once and sent when it can be ([§53](#53-logging-with-no-connection)). Nothing has to be saved by the member, at any point.
+- With no connection the sheet works from what the phone holds. A phone that has never opened Training with a connection says so instead: "Open Training once with a connection, so this phone knows your routines and exercises." ([§53.1](#531-what-works-and-what-does-not)).
+- At 20 workouts waiting on the phone, starting is refused with the reason and a link to them ([§53.3](#533-the-waiting-screen)).
+
+States drawn: a planned routine first; routines only; no routines yet, with "Empty workout" and a line on what a routine is for; a workout already open; offline; never opened with a connection; 20 waiting.
+
+## 43. A workout
+
+`/training/workout/:id`. The same screen logs a workout as it happens, shows a finished one, and changes one afterwards ([§48](#48-history)). It is made for one hand, between sets: the next thing to do is always a full-width row, and ticking a set never needs the keyboard.
+
+### 43.1 The screen
+
+- **At the top**: the name, the time gone, and the line of [§53.2](#532-what-a-waiting-workout-says) when the workout is not yet on the server. A menu holds "Rename", "Note", "Guide me" ([§52](#52-guided-workouts)), a timer when the routine has one ([§51](#51-timers)), and "Discard workout".
+- **A card an exercise**, in order: its name, which opens the exercise ([§41.2](#412-an-exercise)) as a sheet; the member's note for it; the suggestion's line ([§45](#45-suggestions)); then a row a set; then "Add set". A menu on the card holds "Add warm-ups" and "Plates" ([§46](#46-warm-ups-and-plates)), "Rest", "Note for today", "Superset with…", "Move up", "Move down", "Replace" and "Remove".
+- **At the foot**: "Add exercise", which opens the library as a chooser ([§41.1](#411-the-list-and-its-search)), and "Finish".
+- **The rest timer**, when one runs, is a band above the foot ([§44](#44-the-rest-timer)).
+- The screen can keep the phone awake while a workout is open, where the member has chosen it and the browser allows ([§54](#54-training-settings)).
+
+### 43.2 A set
+
+A row: the set's number or its kind's mark; what was done last time, quiet ("185 lb × 8"); the fields for what it records; and its tick.
+
+- **Kinds**: work, warm-up and drop. A work set is numbered; a warm-up is marked "W" and a drop set "D", and neither takes a number (Default). The kind is changed from the row's own menu, which also holds "Remove".
+- **A planned set** shows its planned weight and reps already in its fields, in quiet ink. **Ticking it logs what the row shows**; changing a field first logs the change. So a set done as planned is one press.
+- **Ticking** marks the set done at that moment, turns its ink to full, marks a record if it is one ([§47](#47-records-and-the-estimated-maximum)) and starts the rest ([§44](#44-the-rest-timer)). Ticking it again asks nothing and makes it planned again, which takes it out of every count.
+- **A done set can be changed** at any time; it stays done.
+- A set whose required fields are empty cannot be ticked; the empty field is marked and says what is needed.
+- **"Last time"** is the same set of the member's latest finished workout that held this exercise, whichever routine it came from: the first work set against the first work set, a warm-up against the same warm-up. With none, the place is empty.
+- **"Add set"** adds a planned work set that repeats the set above it.
+- **Effort** is an optional whole number from 1 to 10 on a done set, shown only when the member has turned "Effort on each set" on ([§54](#54-training-settings); off for everyone, Default). It carries no word ([§38.4](#384-a-record-and-a-suggestion-not-a-verdict)).
+- Every field has a label a screen reader says with its set ("Set 2, weight, pounds"), and the tick says what it will log.
+
+### 43.3 What a set records
+
+Each exercise records one of five things (the plan's §4.2), copied into the workout when the exercise is added:
+
+| Records | Fields | Notes |
+| --- | --- | --- |
+| Weight and reps | Weight, reps | A weight of 0 is allowed |
+| Reps | Reps | A bodyweight exercise |
+| Added or assisted weight, and reps | A switch, "Added" or "Assisted", a weight, and reps | The member never types a minus sign (Default). With no weight it reads as bodyweight alone. Shown as "+20 lb × 8" and "−30 lb × 8", and stored as the plan says |
+| Time | Minutes and seconds, with "Start" | "Start" counts the planned time down, or counts up when none is planned, from the clock; at its end, or on "Stop", it fills the field and ticks the set |
+| Distance and time | Distance with its unit, and a time | Either can be left empty, not both |
+
+The member's own weight is never added to a bodyweight set, in a volume, a record or anywhere else (Default, the plan's §6.1).
+
+### 43.4 Supersets
+
+- "Superset with…" on an exercise's menu lists the workout's other exercises; choosing one or more puts them in a group. A group's cards sit together under one letter ("A"), with one line saying so, and are moved together.
+- In a group the screen walks the exercises in turn: after a set of the first is ticked, the next set to do is the second's, and the rest starts after the last exercise of each round (Default).
+- "Leave superset" on any of them takes it out; a group of one is no group.
+- A group changes what the screen offers next and nothing else: every set is logged, counted and suggested as it would be alone.
+
+### 43.5 Changing the workout
+
+- Exercises are added, removed, moved and replaced freely, in a workout from a routine too. **"Replace"** opens the chooser and keeps the card's place and its planned sets where the new exercise records the same thing; done sets of the old exercise stay logged under it, on their own card (Default).
+- The same exercise can be in a workout twice.
+- "Note for today" is a note on this exercise in this workout. The workout's own note is in its menu.
+- **"Discard workout"** asks first, and says how many done sets go with it. A discarded workout is deleted, on the phone and, when it had been sent, on the server.
+- Nothing here needs a connection ([§53](#53-logging-with-no-connection)).
+
+### 43.6 A workout left open
+
+- Leaving the screen, closing the app or locking the phone changes nothing: the workout is kept as each change is made, and is found again from the band, Today, Log and Training.
+- **Opened again more than 12 hours after its last change** (Default), the screen asks before anything else: "Still going?" with "Finish it", which ends the workout at its last done set's time, and "Keep going".
+- A workout open on one phone shows on the member's other devices, once sent, as a workout in progress that can be resumed there. Two phones logging the same workout at once is [§53.4](#534-when-a-workout-comes-back-different).
+
+### 43.7 Finishing
+
+- **"Finish"** with planned sets left asks: "3 sets not done." with "Finish without them" and "Keep going". Finishing removes the planned sets; a workout keeps only what was done (Default).
+- **With nothing done** it asks instead: "Nothing was logged. Discard this workout?"
+- **The summary** then shows: the length; the done sets; the volume; each record made, by exercise; and a note field. Its numbers are worked out on the phone and equal what the server works out from the same sets.
+- **"Update the routine"** is offered in the summary when the workout came from a routine and differs from it in its exercises, their order or groups, or the number, kind or planned reps of their sets (Default). It says what would change ("Adds 1 exercise, removes 1 set") and needs a connection; with none it is offered again when the workout is next opened with one. Weights are not part of the question: next time's weights come from what was done ([§45](#45-suggestions)).
+- "Done" returns to where the workout was started from. The finished workout is on Today and in History at once, from the phone's store.
+
+### 43.8 The workout's states
+
+Beyond [§1.1](#11-states) and [§38.1](#381-states): an empty workout; one from a routine with every set planned; part way, with done and planned sets; a set of each kind; an exercise of each of the five recordings, the timed one counting; added and assisted weight; a superset of two, mid-round; the suggestion's line in each of its wordings; a record just made; "Last time" present and absent; a field missing on a tick; effort turned on; the card's menu; a replaced exercise; a note; an exercise no longer in the library; at 40 exercises and at 400 sets; left open over 12 hours; finishing with sets left, with nothing done, and the summary with and without records and with "Update the routine"; discarding; kept on this phone, sending, not sent with a reason, sign in to send, and came back different.
+
+## 44. The rest timer
+
+- **It starts when a work or drop set is ticked** (Default), for the exercise's usual rest ([§41.3](#413-your-settings-for-an-exercise)). A warm-up set starts none (Default). "Rest" on the card's menu changes the length for that exercise from then on, when there is a connection, and for this workout when there is not.
+- **The band** shows the time left, "+30 s", "−30 s" and "Skip". It stays while the member scrolls, types the next set or opens a sheet.
+- **At zero** the band says "Rest over" and then counts the time since, quietly, until the next set is ticked or it is dismissed. One soft tone plays, made by the app, when timers sound ([§54](#54-training-settings)) and the app is on screen.
+- **It is worked out from the clock.** Locking the phone or leaving the app loses nothing: on return the band shows the time left, or how long ago the rest ended. Nothing sounds or shows while the phone is locked (Decided: no notification in Phase 3), and the band says so the first time a rest ends unseen: "The timer cannot sound while the phone is locked." (Default).
+- Ticking another set starts a new rest in place of the old one. A workout has one rest timer.
+- It can be turned off for good ("Start a rest after each set", [§54](#54-training-settings)); "Rest" on a card's menu still starts one by hand.
+- It is kept on the phone only, with the workout, under the member's ID.
+
+States drawn: running; with time added; at zero; over by a minute; found again after the phone was locked, before and after its end; the line about a locked phone; the tone turned off; turned off for good.
+
+## 45. Suggestions
+
+What to lift next, by this project's own rules (the plan's §6.4), each with its reason. **A suggestion fills a planned set and never writes anything else**: it does not change a routine, and the member changes the set freely.
+
+- **Where it shows**: as the planned weight and reps of each work set, and as one line under the exercise's name saying why.
+- **The rule** belongs to an exercise in a routine ([§49](#49-routines)): none; add when done; or reps, then weight. An exercise in an empty workout, or one added part way, has no rule.
+- **What it reads**: the member's latest finished workouts that held the exercise, work sets only.
+
+| Case | The planned set | The line |
+| --- | --- | --- |
+| Never logged | The routine's starting weight and reps, or empty | "Nothing logged for this yet." |
+| No rule | Last time's same set | "Same as last time." |
+| Add when done, and every work set reached its planned reps last time | Last time's weight plus the step | "All 3 sets reached 8 last time: up 5 lb." |
+| Add when done, and a set fell short | Last time's weight, the planned reps | "8, 7 and 6 of 8 last time: same weight." |
+| Reps, then weight, inside the range | Last time's weight and reps | "Working from 8 to 12 reps: the weight goes up when every set reaches 12." |
+| Reps, then weight, and every work set reached the top | The weight plus the step, the bottom of the range | "All 3 sets reached 12: up 5 lb, back to 8." |
+| Short two workouts running | The same weight again | "Short of 8 twice running: same weight again." |
+| Short three workouts running | A tenth less, rounded to the step | "Short of 8 three times running: down to 165 lb." |
+
+- The lines are shown in the member's unit, and are whole sentences in `strings/`, one a case, never assembled from parts.
+- Every number in the rules (the two and the three workouts, the tenth, the steps) is a named constant and a Default.
+- A suggestion is worked out on the phone, from what the phone was given when the workout was opened, so it is there with no connection. For an exercise the phone holds no last workout of, added with no connection, the line says "Last time needs a connection." and the set is empty.
+- Warm-up and drop sets are not suggested: they repeat last time's.
+- Nothing is suggested in a workout typed for an earlier day.
+
+## 46. Warm-ups and plates
+
+### 46.1 Warm-ups
+
+"Add warm-ups" on an exercise's menu, for an exercise that records weight and reps and whose first work set has a weight, planned or done.
+
+- It adds warm-up sets above the first work set by this project's own rule (Default): **half** of that set's weight for 8 reps, **70%** for 5, and **85%** for 2, each rounded to a weight the member's plates can make ([§46.2](#462-plates)), or to the exercise's step where it is not lifted on a bar. The three shares and their reps are named constants.
+- Two that round to the same weight are one set, and one that would round to less than the bar is the bar alone.
+- They are planned sets like any other: changed, removed or ignored, and ticked one press each.
+- Pressed again, it replaces the warm-ups not yet done and leaves done ones alone.
+- A warm-up set counts toward nothing: no volume, no record, no suggestion.
+
+### 46.2 Plates
+
+"Plates" on an exercise's menu, and on the weight field of a set, for an exercise whose equipment is a bar (Default: a barbell or an EZ bar, by this project's equipment list). It opens a sheet for that set's weight, worked out on the phone by the shared package's one function.
+
+- **It shows** the bar, then the plates for one side, the heaviest first, in words and as a row of plates drawn to scale in one quiet colour: "Each side: 45, 25, 10."
+- **A weight the member's plates cannot make** shows the nearest weight they can, under or over, and by how much: "You can make 182.5 lb, 2.5 lb under." with "Use 182.5 lb", which sets the set's weight. When one under and one over are equally near, the lower is shown (Default).
+- A weight lighter than the bar says so and shows the bar alone.
+- **The bar and plates are the member's own** ([§54](#54-training-settings)), in the unit they lift in. A link on the sheet leads there. The sheet's bar can be changed for this once, for a lighter bar.
+- A member who lifts in one unit with plates marked in the other chooses the plates' unit in settings; the sheet then names plates in their own unit and the total in both (Default).
+
+States drawn: warm-ups offered, added, replaced, and with two rounding to one; not offered on a bodyweight exercise; a weight made exactly; one that cannot be made, under and over; lighter than the bar; another bar chosen; no plates set up yet, where the sheet uses the usual set and says so.
+
+## 47. Records and the estimated maximum
+
+- **The estimated one-rep maximum** is given for a done work or drop set of 1 to 12 reps of an exercise that records weight and reps, by the formula the member has chosen ([§54](#54-training-settings)), Epley's unless changed. It is always called "estimated", and it names its formula where it is explained. A set of more than 12 reps has none, and the screen says why once: "Estimates are given for sets of 1 to 12 reps." No estimate is made from added or assisted weight (Default).
+- **Records for an exercise**, on its screen, each with the day it was made, which opens that workout:
+
+| What the exercise records | Its records |
+| --- | --- |
+| Weight and reps | The heaviest weight; the best estimated maximum; the most reps at each weight lifted, as a short table; the most volume in one workout |
+| Reps | The most reps in a set; the most reps in one workout |
+| Added or assisted weight, and reps | The most weight added; the most reps at each weight added, and with none; the least assistance for a set, shown only while nothing has been done unassisted |
+| Time | The longest |
+| Distance and time | The longest distance; the longest time |
+
+- **Volume** is weight times reps, summed over done work and drop sets. A set with weight added counts the weight added; an assisted or plain bodyweight set counts nothing toward it (Default). A workout's summary says "Volume" with its number and, when the workout has sets that do not count, one line saying so.
+- **Records are worked out when read**, from done work and drop sets that are not deleted. Changing or removing a set changes the records with it; a record is never a stored thing that can go stale.
+- **In a workout** a set is marked "Record" as it is ticked when it beats the bests the phone was given when the workout was opened, or an earlier set of the same workout: the heaviest weight, the best estimate, or the most reps at that weight. One set carries one mark, with what it is a record of under it. The most volume is marked in the summary alone. It works with no connection. An exercise with no history marks nothing: a first time is not a record (Default).
+- A record marked on the phone and then not borne out by the server (another device had a better set waiting) simply loses its mark when the workout is next read. Nothing is said.
+- No record is praised beyond its one word ([§38.4](#384-a-record-and-a-suggestion-not-a-verdict)).
+
+States drawn: an exercise's records of each of the five kinds; an exercise with none; a set marked for weight, for the estimate and for reps; a set of 15 reps with its line; the summary with three records; each formula.
+
+## 48. History
+
+`/training/history`: the member's workouts by day, the newest first, each with its name, length, sets and volume. The second half adds activities to the same list. The last seven days are on the phone; older ones need a connection and load a month at a time as the list is scrolled (Default).
+
+- **A finished workout** opens on the workout screen ([§43](#43-a-workout)), read as a record: its exercises and done sets, its records marked, its note, its length and volume, and the routine it came from by name.
+- **"Edit"** turns the same screen back into the logging one, without the rest timer, the suggestions and the clock: sets are changed, added and removed, and a set added is done as it is added. The start time and the length can be typed. It works with no connection for a workout the phone holds, and is sent as any change is ([§53](#53-logging-with-no-connection)).
+- **"Delete"** asks first: "Delete this workout and its 18 sets? This cannot be undone." Its records and its part in every sum go with it.
+- **"Add a workout"**, here and on a past day's Training card, opens an empty workout or one from a routine for a day the member picks, today or earlier: a start time, a length, and sets typed in, each done as it is typed. Nothing is suggested and no timer runs.
+- **"Do it again"** on a finished workout starts a new one today with the same exercises and sets, planned (Default).
+- **"Save as a routine"** on a finished workout opens the routine editor filled from it ([§49](#49-routines)); it needs a connection.
+
+States drawn: the list full, with one workout, and empty ("Workouts you finish will show here."); a waiting workout in the list; older days loading, and needing a connection; a finished workout; editing one; a set removed with Undo; deleting; adding one to an earlier day.
+
+## 49. Routines
+
+A routine is a saved workout to start from, the member's own (Decided). `/training/routines` lists them by name, each with its exercises counted and when it was last used; "New routine" at the top. Making or changing one needs a connection.
+
+- **A routine opened** shows its exercises and planned sets, with "Start", "Edit", "Duplicate" and "Delete".
+- **The editor**: a name and a note; then the exercises in order, added from the chooser. For each:
+  - its **planned sets**, a row each: a kind, and reps, or a time or distance where the exercise records those. A work set may carry a **starting weight**, used only until the exercise has been logged once (Default);
+  - its **rule** ([§45](#45-suggestions)): "No suggestion", "Add weight when every set is done", or "Add reps, then weight", which asks for the range of reps (from 1 to 100, the bottom under the top). One line under each choice says what it will do. A new exercise in a routine has "Add weight when every set is done" where it records weight and reps, and no rule otherwise (Default);
+  - **"Superset with…"**, as in a workout;
+  - "Move up", "Move down" and "Remove". Order is changed with these buttons, which work for every member; dragging a row is offered as well where the browser gives it (Default).
+- **A timer** can be put on the routine ([§51](#51-timers)).
+- **Deleting** asks first and says what stays: "Workouts you did from it stay in your history." A routine on the plan says that too: "It is on your plan on Mondays and Thursdays, and will leave it."
+- **An exercise no longer in the library** stays in the routine with its line ([§41.1](#411-the-list-and-its-search)) and can still be started. The editor offers "Replace" on it.
+- The editor follows [§1.1](#11-states): unsaved changes ask before leaving; a conflict starts it again from the server's version.
+- A routine is never changed by a workout, except by "Update the routine", which the member presses ([§43.7](#437-finishing)).
+
+States drawn: no routines, with one line on what a routine is for and "New routine"; a list; a routine opened; the editor new and filled; each rule, with the range asked; a superset; a starting weight; an exercise no longer in the library; at 30 exercises, at 20 sets and at 100 routines; deleting one that is on the plan; changed elsewhere; leaving with changes; offline, where routines are read and started and not changed.
+
+## 50. Plans
+
+`/training/plan`. A plan puts routines on days of the week, the member's own (Decided). One plan is in force at a time.
+
+- **The screen** shows the plan in force: its name, "Week 2 of 4" when its cycle is longer than a week, and each week as seven rows, Monday first as the weekly goal plan is ([§13.2](#132-units)), each with a routine's name or "Nothing". Today's row is marked.
+- **The editor**: a name; how many weeks the cycle has, from 1 to 8; for each week and weekday, a routine or nothing, at most one a day (Default); the day it starts, today unless changed, today or later; and an optional last day. "Copy week 1 to every week" fills a longer cycle (Default).
+- **Weeks are counted from the day the plan starts**, seven days at a time: a plan started on a Wednesday has its week 1 from that Wednesday to the next Tuesday. After the last week the cycle begins again.
+- **Changing the plan** saves it as a new plan from today; the days before keep nothing and need nothing, since a plan only ever offered. **"Stop this plan"** ends it yesterday, after asking.
+- **Today** offers the day's routine ([§40](#40-training-on-today)). A planned routine not done is simply not done: nothing moves to another day, nothing is carried, and no screen says it was missed (the plan's §6.5).
+- A routine deleted after it was planned leaves its days as "Nothing", and the plan screen says so once: "A routine on this plan was deleted."
+- Making or changing a plan needs a connection. The plan in force is on the phone, so Today offers its routine with none.
+
+States drawn: no plan, with one line on what a plan is for and "Make a plan"; a one-week plan; a four-week plan in its second week; the editor with each cycle length; a start date ahead, where the screen says when it begins; a plan with an end; a deleted routine; changed elsewhere; stopping; offline.
+
+## 51. Timers
+
+`/training/timers`, and from a routine that has one. Timers of fixed kinds, named in plain words, each worked out from the clock (the plan's §8).
+
+| Kind | Set up with | Runs as | Its result |
+| --- | --- | --- | --- |
+| Intervals | Work, rest, and a number of rounds | Work, then rest, round after round | The rounds finished |
+| Every minute | A number of minutes, and optionally a longer round than a minute | A round starts at each minute | The rounds finished |
+| As many rounds as possible | A length of time | One countdown | Rounds, and reps into the next round, typed at the end |
+| For time | Optionally a cap | A stopwatch, with "Finish" | The time, or with the cap reached, "Capped" and the reps done, typed |
+| Steps | A list of steps, each with a name and a time | Each step in turn | The steps finished |
+
+- **Before**: the kind and its numbers, with the whole length said under them ("8 rounds: 24 min"). The last timer set up of each kind is remembered on the phone.
+- **A lead-in** of ten seconds counts down before the first round (Default), with "Skip".
+- **Running**: the time left in this span, large; what the span is ("Work", "Rest", the step's name) in words, never by colour alone; the round ("3 of 8"); and what comes next. "Pause" and "End". Nothing else is on the screen, and the screen is kept awake where the member has chosen it and the browser allows.
+- **Sound**: one tone at each change of span and a longer one at the end, when timers sound and the app is on screen ([§54](#54-training-settings)). The tone is opened by the press that starts the timer, as the mindfulness timer's is.
+- **From the clock.** The timer's state at any moment is worked out from when it started and the time it spent paused, never counted in ticks. After a locked phone, another app or a closed app it shows the round it has truly reached; if it ended meanwhile it shows the end, and when: "Ended at 18:42." Nothing sounds while the phone is locked (Decided), and the Before screen says so in one line.
+- **Paused**, the time stands still, and the pause is taken off when it is resumed. A timer left paused stays paused.
+- **"End"** early asks, and keeps what was finished as the result.
+- **At the end** the result is shown, with the fields the kind asks for, and a note. **"Log it"** makes a workout of the timed kind for today with its name, its length and its result; "Done" logs nothing (Default). A timed workout is listed in History and on Today like any other, with its result in place of sets ("12 rounds + 5").
+- **With a routine.** A routine may carry one timer's shape ([§49](#49-routines)). Starting such a routine opens its workout with the timer above the exercises: the sets can be ticked as usual while it runs, no rest timer starts, and finishing the workout keeps the timer's result with it.
+- One timer runs at a time on a phone. A running timer is kept on the phone only, under the member's ID, and is found again from the band of [§39](#39-where-training-is), which then names the timer.
+- Timers run with no connection, and a timed workout waits to be sent like any other.
+
+States drawn: each kind before, running and finished; the lead-in; work and rest; paused; found again mid-round after leaving; ended while away; ended early; each result form; logged, and on Today; a routine's timer above its exercises; the tone turned off; offline.
+
+## 52. Guided workouts
+
+"Guide me" in a workout's menu. The same workout, shown one step at a time; nothing of its own is saved, and it is this project's own design (the plan's §8).
+
+- **One exercise at a time**: its picture, or the muscle diagram; its first instruction, with "More" for the rest; the member's note for it.
+- **The set to do**: its kind, and its weight and reps, large, which can be changed in place. Under it, last time's.
+- **"Done"**, full width, at the foot. It ticks the set, exactly as the list does.
+- **Then the rest**: the countdown, large, with "+30 s" and "Skip", and what comes next ("Next: set 3 of 3" or the next exercise's name). At zero it moves on by itself and the tone plays as [§44](#44-the-rest-timer) says. A warm-up moves on with no rest.
+- **A timed set** has "Start" in place of "Done", counts down, and ticks itself at zero.
+- **A superset** is walked in turn, with the rest after each round.
+- **Where it is** is worked out from the workout: the first set not done. So leaving and returning, or closing the app, finds the same place, and a set ticked in the list is done here too.
+- "Skip set" and "Skip exercise" move on and leave the sets planned. "Back to the list" returns to the list at the same exercise.
+- **After the last set** it says the sets are done and offers "Finish" ([§43.7](#437-finishing)) and "Back to the list".
+- It does not speak (not in Phase 3). Pictures never opened are not there with no connection; the diagram is.
+
+States drawn: an exercise with a picture and one with the diagram; a work set; a warm-up; a timed set counting; resting; a superset; the instruction opened; a set changed in place; skipped; the last set done; found again after leaving; offline.
+
+## 53. Logging with no connection
+
+The plan's §7 says what the phone holds and how a workout reaches the server. This section says what the member sees. The rule over all of it: **a workout is never lost and never doubled, and the member never has to think about sending it.**
+
+### 53.1 What works, and what does not
+
+- **With no connection**: starting a workout, empty, from a routine or from the plan; everything on the workout screen; adding an exercise from the library; the rest timer, suggestions, warm-ups, plates and records; timers and the guide; finishing; changing or deleting a workout of the last seven days; reading the library, the member's routines and plan, and those seven days.
+- **Needing a connection**, each saying so in its place: making or changing a routine, a plan, an exercise or a setting; "Update the routine"; instructions and pictures not yet opened; history and records beyond what the phone holds; the library's import. Food, water and Check-in are as they were (Decided).
+- **A phone that has never opened Training with a connection** cannot start a workout without one and says so ([§42](#42-starting-a-workout)).
+- The offline band shows as everywhere. On training's screens it reads differently, once: "No connection. Workouts are kept on this phone and sent later." (Default).
+
+### 53.2 What a waiting workout says
+
+One quiet line, in the same words wherever the workout appears: under its name on the workout screen, on its row on Today, in History and in Training.
+
+| The workout | The line | What the member can do |
+| --- | --- | --- |
+| Has changes the server does not have, and there is no connection | "Kept on this phone. It will be sent when there is a connection." | Nothing is needed |
+| Is being sent | "Sending…" | Nothing |
+| Is on the server | No line | |
+| Could not be sent just now (the server did not answer, or answered with a fault of its own) | The first line. It is tried again by itself | Nothing is needed |
+| The session has ended | "Sign in again to send this workout." | The band's "Sign in again"; it is sent after, with no other press |
+| Was refused for a reason that will not pass | "Not sent:" and the reason, in plain words: more exercises or sets than a workout can hold; a day the server will not take, which means the phone's date is wrong | Change the workout, which sends it again; or "Discard" |
+
+- The line is never red and never a warning sign: a workout on the phone is safe, and the words say so. A refused workout uses the notice style of "Could not save".
+- **Sending needs no press.** It happens while the app is open: on each change with a connection, when the connection returns, when the app is opened or comes back to the screen, and every half minute while something waits (the plan's §7.4).
+- A workout is sent as it is logged, set by set, when there is a connection; it does not wait for "Finish".
+- With a connection and nothing wrong, a member never sees any of this beyond a moment of "Sending…", which is not drawn at all when the answer comes within a second (Default).
+
+### 53.3 The waiting screen
+
+`/training/waiting`, from the row in Training ("2 workouts waiting to be sent") and from the line on any waiting workout. The row is not there when nothing waits.
+
+- A row a workout: its name, its day, its sets, and its line. Pressing it opens the workout.
+- **"Send now"** tries at once. It is there for a member who wants to see it happen; nothing depends on it.
+- **"Discard"** on a workout asks first and says exactly what goes: "This workout and its 18 sets are only on this phone. Discard them?" The app never discards one by itself, at any age or count.
+- **At 20 waiting** nothing new can be started, and the screen says why and what helps: a connection, or signing in.
+- **Where the phone will not promise to keep its storage** (T3.3 finds out what an iPhone answers), the screen says so in one line, once: "This phone may clear what a website keeps if the app is not opened for a long time. Open the app with a connection to send these." (Default, and dropped if T3.3 finds it is not true of the installed app.)
+
+### 53.4 When a workout comes back different
+
+The server keeps the newest change to each set and each row (the plan's §7.3). So what comes back can differ from what this phone sent, when the member used two devices.
+
+- **A set changed on another device**, later than here: the screen shows the set as the server holds it, and a notice says so once on the workout: "Some sets were changed on another device. This shows what was saved." No question is asked, and nothing is overwritten.
+- **Two devices changed the same set from the same start**: the first to arrive is kept. The other device shows the kept set, with the same notice.
+- **The workout was deleted on another device**: the screen says so, with "Put it back", which restores it with this phone's sets, and "Let it go". It is asked because a workout is too much to lose to a slip on another phone (Default).
+- **A set removed on another device** is gone here, with the same notice as a changed one.
+- A record's mark and the summary's numbers are worked out again from what came back.
+- None of this can make a set twice: a set is one row with one ID, wherever it was typed.
+
+### 53.5 Signing out and another member
+
+- **Signing out with workouts waiting** sends them first. If that cannot be done, it asks: "2 workouts are only on this phone. They stay here and are sent when you sign in again." with "Sign out anyway" and "Stay signed in". Signing out removes nothing.
+- **Another member signing in on the same phone** sees nothing of them, on any screen, and is told nothing: no count, no row, no line. They are shown again only to the member who logged them, signed in again.
+- A waiting workout is never sent under another member's session.
+- Signing out still needs a connection, as before.
+
+### 53.6 States
+
+Drawn in T3.10, each on the workout, on Today and on the waiting screen where it shows: no connection with nothing waiting; a workout kept on this phone, mid-workout and finished; sending; sent; could not be sent and waiting to be tried again; sign in to send; refused for each reason; came back different; deleted on another device; the waiting screen with one, with several, and at 20; discarding; the line about storage; signing out with workouts waiting; another member signed in, seeing nothing; a phone that has never opened Training with a connection.
+
+## 54. Training settings
+
+`/training/settings`. The member's own; each saves on its own and needs a connection. All are Defaults.
+
+| Setting | Choices | A new member's |
+| --- | --- | --- |
+| Weights lifted | lb; kg | From the body weight unit ([§38.3](#383-units)) |
+| The bar | A weight | 45 lb, or 20 kg |
+| Plates | The sizes owned, each a switch, in pounds or kilograms; and optionally how many pairs of a size, where there are few | Pounds: 45, 35, 25, 10, 5 and 2.5. Kilograms: 25, 20, 15, 10, 5, 2.5 and 1.25. As many pairs as a weight needs |
+| Usual rest | A time | 2 minutes |
+| Start a rest after each set | On; off | On |
+| Estimated maximum | Epley; Brzycki, each with one line saying what it is and that both are estimates | Epley |
+| Effort on each set | On; off | Off |
+| Keep the screen awake in a workout | On; off | On |
+| Timers sound | On; off | On |
+| Show Training on Today | On; off | On |
+
+- The bar and plates listed for a new member are the common commercial sizes, which are facts about gym equipment, not a design. A member adds a size of their own ("1 kg") and removes any.
+- Changing "Weights lifted" changes what every screen shows and no stored weight. It also offers, once, to switch the plates and bar to the usual set of the new unit.
+- A weight step is each exercise's own ([§41.3](#413-your-settings-for-an-exercise)).
+- T3.14 and T3.15 check on an iPhone, installed to the home screen, whether the tone plays and the screen stays awake; where either does not, the setting says so beside its switch instead of failing silently, as the mindfulness timer does.
+- The heart-rate zones join this screen in the second half.
+
+States drawn: a new member's, in pounds and in kilograms; plates with a size added and one with two pairs; each formula's line; a switch being saved; a setting that this phone cannot honour; offline.
+
+## 55. Exercise library and Credits under More
+
+### 55.1 Exercise library
+
+`/more/exercise-library`, for the owner and admins. It brings the catalog into the install and brings it up to date (the plan's §4.4). Other members do not see the row.
+
+- **A card a source**: its name; what it gives (words, or words and pictures); its license in a line, with a link to the source's own statement; when it was last brought in, and how many exercises and pictures it gave.
+- **"Bring in the library"** the first time, **"Update"** after. It says first what will happen: that exercises and their licensed pictures are fetched from the sources named into this install, that it takes some minutes, and that it changes nothing any member has logged.
+- **At work** it is a job, with the states of [§18.1](#181-states): what it is doing and how far ("Reading exercises: 600 of 870", "Fetching pictures: 120 of 410"). The screen can be left.
+- **The result**: exercises added, updated, and no longer at their source; pictures added; and what was left out and why, counted: an exercise or picture whose license is not one this app takes, a picture that was not an image. Nothing left out is an error.
+- **A failure** says what failed and what was kept, with "Try again", which goes on from the stage that failed.
+- One import runs at a time. A member who is no longer an admin when a stage runs has their import stopped, and the screen says so.
+- The app says nothing about any member here, and the import reads nothing of any member's.
+
+### 55.2 Credits
+
+`/more/credits`, for every member: each source the library was brought in from, with its license by name and link, what it gave, and that each exercise and picture names its own author and license on its own screen. With nothing brought in it says so. It also names, in one line each, anything else the app shows under a license that asks to be named.
+
+States drawn: before anything is brought in; at work, on exercises and on pictures; a result with things left out; a failure; an update with exercises no longer at their source; Credits with two sources and with none; a member who is not an admin, for whom the row is not there.
+
+## 56. The gate
+
+The gate is the plan's §12 and adds no screen. What its parts lean on in this half:
+
+- **Part 1, a planned strength workout.** Today offers the plan's routine ([§40](#40-training-on-today)); a set is one press ([§43.2](#432-a-set)); a superset and a warm-up are logged as themselves ([§43.4](#434-supersets), [§46.1](#461-warm-ups)); the records and the volume shown are worked out from done sets alone by rules a person can follow by hand ([§47](#47-records-and-the-estimated-maximum)). Trends' Strength section is the second half's.
+- **Part 3, every library exercise.** Every exercise shows its instructions, and its pictures or the diagram, and its source ([§41.2](#412-an-exercise)).
+- **Part 4, a workout with no connection.** Everything in [§53](#53-logging-with-no-connection): started from a routine, logged, the app closed and opened part way, finished, and sent with no press.
+
+## 57. Not in this half
+
+None is a bug in 3A.
+
+| Thing | When |
+| --- | --- |
+| Activities from a file or typed, tracks, zones, shoes, fitness tests, run programs | The second half (T3.2) |
+| Training in Trends; training in the energy target; a workout's energy | The second half |
+| Importing a workout file; workouts in the export | The second half |
+| A notification or a sound from a locked phone | Not in Phase 3 (Decided); Phase 5 plans Web Push |
+| Spoken instructions in a guided workout | Not in Phase 3 |
+| Pictures or video on a member's own exercise | Not in Phase 3 |
+| Sharing a routine or a plan with the household | Not built (Decided). It can be given later |
+| Logging food, water or Check-in with no connection | Not built (Decided) |
+| Making or changing a routine, a plan or an exercise with no connection | Not built: only a workout is written that way |
+| Suggestions that read effort, soreness or sleep, or that swap one exercise for another | Not planned (the plan's §6.4) |
+| Streaks, badges, a count of days in a row, a missed day | Not planned ([§38.4](#384-a-record-and-a-suggestion-not-a-verdict)) |
+| A member's own weight counted into a bodyweight set | Not built (Default); the owner can ask for it at the design gate |
+| A watch, recording with the phone's GPS, Apple Health | With the iOS app, after Phase 7 |
+
+## 58. What this changes in the Phase 3 plan
+
+What this part adds to or settles in the [Phase 3 plan](phase-3-plan.md), for the tasks that build it. It is recorded there in this pull request. Nothing here loosens a policy entry, adds a table or adds a column.
+
+- **Ranges and caps** of [§38.7](#387-size-caps-and-ranges) join `LIMITS` and `training.ts` (T3.4).
+- **A distance unit** (miles or kilometres) joins the member's units, and a weight unit for lifting joins `training` in the settings ([§38.3](#383-units)) (T3.4).
+- **`member_settings.settings.training`** also holds, each defaulted: whether a rest starts after each set, whether effort is asked, whether Training shows on Today, the plates' own unit, and for each plate size an optional count of pairs ([§54](#54-training-settings)) (T3.4, T3.6).
+- **The numbers of the rules** are settled as Defaults: warm-ups at 50%, 70% and 85% for 8, 5 and 2 reps ([§46.1](#461-warm-ups)); a step of 5 lb or 2.5 kg unless the exercise has its own; the plate calculator answering the lower of two equally near weights; a tenth less rounded to the step ([§45](#45-suggestions)) (T3.4).
+- **A suggestion carries which case it is**, so that the screen can say its line from `strings/` as one sentence ([§45](#45-suggestions)): `progression.ts` answers a case and its numbers, not words (T3.4).
+- **Volume** counts weight added to a bodyweight set and nothing for an assisted or plain one; **no estimated maximum** is made from added weight; **a first time is not a record** ([§47](#47-records-and-the-estimated-maximum)) (T3.4, T3.7).
+- **A routine's planned set** holds its kind and its reps, time or distance, and a work set may hold a starting weight; **the rule** is on the routine's exercise with its range of reps ([§49](#49-routines)) (T3.4, T3.6). These are inside the `items` JSON the plan already has.
+- **Finishing removes planned sets** ([§43.7](#437-finishing)): they are sent as deleted rows, as any removed set is (T3.8).
+- **One workout open at a time on a phone** is the phone's rule, not the server's: the server does not refuse a second (T3.8).
+- **"Put it back"** on a workout deleted elsewhere is a write with a higher `rev` and no deletion, which the plan's §7.3 already allows (T3.7, T3.8).
+- **A past workout's sets** are done at the workout's start time when they have no time of their own ([§48](#48-history)) (T3.7).
+- **A member's "Make my own copy" of a catalog exercise** copies no instructions and no pictures ([§41.2](#412-an-exercise)) (T3.6, T3.13).
+- **The band for a workout in progress** is drawn by the shell from the phone's store ([§39](#39-where-training-is)) (T3.9, T3.14).
+- **Addresses** are those of [§39](#39-where-training-is), the same under either placement of decision 4 (T3.9).
+- **Earlier sections.** "Logging offline" in [§14](#14-not-in-phase-1) and "Logging check-ins offline" in [§35](#35-not-in-phase-2) now say what the owner decided on 21 Dec 2026: workouts alone.
+
+## What was read for Phase 3, strength
+
+The reference product's public feature pages, on its documentation site, on 21 Dec 2026, beyond those the Phase 3 plan read and lists: its pages on bodyweight exercises, the plate calculator, progression, warm-up sets, workout effort, and the exercise page of its diary. They were read for what the product does. No text, name, threshold of its own design, image or layout was taken from them, its repository was not opened, and the two pages that list its schema were not read.
+
+Where this part and that product do the same thing, it is because the build plan asks for the same behaviour, or because it is how lifting is written down everywhere: sets of weight and reps, a planned set logged with one press, the last workout's set shown beside this one, warm-up and drop sets kept out of the counts, supersets, a rest timer, plates worked out for a side from the plates owned, an estimated maximum by a published formula. Where the behaviour is a matter of design, this project's own is used and marked where it is a Default, and where that product documents a choice of its own this part was written without it: the member's own weight is not counted into a bodyweight set, and added or assisted weight is chosen with a switch; the warm-up shares and reps; the three rules for the next set, their cases and every number in them, from the plan; the nearest weight the plates can make, shown as one answer; effort as a bare optional number on a set that nothing reads; the muscle diagram and the credits; the Training card, the band for a workout in progress and the Training place; routines with a starting weight; plans counted from their start day with nothing ever missed; the timers' set-up and results; the guide; every line a waiting workout says, the waiting screen, and what happens when a workout comes back different; and every range and cap.
+
+The two one-rep formulas are named from their publications, as the plan cites them, and the common bar and plate sizes are facts about equipment.

@@ -146,8 +146,9 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
  * 4 (T2.16): a day's energy target holds the adaptive estimate, the energy used and a
  *   measured resting energy; calculation settings hold "Energy you use" and the switch.
  * 5 (T2.21): calculation settings' answer holds the adaptive estimate's inputs.
+ * 6 (T3.4): the settings hold a distance unit, and Training's settings once saved.
  */
-export const CACHE_VERSION = "5";
+export const CACHE_VERSION = "6";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

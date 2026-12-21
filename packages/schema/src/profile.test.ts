@@ -13,6 +13,7 @@ describe("settings", () => {
       tape: "in",
       temperature: "f",
       glucose: "mgdl",
+      distance: "mi",
     });
     expect(DEFAULT_SETTINGS.checkIn.on).toEqual(["weight"]);
     expect(DEFAULT_SETTINGS.shown).toEqual(["fiber", "sugars", "sodium"]);
@@ -27,7 +28,7 @@ describe("settings", () => {
     expect(Settings.safeParse({ ...DEFAULT_SETTINGS, ...change }).success).toBe(false);
   });
 
-  it("read a row saved before T2.18 as the US units and a new member's Check-in", () => {
+  it("read a row saved before T2.18 as the US units and a new member's Check-in (and T3.4's miles)", () => {
     const { checkIn: _, ...before } = DEFAULT_SETTINGS;
     const old = {
       ...before,
@@ -42,6 +43,7 @@ describe("settings", () => {
       tape: "in",
       temperature: "f",
       glucose: "mgdl",
+      distance: "mi",
     });
     expect(read.checkIn).toEqual(DEFAULT_CHECK_IN_SETTINGS);
     // A default is a fresh copy each time: changing one member's leaves the next.
