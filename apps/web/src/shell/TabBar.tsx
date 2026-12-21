@@ -1,6 +1,15 @@
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
-import { PLACE_ICONS, PLACES, type Place, type TabPlace, TRENDS_ICON, TRENDS_PLACES } from "./nav";
+import {
+  PLACE_ICONS,
+  PLACES,
+  type Place,
+  type TabPlace,
+  TRAINING_ICON,
+  TRAINING_PLACES,
+  TRENDS_ICON,
+  TRENDS_PLACES,
+} from "./nav";
 
 const t = strings.shell;
 
@@ -16,6 +25,7 @@ export function TabBar({
   place,
   links,
   trends,
+  training,
 }: {
   place: TabPlace;
   links: Record<Place, Target>;
@@ -25,10 +35,19 @@ export function TabBar({
    * bar it was approved with.
    */
   trends?: Target;
+  /**
+   * The other placement of Phase 3's decision 4 (feature spec §39): Training
+   * in Foods' place, leading here, beside Trends. Mock screens only (T3.9).
+   */
+  training?: Target;
 }) {
-  const places: readonly TabPlace[] = trends ? TRENDS_PLACES : PLACES;
+  const places: readonly TabPlace[] = training ? TRAINING_PLACES : trends ? TRENDS_PLACES : PLACES;
   const linkOf = (item: TabPlace): Target =>
-    item === "trends" ? (trends ?? links.goals) : links[item];
+    item === "trends"
+      ? (trends ?? links.goals)
+      : item === "training"
+        ? (training ?? links.foods)
+        : links[item];
   return (
     <nav
       aria-label={t.mainNavigation}
@@ -36,10 +55,20 @@ export function TabBar({
     >
       <ul className="mx-auto grid h-[56px] max-w-[640px] grid-cols-5 px-2">
         {places.map((item) => {
-          const Icon = item === "trends" ? TRENDS_ICON : PLACE_ICONS[item];
-          // With Goals under More, a Goals screen is inside More.
+          const Icon =
+            item === "trends"
+              ? TRENDS_ICON
+              : item === "training"
+                ? TRAINING_ICON
+                : PLACE_ICONS[item];
+          // With Goals under More, a Goals screen is inside More; with Training in
+          // Foods' place, a Foods screen is too.
           const current =
-            item === place || (trends !== undefined && place === "goals" && item === "more");
+            item === place ||
+            ((trends !== undefined || training !== undefined) &&
+              place === "goals" &&
+              item === "more") ||
+            (training !== undefined && place === "foods" && item === "more");
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">

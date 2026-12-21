@@ -312,8 +312,6 @@ export const workoutMockNotes = {
   lastChange: "at 22:10 yesterday",
   picture: (name: string) => `Picture of ${name} (a stand-in)`,
   pictureNote: "A licensed picture goes here",
-  diagram: (name: string) => `Muscle diagram for ${name} (a stand-in)`,
-  diagramNote: "The muscle diagram (T3.9) goes here",
   recordsSlot:
-    "This part sits on the exercise screen (T3.9), between Your settings and its actions.",
+    "This part sits on the exercise screen, between Your settings and its actions; see it there at /mock/training/exercise.",
 } as const;

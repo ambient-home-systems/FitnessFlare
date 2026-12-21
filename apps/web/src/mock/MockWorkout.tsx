@@ -1,8 +1,10 @@
-import { addDays, type LocalDate, startTimer } from "@fitnessflare/schema";
+import { addDays, type LocalDate, type Muscle, startTimer } from "@fitnessflare/schema";
 import { sam } from "@fitnessflare/schema/fixtures";
-import { Dumbbell, PersonStanding } from "lucide-react";
-import type { ReactNode } from "react";
+import { PersonStanding } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { TodayScreen, todayTitle } from "../pages/today/TodayScreen";
+import { ExerciseChooserSheet } from "../pages/training/library/ExerciseChooserSheet";
+import { MuscleDiagram } from "../pages/training/MuscleDiagram";
 import { STARTING_SHAPES, TimerPanel } from "../pages/training/TimerScreens";
 import { ExerciseRecords } from "../pages/training/workout/ExerciseRecords";
 import { GuideScreen, type GuideStep } from "../pages/training/workout/GuideScreen";
@@ -32,6 +34,7 @@ import { NOTHING, TODAY_ACTIONS, TRENDS, todayLinks, useScene } from "./MockChec
 import { MockControls } from "./MockControls";
 import type { MockScreen, SceneOf } from "./scenes";
 import { MOCK_DAYS } from "./today";
+import { LIBRARY, RECENT } from "./training";
 import {
   addedWorkout,
   BAR,
@@ -82,7 +85,7 @@ const HISTORY_PATH = "/mock/training/history";
 const RECORDS_PATH = "/mock/training/exercise-records";
 const WAITING_PATH = "/mock/training/waiting";
 
-const TRAINING_BACK = { label: w.today.place, target: { to: TODAY_PATH } };
+const TRAINING_BACK = { label: w.today.place, target: { to: "/mock/training" } };
 const HISTORY_BACK = { label: w.history.title, target: { to: HISTORY_PATH } };
 
 /** A moment this many seconds after the mock's now. */
@@ -234,7 +237,9 @@ function setId(workout: WorkoutView, exerciseId: string, index: number): string 
 
 export function MockWorkout() {
   const { scene, go } = useScene("workout", WORKOUT_PATH);
+  const [choosing, setChoosing] = useState(false);
   const actions = workoutActions(() => go("part-way"), {
+    onAddExercise: () => setChoosing(true),
     onSheet: (sheet) => {
       if (sheet === null) go("part-way");
       else if (sheet.kind === "menu") go("menu");
@@ -338,6 +343,16 @@ export function MockWorkout() {
       offline={scene === "offline"}
       timer={scene === "routine-timer" ? routineTimerPanel() : undefined}
       actions={actions}
+      extra={
+        choosing ? (
+          <ExerciseChooserSheet
+            exercises={LIBRARY}
+            recent={RECENT}
+            onAdd={() => setChoosing(false)}
+            onClose={() => setChoosing(false)}
+          />
+        ) : null
+      }
     />
   );
 }
@@ -577,15 +592,11 @@ function MockPicture({ name }: { name: string }) {
 }
 
 /** A stand-in for the muscle diagram, which T3.9 draws. */
-function MockDiagram({ name }: { name: string }) {
+/** The muscle diagram (T3.9), drawn where an exercise has no picture. */
+function MockDiagram({ primary, secondary = [] }: { primary: Muscle[]; secondary?: Muscle[] }) {
   return (
-    <div
-      role="img"
-      aria-label={workoutMockNotes.diagram(name)}
-      className="grid aspect-[4/3] place-items-center bg-surface-sunk text-ink-secondary"
-    >
-      <Dumbbell aria-hidden="true" size={56} strokeWidth={1.5} />
-      <span className="text-footnote">{workoutMockNotes.diagramNote}</span>
+    <div className="bg-surface-sunk py-4">
+      <MuscleDiagram primary={primary} secondary={secondary} />
     </div>
   );
 }
@@ -612,7 +623,7 @@ export function MockGuide() {
           set: plank.sets[1] as ExerciseView["sets"][number],
           number: 2,
           of: 2,
-          visual: <MockDiagram name={plank.name} />,
+          visual: <MockDiagram primary={["abdominals"]} secondary={["lower_back"]} />,
           instructions: PLANK_STEPS,
           instructionsOpen: false,
         };
@@ -635,7 +646,7 @@ export function MockGuide() {
           set: pullUp.sets[1] as ExerciseView["sets"][number],
           number: 2,
           of: 3,
-          visual: <MockDiagram name={pullUp.name} />,
+          visual: <MockDiagram primary={["lats"]} secondary={["biceps", "middle_back"]} />,
           instructions: [],
           instructionsOpen: false,
           round: { letter: "A", at: 2, of: 2 },
@@ -648,7 +659,7 @@ export function MockGuide() {
           set: bench.sets[1] as ExerciseView["sets"][number],
           number: 2,
           of: 3,
-          visual: <MockDiagram name={bench.name} />,
+          visual: <MockDiagram primary={["chest"]} secondary={["triceps", "shoulders"]} />,
           instructions: [],
           instructionsOpen: false,
         };
@@ -661,7 +672,11 @@ export function MockGuide() {
           set: scene === "changed" ? { ...set, reps: 6 } : set,
           number: 3,
           of: 3,
-          visual: offline ? <MockDiagram name={squat.name} /> : <MockPicture name={squat.name} />,
+          visual: offline ? (
+            <MockDiagram primary={["quadriceps", "glutes"]} secondary={["hamstrings"]} />
+          ) : (
+            <MockPicture name={squat.name} />
+          ),
           instructions: SQUAT_STEPS,
           instructionsOpen: scene === "instructions",
         };

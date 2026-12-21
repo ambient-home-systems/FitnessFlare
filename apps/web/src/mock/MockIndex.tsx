@@ -45,6 +45,35 @@ const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "containersSettings", target: { to: "/mock/settings/containers" } },
 ];
 
+const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "trainingPlacement", target: { to: "/mock/training/placement" } },
+  { key: "training", target: { to: "/mock/training" } },
+  { key: "exercises", target: { to: "/mock/training/exercises" } },
+  { key: "exercise", target: { to: "/mock/training/exercise" } },
+  { key: "exerciseEditor", target: { to: "/mock/training/exercise-editor" } },
+  { key: "routines", target: { to: "/mock/training/routines" } },
+  { key: "routine", target: { to: "/mock/training/routine" } },
+  { key: "routineEditor", target: { to: "/mock/training/routine-editor" } },
+  { key: "plan", target: { to: "/mock/training/plan" } },
+  { key: "planEditor", target: { to: "/mock/training/plan-editor" } },
+  { key: "exerciseLibrary", target: { to: "/mock/more/exercise-library" } },
+  { key: "credits", target: { to: "/mock/more/credits" } },
+  { key: "trainingToday", target: { to: "/mock/training/today" } },
+  { key: "startWorkout", target: { to: "/mock/training/start" } },
+  { key: "workout", target: { to: "/mock/training/workout" } },
+  { key: "workoutRest", target: { to: "/mock/training/workout/rest" } },
+  { key: "workoutSuggestions", target: { to: "/mock/training/workout/suggestions" } },
+  { key: "workoutPlates", target: { to: "/mock/training/workout/plates" } },
+  { key: "workoutFinish", target: { to: "/mock/training/workout/finish" } },
+  { key: "workoutSync", target: { to: "/mock/training/workout/sync" } },
+  { key: "guide", target: { to: "/mock/training/guide" } },
+  { key: "workoutHistory", target: { to: "/mock/training/history" } },
+  { key: "exerciseRecords", target: { to: "/mock/training/exercise-records" } },
+  { key: "waiting", target: { to: "/mock/training/waiting" } },
+  { key: "timers", target: { to: "/mock/training/timers" } },
+  { key: "trainingSettings", target: { to: "/mock/training/settings" } },
+];
+
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "checkIn", target: { to: "/mock/check-in" } },
   { key: "checkInSheets", target: { to: "/mock/check-in/sheets" } },
@@ -67,23 +96,6 @@ const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "whatToShow", target: { to: "/mock/settings/check-in" } },
   { key: "categories", target: { to: "/mock/settings/categories" } },
   { key: "moodTags", target: { to: "/mock/settings/mood-tags" } },
-];
-
-const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
-  { key: "trainingToday", target: { to: "/mock/training/today" } },
-  { key: "startWorkout", target: { to: "/mock/training/start" } },
-  { key: "workout", target: { to: "/mock/training/workout" } },
-  { key: "workoutRest", target: { to: "/mock/training/workout/rest" } },
-  { key: "workoutSuggestions", target: { to: "/mock/training/workout/suggestions" } },
-  { key: "workoutPlates", target: { to: "/mock/training/workout/plates" } },
-  { key: "workoutFinish", target: { to: "/mock/training/workout/finish" } },
-  { key: "workoutSync", target: { to: "/mock/training/workout/sync" } },
-  { key: "guide", target: { to: "/mock/training/guide" } },
-  { key: "workoutHistory", target: { to: "/mock/training/history" } },
-  { key: "exerciseRecords", target: { to: "/mock/training/exercise-records" } },
-  { key: "waiting", target: { to: "/mock/training/waiting" } },
-  { key: "timers", target: { to: "/mock/training/timers" } },
-  { key: "trainingSettings", target: { to: "/mock/training/settings" } },
 ];
 
 /** A card of links to mock screens. */

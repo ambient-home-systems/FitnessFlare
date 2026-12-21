@@ -1,4 +1,4 @@
-import { ChevronLeft, LogIn, ShieldAlert, WifiOff } from "lucide-react";
+import { ChevronLeft, Dumbbell, LogIn, ShieldAlert, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
@@ -64,7 +64,9 @@ export function AppShell({
   offline = false,
   offlineMessage,
   resetNotice,
+  workout,
   trends,
+  training,
   children,
 }: {
   place: TabPlace;
@@ -84,8 +86,16 @@ export function AppShell({
   offlineMessage?: string;
   /** A reset link made for the member: the band stays until they acknowledge it on this phone. */
   resetNotice?: ResetNotice;
+  /**
+   * A workout open on this phone (feature spec §39): a band on every screen
+   * but the workout itself, with the time gone and Resume. Drawn from the
+   * phone's own store, so it shows with no connection too.
+   */
+  workout?: { minutes: string; resume: Target };
   /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; the app since T2.20). */
   trends?: Target;
+  /** Phase 3's other placement (decision 4): Training in Foods' place, leading here. Mock screens only. */
+  training?: Target;
   children: ReactNode;
 }) {
   return (
@@ -139,6 +149,23 @@ export function AppShell({
         </Notice>
       ) : null}
 
+      {workout ? (
+        <Notice
+          band
+          icon={<Dumbbell aria-hidden="true" size={20} />}
+          action={
+            <AppLink
+              link={workout.resume}
+              className="inline-flex min-h-touch flex-none items-center font-semibold text-on-notice underline underline-offset-2"
+            >
+              {strings.training.band.resume}
+            </AppLink>
+          }
+        >
+          {strings.training.band.inProgress(workout.minutes)}
+        </Notice>
+      ) : null}
+
       <header className={`${COLUMN} px-4 pt-3 pb-2`}>
         {back ? (
           <AppLink
@@ -181,7 +208,7 @@ export function AppShell({
         {children}
       </main>
 
-      <TabBar place={place} links={links} trends={trends} />
+      <TabBar place={place} links={links} trends={trends} training={training} />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import {
 } from "./signIn";
 import { timerStrings } from "./timers";
 import { todayStrings } from "./today";
+import { trainingStrings } from "./training";
 import { trainingSettingsStrings } from "./trainingSettings";
 import { trendsStrings } from "./trends";
 import { workoutStrings } from "./workout";
@@ -75,6 +76,7 @@ export const strings = {
   today: todayStrings,
   checkIn: checkInStrings,
   trends: trendsStrings,
+  training: trainingStrings,
   workout: workoutStrings,
   timers: timerStrings,
   trainingSettings: trainingSettingsStrings,
