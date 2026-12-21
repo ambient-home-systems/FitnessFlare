@@ -10,11 +10,13 @@ import {
 } from "@fitnessflare/schema";
 import { expect } from "vitest";
 import {
+  archiveExercise,
   cancelJob,
   createAsset,
   createCategory,
   createCustomNutrient,
   createDiaryEntry,
+  createExercise,
   createFast,
   createFood,
   createJob,
@@ -24,7 +26,9 @@ import {
   createMindfulSession,
   createMoodEntry,
   createProgressPhoto,
+  createRoutine,
   createSleepSession,
+  createTrainingPlan,
   createWaterContainer,
   createWaterEntry,
   deleteAsset,
@@ -32,6 +36,7 @@ import {
   deleteCategory,
   deleteCustomNutrient,
   deleteDiaryEntry,
+  deleteExerciseSettings,
   deleteFast,
   deleteFood,
   deleteGoalSet,
@@ -44,16 +49,21 @@ import {
   deletePlan,
   deleteProfile,
   deleteProgressPhoto,
+  deleteRoutine,
   deleteSettingsRow,
   deleteSleepSession,
+  deleteTrainingPlan,
   deleteWaterContainer,
   deleteWaterEntry,
   deleteWeightEntry,
+  exerciseSettingsRows,
   getAsset,
   getCalculation,
   getCategory,
   getCustomNutrient,
   getDiaryEntry,
+  getExercise,
+  getExerciseSettingsRow,
   getFast,
   getFavourite,
   getFood,
@@ -69,8 +79,10 @@ import {
   getPresetRow,
   getProfile,
   getProgressPhoto,
+  getRoutine,
   getSettingsRow,
   getSleepSession,
+  getTrainingPlan,
   getWaterContainer,
   getWaterEntry,
   getWeightEntry,
@@ -80,6 +92,7 @@ import {
   listCategories,
   listCustomNutrients,
   listDiaryEntries,
+  listExercises,
   listFasts,
   listFavourites,
   listFoods,
@@ -95,16 +108,20 @@ import {
   listPresetRows,
   listProfiles,
   listProgressPhotos,
+  listRoutines,
   listSettingsRows,
   listSleepSessions,
+  listTrainingPlans,
   listWaterContainers,
   listWaterEntries,
   listWeightEntries,
   putCalculation,
+  putExerciseSettings,
   putGoal,
   putPlan,
   putPreset,
   putProfile,
+  removeExercise,
   removeFavourite,
   removeMealFavourite,
   removePresetRow,
@@ -116,6 +133,7 @@ import {
   updateCategory,
   updateCustomNutrient,
   updateDiaryEntry,
+  updateExercise,
   updateFast,
   updateFood,
   updateMeal,
@@ -124,8 +142,10 @@ import {
   updateMindfulSession,
   updateMoodEntry,
   updatePresetRow,
+  updateRoutine,
   updateSettingsRow,
   updateSleepSession,
+  updateTrainingPlan,
   updateWaterContainer,
   updateWaterEntry,
   updateWeightEntry,
@@ -234,6 +254,45 @@ async function sha256Of(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Inserts a member's own exercise straight into the database: private unless said otherwise (T3.6). */
+async function insertExercise(ownerId: string, visibility: "private" | "household" = "private") {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO exercises (id, member_id, visibility, name, category, equipment, records, primary_muscles, secondary_muscles, instructions, archived, version, created_at, updated_at)
+     VALUES (?, ?, ?, 'Matrix press', 'strength', 'dumbbell', 'weight_reps', '["chest"]', '[]', '', 0, 1, ?, ?)`,
+  )
+    .bind(id, ownerId, visibility, now(), now())
+    .run();
+  return id;
+}
+
+/** The exercise reference of a settings row, read straight from the database. */
+async function settingsRef(id: string): Promise<string> {
+  const row = await env.DB.prepare("SELECT exercise_ref FROM exercise_settings WHERE id = ?")
+    .bind(id)
+    .first<{ exercise_ref: string }>();
+  // A row that is not there: a reference nobody has settings for.
+  return row?.exercise_ref ?? `catalog:${newId()}`;
+}
+
+const EXERCISE_BODY = {
+  name: "Matrix row",
+  visibility: "household" as const,
+  category: "strength" as const,
+  equipment: "barbell" as const,
+  records: "weight_reps" as const,
+  primaryMuscles: ["lats" as const],
+  secondaryMuscles: [],
+  instructions: "",
+};
+
+const SETTINGS_BODY = { starred: true, restSeconds: 90, stepKg: null, records: null, note: null };
+
+const EMPTY_WEEK = Object.fromEntries(WEEKDAYS.map((day) => [day, null])) as Record<
+  (typeof WEEKDAYS)[number],
+  null
+>;
 
 export const CASES = {
   user: SYSTEM,
@@ -1082,5 +1141,143 @@ export const CASES = {
     async remove(scope, id) {
       await (await deleteProgressPhoto(scope, id))();
     },
+  },
+  // T3.6. A member's own exercises are the household library's, as foods
+  // are. "Delete" in the app archives; the matrix's delete is the row's
+  // removal, which no route reaches.
+  exercises: {
+    seed: (profileId) => insertExercise(profileId),
+    list: (scope) => listExercises(scope),
+    get: (scope, id) => getExercise(scope, id),
+    async create(scope, id) {
+      expect(await createExercise(scope, { id, ...EXERCISE_BODY })).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateExercise(scope, id, {
+        version: 1,
+        ...EXERCISE_BODY,
+        archived: false,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    async remove(scope, id) {
+      // Archiving changes nothing of a row the scope does not own, as removing does.
+      await archiveExercise(scope, id);
+      await removeExercise(scope, id);
+    },
+    household: {
+      seedShared: (profileId) => insertExercise(profileId, "household"),
+      read: (scope, id) => getExercise(scope, id),
+    },
+  },
+
+  // A member's settings for an exercise, by its reference.
+  exercise_settings: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO exercise_settings (id, member_id, exercise_ref, starred, rest_seconds, step_kg, records, note, version, created_at, updated_at)
+         VALUES (?, ?, ?, 1, NULL, NULL, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, `catalog:${newId()}`, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => exerciseSettingsRows(scope),
+    get: (scope, id) => getExerciseSettingsRow(scope, id),
+    async create(scope, id) {
+      const result = await putExerciseSettings(
+        scope,
+        `catalog:${newId()}`,
+        { version: null, ...SETTINGS_BODY },
+        id,
+      );
+      expect(result).toHaveProperty("saved");
+    },
+    async update(scope, id) {
+      const result = await putExerciseSettings(
+        scope,
+        await settingsRef(id),
+        { version: 1, ...SETTINGS_BODY },
+        newId(),
+      );
+      expect(result).toHaveProperty("saved");
+    },
+    async remove(scope, id) {
+      await deleteExerciseSettings(scope, await settingsRef(id));
+    },
+  },
+
+  routines: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO routines (id, member_id, name, note, items, timer, archived, version, created_at, updated_at)
+         VALUES (?, ?, 'Matrix day A', NULL, '[]', NULL, 0, 1, ?, ?)`,
+      )
+        .bind(id, profileId, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listRoutines(scope),
+    get: (scope, id) => getRoutine(scope, id),
+    async create(scope, id) {
+      const result = await createRoutine(scope, {
+        id,
+        name: "Matrix day B",
+        note: null,
+        items: [],
+        timer: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateRoutine(scope, id, {
+        version: 1,
+        name: "Matrix day A, longer",
+        note: null,
+        items: [],
+        timer: null,
+        archived: false,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteRoutine(scope, id),
+  },
+
+  training_plans: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO training_plans (id, member_id, name, weeks, starts_on, ends_on, version, created_at, updated_at)
+         VALUES (?, ?, 'Matrix plan', ?, ?, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, JSON.stringify([EMPTY_WEEK]), FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listTrainingPlans(scope),
+    get: (scope, id) => getTrainingPlan(scope, id),
+    async create(scope, id) {
+      const result = await createTrainingPlan(scope, {
+        id,
+        name: "Matrix plan",
+        weeks: [EMPTY_WEEK],
+        startsOn: FIXTURE_DATE,
+        endsOn: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateTrainingPlan(scope, id, {
+        version: 1,
+        name: "Matrix plan, stopped",
+        weeks: [EMPTY_WEEK],
+        startsOn: FIXTURE_DATE,
+        endsOn: FIXTURE_DATE,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteTrainingPlan(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;

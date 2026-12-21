@@ -107,6 +107,14 @@ export const POLICY = {
   foods_fts: { indexOf: "foods" },
   // Meals are the household library's too (§4.2, T1.11), by the same rule.
   meals: { owner: "owner_member_id", household: "visibility" },
+
+  // Phase 3 (Phase 3 plan §4.1, §5; T3.6). A member's own exercises are the
+  // household library's, by the foods' rule; their settings for an
+  // exercise, their routines and their plans are theirs alone (decision 3).
+  exercises: { owner: "member_id", household: "visibility" },
+  exercise_settings: { owner: "member_id" },
+  routines: { owner: "member_id" },
+  training_plans: { owner: "member_id" },
 } as const satisfies Record<string, TablePolicy>;
 
 /** The name of a table with an entry in the policy. */

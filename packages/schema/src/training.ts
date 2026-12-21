@@ -537,6 +537,51 @@ export function routineOnDay(plans: readonly PlanLike[], day: LocalDate): string
 }
 
 // ---------------------------------------------------------------------------
+// The answers of the routes for own exercises, exercise settings, routines
+// and plans (T3.6).
+
+/** `GET /exercises`: the member's own and the household's, archived ones left out. */
+export const ExercisesQuery = z
+  .object({ whose: z.enum(["all", "mine", "household"]).default("all") })
+  .strict();
+export type ExercisesQuery = z.infer<typeof ExercisesQuery>;
+
+export const ExercisesResponse = z.object({ exercises: z.array(OwnExercise) });
+export type ExercisesResponse = z.infer<typeof ExercisesResponse>;
+
+export const ExerciseResponse = z.object({ exercise: OwnExercise });
+export type ExerciseResponse = z.infer<typeof ExerciseResponse>;
+
+export const ExerciseSettingsListResponse = z.object({ settings: z.array(ExerciseSettings) });
+export type ExerciseSettingsListResponse = z.infer<typeof ExerciseSettingsListResponse>;
+
+export const ExerciseSettingsResponse = z.object({ settings: ExerciseSettings });
+export type ExerciseSettingsResponse = z.infer<typeof ExerciseSettingsResponse>;
+
+export const RoutinesResponse = z.object({ routines: z.array(Routine) });
+export type RoutinesResponse = z.infer<typeof RoutinesResponse>;
+
+export const RoutineResponse = z.object({ routine: Routine });
+export type RoutineResponse = z.infer<typeof RoutineResponse>;
+
+export const TrainingPlansResponse = z.object({ plans: z.array(TrainingPlan) });
+export type TrainingPlansResponse = z.infer<typeof TrainingPlansResponse>;
+
+export const TrainingPlanResponse = z.object({ plan: TrainingPlan });
+export type TrainingPlanResponse = z.infer<typeof TrainingPlanResponse>;
+
+/**
+ * `GET /training-plans/on/:date`: the plan in force on a day, which week of
+ * its cycle the day is in (from 0), and the routine it puts on the day.
+ */
+export const PlanOnDayResponse = z.object({
+  plan: TrainingPlan.nullable(),
+  week: z.number().int().min(0).nullable(),
+  routineId: Id.nullable(),
+});
+export type PlanOnDayResponse = z.infer<typeof PlanOnDayResponse>;
+
+// ---------------------------------------------------------------------------
 // Workouts and their one write (plan §7.3).
 
 export const WORKOUT_KINDS = ["strength", "timed"] as const;

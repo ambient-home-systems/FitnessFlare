@@ -45,6 +45,9 @@ const own = {
   sleep: "",
   photo: "",
   photoAsset: "",
+  exercise: "",
+  routine: "",
+  plan: "",
 };
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
@@ -73,6 +76,38 @@ async function shape(response: Response): Promise<{ status: number; body: string
       .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, "TIME"),
   };
 }
+
+/** An exercise's body, private (T3.6). */
+const EXERCISE = {
+  name: "Owner's bench",
+  visibility: "private",
+  category: "strength",
+  equipment: "barbell",
+  records: "weight_reps",
+  primaryMuscles: ["chest"],
+  secondaryMuscles: [],
+  instructions: "",
+} as const;
+const SETTINGS = { starred: true, restSeconds: 90, stepKg: null, records: null, note: null };
+const routineItem = (exerciseRef: string) => ({
+  id: newId(),
+  exerciseRef,
+  name: "Bench",
+  records: "weight_reps",
+  superset: null,
+  note: null,
+  rule: { kind: "none" },
+  sets: [],
+});
+const planWeek = (monday: string | null) => ({
+  monday,
+  tuesday: null,
+  wednesday: null,
+  thursday: null,
+  friday: null,
+  saturday: null,
+  sunday: null,
+});
 
 beforeAll(async () => {
   cast = await seedCast("cross");
@@ -277,6 +312,36 @@ beforeAll(async () => {
       at,
     )
     .run();
+  // T3.6: a private exercise of the owner's, their settings for it, a
+  // routine holding it and a plan putting the routine on Mondays.
+  own.exercise = newId();
+  await made(as("owner", "POST", "/exercises", { id: own.exercise, ...EXERCISE }));
+  await made(
+    as("owner", "PUT", `/exercise-settings/own:${own.exercise}`, {
+      version: null,
+      ...SETTINGS,
+    }),
+  );
+  own.routine = newId();
+  await made(
+    as("owner", "POST", "/routines", {
+      id: own.routine,
+      name: "Owner's routine",
+      note: null,
+      items: [routineItem(`own:${own.exercise}`)],
+      timer: null,
+    }),
+  );
+  own.plan = newId();
+  await made(
+    as("owner", "POST", "/training-plans", {
+      id: own.plan,
+      name: "Owner's plan",
+      weeks: [planWeek(own.routine)],
+      startsOn: DATE,
+      endsOn: null,
+    }),
+  );
 });
 
 /** What the owner can read of their own rows: the same before the probes and after. */
@@ -307,6 +372,11 @@ async function ownersRows(): Promise<string[]> {
     "/progress-photos",
     `/progress-photos/${own.photo}`,
     `/progress-photos/${own.photo}/image`,
+    `/exercises/${own.exercise}`,
+    "/exercise-settings",
+    `/routines/${own.routine}`,
+    `/training-plans/${own.plan}`,
+    `/training-plans/on/${DATE}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -829,6 +899,98 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
         `/trends/nutrients?from=${day(1)}&to=${day(30)}&nutrient=custom:${id}`,
       ),
   },
+  // T3.6: own exercises, exercise settings, routines and plans.
+  {
+    name: "GET an exercise",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "GET", `/exercises/${id}`),
+  },
+  {
+    name: "PUT an exercise",
+    ref: () => own.exercise,
+    request: (id) =>
+      as("otherMember", "PUT", `/exercises/${id}`, { version: 1, ...EXERCISE, archived: false }),
+  },
+  {
+    name: "DELETE an exercise",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "DELETE", `/exercises/${id}`),
+  },
+  {
+    name: "settings for another member's exercise",
+    ref: () => own.exercise,
+    request: (id) =>
+      as("otherMember", "PUT", `/exercise-settings/own:${id}`, { version: null, ...SETTINGS }),
+  },
+  {
+    name: "a routine naming another member's exercise",
+    ref: () => own.exercise,
+    request: (id) =>
+      as("otherMember", "POST", "/routines", {
+        id: newId(),
+        name: "Theirs",
+        note: null,
+        items: [routineItem(`own:${id}`)],
+        timer: null,
+      }),
+  },
+  {
+    name: "GET a routine",
+    ref: () => own.routine,
+    request: (id) => as("otherMember", "GET", `/routines/${id}`),
+  },
+  {
+    name: "PUT a routine",
+    ref: () => own.routine,
+    request: (id) =>
+      as("otherMember", "PUT", `/routines/${id}`, {
+        version: 1,
+        name: "Changed",
+        note: null,
+        items: [],
+        timer: null,
+        archived: false,
+      }),
+  },
+  {
+    name: "DELETE a routine",
+    ref: () => own.routine,
+    request: (id) => as("otherMember", "DELETE", `/routines/${id}`),
+  },
+  {
+    name: "a plan naming another member's routine",
+    ref: () => own.routine,
+    request: (id) =>
+      as("otherMember", "POST", "/training-plans", {
+        id: newId(),
+        name: "Theirs",
+        weeks: [planWeek(id)],
+        startsOn: DATE,
+        endsOn: null,
+      }),
+  },
+  {
+    name: "GET a plan",
+    ref: () => own.plan,
+    request: (id) => as("otherMember", "GET", `/training-plans/${id}`),
+  },
+  {
+    name: "PUT a plan",
+    ref: () => own.plan,
+    request: (id) =>
+      as("otherMember", "PUT", `/training-plans/${id}`, {
+        version: 1,
+        name: "Changed",
+        weeks: [planWeek(null)],
+        startsOn: DATE,
+        endsOn: DATE,
+      }),
+  },
+  {
+    name: "DELETE a plan",
+    ref: () => own.plan,
+    request: (id) => as("otherMember", "DELETE", `/training-plans/${id}`),
+  },
 ];
 
 const RANGE = `from=${day(1)}&to=${day(30)}`;
@@ -910,6 +1072,11 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/mindful-sessions?from=${DATE}&to=${DATE}`,
       `/sleep-sessions?from=${DATE}&to=${DATE}`,
       "/progress-photos",
+      "/exercises",
+      "/exercise-settings",
+      "/routines",
+      "/training-plans",
+      `/training-plans/on/${DATE}`,
       // T2.23: Trends and its downloads read sums, which hold no ID to look for.
       ...TREND_READS,
     ];
