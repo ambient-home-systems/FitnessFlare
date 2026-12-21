@@ -208,9 +208,10 @@ packages/schema/        @fitnessflare/schema: Zod schemas and types shared by th
                         (dates, times, moments, numbers) and a row through a mapping, why a row is refused,
                         the import routes' requests and answers, saved mappings
   src/fixtures/         Invented data for tests and mock screens, at @fitnessflare/schema/fixtures only; adaptive.ts
-                        holds the adaptive target's trial: invented histories from a known expenditure (T2.16)
+                        holds the adaptive target's trial: invented histories from a known expenditure (T2.16); sample.ts,
+                        weeks of invented days for trying the app by hand (`pnpm sample-data`)
 scripts/                Node scripts behind the root package scripts, and their tests (the `scripts` project);
-                        e2e-server.mjs serves the end-to-end run, make-icons.mjs draws the icons
+                        e2e-server.mjs serves the end-to-end run, make-icons.mjs draws the icons, sample-data.mjs writes the sample history
 e2e/                    The end-to-end run (Playwright): the owner's set-up, the passkey story, password and
                         authenticator app, the household, Today, Add food, scanning, the Foods place, Goals and the settings on real data, Check-in, Trends, importing a file, reading offline, a full day, a week (Check-in, a file in, Trends), axe on every screen in both themes, the load-time guard; playwright.config.ts is at the root
 docs/                   Plans, the feature spec (Phases 1 and 2), spike reports, operations.md (every deploy setting, by name), and design/ (the
@@ -233,6 +234,7 @@ Run from the repository root. Needs Node 22.12 or later and pnpm 10 (`corepack e
 | `pnpm db:migrate:local` | Apply the migrations to the local database that `pnpm dev` uses. Run it after pulling a new migration |
 | `pnpm auth:generate` | Regenerate the sign-in library's tables into `apps/worker/src/data/core/auth-schema.ts` after changing its options or version; then `pnpm db:generate` |
 | `pnpm e2e` | The end-to-end run: builds the app, serves it from a local Worker with an empty database and the app's own sign-in (`scripts/e2e-server.mjs`, port 8799), and drives it at a phone's size in Chromium and WebKit. `pnpm e2e --project=setup --project=chromium` runs Chromium alone. Needs Playwright's browsers (`pnpm exec playwright install chromium webkit` on a machine without them) |
+| `pnpm sample-data` | Write the sample history (`packages/schema/src/fixtures/sample.ts`): 42 invented days ending yesterday, one CSV a kind in this app's own format (diary, water, weight, measurements, sleep, mood, fasts, mindfulness), into `sample-data/` (git-ignored), for importing by hand under More > Import on a development or staging install. `--end YYYY-MM-DD`, `--days`, `--zone` and `--out` change it; the same options write the same files |
 | `node scripts/make-icons.mjs` | Draw the PNG icons from `apps/web/public/icon.svg` after changing it; commit what it writes |
 | `pnpm check:data` | Fail if Worker code outside `src/data/core/` reaches the database or the bucket (`orm`, `bucket`, `systemOrm` and `systemBucket` included, by name), a file not on its list names a scope maker (`systemScope`, `adminScope`, `openProfile`, imports included), anything but the sign-in middleware sets the actor, or code outside `src/jobs/` names the `JOBS` queue; prints where each is allowed |
 | `pnpm vitest run --project worker test/matrix/policy.test.ts -u` | Rewrite the policy snapshot after an intended change to `policy.ts`. The diff is what the owner reads |

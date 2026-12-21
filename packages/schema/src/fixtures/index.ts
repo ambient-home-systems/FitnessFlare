@@ -7,10 +7,12 @@
  *
  * T0.4 made the first ones. Foods, meals and whole days arrive with the tasks
  * that make their schemas (T1.8 to T1.14). T2.4 added a profile's worth of
- * rows in this app's CSV format (`transfer.ts`), one list per file.
+ * rows in this app's CSV format (`transfer.ts`), one list per file, and
+ * `sample.ts` weeks of invented days for trying the app by hand.
  */
 export * from "./adaptive";
 export * from "./assets";
 export * from "./members";
+export * from "./sample";
 export * from "./transfer";
 export * from "./water";
