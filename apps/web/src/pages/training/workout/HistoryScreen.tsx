@@ -5,6 +5,7 @@ import { Button } from "../../../ui/Button";
 import { Card, Rows, SectionTitle } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { Skeleton } from "../../../ui/Skeleton";
+import { resultLine } from "../TimerScreens";
 import { lengthText, volumeText } from "./format";
 import type { TrainingUnits, WorkoutSummary } from "./types";
 import { SyncLine } from "./WorkoutParts";
@@ -38,12 +39,7 @@ export function WorkoutHistoryScreen({
   const days = [...new Set(workouts.map((workout) => workout.date))];
   return (
     <>
-      <Button
-        variant="secondary"
-        full
-        icon={<Plus aria-hidden="true" size={20} />}
-        onClick={onAdd}
-      >
+      <Button variant="secondary" full icon={<Plus aria-hidden="true" size={20} />} onClick={onAdd}>
         {t.add}
       </Button>
       {workouts.length === 0 ? (
@@ -69,11 +65,16 @@ export function WorkoutHistoryScreen({
                         <span className="block text-footnote text-ink-secondary">
                           {workout.durationS === null
                             ? t.open
-                            : t.line(
-                                lengthText(workout.durationS),
-                                workout.setsDone,
-                                volumeText(workout.volumeKg, units.weight),
-                              )}
+                            : workout.result
+                              ? t.timedLine(
+                                  lengthText(workout.durationS),
+                                  resultLine(workout.result),
+                                )
+                              : t.line(
+                                  lengthText(workout.durationS),
+                                  workout.setsDone,
+                                  volumeText(workout.volumeKg, units.weight),
+                                )}
                         </span>
                         <SyncLine sync={workout.sync} compact />
                       </span>

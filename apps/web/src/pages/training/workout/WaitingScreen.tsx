@@ -5,8 +5,8 @@ import { Button } from "../../../ui/Button";
 import { Card, Rows } from "../../../ui/Card";
 import { Notice } from "../../../ui/Notice";
 import type { WorkoutSummary } from "./types";
-import { Question } from "./WorkoutScreen";
 import { SyncLine } from "./WorkoutParts";
+import { Question } from "./WorkoutScreen";
 
 const t = strings.workout.waiting;
 

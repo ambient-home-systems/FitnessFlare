@@ -11,7 +11,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** "8, 7 and 6": a list of numbers or words, in one sentence. */
 const and = (items: readonly (string | number)[]) =>
-  new Intl.ListFormat("en-US", { style: "long", type: "conjunction" }).format(items.map(String));
+  new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" }).format(items.map(String));
 
 const RECORD_OF = {
   heaviest: "Heaviest weight",
@@ -49,6 +49,8 @@ export const workoutStrings = {
     `${length} · ${sets} ${plural(sets, "set", "sets")} · ${volume}`,
   fromRoutine: (routine: string) => `From ${routine}`,
   empty: "No exercises yet. Add one to start logging.",
+  /** The offline band on training's screens (§53.1). */
+  offlineBand: "No connection. Workouts are kept on this phone and sent later.",
   addExercise: "Add exercise",
   todayNote: (note: string) => `Today: ${note}`,
   retired: "No longer in the library",
@@ -260,7 +262,8 @@ export const workoutStrings = {
     title: (weight: string) => `Plates for ${weight}`,
     bar: (bar: string) => `Bar: ${bar}`,
     barAlone: "The bar alone",
-    eachSide: (plates: readonly string[], unit: string) => `Each side: ${plates.join(", ")} ${unit}`,
+    eachSide: (plates: readonly string[], unit: string) =>
+      `Each side: ${plates.join(", ")} ${unit}`,
     unit: { lb: "lb", kg: "kg" },
     total: (both: string) => `Total ${both}`,
     bothUnits: (lifted: string, plates: string) => `${lifted} (${plates})`,
@@ -321,6 +324,7 @@ export const workoutStrings = {
     skipSet: "Skip set",
     skipExercise: "Skip exercise",
     back: "Back to the list",
+    backShort: "Workout",
     allDone: "Every set is done.",
     allDoneLine: "Finish the workout, or go back to the list to add more.",
     offlinePicture: "Pictures not opened before need a connection. The diagram is shown.",
@@ -340,7 +344,8 @@ export const workoutStrings = {
     openLine: (name: string) => `${name} is still open on this phone.`,
     resume: "Resume",
     finishAndStart: "Finish it and start another",
-    neverOnline: "Open Training once with a connection, so this phone knows your routines and exercises.",
+    neverOnline:
+      "Open Training once with a connection, so this phone knows your routines and exercises.",
     tooManyWaiting:
       "20 workouts are waiting on this phone to be sent. A new one can start once some are sent.",
     seeWaiting: "See them",
@@ -357,6 +362,7 @@ export const workoutStrings = {
     going: (time: string) => `In progress · ${time}`,
     row: (name: string, length: string, sets: number) =>
       `${name} · ${length} · ${sets} ${plural(sets, "set", "sets")}`,
+    timedRow: (name: string, length: string, result: string) => `${name} · ${length} · ${result}`,
     add: "Add a workout",
     planned: "Planned",
     failed: "Training for this day did not load.",
@@ -370,6 +376,7 @@ export const workoutStrings = {
     open: "In progress",
     line: (length: string, sets: number, volume: string) =>
       `${length} · ${sets} ${plural(sets, "set", "sets")} · ${volume}`,
+    timedLine: (length: string, result: string) => `${length} · ${result}`,
     olderOffline: "Older workouts need a connection.",
     failed: "Your workouts did not load",
     failedBody: "Check the connection and try again.",

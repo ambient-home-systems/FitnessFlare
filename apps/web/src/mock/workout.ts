@@ -1,4 +1,4 @@
-import { addDays, type LocalDate, LB_PLATES, LB_BAR, type PlateStock } from "@fitnessflare/schema";
+import { addDays, LB_BAR, LB_PLATES, type LocalDate, type PlateStock } from "@fitnessflare/schema";
 import type {
   ExerciseHistory,
   ExerciseView,
@@ -21,7 +21,7 @@ import { MOCK_TODAY } from "./today";
  * squat, Bench press, Pull-up, Plank, Rowing machine) and add a few.
  */
 
-export { MOCK_NOW, MOCK_ZONE, MOCK_TODAY };
+export { MOCK_NOW, MOCK_TODAY, MOCK_ZONE };
 
 const LB = 0.45359237;
 /** Pounds held as kilograms, as every weight is stored. */
@@ -45,7 +45,7 @@ let counter = 0;
 /** A set, planned unless `done`. */
 function set(
   fields: Partial<SetView> & { weight?: number; added?: number },
-  last: Partial<SetNumbers> & { weight?: number } | null = null,
+  last: (Partial<SetNumbers> & { weight?: number }) | null = null,
 ): SetView {
   counter += 1;
   const { weight, added, ...rest } = fields;
@@ -173,7 +173,9 @@ const rowing = (retired = false) =>
     name: "Rowing machine",
     records: "distance_time",
     retired,
-    sets: [set({ distanceM: 2000, durationS: 480, done: true }, { distanceM: 2000, durationS: 492 })],
+    sets: [
+      set({ distanceM: 2000, durationS: 480, done: true }, { distanceM: 2000, durationS: 492 }),
+    ],
   });
 
 const dips = () =>
@@ -225,18 +227,11 @@ export const WORKOUTS = {
       }),
     ]),
   recordings: (counting = true) =>
-    workout(
-      [
-        squatDone(),
-        pushUps(),
-        pullUps(1),
-        plank(counting),
-        rowing(),
-      ],
-      { name: "Full body", routineName: null },
-    ),
-  weighted: () =>
-    workout([pullUps(2), dips()], { name: "Pull and push", routineName: null }),
+    workout([squatDone(), pushUps(), pullUps(1), plank(counting), rowing()], {
+      name: "Full body",
+      routineName: null,
+    }),
+  weighted: () => workout([pullUps(2), dips()], { name: "Pull and push", routineName: null }),
   superset: () =>
     workout(
       [
@@ -257,7 +252,10 @@ export const WORKOUTS = {
         bar: true,
         sets: [
           set({ weight: 225, reps: 5, done: true }, { weight: 220, reps: 5 }),
-          set({ weight: 235, reps: 3, done: true, records: ["heaviest"] }, { weight: 220, reps: 5 }),
+          set(
+            { weight: 235, reps: 3, done: true, records: ["heaviest"] },
+            { weight: 220, reps: 5 },
+          ),
         ],
       }),
       exercise({
@@ -266,7 +264,10 @@ export const WORKOUTS = {
         bar: true,
         sets: [
           set({ weight: 160, reps: 8, done: true, records: ["one_rep"] }, { weight: 155, reps: 8 }),
-          set({ weight: 155, reps: 10, done: true, records: ["reps_at_weight"] }, { weight: 155, reps: 8 }),
+          set(
+            { weight: 155, reps: 10, done: true, records: ["reps_at_weight"] },
+            { weight: 155, reps: 8 },
+          ),
         ],
       }),
       exercise({
@@ -277,14 +278,17 @@ export const WORKOUTS = {
       }),
     ]),
   fifteen: () =>
-    workout([
-      exercise({
-        id: "curl",
-        name: "Dumbbell curl",
-        suggestion: { kind: "same_as_last" },
-        sets: times(2, () => set({ weight: 25, reps: 15, done: true }, { weight: 25, reps: 15 })),
-      }),
-    ], { name: "Arms", routineName: null }),
+    workout(
+      [
+        exercise({
+          id: "curl",
+          name: "Dumbbell curl",
+          suggestion: { kind: "same_as_last" },
+          sets: times(2, () => set({ weight: 25, reps: 15, done: true }, { weight: 25, reps: 15 })),
+        }),
+      ],
+      { name: "Arms", routineName: null },
+    ),
   noLast: () =>
     workout([
       squatDone(),
@@ -342,8 +346,7 @@ export const WORKOUTS = {
       ],
       { note: "Gym was busy; did the bench in the second room." },
     ),
-  retired: () =>
-    workout([rowing(true), plank()], { name: "Conditioning", routineName: null }),
+  retired: () => workout([rowing(true), plank()], { name: "Conditioning", routineName: null }),
   caps: () =>
     workout(
       Array.from({ length: 40 }, (_, index) =>
@@ -362,13 +365,41 @@ export const WORKOUTS = {
 export function suggestionWorkout(): WorkoutView {
   const lines: [string, ExerciseView["suggestion"], SetView[]][] = [
     ["Overhead press", { kind: "never_logged" }, [set({ weight: 65, reps: 8 }, null)]],
-    ["Seated row", { kind: "same_as_last" }, [set({ weight: 120, reps: 10 }, { weight: 120, reps: 10 })]],
-    ["Back squat", { kind: "all_reached", sets: 3, reps: 5, stepKg: STEP }, [set({ weight: 230, reps: 5 }, { weight: 225, reps: 5 })]],
-    ["Bench press", { kind: "fell_short", done: [8, 7, 6], target: 8 }, [set({ weight: 155, reps: 8 }, { weight: 155, reps: 8 })]],
-    ["Lat pulldown", { kind: "in_range", minReps: 8, maxReps: 12 }, [set({ weight: 130, reps: 10 }, { weight: 130, reps: 10 })]],
-    ["Leg press", { kind: "top_reached", sets: 3, maxReps: 12, stepKg: STEP, minReps: 8 }, [set({ weight: 275, reps: 8 }, { weight: 270, reps: 12 })]],
-    ["Romanian deadlift", { kind: "short_twice", target: 8 }, [set({ weight: 185, reps: 8 }, { weight: 185, reps: 6 })]],
-    ["Incline press", { kind: "ease_off", target: 8, weightKg: lb(165) }, [set({ weight: 165, reps: 8 }, { weight: 185, reps: 6 })]],
+    [
+      "Seated row",
+      { kind: "same_as_last" },
+      [set({ weight: 120, reps: 10 }, { weight: 120, reps: 10 })],
+    ],
+    [
+      "Back squat",
+      { kind: "all_reached", sets: 3, reps: 5, stepKg: STEP },
+      [set({ weight: 230, reps: 5 }, { weight: 225, reps: 5 })],
+    ],
+    [
+      "Bench press",
+      { kind: "fell_short", done: [8, 7, 6], target: 8 },
+      [set({ weight: 155, reps: 8 }, { weight: 155, reps: 8 })],
+    ],
+    [
+      "Lat pulldown",
+      { kind: "in_range", minReps: 8, maxReps: 12 },
+      [set({ weight: 130, reps: 10 }, { weight: 130, reps: 10 })],
+    ],
+    [
+      "Leg press",
+      { kind: "top_reached", sets: 3, maxReps: 12, stepKg: STEP, minReps: 8 },
+      [set({ weight: 275, reps: 8 }, { weight: 270, reps: 12 })],
+    ],
+    [
+      "Romanian deadlift",
+      { kind: "short_twice", target: 8 },
+      [set({ weight: 185, reps: 8 }, { weight: 185, reps: 6 })],
+    ],
+    [
+      "Incline press",
+      { kind: "ease_off", target: 8, weightKg: lb(165) },
+      [set({ weight: 165, reps: 8 }, { weight: 185, reps: 6 })],
+    ],
     ["Cable fly", { kind: "needs_connection" }, [set({}, null)]],
   ];
   return workout(
@@ -422,7 +453,12 @@ export function warmUpWorkout(state: "offered" | "added" | "replaced" | "merged"
       name: "Back squat",
       bar: true,
       suggestion: { kind: "all_reached", sets: 3, reps: 5, stepKg: STEP },
-      sets: [...warmUps, ...times(3, () => set({ weight: state === "replaced" ? 235 : 225, reps: 5 }, { weight: 220, reps: 5 }))],
+      sets: [
+        ...warmUps,
+        ...times(3, () =>
+          set({ weight: state === "replaced" ? 235 : 225, reps: 5 }, { weight: 220, reps: 5 }),
+        ),
+      ],
     }),
   ]);
 }
@@ -563,9 +599,27 @@ export const EXERCISE_HISTORY: Record<
       { weightKg: lb(235), reps: 3, date: day(1) },
     ],
     workouts: [
-      { id: "h-1", date: day(1), name: "Lower body", sets: [w(235, 3), w(225, 5), w(225, 5)], link: recordLink },
-      { id: "h-2", date: day(4), name: "Upper and lower", sets: [w(220, 5), w(220, 5), w(220, 5)], link: recordLink },
-      { id: "h-3", date: day(8), name: "Lower body", sets: [w(225, 6), w(215, 5), w(215, 5)], link: recordLink },
+      {
+        id: "h-1",
+        date: day(1),
+        name: "Lower body",
+        sets: [w(235, 3), w(225, 5), w(225, 5)],
+        link: recordLink,
+      },
+      {
+        id: "h-2",
+        date: day(4),
+        name: "Upper and lower",
+        sets: [w(220, 5), w(220, 5), w(220, 5)],
+        link: recordLink,
+      },
+      {
+        id: "h-3",
+        date: day(8),
+        name: "Lower body",
+        sets: [w(225, 6), w(215, 5), w(215, 5)],
+        link: recordLink,
+      },
     ],
   },
   reps: {
@@ -578,7 +632,13 @@ export const EXERCISE_HISTORY: Record<
     ],
     repsAtWeight: [],
     workouts: [
-      { id: "h-4", date: day(1), name: "Upper body", sets: [r(24), r(20), r(18)], link: recordLink },
+      {
+        id: "h-4",
+        date: day(1),
+        name: "Upper body",
+        sets: [r(24), r(20), r(18)],
+        link: recordLink,
+      },
     ],
   },
   added: {
@@ -595,7 +655,13 @@ export const EXERCISE_HISTORY: Record<
       { weightKg: lb(35), reps: 4, date: day(6) },
     ],
     workouts: [
-      { id: "h-5", date: day(6), name: "Pull day", sets: [a(35, 4), a(20, 8), a(20, 7)], link: recordLink },
+      {
+        id: "h-5",
+        date: day(6),
+        name: "Pull day",
+        sets: [a(35, 4), a(20, 8), a(20, 7)],
+        link: recordLink,
+      },
     ],
   },
   assisted: {
@@ -605,7 +671,13 @@ export const EXERCISE_HISTORY: Record<
     held: [{ kind: "least_assistance", value: lb(-30), date: day(2), link: recordLink }],
     repsAtWeight: [],
     workouts: [
-      { id: "h-6", date: day(2), name: "Push day", sets: [a(-30, 8), a(-30, 8), a(-40, 8)], link: recordLink },
+      {
+        id: "h-6",
+        date: day(2),
+        name: "Push day",
+        sets: [a(-30, 8), a(-30, 8), a(-40, 8)],
+        link: recordLink,
+      },
     ],
   },
   time: {
@@ -614,9 +686,7 @@ export const EXERCISE_HISTORY: Record<
     formula: "epley",
     held: [{ kind: "longest_time", value: 95, date: day(3), link: recordLink }],
     repsAtWeight: [],
-    workouts: [
-      { id: "h-7", date: day(3), name: "Core", sets: [t(95), t(60)], link: recordLink },
-    ],
+    workouts: [{ id: "h-7", date: day(3), name: "Core", sets: [t(95), t(60)], link: recordLink }],
   },
   distance: {
     name: "Rowing machine",
@@ -628,7 +698,13 @@ export const EXERCISE_HISTORY: Record<
     ],
     repsAtWeight: [],
     workouts: [
-      { id: "h-8", date: day(9), name: "Conditioning", sets: [{ ...none, distanceM: 5000, durationS: 1_260 }], link: recordLink },
+      {
+        id: "h-8",
+        date: day(9),
+        name: "Conditioning",
+        sets: [{ ...none, distanceM: 5000, durationS: 1_260 }],
+        link: recordLink,
+      },
     ],
   },
   none: {
@@ -638,7 +714,13 @@ export const EXERCISE_HISTORY: Record<
     held: [],
     repsAtWeight: [],
     workouts: [
-      { id: "h-9", date: day(1), name: "Lower body", sets: [w(40, 10), w(40, 10)], link: recordLink },
+      {
+        id: "h-9",
+        date: day(1),
+        name: "Lower body",
+        sets: [w(40, 10), w(40, 10)],
+        link: recordLink,
+      },
     ],
   },
 };
@@ -670,7 +752,10 @@ export function finishedWorkout(): WorkoutView {
         done({
           ...benchPart(),
           sets: [
-            set({ weight: 160, reps: 8, done: true, records: ["one_rep"] }, { weight: 155, reps: 8 }),
+            set(
+              { weight: 160, reps: 8, done: true, records: ["one_rep"] },
+              { weight: 155, reps: 8 },
+            ),
             set({ weight: 155, reps: 8, done: true }, { weight: 155, reps: 7 }),
             set({ weight: 155, reps: 7, done: true }, { weight: 155, reps: 6 }),
           ],
@@ -694,7 +779,10 @@ export function addedWorkout(): WorkoutView {
           id: "squat",
           name: "Back squat",
           bar: true,
-          sets: [set({ weight: 215, reps: 5, done: true }, null), set({ weight: 215, reps: 5, done: true }, null)],
+          sets: [
+            set({ weight: 215, reps: 5, done: true }, null),
+            set({ weight: 215, reps: 5, done: true }, null),
+          ],
         }),
       ],
       { name: "Evening workout", routineName: null },

@@ -70,7 +70,10 @@ export function PlatesSheet({
           <p className="text-title3 font-bold">
             {answer.perSide.length === 0
               ? t.barAlone
-              : t.eachSide(answer.perSide.map((kg) => plateNumber(kg, plateUnit)), t.unit[plateUnit])}
+              : t.eachSide(
+                  answer.perSide.map((kg) => plateNumber(kg, plateUnit)),
+                  t.unit[plateUnit],
+                )}
           </p>
           {other ? <p className="text-subhead text-ink-secondary">{t.total(total)}</p> : null}
         </div>
@@ -136,7 +139,14 @@ function PlateDrawing({ perSide, heaviest }: { perSide: number[]; heaviest: numb
         rx={3}
         className="fill-rule-strong"
       />
-      <rect x={sleeve - 6} y={height / 2 - 12} width={6} height={24} rx={2} className="fill-ink-secondary" />
+      <rect
+        x={sleeve - 6}
+        y={height / 2 - 12}
+        width={6}
+        height={24}
+        rx={2}
+        className="fill-ink-secondary"
+      />
       {perSide.map((kg, index) => {
         const h = Math.max(20, (kg / heaviest) * (height - 4));
         return (

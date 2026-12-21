@@ -83,7 +83,10 @@ export function GuideScreen({
       <>
         <Card>
           <p className="text-subhead text-ink-secondary">{w.rest.label}</p>
-          <p role="timer" className="py-4 text-center text-[4rem] leading-none font-extrabold tabular-nums">
+          <p
+            role="timer"
+            className="py-4 text-center text-[4rem] leading-none font-extrabold tabular-nums"
+          >
             {clockText(left)}
           </p>
           <p className="text-center text-subhead">{t.next(step.next)}</p>
@@ -106,7 +109,7 @@ export function GuideScreen({
   const { exercise, set } = step;
   const name = setName(set, step.number);
   const fields: readonly string[] = SET_FIELDS[exercise.records];
-  const big = `${FIELD} h-16 text-center text-title1 font-extrabold tabular-nums`;
+  const big = `${FIELD.replace("w-full", "")} w-full h-16 text-center text-title1 font-extrabold tabular-nums`;
   const timed = exercise.records === "time";
   const counting = set.counting;
   const instructions = step.instructionsOpen ? step.instructions : step.instructions.slice(0, 1);
@@ -143,7 +146,10 @@ export function GuideScreen({
           {set.kind === "work" ? t.setOf(step.number, step.of) : name}
         </p>
         {timed && counting ? (
-          <p role="timer" className="py-3 text-center text-[4rem] leading-none font-extrabold tabular-nums">
+          <p
+            role="timer"
+            className="py-3 text-center text-[4rem] leading-none font-extrabold tabular-nums"
+          >
             {clockText(
               counting.plannedS === null
                 ? secondsBetween(counting.startedAt, now)
@@ -159,7 +165,9 @@ export function GuideScreen({
                 </span>
                 <input
                   inputMode="decimal"
-                  defaultValue={set.weightKg === null ? "" : liftField(Math.abs(set.weightKg), units.weight)}
+                  defaultValue={
+                    set.weightKg === null ? "" : liftField(Math.abs(set.weightKg), units.weight)
+                  }
                   className={big}
                 />
               </label>
@@ -171,20 +179,26 @@ export function GuideScreen({
                 </span>
                 <input
                   inputMode="decimal"
-                  defaultValue={set.distanceM === null ? "" : distanceField(set.distanceM, units.distance)}
+                  defaultValue={
+                    set.distanceM === null ? "" : distanceField(set.distanceM, units.distance)
+                  }
                   className={big}
                 />
               </label>
             ) : null}
             {fields.includes("reps") ? (
               <label className="flex-1">
-                <span className="mb-1 block text-footnote text-ink-secondary">{w.set.repsHead}</span>
+                <span className="mb-1 block text-footnote text-ink-secondary">
+                  {w.set.repsHead}
+                </span>
                 <input inputMode="numeric" defaultValue={set.reps ?? ""} className={big} />
               </label>
             ) : null}
             {fields.includes("durationS") ? (
               <label className="flex-1">
-                <span className="mb-1 block text-footnote text-ink-secondary">{w.set.timeHead}</span>
+                <span className="mb-1 block text-footnote text-ink-secondary">
+                  {w.set.timeHead}
+                </span>
                 <input
                   defaultValue={set.durationS === null ? "" : clockText(set.durationS)}
                   className={big}

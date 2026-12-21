@@ -6,6 +6,7 @@ import type {
   SetKind,
   SetRecords,
   SuggestionReason,
+  TimedResult,
 } from "@fitnessflare/schema";
 import type { Target } from "../../../ui/AppLink";
 
@@ -160,7 +161,8 @@ export type WorkoutSummary = {
   setsDone: number;
   volumeKg: number;
   sync: SyncState;
-  open?: boolean;
+  /** A timed workout's result, shown in place of its sets (§51). */
+  result?: TimedResult;
   link: Target;
 };
 

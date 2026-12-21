@@ -70,6 +70,18 @@ const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [
 ];
 
 const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
+  { key: "trainingToday", target: { to: "/mock/training/today" } },
+  { key: "startWorkout", target: { to: "/mock/training/start" } },
+  { key: "workout", target: { to: "/mock/training/workout" } },
+  { key: "workoutRest", target: { to: "/mock/training/workout/rest" } },
+  { key: "workoutSuggestions", target: { to: "/mock/training/workout/suggestions" } },
+  { key: "workoutPlates", target: { to: "/mock/training/workout/plates" } },
+  { key: "workoutFinish", target: { to: "/mock/training/workout/finish" } },
+  { key: "workoutSync", target: { to: "/mock/training/workout/sync" } },
+  { key: "guide", target: { to: "/mock/training/guide" } },
+  { key: "workoutHistory", target: { to: "/mock/training/history" } },
+  { key: "exerciseRecords", target: { to: "/mock/training/exercise-records" } },
+  { key: "waiting", target: { to: "/mock/training/waiting" } },
   { key: "timers", target: { to: "/mock/training/timers" } },
   { key: "trainingSettings", target: { to: "/mock/training/settings" } },
 ];

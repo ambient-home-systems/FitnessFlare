@@ -1,3 +1,5 @@
+import { workoutMockScenes, workoutMockScreens } from "./mockWorkout";
+
 /**
  * The words of the mock harness at /mock: for reviewing the screens on a
  * phone, not part of the app. Loaded only with the mock screens.
@@ -24,6 +26,7 @@ export const mockStrings = {
       "On the phone this panel sits above the workout's exercises, which are ticked as usual while it runs. The workout screen is T3.10's.",
   },
   screens: {
+    ...workoutMockScreens,
     timers: {
       name: "Timers",
       detail:
@@ -300,6 +303,7 @@ export const mockStrings = {
       "Goals, calculation settings and the first-run profile are drawn on their own mock screens, listed under Phase 1 on the index (T1.5).",
   },
   scenes: {
+    ...workoutMockScenes,
     timers: {
       list: [
         "The kinds",

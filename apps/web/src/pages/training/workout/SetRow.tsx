@@ -11,9 +11,12 @@ const t = strings.workout;
 /** The columns every set row and its header share. */
 const COLUMNS = "grid grid-cols-[44px_minmax(0,1fr)_auto_44px] items-center gap-x-2";
 
+/** A field without the full width a form's field takes: a set's fields sit side by side. */
+const SET_FIELD = FIELD.replace("w-full", "");
+
 /** A field's width, by what it holds. */
-const WIDE = "w-[4.75rem]";
-const NARROW = "w-[3.5rem]";
+const WIDE = "w-[4.25rem]";
+const NARROW = "w-[3.25rem]";
 
 /** What a set is called, for its mark and for a screen reader: "Set 2", "Warm-up", "Drop set". */
 export function setName(set: SetView, number: number): string {
@@ -31,7 +34,7 @@ export function SetHeader({ records, units }: { records: SetRecords; units: Trai
         ];
       case "weighted_reps":
         return [
-          { label: t.units[units.weight], width: "w-[7.75rem]" },
+          { label: t.units[units.weight], width: "w-[6.75rem]" },
           { label: t.set.repsHead, width: NARROW },
         ];
       case "reps":
@@ -40,7 +43,7 @@ export function SetHeader({ records, units }: { records: SetRecords; units: Trai
         return [{ label: t.set.timeHead, width: "w-[8.25rem]" }];
       case "distance_time":
         return [
-          { label: t.units[units.distance], width: NARROW },
+          { label: t.units[units.distance], width: WIDE },
           { label: t.set.timeHead, width: WIDE },
         ];
     }
@@ -105,7 +108,7 @@ export function SetRow({
       defaultValue={value}
       aria-label={t.set.field(name, t.set.fieldName[key], fieldUnit(key, units))}
       aria-invalid={set.missing === key ? true : undefined}
-      className={`${FIELD} ${width} px-2 text-center tabular-nums ${ink}`}
+      className={`${SET_FIELD} ${width} px-2 text-center tabular-nums ${ink}`}
     />
   );
 
@@ -141,11 +144,11 @@ export function SetRow({
     if (records === "weighted_reps") {
       const assisted = (set.weightKg ?? 0) < 0;
       parts.push(
-        <span key="sign" className="flex w-[7.75rem] gap-1">
+        <span key="sign" className="flex w-[6.75rem] gap-1">
           <button
             type="button"
             aria-label={assisted ? t.set.assistedSwitch(name) : t.set.addedSwitch(name)}
-            className="transition-ff grid min-h-touch w-[2.75rem] place-items-center rounded-sm border border-rule-strong text-subhead font-semibold"
+            className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm border border-rule-strong text-subhead font-semibold"
           >
             {assisted ? t.set.assistedMark : t.set.addedMark}
           </button>
@@ -154,7 +157,7 @@ export function SetRow({
             set.weightKg === null || set.weightKg === 0
               ? ""
               : liftField(Math.abs(set.weightKg), units.weight),
-            "w-[4.75rem]",
+            "w-[3.75rem]",
           )}
         </span>,
       );
@@ -168,7 +171,7 @@ export function SetRow({
         field(
           "distance",
           set.distanceM === null ? "" : distanceField(set.distanceM, units.distance),
-          NARROW,
+          WIDE,
         ),
       );
     }
@@ -240,9 +243,7 @@ export function SetRow({
               set.done ? t.set.untick(name) : t.set.tick(name, setText(set, records, units))
             }
             className={`transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm ${
-              set.done
-                ? "bg-accent text-on-accent"
-                : "border border-rule-strong text-ink-secondary"
+              set.done ? "bg-accent text-on-accent" : "border border-rule-strong text-ink-secondary"
             }`}
           >
             <Check aria-hidden="true" size={22} strokeWidth={set.done ? 3 : 2} />
@@ -258,7 +259,7 @@ export function SetRow({
               inputMode="numeric"
               defaultValue={set.effort === null ? "" : String(set.effort)}
               aria-label={t.set.effortOf(name)}
-              className={`${FIELD} ml-2 inline-block w-[3.5rem] px-2 text-center tabular-nums`}
+              className={`${SET_FIELD} ml-2 inline-block w-[3.5rem] px-2 text-center tabular-nums`}
             />
           </label>
         </div>

@@ -64,6 +64,7 @@ export const workoutMockScenes = {
     open: ["Workout open", "Its name, the time gone and Resume; nothing else to start."],
     one: ["One finished", "Upper body, its length and sets; Start a workout stays under it."],
     two: ["Two finished", "Two workouts on the same day."],
+    timed: ["A timed workout", "Intervals logged from Timers: its result in place of its sets."],
     beside: [
       "Planned beside finished",
       "Morning mobility done; the plan's Upper and lower is still offered.",
@@ -80,7 +81,10 @@ export const workoutMockScenes = {
       "Off, with a workout",
       "Turned off, but the day has a workout: what was logged is never hidden.",
     ],
-    failed: ["Card failed", "The day's answer did not arrive: the card says so, with what the phone holds."],
+    failed: [
+      "Card failed",
+      "The day's answer did not arrive: the card says so, with what the phone holds.",
+    ],
     offline: ["Offline", "The band, and Start still works."],
     "another-member": [
       "Another member",
@@ -100,7 +104,10 @@ export const workoutMockScenes = {
     "twenty-waiting": ["20 waiting", "Starting is refused, with the reason and a link to them."],
   },
   workout: {
-    "from-routine": ["From a routine", "Every set planned, filled from the suggestion, in quiet ink."],
+    "from-routine": [
+      "From a routine",
+      "Every set planned, filled from the suggestion, in quiet ink.",
+    ],
     "part-way": ["Part way", "Squat done, the first bench set done; the next set is marked."],
     empty: ["Empty workout", "No exercises yet: Add exercise."],
     kinds: ["Each kind of set", "Two warm-ups (W), work sets, and a drop set (D)."],
@@ -108,27 +115,49 @@ export const workoutMockScenes = {
       "Five recordings",
       "Weight and reps, reps, added weight, a timed set counting, distance and time.",
     ],
-    weighted: ["Added and assisted", "+20 lb pull-ups and −30 lb assisted dips; no minus sign typed."],
+    weighted: [
+      "Added and assisted",
+      "+20 lb pull-ups and −30 lb assisted dips; no minus sign typed.",
+    ],
     superset: ["Superset, mid-round", "Bench and pull-ups under A; the pull-up's set is next."],
     records: [
       "Records made",
       "A set marked for the heaviest weight, one for the estimate, one for reps at a weight, one for reps.",
     ],
     fifteen: ["15 reps", "Sets of 15 have no estimate, and the card says why once."],
-    "no-last": ["Nothing last time", "A new exercise: Last time is empty and nothing is suggested."],
-    missing: ["A field missing", "A tick tried with no reps: the field is marked and says what is needed."],
+    "no-last": [
+      "Nothing last time",
+      "A new exercise: Last time is empty and nothing is suggested.",
+    ],
+    missing: [
+      "A field missing",
+      "A tick tried with no reps: the field is marked and says what is needed.",
+    ],
     effort: ["Effort on", "Effort on each set turned on: a number beside each done set."],
     menu: ["Workout menu", "Rename, Note, Guide me, the routine's timer, Discard workout."],
-    "card-menu": ["Exercise menu", "Warm-ups, Plates, Rest, Note for today, Superset, Move, Replace, Remove."],
+    "card-menu": [
+      "Exercise menu",
+      "Warm-ups, Plates, Rest, Note for today, Superset, Move, Replace, Remove.",
+    ],
     "set-menu": ["Set menu", "Work, warm-up or drop, and Remove."],
     "superset-choose": ["Superset with…", "Choosing the exercises to do in turn."],
     rest: ["Rest length", "Changing an exercise's rest."],
     note: ["Note for today", "A note on this exercise in this workout."],
     removed: ["Set removed", "Taken away at once, with Undo for five seconds."],
-    replaced: ["Replaced", "Bench's done sets stay on its card; the rest moved to the dumbbell press."],
+    replaced: [
+      "Replaced",
+      "Bench's done sets stay on its card; the rest moved to the dumbbell press.",
+    ],
     notes: ["Notes", "The member's note for the squat, today's note, and the workout's note."],
     retired: ["No longer in the library", "The rowing machine is kept by name, and still logs."],
-    caps: ["At the caps", "40 exercises and 400 sets: Add exercise and Add set are turned off and say why."],
+    caps: [
+      "At the caps",
+      "40 exercises and 400 sets: Add exercise and Add set are turned off and say why.",
+    ],
+    "routine-timer": [
+      "A routine's timer",
+      "Intervals running above the exercises (T3.11's panel): sets are ticked as usual and no rest starts.",
+    ],
     "still-going": ["Still going?", "Opened again 14 hours after its last change."],
     discard: ["Discard", "Asks first, and says how many done sets go with it."],
     offline: ["Offline", "Training's own offline band; nothing is turned off."],
@@ -144,10 +173,16 @@ export const workoutMockScenes = {
       "The rest ended while the phone was locked: how long ago, and the line about a locked phone.",
     ],
     silent: ["Tone off", "Timers do not sound: the band shows it."],
-    "turned-off": ["Turned off for good", "No rest starts by itself; Rest on a card's menu still starts one."],
+    "turned-off": [
+      "Turned off for good",
+      "No rest starts by itself; Rest on a card's menu still starts one.",
+    ],
   },
   workoutSuggestions: {
-    all: ["Every wording", "Each case of §45 on its own exercise, in pounds, and one with no connection."],
+    all: [
+      "Every wording",
+      "Each case of §45 on its own exercise, in pounds, and one with no connection.",
+    ],
     kilograms: ["In kilograms", "The same lines for a member lifting in kilograms."],
     "past-day": ["An earlier day", "A workout typed for an earlier day: nothing is suggested."],
   },
@@ -163,24 +198,36 @@ export const workoutMockScenes = {
       "A 65 lb squat: half and 70% both round to the bar, so they are one set.",
     ],
     "warm-ups-bodyweight": ["Not on bodyweight", "Push-ups: the menu has no Add warm-ups."],
-    exact: ["Made exactly", "225 lb: 45 lb bar, each side 45, 25, 10, 5."],
-    under: ["Cannot make it, under", "183 lb: you can make 182.5 lb, 0.5 lb under."],
-    over: ["Cannot make it, over", "With two pairs of 45s, 410 lb cannot be made, so the nearest is shown."],
+    exact: ["Made exactly", "225 lb: 45 lb bar, each side 45, 45."],
+    under: ["Cannot make it, under", "182 lb: you can make 180 lb, 2 lb under, with Use 180 lb."],
+    over: ["Cannot make it, over", "183 lb: you can make 185 lb, 2 lb over."],
     lighter: ["Lighter than the bar", "35 lb: the bar alone."],
     "other-bar": ["Another bar", "A 35 lb bar chosen for this set."],
-    "not-set-up": ["Not set up", "No bar or plates set up yet: the usual set, and a line saying so."],
-    "plate-unit": ["Plates in kilograms", "Lifting in pounds with kilogram plates: plates in kg, the total in both."],
+    "not-set-up": [
+      "Not set up",
+      "No bar or plates set up yet: the usual set, and a line saying so.",
+    ],
+    "plate-unit": [
+      "Plates in kilograms",
+      "Lifting in pounds with kilogram plates: plates in kg, the total in both.",
+    ],
   },
   workoutFinish: {
     "sets-left": ["Sets left", "Finish with 3 sets not done."],
     nothing: ["Nothing done", "Finish with nothing logged: discard?"],
     summary: ["Summary", "Length, sets, volume, a note; bodyweight sets noted."],
     "summary-records": ["With records", "Three records, by exercise, the volume one included."],
-    "update-routine": ["Update the routine", "The workout differs from its routine: what would change."],
+    "update-routine": [
+      "Update the routine",
+      "The workout differs from its routine: what would change.",
+    ],
     "update-offline": ["Update, offline", "Needs a connection: offered again next time."],
   },
   workoutSync: {
-    "kept-open": ["Kept, mid-workout", "No connection while logging: the quiet line under the name."],
+    "kept-open": [
+      "Kept, mid-workout",
+      "No connection while logging: the quiet line under the name.",
+    ],
     "kept-finished": ["Kept, finished", "A finished workout still on this phone."],
     sending: ["Sending", "Sending…"],
     retrying: [
@@ -189,12 +236,18 @@ export const workoutMockScenes = {
     ],
     "sign-in": ["Sign in to send", "The session ended: the band's Sign in again, and the line."],
     "refused-big": ["Refused: too big", "More exercises or sets than a workout can hold."],
-    "refused-day": ["Refused: the day", "A day the server will not take: the phone's date is wrong."],
+    "refused-day": [
+      "Refused: the day",
+      "A day the server will not take: the phone's date is wrong.",
+    ],
     changed: ["Changed elsewhere", "Sets changed on another device: the notice, once."],
     deleted: ["Deleted elsewhere", "Put it back, or let it go."],
   },
   guide: {
-    picture: ["A set, with a picture", "The squat: a picture, its first instruction, the set large, Done."],
+    picture: [
+      "A set, with a picture",
+      "The squat: a picture, its first instruction, the set large, Done.",
+    ],
     diagram: ["The diagram", "An exercise with no picture: the muscle diagram in its place."],
     "warm-up": ["A warm-up", "A warm-up set, which moves on with no rest."],
     instructions: ["Instructions opened", "More pressed: every instruction shows."],
@@ -208,15 +261,21 @@ export const workoutMockScenes = {
     offline: ["Offline", "A picture never opened: the diagram, and the band."],
   },
   workoutHistory: {
-    full: ["The list", "Workouts by day, the newest first."],
+    full: ["The list", "Workouts by day, the newest first; a timed one shows its result."],
     one: ["One workout", "A single workout."],
     empty: ["Empty", "Workouts you finish will show here."],
     waiting: ["A waiting one", "A workout kept on this phone, with its line."],
     loading: ["Older loading", "Scrolled past seven days: the next month loading."],
     "older-offline": ["Older, offline", "Older workouts need a connection."],
-    finished: ["A finished workout", "Read as a record: its sets, records, note, length and volume."],
+    finished: [
+      "A finished workout",
+      "Read as a record: its sets, records, note, length and volume.",
+    ],
     "finished-offline": ["Finished, offline", "Save as a routine needs a connection."],
-    edit: ["Editing", "The same screen to change it: start time and length, no timer, no suggestions."],
+    edit: [
+      "Editing",
+      "The same screen to change it: start time and length, no timer, no suggestions.",
+    ],
     "set-removed": ["Set removed", "A set removed while editing, with Undo."],
     delete: ["Delete", "Asks first: the workout and its sets."],
     add: ["Add a workout", "For an earlier day: the day, a start time, a length, sets typed in."],
@@ -245,4 +304,16 @@ export const workoutMockScenes = {
     none: ["Nothing waiting", "Every workout is on the server."],
     "sign-out": ["Signing out", "Two workouts only on this phone: they stay, and are sent after."],
   },
+} as const;
+
+/** Words only the harness shows: the stand-ins and the fixed moments it draws. */
+export const workoutMockNotes = {
+  timerName: "Intervals",
+  lastChange: "at 22:10 yesterday",
+  picture: (name: string) => `Picture of ${name} (a stand-in)`,
+  pictureNote: "A licensed picture goes here",
+  diagram: (name: string) => `Muscle diagram for ${name} (a stand-in)`,
+  diagramNote: "The muscle diagram (T3.9) goes here",
+  recordsSlot:
+    "This part sits on the exercise screen (T3.9), between Your settings and its actions.",
 } as const;

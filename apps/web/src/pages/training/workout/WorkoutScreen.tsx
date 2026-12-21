@@ -111,6 +111,7 @@ export function WorkoutScreen({
   undo,
   offline,
   routineTimer,
+  timer,
   editDay,
   actions,
 }: {
@@ -131,6 +132,8 @@ export function WorkoutScreen({
   offline: boolean;
   /** The timer of the routine the workout came from, by name, for the menu (§51). */
   routineTimer?: string;
+  /** A routine's timer running above the exercises (§51): sets are ticked as usual and no rest starts. */
+  timer?: ReactNode;
   /** Adding a workout to an earlier day (§48): the day is picked with its time. */
   editDay?: boolean;
   actions: WorkoutActions;
@@ -206,6 +209,8 @@ export function WorkoutScreen({
           <p className="mt-3 text-subhead">{workout.note}</p>
         ) : null}
       </Card>
+
+      {timer && live ? timer : null}
 
       {workout.exercises.length === 0 ? (
         <Card>
@@ -286,7 +291,7 @@ export function WorkoutScreen({
         </div>
       )}
 
-      {rest && live ? (
+      {rest && live && !timer ? (
         <>
           <div aria-hidden="true" className="h-24" />
           <RestBand
@@ -340,9 +345,7 @@ function Header({
           {t.length(Math.floor(minutes / 60), minutes % 60)}
         </span>
         <span className="block text-ink-secondary">
-          {workout.routineName
-            ? t.startedFrom(started, workout.routineName)
-            : t.startedAt(started)}
+          {workout.routineName ? t.startedFrom(started, workout.routineName) : t.startedAt(started)}
         </span>
       </p>
     );
@@ -441,8 +444,7 @@ function ExerciseCard({
     if (set.kind === "work") work += 1;
     return { set, number: work };
   });
-  const shown =
-    mode === "record" ? numbered.filter(({ set }) => set.done) : numbered;
+  const shown = mode === "record" ? numbered.filter(({ set }) => set.done) : numbered;
   return (
     <Card flush>
       <div className="flex items-start gap-2 pt-2 pr-1 pl-4">
@@ -585,7 +587,10 @@ function WorkoutSheets({
           onClose={close}
           actions={[
             { label: t.menu.rename, onPress: close },
-            { label: t.menu.note, onPress: () => actions.onSheet({ kind: "note", exerciseId: null }) },
+            {
+              label: t.menu.note,
+              onPress: () => actions.onSheet({ kind: "note", exerciseId: null }),
+            },
             { label: t.menu.guide, onPress: actions.onGuide },
             ...(routineTimer ? [{ label: t.menu.timer(routineTimer), onPress: close }] : []),
             {
@@ -609,10 +614,19 @@ function WorkoutSheets({
           title={exercise.name}
           onClose={close}
           actions={[
-            ...(warmUps ? [{ label: t.card.warmUps, onPress: () => actions.onWarmUps(exercise.id) }] : []),
-            ...(exercise.bar ? [{ label: t.card.plates, onPress: () => actions.onPlates(exercise.id) }] : []),
+            ...(warmUps
+              ? [{ label: t.card.warmUps, onPress: () => actions.onWarmUps(exercise.id) }]
+              : []),
+            ...(exercise.bar
+              ? [{ label: t.card.plates, onPress: () => actions.onPlates(exercise.id) }]
+              : []),
             ...(mode === "live"
-              ? [{ label: t.card.rest, onPress: () => actions.onSheet({ kind: "rest", exerciseId: exercise.id }) }]
+              ? [
+                  {
+                    label: t.card.rest,
+                    onPress: () => actions.onSheet({ kind: "rest", exerciseId: exercise.id }),
+                  },
+                ]
               : []),
             {
               label: t.card.note,

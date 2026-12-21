@@ -130,7 +130,9 @@ export function ExerciseRecords({
               {history.repsAtWeight.map((row) => (
                 <tr key={row.weightKg} className="border-t border-rule">
                   <td className="py-2">
-                    {weighted ? addedText(row.weightKg, units.weight) : liftText(row.weightKg, units.weight)}
+                    {weighted
+                      ? addedText(row.weightKg, units.weight)
+                      : liftText(row.weightKg, units.weight)}
                   </td>
                   <td className="py-2 text-right">{row.reps}</td>
                   <td className="py-2 text-right text-ink-secondary">

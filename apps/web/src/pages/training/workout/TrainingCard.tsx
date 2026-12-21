@@ -4,6 +4,7 @@ import { strings } from "../../../strings";
 import { AppLink, type Target } from "../../../ui/AppLink";
 import { Button } from "../../../ui/Button";
 import { Card, Rows } from "../../../ui/Card";
+import { resultLine } from "../TimerScreens";
 import { lengthText, minutesGone } from "./format";
 import type { WorkoutSummary } from "./types";
 import { SyncLine } from "./WorkoutParts";
@@ -69,7 +70,13 @@ export function TrainingCard({
           <span className="block text-body">
             {workout.durationS === null
               ? workout.name
-              : t.row(workout.name, lengthText(workout.durationS), workout.setsDone)}
+              : workout.result
+                ? t.timedRow(
+                    workout.name,
+                    lengthText(workout.durationS),
+                    resultLine(workout.result),
+                  )
+                : t.row(workout.name, lengthText(workout.durationS), workout.setsDone)}
           </span>
           <SyncLine sync={workout.sync} compact />
         </span>
@@ -134,10 +141,7 @@ export function TrainingCard({
     return null;
   })();
 
-  const body = [
-    ...rows,
-    ...(action ? [<li key="action">{action}</li>] : []),
-  ];
+  const body = [...rows, ...(action ? [<li key="action">{action}</li>] : [])];
 
   return (
     <Card flush>
