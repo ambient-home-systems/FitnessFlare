@@ -190,19 +190,23 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   // A preset is named by its own ID, which its versions share: one of the owner's.
   const presetId = row.path.includes(":presetId") ? await seededPresetId(profileId) : "";
   const exportId = row.path.includes(":exportId") ? await seededExportId(profileId) : "";
-  return row.path
-    .replace(":profileId", profileId)
-    .replace(":token", "not-a-token")
-    .replace(":id", id)
-    .replace(":foodId", foodId)
-    .replace(":mealId", mealId)
-    .replace(":mealTypeId", mealTypeId)
-    .replace(":presetId", presetId)
-    .replace(":exportId", exportId)
-    .replace(":imageId", imageId)
-    .replace(":date", FIXTURE_DATE)
-    .replace(":code", "5012345678900")
-    .replace("/auth/*", "/auth/get-session");
+  return (
+    row.path
+      .replace(":profileId", profileId)
+      .replace(":token", "not-a-token")
+      .replace(":id", id)
+      .replace(":foodId", foodId)
+      .replace(":mealId", mealId)
+      .replace(":mealTypeId", mealTypeId)
+      .replace(":presetId", presetId)
+      .replace(":exportId", exportId)
+      .replace(":imageId", imageId)
+      .replace(":date", FIXTURE_DATE)
+      // An exercise's reference: a catalog one, which is nobody's (T3.6, T3.7).
+      .replace(":ref", `catalog:${id}`)
+      .replace(":code", "5012345678900")
+      .replace("/auth/*", "/auth/get-session")
+  );
 }
 
 /** Calls a route as one of the cast, on localhost, with no valid body. */

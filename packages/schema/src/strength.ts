@@ -215,6 +215,88 @@ export function noBests(bests: Bests): boolean {
   );
 }
 
+/** Where a best was made: the workout, and its day. */
+export type BestPlace = { workoutId: string; localDate: string };
+
+/** Where each of an exercise's bests was first made (feature spec §47: each record opens its workout). */
+export type BestsMadeIn = {
+  heaviestKg: BestPlace | null;
+  oneRepKg: BestPlace | null;
+  /** One a row of `Bests.repsAtWeight`, in the same order. */
+  repsAtWeight: BestPlace[];
+  workoutVolumeKg: BestPlace | null;
+  reps: BestPlace | null;
+  workoutReps: BestPlace | null;
+  leastAssistanceKg: BestPlace | null;
+  longestS: BestPlace | null;
+  longestM: BestPlace | null;
+};
+
+/** The bests made by one set alone. */
+const SET_BESTS = [
+  "heaviestKg",
+  "oneRepKg",
+  "reps",
+  "leastAssistanceKg",
+  "longestS",
+  "longestM",
+] as const;
+
+/** The bests made by a whole workout. */
+const WORKOUT_BESTS = ["workoutVolumeKg", "workoutReps"] as const;
+
+/**
+ * Where each of `bests` (from `bestsOf()` over the same sets) was first
+ * made: the earliest set, or workout, that reached it. `sets` are given
+ * oldest first. Each is found by `bestsOf()` itself over the one set or the
+ * one workout, so a place agrees with its best to the last digit.
+ */
+export function bestsMadeIn(
+  sets: readonly (CountedSet & { workoutId: string; localDate: string })[],
+  records: SetRecords,
+  formula: OneRepFormula,
+  bests: Bests,
+): BestsMadeIn {
+  const made: BestsMadeIn = {
+    heaviestKg: null,
+    oneRepKg: null,
+    repsAtWeight: [],
+    workoutVolumeKg: null,
+    reps: null,
+    workoutReps: null,
+    leastAssistanceKg: null,
+    longestS: null,
+    longestM: null,
+  };
+  const atWeight = new Map<number, BestPlace>();
+  const workouts = new Map<string, { place: BestPlace; sets: typeof sets }>();
+  for (const set of sets) {
+    if (!counts(set)) continue;
+    const place = { workoutId: set.workoutId, localDate: set.localDate };
+    const one = bestsOf([set], records, formula);
+    for (const key of SET_BESTS) {
+      if (made[key] === null && bests[key] !== null && one[key] === bests[key]) made[key] = place;
+    }
+    for (const row of one.repsAtWeight) {
+      const key = weightKey(row.weightKg);
+      const best = bests.repsAtWeight.find((held) => weightKey(held.weightKg) === key);
+      if (best && best.reps === row.reps && !atWeight.has(key)) atWeight.set(key, place);
+    }
+    const workout = workouts.get(set.workoutId) ?? { place, sets: [] };
+    workouts.set(set.workoutId, { place: workout.place, sets: [...workout.sets, set] });
+  }
+  for (const { place, sets: inWorkout } of workouts.values()) {
+    const whole = bestsOf(inWorkout, records, formula);
+    for (const key of WORKOUT_BESTS) {
+      if (made[key] === null && bests[key] !== null && whole[key] === bests[key]) made[key] = place;
+    }
+  }
+  made.repsAtWeight = bests.repsAtWeight.map(
+    (row) => atWeight.get(weightKey(row.weightKg)) ?? { workoutId: "", localDate: "" },
+  );
+  return made;
+}
+
 /** Two sets of bests as one: the better of each. */
 export function mergeBests(a: Bests, b: Bests): Bests {
   const atWeight = new Map<number, { weightKg: number; reps: number }>();

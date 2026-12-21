@@ -66,3 +66,17 @@ export class RowMoved extends Error {
     this.name = "RowMoved";
   }
 }
+
+/**
+ * A row written by `Scope.upsertNewer()` had an ID already used by a row
+ * that is not the profile's own, or by one of the profile's under another
+ * parent (T3.7): the whole batch failed and nothing of it was written. The
+ * stored row is not read, changed or told about. Answers 409 `id_taken`, as
+ * a create with a taken ID does everywhere else.
+ */
+export class IdTaken extends Error {
+  constructor() {
+    super("That ID is already in use");
+    this.name = "IdTaken";
+  }
+}

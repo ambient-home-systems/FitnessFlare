@@ -46,6 +46,7 @@ import {
 } from "./routes/training";
 import { trendRoutes } from "./routes/trends";
 import { waterContainerRoutes, waterRoutes } from "./routes/water";
+import { exerciseHistoryRoutes, workoutRoutes } from "./routes/workouts";
 
 /**
  * Routes see the Worker's bindings without the D1 binding: `c.env.DB` does not
@@ -131,6 +132,8 @@ export function createApp() {
     .route("/profiles/:profileId/exercise-settings", exerciseSettingsRoutes)
     .route("/profiles/:profileId/routines", routineRoutes)
     .route("/profiles/:profileId/training-plans", trainingPlanRoutes)
+    .route("/profiles/:profileId/workouts", workoutRoutes)
+    .route("/profiles/:profileId/exercise-history", exerciseHistoryRoutes)
     .route("/profiles/:profileId/catalog", catalogRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);

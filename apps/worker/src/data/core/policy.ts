@@ -130,6 +130,10 @@ export const POLICY = {
   exercise_settings: { owner: "member_id" },
   routines: { owner: "member_id" },
   training_plans: { owner: "member_id" },
+  // Workouts (T3.7): the member's own, written only by `upsertNewer()`.
+  workouts: { owner: "member_id" },
+  workout_exercises: { owner: "member_id" },
+  workout_sets: { owner: "member_id" },
 
   // The exercise catalog (Phase 3 plan §4.1, decision 2; T3.5): read by
   // every member, written only by the catalog import. Nobody's data.

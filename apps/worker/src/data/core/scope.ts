@@ -19,6 +19,7 @@ import {
   Forbidden,
   IdempotencyKeyReused,
   IdempotencyKeyTaken,
+  IdTaken,
   NotFound,
   RowMoved,
 } from "./errors";
@@ -143,12 +144,18 @@ function checkValues(info: ProfileTableInfo, values: Record<string, unknown>) {
 
 type BatchStatement = BatchItem<"sqlite">;
 
+/**
+ * A statement that fails its batch on purpose, by setting a NOT NULL column
+ * to null: the `table.column` it fails on, and what `write()` then throws.
+ */
+type FailsOn = { readonly column: string; readonly error: () => Error };
+
 let statementOf: (write: Write) => {
   scope: Scope;
   statement: BatchStatement;
-  failsOn: string | undefined;
+  failsOn: FailsOn | undefined;
 };
-let makeWrite: <R>(scope: Scope, statement: BatchStatement, failsOn?: string) => Write<R>;
+let makeWrite: <R>(scope: Scope, statement: BatchStatement, failsOn?: FailsOn) => Write<R>;
 
 /**
  * One statement made by a scope's helper, to be run by that scope's
@@ -158,12 +165,12 @@ let makeWrite: <R>(scope: Scope, statement: BatchStatement, failsOn?: string) =>
 export class Write<R = unknown> {
   readonly #scope: Scope;
   readonly #statement: BatchStatement;
-  /** For `updateOrFail()`: the `table.column` whose NOT NULL failure means the row moved. */
-  readonly #failsOn: string | undefined;
+  /** For `updateOrFail()` and `upsertNewer()`: the NOT NULL failure that fails the batch on purpose. */
+  readonly #failsOn: FailsOn | undefined;
   /** Never set: carries the answer's type. */
   declare readonly answer: R;
 
-  private constructor(scope: Scope, statement: BatchStatement, failsOn: string | undefined) {
+  private constructor(scope: Scope, statement: BatchStatement, failsOn: FailsOn | undefined) {
     this.#scope = scope;
     this.#statement = statement;
     this.#failsOn = failsOn;
@@ -513,7 +520,10 @@ export class Scope {
       } as never)
       .where(and(eq(info.id.column, id), this.#own(info)))
       .returning();
-    return makeWrite(this, statement, `${info.name}.${info.owner.column.name}`);
+    return makeWrite(this, statement, {
+      column: `${info.name}.${info.owner.column.name}`,
+      error: () => new RowMoved(),
+    });
   }
 
   /**
@@ -553,6 +563,150 @@ export class Scope {
         ),
       )
       .returning({ id: info.id.column });
+    return makeWrite(this, statement);
+  }
+
+  /**
+   * Writes rows of a synced table (Phase 3 plan §7.3, T3.7: a workout's
+   * three tables), each whole with the client's ID and its `rev`: a row with
+   * a new ID is inserted into the profile; a row already the profile's own is
+   * replaced only when the `rev` sent is higher than the one stored, and is
+   * otherwise left as it is. So the same rows sent twice change nothing the
+   * second time, and a write that arrives late cannot undo a newer one.
+   *
+   * A row replaced takes the columns given and keeps the others.
+   *
+   * An ID already used by a row that is not the profile's own, or by one of
+   * its own under another parent (`parent`, a column that must not change,
+   * such as a set's workout), fails the whole batch: `write()` throws
+   * `IdTaken` and nothing in it is written. The stored row is never read,
+   * changed or answered. In as few statements as the 100 bound parameters a
+   * statement allow; each answers the IDs and `rev`s it inserted or replaced.
+   */
+  upsertNewer<T extends SQLiteTable>(
+    table: T,
+    rows: readonly Omit<InferInsertModel<T>, ManagedKeys>[],
+    options: { parent?: keyof InferInsertModel<T> & string } = {},
+  ): Write<{ id: string; rev: number }[]>[] {
+    const info = this.#check(table, "write");
+    if (rows.length === 0) return [];
+    const columns = Object.entries(getTableColumns(table) as Record<string, SQLiteColumn>);
+    const revEntry = columns.find(([, column]) => column.name === "rev");
+    if (revEntry === undefined) throw new Error(`${info.name} has no rev column`);
+    const [revKey, rev] = revEntry;
+    const parent =
+      options.parent === undefined
+        ? undefined
+        : columns.find(([key]) => key === options.parent)?.[1];
+    if (options.parent !== undefined && parent === undefined) {
+      throw new Error(`${info.name} has no column ${options.parent}`);
+    }
+
+    const now = new Date().toISOString();
+    const full = rows.map((values) => {
+      const given = values as Record<string, unknown>;
+      checkValues(info, given);
+      if (typeof given[info.id.key] !== "string") {
+        throw new Error(`${info.name}: a synced row takes the client's ID`);
+      }
+      if (typeof given[revKey] !== "number") {
+        throw new Error(`${info.name}: a synced row carries its rev`);
+      }
+      const row: Record<string, unknown> = { ...given, [info.owner.key]: this.profileId };
+      if (info.createdBy) row[info.createdBy.key] = this.profileId;
+      if (info.createdAt) row[info.createdAt.key] = now;
+      if (info.updatedAt) row[info.updatedAt.key] = now;
+      return row;
+    });
+
+    const stored = (column: SQLiteColumn) =>
+      sql`${sql.identifier(info.name)}.${sql.identifier(column.name)}`;
+    const sent = (column: SQLiteColumn) => sql`excluded.${sql.identifier(column.name)}`;
+    // The stored row is the profile's own, under the same parent.
+    const ownHere =
+      parent === undefined
+        ? sql`${stored(info.owner.column)} = ${this.profileId}`
+        : sql`(${stored(info.owner.column)} = ${this.profileId} AND ${stored(parent)} = ${sent(parent)})`;
+    // A row replaced takes the columns sent, and keeps the rest: what the
+    // server works out (a summary) and what it alone sets (an import's job).
+    const given = new Set(rows.flatMap((row) => Object.keys(row)));
+    const set: Record<string, SQL> = {};
+    for (const [key, column] of columns) {
+      if (column === info.id.column) continue;
+      const replaced =
+        given.has(key) || column === info.owner.column || column === info.updatedAt?.column;
+      if (!replaced) continue;
+      set[key] =
+        column === info.owner.column
+          ? // Anyone else's row, or one of the profile's under another parent:
+            // the owner is set to null, which NOT NULL refuses, and the batch
+            // fails and rolls back, as `updateOrFail()` does.
+            sql`CASE WHEN ${ownHere} THEN ${stored(column)} ELSE NULL END`
+          : sent(column);
+    }
+
+    // Drizzle binds every column of the table for each row; the conflict
+    // clause binds the profile's ID twice more.
+    const perStatement = Math.max(1, Math.floor((MAX_BOUND_PARAMETERS - 2) / columns.length));
+    const writes: Write<{ id: string; rev: number }[]>[] = [];
+    for (let i = 0; i < full.length; i += perStatement) {
+      const statement = this.#orm
+        .insert(table as SQLiteTable)
+        // Cast: each row is the caller's values plus the columns set above.
+        .values(full.slice(i, i + perStatement) as never)
+        .onConflictDoUpdate({
+          target: info.id.column,
+          // Cast: every column of the table, each an SQL expression.
+          set: set as never,
+          // Replaced only when newer; anyone else's is reached only to fail.
+          setWhere: sql`(NOT ${ownHere}) OR ${sent(rev)} > ${stored(rev)}`,
+        })
+        .returning({ id: info.id.column, rev });
+      if (statement.toSQL().params.length > MAX_BOUND_PARAMETERS) {
+        throw new Error(`${info.name}: a statement would bind more than D1 allows`);
+      }
+      writes.push(
+        makeWrite(this, statement, {
+          column: `${info.name}.${info.owner.column.name}`,
+          error: () => new IdTaken(),
+        }),
+      );
+    }
+    return writes;
+  }
+
+  /**
+   * Sets columns of the profile's own rows of a table (those that also meet
+   * `where`) to values worked out in SQL from the profile's rows: a summary
+   * of a workout's sets, or a set's copy of its workout's day (T3.7). It goes
+   * in the same `write()` as the writes it follows, so it reads what they
+   * wrote. Like `query()`, the builder is handed `own(table)` and must apply
+   * it to every table it reads; each use says why and has its own matrix
+   * case. Never sets an owner or a column the helpers set.
+   */
+  derive<T extends SQLiteTable>(
+    table: T,
+    where: SQL,
+    tables: readonly SQLiteTable[],
+    build: (
+      own: (table: SQLiteTable) => SQL,
+    ) => Partial<Record<keyof Omit<InferInsertModel<T>, ManagedKeys | "id">, SQL>>,
+  ): Write<unknown> {
+    const info = this.#check(table, "write");
+    const infos = new Map(tables.map((read) => [read, this.#check(read, "read")] as const));
+    const values = build((read) => {
+      const readInfo = infos.get(read);
+      if (readInfo === undefined)
+        throw new Error(`${getTableName(read)} was not named to derive()`);
+      return this.#own(readInfo);
+    }) as Record<string, unknown>;
+    checkValues(info, values);
+    if (info.id.key in values) throw new Error(`${info.name}: derive() cannot change the ID`);
+    const statement = this.#orm
+      .update(table as SQLiteTable)
+      // Cast: the builder's expressions, by column key.
+      .set(values as never)
+      .where(and(this.#own(info), where));
     return makeWrite(this, statement);
   }
 
@@ -703,18 +857,19 @@ export class Scope {
    * write answered, in order.
    */
   async write<const W extends readonly [Write, ...Write[]]>(writes: W): Promise<Answers<W>> {
-    const failsOn = new Set<string>();
+    const failsOn: FailsOn[] = [];
     const items = writes.map((write) => {
-      const { scope, statement, failsOn: column } = statementOf(write);
+      const { scope, statement, failsOn: fails } = statementOf(write);
       if (scope !== this) throw new Error("A write belongs to the scope that made it");
-      if (column !== undefined) failsOn.add(column);
+      if (fails !== undefined) failsOn.push(fails);
       return statement;
     });
     try {
       return (await this.#orm.batch(items as [BatchStatement, ...BatchStatement[]])) as Answers<W>;
     } catch (error) {
       if (takenKey(error)) throw new IdempotencyKeyTaken();
-      if ([...failsOn].some((column) => failedNotNull(error, column))) throw new RowMoved();
+      const failed = failsOn.find((fails) => failedNotNull(error, fails.column));
+      if (failed) throw failed.error();
       throw error;
     }
   }

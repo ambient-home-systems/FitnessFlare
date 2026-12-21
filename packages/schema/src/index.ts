@@ -33,3 +33,4 @@ export * from "./trends";
 export * from "./units";
 export * from "./water";
 export * from "./weight";
+export * from "./workouts";

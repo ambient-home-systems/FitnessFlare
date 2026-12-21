@@ -195,6 +195,23 @@ describe.each(profileTables)("%s", (table) => {
         }
       });
 
+      it(
+        expect_.write ? "replaces the owner's row with a higher rev" : "cannot replace",
+        async () => {
+          if (tableCase.replace === undefined) return;
+          const scope = await open(name);
+          const id = await tableCase.seed(cast.ownerId, cast.ownerId);
+          const before = await stored(table, id);
+          if (expect_.write) {
+            await tableCase.replace(scope, id);
+            expect((await stored(table, id))?.rev).toBe(2);
+          } else {
+            await expect(tableCase.replace(scope, id)).rejects.toBeInstanceOf(Forbidden);
+            expect(await stored(table, id)).toEqual(before);
+          }
+        },
+      );
+
       it(expect_.write ? "deletes the owner's row" : "cannot delete", async () => {
         const scope = await open(name);
         const id = await tableCase.seed(cast.ownerId, cast.ownerId);
@@ -220,6 +237,7 @@ describe.each(profileTables)("%s", (table) => {
       expect((await tableCase.list(scope)).map((row) => row.id)).not.toContain(id);
       expect(await tableCase.get(scope, id)).toBeNull();
       await tableCase.update?.(scope, id).catch(() => undefined);
+      await tableCase.replace?.(scope, id).catch(() => undefined);
       if (cast[name].actor.limit === "readOnly") {
         await expect(tableCase.remove(scope, id)).rejects.toBeInstanceOf(Forbidden);
       } else {
