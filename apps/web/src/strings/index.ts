@@ -25,6 +25,7 @@ import {
 } from "./signIn";
 import { todayStrings } from "./today";
 import { trendsStrings } from "./trends";
+import { workoutStrings } from "./workout";
 
 export { formatDay, formatDayIn, formatDayTime } from "./dates";
 export { MIN_PASSWORD_LENGTH } from "./signIn";
@@ -72,6 +73,7 @@ export const strings = {
   today: todayStrings,
   checkIn: checkInStrings,
   trends: trendsStrings,
+  workout: workoutStrings,
   imports: importStrings,
   exports: exportStrings,
   fieldNames,
