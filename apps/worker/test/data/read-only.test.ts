@@ -113,6 +113,10 @@ const WRITERS = [
   "createTrainingPlan",
   "deleteTrainingPlan",
   "updateTrainingPlan",
+  "putWorkout",
+  "removeWorkout",
+  "removeWorkoutExercise",
+  "removeWorkoutSet",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */

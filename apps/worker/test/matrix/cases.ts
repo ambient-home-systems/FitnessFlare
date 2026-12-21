@@ -87,6 +87,9 @@ import {
   getWaterContainer,
   getWaterEntry,
   getWeightEntry,
+  getWorkoutExerciseRow,
+  getWorkoutRow,
+  getWorkoutSetRow,
   insertSettings,
   listAssets,
   listCalculations,
@@ -116,16 +119,23 @@ import {
   listWaterContainers,
   listWaterEntries,
   listWeightEntries,
+  listWorkoutExerciseRows,
+  listWorkoutRows,
+  listWorkoutSetRows,
   putCalculation,
   putExerciseSettings,
   putGoal,
   putPlan,
   putPreset,
   putProfile,
+  putWorkout,
   removeExercise,
   removeFavourite,
   removeMealFavourite,
   removePresetRow,
+  removeWorkout,
+  removeWorkoutExercise,
+  removeWorkoutSet,
   type Scope,
   saveWeightEntry,
   starFood,
@@ -177,6 +187,12 @@ export type TableCase = {
   create(scope: Scope, id: string): Promise<void>;
   /** Changes a row last seen at version 1. Left out for a table whose rows are made and removed only. */
   update?(scope: Scope, id: string): Promise<void>;
+  /**
+   * A synced table (Phase 3 plan §7.3, T3.7), changed only by
+   * `upsertNewer()`: sends the row again with `rev` 2, which replaces the
+   * one seeded at `rev` 1.
+   */
+  replace?(scope: Scope, id: string): Promise<void>;
   /**
    * A household library table (§4.2): inserts a row the household may read,
    * and reads one through the scope's library, as another member would.
@@ -285,6 +301,124 @@ async function insertMealType(ownerId: string) {
     .bind(id, ownerId, now(), now())
     .run();
   return id;
+}
+
+/** A workout's row, as the phone sends it (T3.7). */
+const workoutRow = (id: string, rev = 1) => ({
+  id,
+  rev,
+  deletedAt: null,
+  localDate: FIXTURE_DATE,
+  startedAt: `${FIXTURE_DATE}T17:00:00.000Z`,
+  endedAt: `${FIXTURE_DATE}T18:00:00.000Z`,
+  name: "Matrix workout",
+  kind: "strength" as const,
+  routineId: null,
+  result: null,
+  note: null,
+});
+
+const workoutExerciseRow = (id: string, rev = 1) => ({
+  id,
+  rev,
+  deletedAt: null,
+  sort: 0,
+  exerciseRef: `catalog:${MATRIX_CATALOG_ID}`,
+  name: "Matrix squat",
+  records: "weight_reps" as const,
+  superset: null,
+  note: null,
+});
+
+const workoutSetRow = (id: string, workoutExerciseId: string, rev = 1) => ({
+  id,
+  rev,
+  deletedAt: null,
+  workoutExerciseId,
+  sort: 0,
+  kind: "work" as const,
+  weightKg: 100,
+  reps: 5,
+  durationS: null,
+  distanceM: null,
+  effort: null,
+  doneAt: `${FIXTURE_DATE}T17:10:00.000Z`,
+});
+
+/** A catalog reference the matrix's workouts name: the catalog is nobody's, and is not checked. */
+const MATRIX_CATALOG_ID = "019b0000-0000-7000-8000-000000000001";
+
+/** Inserts a workout straight into the database at `rev` 1, as a phone's first write would leave it. */
+async function insertWorkout(profileId: string): Promise<string> {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO workouts (id, member_id, local_date, started_at, ended_at, name, kind, routine_id, result,
+       note, sets_done, volume_kg, duration_s, rev, deleted_at, import_job_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, NULL, 'Matrix workout', 'strength', NULL, NULL, NULL, 0, 0, NULL, 1, NULL, NULL, ?, ?)`,
+  )
+    .bind(id, profileId, FIXTURE_DATE, `${FIXTURE_DATE}T17:00:00.000Z`, now(), now())
+    .run();
+  return id;
+}
+
+/** Inserts an exercise into a new workout, at `rev` 1. */
+async function insertWorkoutExercise(profileId: string): Promise<string> {
+  const workoutId = await insertWorkout(profileId);
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO workout_exercises (id, member_id, workout_id, sort, exercise_ref, name, records, superset,
+       note, rev, deleted_at, created_at, updated_at)
+     VALUES (?, ?, ?, 0, ?, 'Matrix squat', 'weight_reps', NULL, NULL, 1, NULL, ?, ?)`,
+  )
+    .bind(id, profileId, workoutId, `catalog:${MATRIX_CATALOG_ID}`, now(), now())
+    .run();
+  return id;
+}
+
+/** Inserts a done set into a new workout's exercise, at `rev` 1. */
+async function insertWorkoutSet(profileId: string): Promise<string> {
+  const exerciseId = await insertWorkoutExercise(profileId);
+  const { workoutId } = (await parentOf("workout_exercises", exerciseId)) as { workoutId: string };
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO workout_sets (id, member_id, workout_id, workout_exercise_id, exercise_ref, local_date, sort,
+       kind, weight_kg, reps, duration_s, distance_m, effort, done_at, rev, deleted_at, import_job_id,
+       created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, 'work', 100, 5, NULL, NULL, NULL, ?, 1, NULL, NULL, ?, ?)`,
+  )
+    .bind(
+      id,
+      profileId,
+      workoutId,
+      exerciseId,
+      `catalog:${MATRIX_CATALOG_ID}`,
+      FIXTURE_DATE,
+      `${FIXTURE_DATE}T17:10:00.000Z`,
+      now(),
+      now(),
+    )
+    .run();
+  return id;
+}
+
+/** A seeded row's workout, and a set's exercise, as stored. */
+async function parentOf(
+  table: "workout_exercises" | "workout_sets",
+  id: string,
+): Promise<{ workoutId: string; workoutExerciseId?: string } | null> {
+  const row = await env.DB.prepare(
+    table === "workout_sets"
+      ? "SELECT workout_id AS workoutId, workout_exercise_id AS workoutExerciseId FROM workout_sets WHERE id = ?"
+      : "SELECT workout_id AS workoutId FROM workout_exercises WHERE id = ?",
+  )
+    .bind(id)
+    .first<{ workoutId: string; workoutExerciseId?: string }>();
+  return row ?? null;
+}
+
+/** Sends a workout's one write and expects it taken. */
+async function sendWorkout(scope: Scope, body: Parameters<typeof putWorkout>[1]): Promise<void> {
+  expect(await putWorkout(scope, body, new Date())).toHaveProperty("workout");
 }
 
 /** Each weight seeded on a day of its own: a member has one weight a day. */
@@ -1350,5 +1484,61 @@ export const CASES = {
       expect(result).toHaveProperty("updated");
     },
     remove: (scope, id) => deleteTrainingPlan(scope, id),
+  },
+  // T3.7: a workout's three tables, synced by `rev` (Phase 3 plan §7.3).
+  // A row is changed by sending it again with a higher `rev`, never by a
+  // version; "deleting" in the app is a change too. `remove` here is the
+  // matrix's own: no route removes a row outright.
+  workouts: {
+    seed: (profileId) => insertWorkout(profileId),
+    list: (scope) => listWorkoutRows(scope),
+    get: (scope, id) => getWorkoutRow(scope, id),
+    create: (scope: Scope, id: string) =>
+      sendWorkout(scope, { workout: workoutRow(id), exercises: [], sets: [] }),
+    replace: (scope: Scope, id: string) =>
+      sendWorkout(scope, { workout: workoutRow(id, 2), exercises: [], sets: [] }),
+    remove: (scope, id) => removeWorkout(scope, id),
+  },
+  workout_exercises: {
+    seed: (profileId) => insertWorkoutExercise(profileId),
+    list: (scope) => listWorkoutExerciseRows(scope),
+    get: (scope, id) => getWorkoutExerciseRow(scope, id),
+    create: (scope: Scope, id: string) =>
+      sendWorkout(scope, {
+        workout: workoutRow(newId()),
+        exercises: [workoutExerciseRow(id)],
+        sets: [],
+      }),
+    async replace(scope: Scope, id: string) {
+      const parent = await parentOf("workout_exercises", id);
+      await sendWorkout(scope, {
+        workout: workoutRow(parent?.workoutId ?? newId()),
+        exercises: [workoutExerciseRow(id, 2)],
+        sets: [],
+      });
+    },
+    remove: (scope, id) => removeWorkoutExercise(scope, id),
+  },
+  workout_sets: {
+    seed: (profileId) => insertWorkoutSet(profileId),
+    list: (scope) => listWorkoutSetRows(scope),
+    get: (scope, id) => getWorkoutSetRow(scope, id),
+    async create(scope: Scope, id: string) {
+      const exercise = newId();
+      await sendWorkout(scope, {
+        workout: workoutRow(newId()),
+        exercises: [workoutExerciseRow(exercise)],
+        sets: [workoutSetRow(id, exercise)],
+      });
+    },
+    async replace(scope: Scope, id: string) {
+      const parent = await parentOf("workout_sets", id);
+      await sendWorkout(scope, {
+        workout: workoutRow(parent?.workoutId ?? newId()),
+        exercises: [],
+        sets: [workoutSetRow(id, parent?.workoutExerciseId ?? newId(), 2)],
+      });
+    },
+    remove: (scope, id) => removeWorkoutSet(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | CatalogCase | typeof SYSTEM | typeof INDEX>;

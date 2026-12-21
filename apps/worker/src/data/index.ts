@@ -25,6 +25,7 @@ export {
   ContentMismatch,
   Forbidden,
   IdempotencyKeyReused,
+  IdTaken,
   NotFound,
   RowMoved,
 } from "./core/errors";
@@ -377,3 +378,22 @@ export {
   updateWaterContainer,
   updateWaterEntry,
 } from "./repos/water";
+export {
+  exerciseHistory,
+  exerciseRecords,
+  getWorkout,
+  getWorkoutExerciseRow,
+  getWorkoutRow,
+  getWorkoutSetRow,
+  lastSets,
+  listWorkoutExerciseRows,
+  listWorkoutRows,
+  listWorkoutSetRows,
+  listWorkouts,
+  type PutWorkoutRefusal,
+  type PutWorkoutResult,
+  putWorkout,
+  removeWorkout,
+  removeWorkoutExercise,
+  removeWorkoutSet,
+} from "./repos/workouts";

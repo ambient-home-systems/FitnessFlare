@@ -201,6 +201,13 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/training-plans/:id", "training_plans", "read"),
   route("PUT", "/training-plans/:id", "training_plans", "write"),
   route("DELETE", "/training-plans/:id", "training_plans", "write"),
+  // T3.7: workouts, and an exercise's history and records.
+  route("GET", "/workouts", "workouts", "read"),
+  route("GET", "/workouts/:id", "workouts", "read"),
+  route("PUT", "/workouts/:id", "workouts", "write"),
+  route("GET", "/exercise-history", "workout_sets", "read"),
+  route("GET", "/exercise-history/:ref", "workout_sets", "read"),
+  route("GET", "/exercise-history/:ref/records", "workout_sets", "read"),
   // T3.5: the exercise catalog, read by every member and written by no route;
   // the import, for the owner and admins, a job of their own.
   route("GET", "/catalog/exercises", "catalog_exercises", "read"),
