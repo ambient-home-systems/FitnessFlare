@@ -1008,3 +1008,80 @@ export const trainingPlans = sqliteTable(
   },
   (table) => [index("training_plans_member_starts_idx").on(table.memberId, table.startsOn)],
 );
+
+/**
+ * The exercise catalog (T3.5, Phase 3 plan §4.1 and §5): exercises brought
+ * in from Free Exercise DB and wger by the catalog import, read by every
+ * member and written by nothing but the import (the `catalog` policy kind).
+ * Nothing in a row is any member's. A row is matched again by its source
+ * and the source's ID; one the source no longer has is `retired`, never
+ * deleted, since routines and workouts name it. `seen_at` is when an import
+ * last found it at its source. Lists are JSON: the muscles as the shared
+ * package's keys, the instructions as their steps, unchanged from the
+ * source. `license` and `author` are those of the words shown.
+ */
+export const catalogExercises = sqliteTable(
+  "catalog_exercises",
+  {
+    id: text("id").primaryKey(),
+    source: text("source").notNull(),
+    sourceId: text("source_id").notNull(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    equipment: text("equipment").notNull(),
+    level: text("level"),
+    records: text("records").notNull(),
+    primaryMuscles: text("primary_muscles").notNull().default("[]"),
+    secondaryMuscles: text("secondary_muscles").notNull().default("[]"),
+    instructions: text("instructions").notNull().default("[]"),
+    license: text("license").notNull(),
+    author: text("author"),
+    sourceUrl: text("source_url"),
+    retired: integer("retired", { mode: "boolean" }).notNull().default(false),
+    seenAt: text("seen_at").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("catalog_exercises_source_unique").on(table.source, table.sourceId),
+    index("catalog_exercises_name_idx").on(table.name),
+  ],
+);
+
+/**
+ * A picture of a catalog exercise (T3.5), with its own license and author,
+ * kept as one R2 object under `catalog_exercise_images/<id>`. The import
+ * writes the row when it reads the exercise, and stores the picture in a
+ * later stage: until then `sha256`, `bytes` and `content_type` are null and
+ * nothing serves it. A picture is matched again by its source and the
+ * source's ID; one the source no longer has is removed with its object, as
+ * nothing else names a picture. `source_url` is the picture's own address.
+ */
+export const catalogExerciseImages = sqliteTable(
+  "catalog_exercise_images",
+  {
+    id: text("id").primaryKey(),
+    exerciseId: text("exercise_id")
+      .notNull()
+      .references(() => catalogExercises.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    sourceId: text("source_id").notNull(),
+    sort: integer("sort").notNull().default(0),
+    contentType: text("content_type"),
+    bytes: integer("bytes"),
+    sha256: text("sha256"),
+    width: integer("width"),
+    height: integer("height"),
+    license: text("license").notNull(),
+    author: text("author"),
+    sourceUrl: text("source_url").notNull(),
+    seenAt: text("seen_at").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("catalog_exercise_images_source_unique").on(table.source, table.sourceId),
+    index("catalog_exercise_images_exercise_idx").on(table.exerciseId, table.sort),
+  ],
+);

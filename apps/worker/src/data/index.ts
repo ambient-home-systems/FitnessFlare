@@ -12,6 +12,14 @@
 
 export { authAdapter } from "./core/auth-adapter";
 export { type AppBindings, appBindings } from "./core/bindings";
+export {
+  type CatalogExerciseInput,
+  type CatalogImageInput,
+  type CatalogWriter,
+  openCatalogWriter,
+  type SavedExercises,
+  type StoredPicture,
+} from "./core/catalog";
 export type { Database } from "./core/database";
 export {
   ContentMismatch,
@@ -51,7 +59,7 @@ export {
   unenrolledUserId,
   updateMember,
 } from "./core/members";
-export type { PolicyTable, ProfileTable } from "./core/policy";
+export type { CatalogTable, PolicyTable, ProfileTable } from "./core/policy";
 export {
   type CredentialLimit,
   type ObjectWriter,
@@ -82,6 +90,13 @@ export {
   TEMPORARY_ASSET_KINDS,
   TEMPORARY_ASSET_MS,
 } from "./repos/assets";
+export {
+  catalogSources,
+  getCatalogExercise,
+  getCatalogImage,
+  getCatalogImageContent,
+  listCatalogExercises,
+} from "./repos/catalog";
 export type { CheckInRefusal } from "./repos/checkin";
 export {
   adaptiveInputsOn,

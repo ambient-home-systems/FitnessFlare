@@ -1,4 +1,4 @@
-import type { ProfileTable } from "../../src/data";
+import type { CatalogTable, ProfileTable } from "../../src/data";
 
 // Every route the app registers, and who may call it (implementation plan
 // §4.7). routes.test.ts fails if the app has a route this table lacks, or the
@@ -9,7 +9,10 @@ import type { ProfileTable } from "../../src/data";
 // - `admin`: the owner and admins; 403 to any other member.
 // - `profile`: under /profiles/:profileId/, with the table and access its
 //   `profileRoute()` guard declares. The matrix works out every actor's
-//   answer from the table's policy entry.
+//   answer from the table's policy entry. A catalog table (T3.5) is only
+//   read. `admin: true` adds `adminOnly` after the guard: in the member's own
+//   profile, and only for the owner of the install and admins (the catalog
+//   import, T3.5); the matrix's profile owner is a plain member, so is refused.
 //
 // A route outside /profiles/ that takes an ID from its path says `why`: an
 // ID there names something other than the caller's own data, so a reviewer
@@ -17,7 +20,12 @@ import type { ProfileTable } from "../../src/data";
 
 export type RouteRow = { readonly method: string; readonly path: string } & (
   | { readonly kind: "public" | "signedIn" | "admin"; readonly why?: string }
-  | { readonly kind: "profile"; readonly table: ProfileTable; readonly access: "read" | "write" }
+  | {
+      readonly kind: "profile";
+      readonly table: ProfileTable | CatalogTable;
+      readonly access: "read" | "write";
+      readonly admin?: true;
+    }
 );
 
 const water = "/api/v1/profiles/:profileId/water-entries";
@@ -28,9 +36,17 @@ const p = "/api/v1/profiles/:profileId";
 const route = (
   method: string,
   path: string,
-  table: ProfileTable,
+  table: ProfileTable | CatalogTable,
   access: "read" | "write",
 ): RouteRow => ({ method, path: `${p}${path}`, kind: "profile", table, access });
+
+/** A profile route for the owner of the install and admins alone, in their own profile. */
+const adminRoute = (
+  method: string,
+  path: string,
+  table: ProfileTable,
+  access: "read" | "write",
+): RouteRow => ({ method, path: `${p}${path}`, kind: "profile", table, access, admin: true });
 
 export const ROUTES: readonly RouteRow[] = [
   { method: "GET", path: "/api/v1/health", kind: "public" },
@@ -185,6 +201,16 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/training-plans/:id", "training_plans", "read"),
   route("PUT", "/training-plans/:id", "training_plans", "write"),
   route("DELETE", "/training-plans/:id", "training_plans", "write"),
+  // T3.5: the exercise catalog, read by every member and written by no route;
+  // the import, for the owner and admins, a job of their own.
+  route("GET", "/catalog/exercises", "catalog_exercises", "read"),
+  route("GET", "/catalog/exercises/:id", "catalog_exercises", "read"),
+  route("GET", "/catalog/images/:imageId", "catalog_exercises", "read"),
+  route("GET", "/catalog/sources", "catalog_exercises", "read"),
+  adminRoute("GET", "/catalog/imports", "jobs", "read"),
+  adminRoute("POST", "/catalog/imports", "jobs", "write"),
+  adminRoute("GET", "/catalog/imports/:id", "jobs", "read"),
+  adminRoute("POST", "/catalog/imports/:id/retry", "jobs", "write"),
   route("GET", "/meals", "meals", "read"),
   route("POST", "/meals", "meals", "write"),
   route("GET", "/meals/recent", "diary_entries", "read"),

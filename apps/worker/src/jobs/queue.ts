@@ -16,15 +16,22 @@ export function runnerTools(env: AppBindings): RunnerTools {
 
 /**
  * Sends a job's first message, for a route that has just made it with
- * `createJob()`. The member is the scope's own, so a message always names
- * the member whose profile made the job.
+ * `createJob()` or set it going again with `resumeJob()`. The member is the
+ * scope's own, so a message always names the member whose profile made the
+ * job.
  */
-export async function queueJob(env: AppBindings, scope: Scope, job: Job): Promise<void> {
+export async function queueJob(
+  env: AppBindings,
+  scope: Scope,
+  job: Job,
+  /** Where the stage carries on from: the cursor its job was resumed with (T3.5's "Try again"). */
+  cursor: string | null = null,
+): Promise<void> {
   const message: JobMessage = {
     jobId: job.id,
     memberId: scope.profileId,
     stage: job.stage,
-    cursor: null,
+    cursor,
   };
   await env.JOBS.send(message);
 }

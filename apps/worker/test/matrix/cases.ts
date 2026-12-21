@@ -8,6 +8,7 @@ import {
   WEEKDAYS,
   type WeekDays,
 } from "@fitnessflare/schema";
+import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import {
   archiveExercise,
@@ -151,6 +152,7 @@ import {
   updateWeightEntry,
 } from "../../src/data";
 import type { PolicyTable } from "../../src/data/core/policy";
+import { catalogExerciseImages, catalogExercises } from "../../src/data/core/schema";
 import { SMALL_JPEG } from "../photos/images";
 import { FIXTURE_DATE } from "./cast";
 
@@ -191,6 +193,61 @@ export const SYSTEM = "system" as const;
 
 /** A full-text index (§6.3): no helper reads it as a table; it is read through `search()`. */
 export const INDEX = "index" as const;
+
+/**
+ * A catalog table (T3.5, Phase 3 plan §4.1): nobody's rows, read by every
+ * member through their own scope's `catalog()`, written by no scope. The
+ * case seeds a row straight into the database, as the import would, and
+ * reads it back through a scope.
+ */
+export type CatalogCase = {
+  readonly catalog: true;
+  seed(): Promise<string>;
+  get(scope: Scope, id: string): Promise<{ id: string } | null>;
+};
+
+/** A catalog exercise, as the import would leave it: invented, from no source. */
+export async function insertCatalogExercise(name = "Matrix press"): Promise<string> {
+  const id = newId();
+  await env.DB.prepare(
+    `INSERT INTO catalog_exercises (id, source, source_id, name, category, equipment, level, records,
+       primary_muscles, secondary_muscles, instructions, license, author, source_url, retired, seen_at,
+       version, created_at, updated_at)
+     VALUES (?, 'free_exercise_db', ?, ?, 'strength', 'barbell', 'beginner', 'weight_reps',
+       '["chest"]', '[]', '["Press it."]', 'unlicense', NULL, NULL, 0, ?, 1, ?, ?)`,
+  )
+    .bind(id, `matrix-${id}`, name, now(), now(), now())
+    .run();
+  return id;
+}
+
+/** The smallest PNG there is, as a catalog picture's bytes. */
+export const TINY_PNG = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
+
+/** A stored catalog picture of a new catalog exercise, with its object. */
+export async function insertCatalogImage(): Promise<string> {
+  const exerciseId = await insertCatalogExercise();
+  const id = newId();
+  const digest = await crypto.subtle.digest("SHA-256", TINY_PNG);
+  const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  await env.DB.prepare(
+    `INSERT INTO catalog_exercise_images (id, exercise_id, source, source_id, sort, content_type, bytes,
+       sha256, width, height, license, author, source_url, seen_at, created_at, updated_at)
+     VALUES (?, ?, 'wger', ?, 0, 'image/png', ?, ?, NULL, NULL, 'cc-by-sa-4.0', NULL,
+       'https://wger.de/media/exercise-images/matrix.png', ?, ?, ?)`,
+  )
+    .bind(id, exerciseId, `matrix-${id}`, TINY_PNG.byteLength, sha256, now(), now(), now())
+    .run();
+  await env.BLOBS.put(`catalog_exercise_images/${id}`, TINY_PNG);
+  return id;
+}
 
 const now = () => new Date().toISOString();
 
@@ -1245,6 +1302,20 @@ export const CASES = {
     remove: (scope, id) => deleteRoutine(scope, id),
   },
 
+  catalog_exercises: {
+    catalog: true,
+    seed: () => insertCatalogExercise(),
+    get: async (scope, id) =>
+      (await scope.catalog(catalogExercises).where(eq(catalogExercises.id, id)))[0] ?? null,
+  },
+  catalog_exercise_images: {
+    catalog: true,
+    seed: () => insertCatalogImage(),
+    get: async (scope, id) =>
+      (await scope.catalog(catalogExerciseImages).where(eq(catalogExerciseImages.id, id)))[0] ??
+      null,
+  },
+
   training_plans: {
     async seed(profileId) {
       const id = newId();
@@ -1280,4 +1351,4 @@ export const CASES = {
     },
     remove: (scope, id) => deleteTrainingPlan(scope, id),
   },
-} as const satisfies Record<PolicyTable, TableCase | typeof SYSTEM | typeof INDEX>;
+} as const satisfies Record<PolicyTable, TableCase | CatalogCase | typeof SYSTEM | typeof INDEX>;

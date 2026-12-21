@@ -40,9 +40,12 @@ import type { CreateResult, UpdateResult } from "./water";
 //   are a JSON list on the row, as a meal's are; a plan's weeks name the
 //   member's routines by ID. Nothing another member does rewrites either.
 //
-// A catalog reference (`catalog:<id>`) is taken as it is sent until T3.5
-// brings the catalog's tables: the catalog is nobody's, so such a
-// reference tells nobody anything about anybody.
+// A catalog reference (`catalog:<id>`) is taken as it is sent: the catalog
+// is nobody's, so such a reference tells nobody anything about anybody.
+// T3.5 brought the catalog's tables and left this as it was: a reference
+// to an exercise the catalog never had draws as "no longer in the library",
+// as a retired one does, and checking would refuse references made before
+// the first import.
 
 type ExerciseRow = typeof exercises.$inferSelect;
 type SettingsRow = typeof exerciseSettings.$inferSelect;

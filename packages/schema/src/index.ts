@@ -2,6 +2,7 @@ export * from "./adaptive";
 export * from "./api";
 export * from "./assets";
 export * from "./bodyfat";
+export * from "./catalog";
 export * from "./checkInSettings";
 export * from "./checkin";
 export * from "./coach";

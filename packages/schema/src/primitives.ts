@@ -108,6 +108,8 @@ export const LIMITS = {
   /** Instruction steps on a catalog exercise, and one step's length in characters. */
   instructionSteps: 40,
   instructionLength: 2000,
+  /** One catalog picture, as fetched from its source (T3.5): larger is left out. */
+  catalogPictureBytes: 5_000_000,
   /** Muscles named on one exercise, primary and secondary each. */
   exerciseMuscles: 17,
   /** Routines a member keeps, archived ones included (Phase 3 plan §5). */
