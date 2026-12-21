@@ -21,3 +21,6 @@ worker-configuration.d.ts
 # What the end-to-end run leaves behind
 test-results/
 playwright-report/
+
+# What `pnpm sample-data` writes
+sample-data/
