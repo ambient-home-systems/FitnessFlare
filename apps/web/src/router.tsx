@@ -591,6 +591,18 @@ const mockWhatToShowRoute = createRoute({
   validateSearch: validateScene("whatToShow"),
   component: onDemand(() => import("./mock/MockCheckIn"), "MockWhatToShow"),
 });
+const mockTimersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/timers",
+  validateSearch: validateScene("timers"),
+  component: onDemand(() => import("./mock/MockTimers"), "MockTimers"),
+});
+const mockTrainingSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/settings",
+  validateSearch: validateScene("trainingSettings"),
+  component: onDemand(() => import("./mock/MockTimers"), "MockTrainingSettings"),
+});
 const mockCategoriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/settings/categories",
@@ -800,6 +812,8 @@ const routeTree = rootRoute.addChildren([
   mockAdaptiveRoute,
   mockWhatToShowRoute,
   mockCategoriesRoute,
+  mockTimersRoute,
+  mockTrainingSettingsRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,
