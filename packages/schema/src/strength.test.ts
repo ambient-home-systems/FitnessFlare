@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bestsMadeIn,
   bestsOf,
   isVolumeRecord,
   NO_BESTS,
@@ -221,6 +222,67 @@ describe("records", () => {
     expect(isVolumeRecord(961, bests)).toBe(true);
     expect(isVolumeRecord(960, bests)).toBe(false);
     expect(isVolumeRecord(500, NO_BESTS)).toBe(false);
+  });
+});
+
+describe("where each best was made (T3.7)", () => {
+  const done = (
+    workoutId: string,
+    localDate: string,
+    weightKg: number | null,
+    reps: number | null,
+    kind: "work" | "warmup" | "drop" = "work",
+  ) => ({
+    workoutId,
+    localDate,
+    kind,
+    weightKg,
+    reps,
+    durationS: null,
+    distanceM: null,
+    doneAt: `${localDate}T10:00:00.000Z`,
+  });
+
+  it("names the earliest set or workout that reached each, oldest first", () => {
+    // A: 100 × 5, 110 × 3. B: 105 × 5, 100 × 8, and a warm-up of 120 × 1 that counts for nothing.
+    // C: 110 × 3 again, which is no new record: A made it first.
+    const sets = [
+      done("A", "2026-11-01", 100, 5),
+      done("A", "2026-11-01", 110, 3),
+      done("B", "2026-11-03", 105, 5),
+      done("B", "2026-11-03", 100, 8),
+      done("B", "2026-11-03", 120, 1, "warmup"),
+      done("C", "2026-11-05", 110, 3),
+    ];
+    const bests = bestsOf(sets, "weight_reps", "epley");
+    const made = bestsMadeIn(sets, "weight_reps", "epley", bests);
+    expect(bests.heaviestKg).toBe(110);
+    expect(made.heaviestKg).toEqual({ workoutId: "A", localDate: "2026-11-01" });
+    // 100 × (1 + 8/30) = 126.67 beats 105 × 7/6 = 122.5 and 110 × 1.1 = 121.
+    expect(made.oneRepKg?.workoutId).toBe("B");
+    // 100: 8 in B; 105: 5 in B; 110: 3 in A.
+    expect(made.repsAtWeight.map((place) => place.workoutId)).toEqual(["B", "B", "A"]);
+    // A: 500 + 330 = 830. B: 525 + 800 = 1,325. C: 330.
+    expect(bests.workoutVolumeKg).toBe(1325);
+    expect(made.workoutVolumeKg?.workoutId).toBe("B");
+    expect(made.reps).toBeNull();
+  });
+
+  it("finds a workout's reps, and the least assistance", () => {
+    const reps = [done("A", "2026-11-01", null, 10), done("B", "2026-11-02", null, 12)];
+    const repBests = bestsOf(reps, "reps", "epley");
+    const repsMade = bestsMadeIn(reps, "reps", "epley", repBests);
+    expect([repsMade.reps?.workoutId, repsMade.workoutReps?.workoutId]).toEqual(["B", "B"]);
+    // Assisted: −30 then −20; the least assistance is −20, in B.
+    const assisted = [done("A", "2026-11-01", -30, 8), done("B", "2026-11-02", -20, 8)];
+    const assistedBests = bestsOf(assisted, "weighted_reps", "epley");
+    expect(assistedBests.leastAssistanceKg).toBe(-20);
+    expect(
+      bestsMadeIn(assisted, "weighted_reps", "epley", assistedBests).leastAssistanceKg,
+    ).toEqual({
+      workoutId: "B",
+      localDate: "2026-11-02",
+    });
   });
 });
 

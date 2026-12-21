@@ -49,6 +49,9 @@ const own = {
   routine: "",
   plan: "",
   catalogImport: "",
+  workout: "",
+  workoutExercise: "",
+  workoutSet: "",
 };
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
@@ -108,6 +111,52 @@ const planWeek = (monday: string | null) => ({
   friday: null,
   saturday: null,
   sunday: null,
+});
+
+/** The owner's workout (T3.7), its every row at `rev`. */
+const ownersWorkout = (rev: number) => ({
+  workout: {
+    id: own.workout,
+    rev,
+    deletedAt: null,
+    localDate: DATE,
+    startedAt: `${DATE}T17:00:00.000Z`,
+    endedAt: `${DATE}T18:00:00.000Z`,
+    name: "Owner's workout",
+    kind: "strength",
+    routineId: null,
+    result: null,
+    note: null,
+  },
+  exercises: [
+    {
+      id: own.workoutExercise,
+      rev,
+      deletedAt: null,
+      sort: 0,
+      exerciseRef: `own:${own.exercise}`,
+      name: "Owner's bench",
+      records: "weight_reps",
+      superset: null,
+      note: null,
+    },
+  ],
+  sets: [
+    {
+      id: own.workoutSet,
+      rev,
+      deletedAt: null,
+      workoutExerciseId: own.workoutExercise,
+      sort: 0,
+      kind: "work",
+      weightKg: 100,
+      reps: 5,
+      durationS: null,
+      distanceM: null,
+      effort: null,
+      doneAt: `${DATE}T17:10:00.000Z`,
+    },
+  ],
 });
 
 beforeAll(async () => {
@@ -343,6 +392,11 @@ beforeAll(async () => {
       endsOn: null,
     }),
   );
+  // T3.7: a workout of the owner's, of their private exercise, with one set.
+  own.workout = newId();
+  own.workoutExercise = newId();
+  own.workoutSet = newId();
+  await made(as("owner", "PUT", `/workouts/${own.workout}`, ownersWorkout(1)));
   // T3.5: a catalog import of the owner's, failed, so that "Try again"
   // would take it. The routes are the owner's and admins': the probes ask as
   // the install's admin, through the admin's own profile.
@@ -389,6 +443,11 @@ async function ownersRows(): Promise<string[]> {
     `/routines/${own.routine}`,
     `/training-plans/${own.plan}`,
     `/training-plans/on/${DATE}`,
+    `/workouts/${own.workout}`,
+    `/workouts?from=${DATE}&to=${DATE}`,
+    `/exercise-history/own:${own.exercise}`,
+    `/exercise-history/own:${own.exercise}/records`,
+    `/exercise-history?refs=own:${own.exercise}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -1003,6 +1062,27 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.plan,
     request: (id) => as("otherMember", "DELETE", `/training-plans/${id}`),
   },
+  // T3.7: workouts, and an exercise's history by another member's exercise.
+  {
+    name: "GET a workout",
+    ref: () => own.workout,
+    request: (id) => as("otherMember", "GET", `/workouts/${id}`),
+  },
+  {
+    name: "an exercise's history",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "GET", `/exercise-history/own:${id}`),
+  },
+  {
+    name: "an exercise's records",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "GET", `/exercise-history/own:${id}/records`),
+  },
+  {
+    name: "an exercise's last workouts",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "GET", `/exercise-history?refs=own:${id}`),
+  },
   // T3.5: the catalog. An own exercise's ID is no catalog exercise's or
   // picture's, and another member's catalog import is not the admin's.
   {
@@ -1060,6 +1140,33 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
     },
   );
 
+  // A workout's write makes a row of an ID nobody has, so the owner's IDs
+  // cannot answer as one: they answer as a create with a taken ID does
+  // everywhere, 409, and say nothing of the row (Phase 3 plan §7.3, T3.7).
+  it("refuses a workout's write naming the owner's workout, exercise or set, changing nothing", async () => {
+    const body = ownersWorkout(99);
+    const fresh = newId();
+    const attempts = [
+      body,
+      { ...body, workout: { ...body.workout, id: fresh }, sets: [] },
+      {
+        workout: { ...body.workout, id: fresh },
+        exercises: [{ ...(body.exercises[0] as object), id: newId() }],
+        sets: [],
+      },
+    ];
+    // The third names the owner's set under a new exercise of the caller's.
+    const third = attempts[2] as { exercises: { id: string }[]; sets: unknown[] };
+    third.sets = [{ ...(body.sets[0] as object), workoutExerciseId: third.exercises[0]?.id }];
+    for (const attempt of attempts) {
+      const answer = await as("otherMember", "PUT", `/workouts/${attempt.workout.id}`, attempt);
+      expect(answer.status).toBe(409);
+      expect(await answer.text()).not.toContain("Owner's");
+    }
+    const mine = await as("otherMember", "GET", `/workouts/${fresh}`);
+    expect(mine.status).toBe(404);
+  });
+
   it("leaves the owner's rows as they were", async () => {
     expect(await ownersRows()).toEqual(before);
   });
@@ -1111,6 +1218,8 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/routines",
       "/training-plans",
       `/training-plans/on/${DATE}`,
+      `/workouts?from=${DATE}&to=${DATE}`,
+      // An exercise's history echoes the reference asked: its probes are above.
       "/catalog/exercises",
       "/catalog/sources",
       // T2.23: Trends and its downloads read sums, which hold no ID to look for.

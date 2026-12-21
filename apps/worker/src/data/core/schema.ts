@@ -1085,3 +1085,118 @@ export const catalogExerciseImages = sqliteTable(
     index("catalog_exercise_images_exercise_idx").on(table.exerciseId, table.sort),
   ],
 );
+
+/**
+ * A workout (T3.7, Phase 3 plan §5 and §7.3): the member's own. Written only
+ * through `PUT /workouts/:id` with `upsertNewer()`: a row is replaced only by
+ * one with a higher `rev`, and deleting is a change, `deleted_at` set, so a
+ * write arriving late cannot bring a deleted row back. `sets_done` and
+ * `volume_kg` are worked out from the sets in the batch that writes them;
+ * `duration_s` from the row's own start and end. `result` is a timed
+ * workout's JSON `TimedResult`, or null.
+ */
+export const workouts = sqliteTable(
+  "workouts",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    startedAt: text("started_at").notNull(),
+    endedAt: text("ended_at"),
+    name: text("name").notNull(),
+    kind: text("kind").notNull(),
+    routineId: text("routine_id"),
+    result: text("result"),
+    note: text("note"),
+    setsDone: integer("sets_done").notNull().default(0),
+    volumeKg: real("volume_kg").notNull().default(0),
+    durationS: real("duration_s"),
+    rev: integer("rev").notNull(),
+    deletedAt: text("deleted_at"),
+    importJobId: text("import_job_id"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("workouts_member_date_idx").on(table.memberId, table.localDate),
+    index("workouts_member_import_idx").on(table.memberId, table.importJobId),
+  ],
+);
+
+/**
+ * An exercise in a workout (T3.7): its reference, and copies of its name and
+ * of what its sets record, taken when it was added. Synced as a workout is,
+ * by `rev`.
+ */
+export const workoutExercises = sqliteTable(
+  "workout_exercises",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    workoutId: text("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull(),
+    exerciseRef: text("exercise_ref").notNull(),
+    name: text("name").notNull(),
+    records: text("records").notNull(),
+    superset: text("superset"),
+    note: text("note"),
+    rev: integer("rev").notNull(),
+    deletedAt: text("deleted_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("workout_exercises_member_workout_idx").on(table.memberId, table.workoutId)],
+);
+
+/**
+ * A set in a workout (T3.7). `exercise_ref` and `local_date` are copies of
+ * its exercise's reference and its workout's day, kept by the batch that
+ * writes either, so an exercise's history and records start from one index.
+ * Weights are kilograms (added, or below 0 taken off, for a bodyweight
+ * exercise), distances metres, times seconds. Planned until `done_at`.
+ */
+export const workoutSets = sqliteTable(
+  "workout_sets",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    workoutId: text("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+    workoutExerciseId: text("workout_exercise_id")
+      .notNull()
+      .references(() => workoutExercises.id, { onDelete: "cascade" }),
+    exerciseRef: text("exercise_ref").notNull(),
+    localDate: text("local_date").notNull(),
+    sort: integer("sort").notNull(),
+    kind: text("kind").notNull(),
+    weightKg: real("weight_kg"),
+    reps: integer("reps"),
+    durationS: real("duration_s"),
+    distanceM: real("distance_m"),
+    effort: integer("effort"),
+    doneAt: text("done_at"),
+    rev: integer("rev").notNull(),
+    deletedAt: text("deleted_at"),
+    importJobId: text("import_job_id"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("workout_sets_member_ref_date_idx").on(
+      table.memberId,
+      table.exerciseRef,
+      table.localDate,
+    ),
+    index("workout_sets_member_workout_idx").on(table.memberId, table.workoutId),
+    index("workout_sets_member_import_idx").on(table.memberId, table.importJobId),
+  ],
+);

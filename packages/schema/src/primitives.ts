@@ -122,6 +122,18 @@ export const LIMITS = {
   /** Exercises and sets in one workout, deleted rows included (Phase 3 plan §5). */
   workoutExercises: 40,
   workoutSets: 400,
+  /** Days in one list of workouts, both ends included: a month at a time (feature spec §48; T3.7). */
+  workoutRangeDays: 31,
+  /** Workouts in one page of an exercise's history (feature spec §41.2; T3.7). */
+  historyWorkouts: 30,
+  /** Exercises asked for at once for their last workouts and bests: a workout's (T3.7). */
+  lastSetsExercises: 40,
+  /**
+   * Workouts read back for "last time" and the suggestions (T3.7): three
+   * rounds of `progression.ts`'s count of short workouts. A run longer than
+   * this is counted as this long.
+   */
+  lastWorkouts: 9,
   /** Workouts waiting on a phone to be sent (Phase 3 plan §5). */
   waitingWorkouts: 20,
   /** A weight lifted, in kilograms: 0 to this (feature spec §38.7). */
