@@ -15,7 +15,7 @@ import { POLICY } from "../../src/data/core/policy";
 import { noStore } from "../../src/http";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { setProviderDeps } from "../../src/routes/providers";
-import { CASES, type TableCase } from "./cases";
+import { CASES, type CatalogCase, insertCatalogImage, type TableCase } from "./cases";
 import { ACTORS, type ActorName, type Cast, expected, FIXTURE_DATE, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
 
@@ -174,10 +174,13 @@ async function seededExportId(profileId: string): Promise<string> {
 async function fill(row: RouteRow, profileId: string): Promise<string> {
   let id = newId();
   if (row.kind === "profile" && row.path.includes(":id")) {
-    // A profile table's case, never SYSTEM: `ProfileTable` names no system table.
-    const tableCase: TableCase = CASES[row.table];
-    id = await tableCase.seed(profileId, profileId);
+    // A profile or catalog table's case, never SYSTEM: neither type names a system table.
+    const tableCase: TableCase | CatalogCase = CASES[row.table];
+    id =
+      "catalog" in tableCase ? await tableCase.seed() : await tableCase.seed(profileId, profileId);
   }
+  // A catalog picture, stored, with its object (T3.5).
+  const imageId = row.path.includes(":imageId") ? await insertCatalogImage() : "";
   // A favourite names a food the owner can see: one of their own.
   const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
   // A starred meal likewise names one of the owner's own meals.
@@ -196,6 +199,7 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
     .replace(":mealTypeId", mealTypeId)
     .replace(":presetId", presetId)
     .replace(":exportId", exportId)
+    .replace(":imageId", imageId)
     .replace(":date", FIXTURE_DATE)
     .replace(":code", "5012345678900")
     .replace("/auth/*", "/auth/get-session");
@@ -294,6 +298,9 @@ describe.each(ROUTES)("$method $path", (row) => {
     const should = expected(actor, POLICY[row.table]);
     if (!should.opens) {
       expect(status).toBe(404);
+    } else if (row.admin) {
+      // The profile's owner is a plain member: the route refuses them after the guard (T3.5).
+      expect(status).toBe(403);
     } else if (row.access === "read" ? should.read : should.write) {
       expect(REFUSALS).not.toContain(status);
     } else {

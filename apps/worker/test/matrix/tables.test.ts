@@ -8,8 +8,10 @@ import {
   appBindings,
   Forbidden,
   NotFound,
+  openCatalogWriter,
   openProfile,
   type Scope,
+  systemScope,
 } from "../../src/data";
 import {
   isIndexPolicy,
@@ -20,7 +22,7 @@ import {
   type TablePolicy,
 } from "../../src/data/core/policy";
 import * as schema from "../../src/data/core/schema";
-import { CASES, INDEX, SYSTEM, type TableCase } from "./cases";
+import { CASES, type CatalogCase, INDEX, SYSTEM, type TableCase } from "./cases";
 import { type Cast, expected, MEMBER_ACTORS, type MemberActorName, seedCast } from "./cast";
 
 // The permission matrix, per table (implementation plan §4.7): every actor in
@@ -110,8 +112,14 @@ describe("every table", () => {
   });
 });
 
+const isCatalogCase = (value: unknown): value is CatalogCase =>
+  typeof value === "object" && value !== null && "catalog" in value;
+
 const profileTables = (Object.keys(CASES) as PolicyTable[]).filter(
-  (name) => CASES[name] !== SYSTEM && CASES[name] !== INDEX,
+  (name) => CASES[name] !== SYSTEM && CASES[name] !== INDEX && !isCatalogCase(CASES[name]),
+);
+const catalogTables = (Object.keys(CASES) as PolicyTable[]).filter((name) =>
+  isCatalogCase(CASES[name]),
 );
 const indexTables = (Object.keys(CASES) as PolicyTable[]).filter((name) => CASES[name] === INDEX);
 const systemTables = (Object.keys(CASES) as PolicyTable[]).filter((name) => CASES[name] === SYSTEM);
@@ -311,6 +319,71 @@ describe.each(systemTables)("%s, a system table", (table) => {
       expect(() => scope.remove(drizzleTable, newId())).toThrow(Forbidden);
       expect(() => scope.query([drizzleTable], () => null)).toThrow(Forbidden);
     }
+  });
+});
+
+// The catalog (T3.5, Phase 3 plan §4.1, decision 2): nobody's rows. Every
+// member reads them through their own scope, a read-only credential too;
+// no scope writes them, the owner's and admins' included; only the catalog
+// writer does, and it is made for the owner and admins alone.
+describe.each(catalogTables)("%s, a catalog table", (table) => {
+  const drizzleTable = DRIZZLE_TABLES.get(table) as SQLiteTable;
+  const tableCase = CASES[table] as unknown as CatalogCase;
+  let cast: Cast;
+  let seeded: string;
+
+  beforeAll(async () => {
+    cast = await seedCast(table);
+    seeded = await tableCase.seed();
+  });
+
+  it.each(MEMBER_ACTORS)("is read by %s, in their own profile", async (name) => {
+    const scope = await openProfile(database, cast[name].actor, "me");
+    expect(scope.canRead(table)).toBe(true);
+    expect((await tableCase.get(scope, seeded))?.id).toBe(seeded);
+  });
+
+  it.each(MEMBER_ACTORS)("is written by no scope: %s's own included", async (name) => {
+    const scope = await openProfile(database, cast[name].actor, "me");
+    const before = await stored(table, seeded);
+    expect(scope.canWrite(table)).toBe(false);
+    expect(() => scope.rows(drizzleTable)).toThrow(Forbidden);
+    expect(() => scope.insert(drizzleTable, { id: newId() } as never)).toThrow(Forbidden);
+    expect(() => scope.update(drizzleTable, seeded, 1, {} as never)).toThrow(Forbidden);
+    expect(() => scope.updateOrFail(drizzleTable, seeded, 1, {} as never)).toThrow(Forbidden);
+    expect(() => scope.remove(drizzleTable, seeded)).toThrow(Forbidden);
+    expect(() => scope.removeMany(drizzleTable, [seeded])).toThrow(Forbidden);
+    expect(() => scope.mustWrite(drizzleTable)).toThrow(Forbidden);
+    expect(() => scope.query([drizzleTable], () => null)).toThrow(Forbidden);
+    await expect(
+      scope.putObject(drizzleTable, seeded, new Blob(["x"]).stream(), { bytes: 1, sha256: "0" }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    await expect(scope.removeObject(drizzleTable, seeded)).rejects.toBeInstanceOf(Forbidden);
+    expect(await stored(table, seeded)).toEqual(before);
+  });
+
+  it("is not reached through catalog() from any profile table", async () => {
+    const scope = await openProfile(database, cast.owner.actor, "me");
+    for (const other of [schema.exercises, schema.foods, schema.jobs, schema.members]) {
+      expect(() => scope.catalog(other)).toThrow(Forbidden);
+      expect(() => scope.catalogFields({ id: other.id }, other)).toThrow(Forbidden);
+    }
+  });
+});
+
+describe("the catalog writer", () => {
+  let cast: Cast;
+
+  beforeAll(async () => {
+    cast = await seedCast("catalog_writer");
+  });
+
+  it("is made for the owner of the install and admins alone", () => {
+    const scope = () => systemScope(database, "The matrix: the catalog writer");
+    expect(() => openCatalogWriter(scope(), cast.owner.actor.member)).toThrow(Forbidden);
+    expect(() => openCatalogWriter(scope(), cast.otherMember.actor.member)).toThrow(Forbidden);
+    expect(() => openCatalogWriter(scope(), cast.admin.actor.member)).not.toThrow();
+    expect(() => openCatalogWriter(scope(), cast.installOwner.actor.member)).not.toThrow();
   });
 });
 

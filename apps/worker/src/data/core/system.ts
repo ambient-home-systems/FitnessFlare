@@ -94,6 +94,11 @@ export function systemOrm(scope: SystemScope | AdminScope, access: "read" | "wri
   return adminOrmOf(scope);
 }
 
+/** The bucket behind a system scope, for data/core only (the catalog writer, T3.5). */
+export function systemBucket(scope: SystemScope): R2Bucket {
+  return systemBucketOf(scope);
+}
+
 /** How long an idempotency key's answer is kept: a day, as `Scope.recall()` reads it (§3.1). */
 const IDEMPOTENCY_KEY_MS = 24 * 60 * 60 * 1000;
 

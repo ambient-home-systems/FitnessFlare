@@ -8,12 +8,14 @@ import {
 import { z } from "zod";
 import {
   activeMember,
+  type CatalogWriter,
   claimJob,
   type Database,
   endStage,
   failJob,
   type JobChange,
   loadJobRun,
+  openCatalogWriter,
   openProfile,
   RowMoved,
   type Scope,
@@ -88,7 +90,7 @@ export async function asJobMember<R>(
   database: Database,
   memberId: string,
   jobId: string | null,
-  work: (scope: Scope) => Promise<R>,
+  work: (scope: Scope, member: Member) => Promise<R>,
 ): Promise<{ answer: R } | null> {
   const member = await activeMember(
     systemScope(database, "A job: whether its member is still active"),
@@ -96,11 +98,23 @@ export async function asJobMember<R>(
   );
   if (member === null) return null;
   const scope = await openProfile(database, jobActor(member, jobId), member.id);
-  return { answer: await work(scope) };
+  return { answer: await work(scope, member) };
 }
 
 /** What a handler may use besides its job and scope: nothing it could not be handed in a test. */
-export type JobTools = { readonly fetch: typeof fetch };
+export type JobTools = {
+  readonly fetch: typeof fetch;
+  /**
+   * The catalog writer (T3.5, Phase 3 plan §4.4), for a `catalog_import`
+   * job alone, and only while its member is the owner or an admin; null for
+   * every other job. It writes the exercise catalog and nothing else; the
+   * system scope behind it stays here.
+   */
+  readonly catalog: CatalogWriter | null;
+};
+
+/** The kinds of job that write the catalog: only these are handed its writer. */
+const CATALOG_KINDS: readonly JobKind[] = ["catalog_import"];
 
 /** What a handler is given for one stage. */
 export type StageContext = {
@@ -172,7 +186,7 @@ export type JobHandler = (job: Job, context: StageContext) => Promise<StageAnswe
 export type JobHandlers = Partial<Record<JobKind, JobHandler>>;
 
 /** What the runner needs from the Worker. */
-export type RunnerTools = JobTools & {
+export type RunnerTools = Omit<JobTools, "catalog"> & {
   readonly database: Database;
   /** Puts a message on the jobs queue. */
   readonly send: (message: JobMessage) => Promise<unknown>;
@@ -216,8 +230,8 @@ export async function runJob(
   tools: RunnerTools,
 ): Promise<RunOutcome> {
   const message = JobMessage.parse(body);
-  const ran = await asJobMember(tools.database, message.memberId, message.jobId, (scope) =>
-    runStage(scope, message, handlers, tools),
+  const ran = await asJobMember(tools.database, message.memberId, message.jobId, (scope, member) =>
+    runStage(scope, member, message, handlers, tools),
   );
   // A member who is no longer active has nothing run for them.
   return ran === null ? ACK : ran.answer;
@@ -225,6 +239,7 @@ export async function runJob(
 
 async function runStage(
   scope: Scope,
+  member: Member,
   message: z.output<typeof JobMessage>,
   handlers: JobHandlers,
   tools: RunnerTools,
@@ -246,6 +261,25 @@ async function runStage(
     return ACK;
   }
 
+  // The first job that writes something not its member's (T3.5): the
+  // catalog. Its member was read again for this message, so one who is no
+  // longer the owner or an admin has the import stopped here, and is never
+  // handed the writer.
+  let catalog: CatalogWriter | null = null;
+  if (CATALOG_KINDS.includes(job.kind)) {
+    if (member.role !== "owner" && member.role !== "admin") {
+      await failJob(scope, job.id, {
+        code: "not_admin",
+        message: "Only the owner and admins bring in the exercise library.",
+      });
+      return ACK;
+    }
+    catalog = openCatalogWriter(
+      systemScope(tools.database, "The catalog import: the exercise library, nobody's data"),
+      member,
+    );
+  }
+
   let answer: StageAnswer;
   try {
     answer = await handler(job, {
@@ -254,7 +288,7 @@ async function runStage(
       data: run.work.data,
       cursor: run.work.cursor,
       lastAttempt: job.attempts >= LAST_ATTEMPT,
-      tools: { fetch: tools.fetch },
+      tools: { fetch: tools.fetch, catalog },
     });
   } catch (error) {
     if (error instanceof PermanentJobError) {

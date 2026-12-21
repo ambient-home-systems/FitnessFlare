@@ -1,42 +1,44 @@
-account                 system
-assets                  private  owner member_id
-calculation_settings    private  owner member_id
-custom_nutrients        private  owner member_id
-diary_entries           private  owner member_id
-exercise_settings       private  owner member_id
-exercises               household  owner member_id  household when visibility = 'household', else its owner alone
-fasts                   private  owner member_id
-favorites               private  owner member_id
-foods                   household  owner owner_member_id  household when visibility = 'household', else its owner alone
-foods_fts               index  of foods, read as foods is
-goal_presets            private  owner member_id
-goal_sets               private  owner member_id
-idempotency_keys        system
-install_settings        system
-invitations             system
-jobs                    private  owner member_id
-meal_favorites          private  owner member_id
-meal_types              private  owner member_id
-meals                   household  owner owner_member_id  household when visibility = 'household', else its owner alone
-measurement_categories  private  owner member_id
-measurements            private  owner member_id
-member_settings         private  owner member_id
-members                 system
-mindful_sessions        private  owner member_id
-mood_entries            private  owner member_id
-passkey                 system
-password_resets         system
-profiles                private  owner member_id
-progress_photos         private  owner member_id
-rate_limit              system
-routines                private  owner member_id
-session                 system
-sleep_sessions          private  owner member_id
-training_plans          private  owner member_id
-two_factor              system
-user                    system
-verification            system
-water_containers        private  owner member_id
-water_entries           private  owner member_id
-weekly_goal_plans       private  owner member_id
-weight_entries          private  owner member_id
+account                  system
+assets                   private  owner member_id
+calculation_settings     private  owner member_id
+catalog_exercise_images  catalog  read by every member, written only by the catalog import
+catalog_exercises        catalog  read by every member, written only by the catalog import
+custom_nutrients         private  owner member_id
+diary_entries            private  owner member_id
+exercise_settings        private  owner member_id
+exercises                household  owner member_id  household when visibility = 'household', else its owner alone
+fasts                    private  owner member_id
+favorites                private  owner member_id
+foods                    household  owner owner_member_id  household when visibility = 'household', else its owner alone
+foods_fts                index  of foods, read as foods is
+goal_presets             private  owner member_id
+goal_sets                private  owner member_id
+idempotency_keys         system
+install_settings         system
+invitations              system
+jobs                     private  owner member_id
+meal_favorites           private  owner member_id
+meal_types               private  owner member_id
+meals                    household  owner owner_member_id  household when visibility = 'household', else its owner alone
+measurement_categories   private  owner member_id
+measurements             private  owner member_id
+member_settings          private  owner member_id
+members                  system
+mindful_sessions         private  owner member_id
+mood_entries             private  owner member_id
+passkey                  system
+password_resets          system
+profiles                 private  owner member_id
+progress_photos          private  owner member_id
+rate_limit               system
+routines                 private  owner member_id
+session                  system
+sleep_sessions           private  owner member_id
+training_plans           private  owner member_id
+two_factor               system
+user                     system
+verification             system
+water_containers         private  owner member_id
+water_entries            private  owner member_id
+weekly_goal_plans        private  owner member_id
+weight_entries           private  owner member_id

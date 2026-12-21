@@ -36,14 +36,16 @@ export const FIXTURE_DATE = "2026-11-30";
 export type Expected = { opens: boolean; read: boolean; write: boolean };
 
 /**
- * - `owner`: their own profile, every profile table, no system table.
+ * - `owner`: their own profile, every profile table, no system table; the
+ *   catalog read and never written (T3.5).
  * - `readOnlyOwner`: the same, reading only.
  * - Everyone else: the profile does not open (404), whatever their role.
  */
 export function expected(name: ActorName, entry: TablePolicy): Expected {
   const profileTable = "owner" in entry;
-  if (name === "owner") return { opens: true, read: profileTable, write: profileTable };
-  if (name === "readOnlyOwner") return { opens: true, read: profileTable, write: false };
+  const catalog = "catalog" in entry;
+  if (name === "owner") return { opens: true, read: profileTable || catalog, write: profileTable };
+  if (name === "readOnlyOwner") return { opens: true, read: profileTable || catalog, write: false };
   return { opens: false, read: false, write: false };
 }
 

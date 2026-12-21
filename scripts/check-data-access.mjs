@@ -110,6 +110,15 @@ export const RULES = [
       "apps/worker/src/jobs/runner.ts",
     ],
   },
+  // The catalog writer (T3.5, Phase 3 plan §4.4): the one way to write the
+  // exercise catalog, which is nobody's. Only the job runner makes one, for
+  // a catalog import of the owner's or an admin's, and hands it to the
+  // handler; no handler or route makes one.
+  {
+    name: "openCatalogWriter(",
+    pattern: /\bopenCatalogWriter\b/,
+    allowed: [CORE, DATA_INDEX, "apps/worker/src/jobs/runner.ts"],
+  },
   // The jobs queue (T2.3): only the jobs code sends to it, so a message's
   // member is always one whose scope made the job.
   {

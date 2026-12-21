@@ -7,7 +7,7 @@ import { Timestamp } from "./primitives";
 // own, and nobody reads another member's.
 
 /** The kinds of job. Each arrives with the task that builds it; T2.3 builds the runner alone. */
-export const JOB_KINDS = ["import_csv", "import_undo", "export"] as const;
+export const JOB_KINDS = ["import_csv", "import_undo", "export", "catalog_import"] as const;
 export const JobKind = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof JobKind>;
 

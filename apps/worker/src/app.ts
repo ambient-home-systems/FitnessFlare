@@ -14,6 +14,7 @@ import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./da
 import { errorBody, noStore } from "./http";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
+import { catalogRoutes } from "./routes/catalog";
 import { fastRoutes, mindfulRoutes, moodRoutes, sleepRoutes } from "./routes/checkin";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
 import { exportRoutes } from "./routes/exports";
@@ -129,7 +130,8 @@ export function createApp() {
     .route("/profiles/:profileId/exercises", exerciseRoutes)
     .route("/profiles/:profileId/exercise-settings", exerciseSettingsRoutes)
     .route("/profiles/:profileId/routines", routineRoutes)
-    .route("/profiles/:profileId/training-plans", trainingPlanRoutes);
+    .route("/profiles/:profileId/training-plans", trainingPlanRoutes)
+    .route("/profiles/:profileId/catalog", catalogRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 
