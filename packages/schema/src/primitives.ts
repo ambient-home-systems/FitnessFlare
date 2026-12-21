@@ -103,6 +103,56 @@ export const LIMITS = {
   trendRangeDays: 3653,
   /** Rows a CSV download reads at once, a page at a time (T2.8). */
   csvPageRows: 1_000,
+  /** A member's own exercises, archived ones included (Phase 3 plan §5 and feature spec §38.7). */
+  ownExercises: 500,
+  /** Instruction steps on a catalog exercise, and one step's length in characters. */
+  instructionSteps: 40,
+  instructionLength: 2000,
+  /** Muscles named on one exercise, primary and secondary each. */
+  exerciseMuscles: 17,
+  /** Routines a member keeps, archived ones included (Phase 3 plan §5). */
+  routines: 100,
+  /** Exercises in one routine, and planned sets for one of them (Phase 3 plan §5). */
+  routineExercises: 30,
+  routineSets: 20,
+  /** Weeks in a training plan's cycle (Phase 3 plan §6.5). */
+  planWeeks: 8,
+  /** Exercises and sets in one workout, deleted rows included (Phase 3 plan §5). */
+  workoutExercises: 40,
+  workoutSets: 400,
+  /** Workouts waiting on a phone to be sent (Phase 3 plan §5). */
+  waitingWorkouts: 20,
+  /** A weight lifted, in kilograms: 0 to this (feature spec §38.7). */
+  liftedKg: 1_000,
+  /** Weight added to a bodyweight set, or taken off when assisted, in kilograms: up to this either way. */
+  addedKg: 500,
+  /** Reps in a set: 0 to this. */
+  setReps: 1_000,
+  /** A set's time in seconds: 1 to a day. */
+  setSeconds: 86_400,
+  /** A set's distance in metres: more than 0 and at most 1,000 km. */
+  setMetres: 1_000_000,
+  /** A rest, in seconds: 0 to an hour. */
+  restSeconds: 3_600,
+  /** An exercise's weight step, in kilograms: more than 0 and at most this. */
+  stepKg: 50,
+  /** A bar, and a plate, in kilograms. */
+  barKg: 100,
+  plateKg: 100,
+  /** A workout's length, in seconds: more than 0 and at most a day. */
+  workoutSeconds: 86_400,
+  /** The instructions of a member's own exercise, in characters. */
+  ownInstructionsLength: 5_000,
+  /** A row's `rev`: a counter the phone raises on each change (Phase 3 plan §7.3). */
+  rev: 1_000_000_000,
+  /** Plate sizes a member owns, and pairs of one size where they say how many. */
+  plateSizes: 20,
+  platePairs: 20,
+  /** A timer (feature spec §38.7): its rounds; one span of work or rest, in seconds; its steps; its whole length. */
+  timerRounds: 100,
+  timerSpanSeconds: { min: 5, max: 3_600 },
+  timerSteps: 50,
+  timerSeconds: 6 * 3_600,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

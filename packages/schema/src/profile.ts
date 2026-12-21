@@ -4,6 +4,7 @@ import { LocalDate } from "./dates";
 import { Id } from "./id";
 import { DEFAULT_SHOWN_NUTRIENTS, GoalDirection, NutrientKey } from "./nutrients";
 import { LIMITS, Timestamp } from "./primitives";
+import { defaultTrainingSettings, TrainingSettings } from "./training";
 import { GlucoseUnit, TemperatureUnit } from "./units";
 import { WeightEntry } from "./weight";
 
@@ -66,6 +67,8 @@ export const WaterUnit = z.enum(["floz", "ml", "l"]);
 export const EnergyUnit = z.enum(["kcal", "kj"]);
 /** A tape measurement's unit (feature spec §18.3, T2.18). */
 export const TapeUnit = z.enum(["in", "cm"]);
+/** A distance's unit (feature spec §38.3, T3.4): a set's distance, and later a run's. */
+export const DistanceUnit = z.enum(["mi", "km"]);
 
 /**
  * The member's settings (feature spec §13.2 and §13.4): units for display,
@@ -76,6 +79,9 @@ export const TapeUnit = z.enum(["in", "cm"]);
  * T2.18 added the tape, temperature and glucose units (§18.3) and Check-in's
  * choices (§29). Each has a default, the US set and a new member's choices,
  * so a row saved before them reads as if they had been chosen so.
+ *
+ * T3.4 added the distance unit (§38.3, defaulted the same way) and
+ * Training's settings (§54), which are absent until saved.
  */
 export const Settings = z
   .object({
@@ -88,6 +94,7 @@ export const Settings = z
         tape: TapeUnit.default("in"),
         temperature: TemperatureUnit.default("f"),
         glucose: GlucoseUnit.default("mgdl"),
+        distance: DistanceUnit.default("mi"),
       })
       .strict(),
     weekStart: z.enum(["sunday", "monday"]),
@@ -95,6 +102,12 @@ export const Settings = z
     shown: z.array(NutrientKey).max(100),
     directions: z.record(NutrientKey, GoalDirection),
     checkIn: CheckInSettings.default(() => structuredClone(DEFAULT_CHECK_IN_SETTINGS)),
+    /**
+     * Training's settings (feature spec §54), absent until the member saves
+     * one: `trainingSettingsOf()` then gives a new member's, which follow the
+     * body weight unit.
+     */
+    training: TrainingSettings.optional(),
   })
   .strict();
 export type Settings = z.infer<typeof Settings>;
@@ -109,6 +122,7 @@ export const DEFAULT_SETTINGS: Settings = {
     tape: "in",
     temperature: "f",
     glucose: "mgdl",
+    distance: "mi",
   },
   weekStart: "sunday",
   dateStyle: "dayMonth",
@@ -149,3 +163,10 @@ export type UpdateWeightEntryRequest = z.infer<typeof UpdateWeightEntryRequest>;
 
 export const WeightEntryResponse = z.object({ entry: WeightEntry });
 export type WeightEntryResponse = z.infer<typeof WeightEntryResponse>;
+
+/** A member's training settings: those saved, or a new member's for their body weight unit (feature spec §54). */
+export function trainingSettingsOf(
+  settings: Pick<Settings, "units" | "training">,
+): TrainingSettings {
+  return settings.training ?? defaultTrainingSettings(settings.units.weight);
+}

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import {
   DEFAULT_SETTINGS,
+  defaultTrainingSettings,
   ErrorBody,
   newId,
   ProfileResponse,
@@ -39,8 +40,10 @@ describe("settings", () => {
       tape: "in",
       temperature: "f",
       glucose: "mgdl",
+      distance: "mi",
     });
     expect(body.settings.checkIn.on).toEqual(["weight"]);
+    expect(body.settings.training).toBeUndefined();
   });
 
   it("are checked against the shared schema when written", async () => {
@@ -88,8 +91,26 @@ describe("settings", () => {
       tape: "in",
       temperature: "f",
       glucose: "mgdl",
+      distance: "mi",
     });
     expect(body.settings.checkIn).toEqual(DEFAULT_SETTINGS.checkIn);
+  });
+
+  it("keep Training's settings once saved (T3.4)", async () => {
+    const before = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    const training = { ...defaultTrainingSettings("kg"), effort: true };
+    const saved = await as("PUT", "/settings", {
+      version: before.version,
+      settings: {
+        ...before.settings,
+        units: { ...before.settings.units, distance: "km" },
+        training,
+      },
+    });
+    expect(saved.status).toBe(200);
+    const body = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    expect(body.settings.training).toEqual(training);
+    expect(body.settings.units.distance).toBe("km");
   });
 
   it("refuse Check-in's choices that do not fit", async () => {
