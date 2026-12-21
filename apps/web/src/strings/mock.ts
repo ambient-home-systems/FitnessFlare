@@ -17,7 +17,23 @@ export const mockStrings = {
     phase2: "Phase 2",
     phase3: "Phase 3",
   },
+  /** Words only the timers' mock needs: the routine its panel is drawn for. */
+  timers: {
+    routine: "Conditioning",
+    routineNote:
+      "On the phone this panel sits above the workout's exercises, which are ticked as usual while it runs. The workout screen is T3.10's.",
+  },
   screens: {
+    timers: {
+      name: "Timers",
+      detail:
+        "Each kind before, running and finished: the lead-in, work and rest, paused, found again, ended while away or early, each result, logged, and a routine's timer. New in T3.11, for review.",
+    },
+    trainingSettings: {
+      name: "Training settings",
+      detail:
+        "Weights lifted, the bar and plates, the usual rest, the estimated maximum, and the switches: a new member's in pounds and kilograms, saving, a phone that cannot. New in T3.11, for review.",
+    },
     today: {
       name: "Today",
       detail:
@@ -342,6 +358,109 @@ export const mockStrings = {
       "Goals, calculation settings and the first-run profile are drawn on their own mock screens, listed under Phase 1 on the index (T1.5).",
   },
   scenes: {
+    timers: {
+      list: [
+        "The kinds",
+        "The five kinds, each with its line; Intervals remembers its last set-up.",
+      ],
+      "before-intervals": [
+        "Intervals, before",
+        "40 s work, 20 s rest, 8 rounds, and the whole length under them.",
+      ],
+      "before-every-minute": ["Every minute, before", "10 rounds of a minute."],
+      "before-as-many-rounds": ["As many rounds, before", "12 minutes on the clock."],
+      "before-for-time": ["For time, before", "A stopwatch with a cap of 20 minutes."],
+      "before-steps": [
+        "Steps, before",
+        "Three steps, each with a name and a time, and Add a step.",
+      ],
+      "before-range": [
+        "Out of range",
+        "Start pressed with a 2 s rest and 0 rounds: each field says what to check.",
+      ],
+      "sound-off": [
+        "Sound off",
+        "Timers do not sound: the screen says so, with the way to the setting.",
+      ],
+      cannot: [
+        "On a phone that cannot",
+        "The tone and keeping the screen awake do not work here, said before Start.",
+      ],
+      "lead-in": ["Lead-in", "Ten seconds before the first round, with Skip."],
+      work: [
+        "Work",
+        "Intervals, round 3 of 8, work, with what comes next. It runs: watch it change.",
+      ],
+      rest: ["Rest", "Round 3 of 8, resting, said in words, not by colour."],
+      paused: ["Paused", "The time stands still, with Resume."],
+      "every-minute": ["Every minute, running", "Round 2 of 10, the time left in this minute."],
+      "as-many-rounds": ["As many rounds, running", "One countdown: 6:40 left of 12 minutes."],
+      "for-time": ["For time, running", "The stopwatch at 8:05, the cap under it, and Finish."],
+      steps: ["Steps, running", "Step 2 of 3, by its name, and the next step."],
+      "found-again": [
+        "Found again",
+        "The app was left mid-round and opened again: the round it truly reached.",
+      ],
+      "end-early": ["End asks", "End pressed: what was finished is kept."],
+      "ended-away": [
+        "Ended while away",
+        "The timer ended while the app was closed: the end, and when.",
+      ],
+      "ended-early": [
+        "Ended early",
+        "Intervals ended in round 5: 4 rounds finished, which can be changed.",
+      ],
+      "result-intervals": ["Intervals, done", "8 rounds finished, a note, Log it and Done."],
+      "result-every-minute": ["Every minute, done", "10 rounds finished."],
+      "result-as-many-rounds": ["As many rounds, done", "Rounds and reps into the next, typed."],
+      "result-range": ["A result out of range", "Log it pressed with nothing typed."],
+      "result-for-time": ["For time, done", "Finished at 14:32: the time."],
+      "result-capped": [
+        "Capped",
+        "The 20 minute cap was reached: Capped, and the reps done, typed.",
+      ],
+      "result-steps": ["Steps, done", "3 steps finished."],
+      logged: ["Logged", "A timed workout for today, as Today and History list it: 12 rounds + 5."],
+      "logged-offline": [
+        "Logged, no connection",
+        "The same, kept on this phone until it can be sent.",
+      ],
+      routine: [
+        "With a routine",
+        "The panel the workout screen draws above its exercises (T3.10 places it).",
+      ],
+      offline: ["Offline", "No connection: a timer still starts, runs and logs."],
+    },
+    trainingSettings: {
+      pounds: [
+        "A new member's, pounds",
+        "Lifting in pounds: a 45 lb bar, the usual plates, 2 minutes' rest, Epley.",
+      ],
+      kilograms: [
+        "A new member's, kilograms",
+        "Lifting in kilograms: a 20 kg bar and the usual kilogram plates.",
+      ],
+      plates: ["Plates", "The usual pound sizes, each a switch, as many pairs as needed."],
+      "plates-own": [
+        "Plates, changed",
+        "Kilograms, with a 1 kg size added and two pairs of 25 kg.",
+      ],
+      brzycki: ["Brzycki chosen", "Each formula with its line, Brzycki chosen."],
+      offer: [
+        "Unit changed",
+        "Weights lifted moved to kilograms: switching the plates and bar is offered once.",
+      ],
+      saving: ["Saving", "Timers sound turned off and being saved."],
+      saved: ["Saved", "The same, saved."],
+      failed: ["Not saved", "The save failed: the switch says so."],
+      cannot: [
+        "A phone that cannot",
+        "This phone cannot keep the screen awake or sound in the background: said beside each switch.",
+      ],
+      offline: ["Offline", "No connection: every setting is turned off."],
+      loading: ["Loading", "While the settings arrive."],
+      error: ["Error", "The settings did not load."],
+    },
     today: {
       midday: [
         "Midday, behind",

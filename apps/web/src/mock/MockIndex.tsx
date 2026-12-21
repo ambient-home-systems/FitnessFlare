@@ -58,6 +58,8 @@ const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "planEditor", target: { to: "/mock/training/plan-editor" } },
   { key: "exerciseLibrary", target: { to: "/mock/more/exercise-library" } },
   { key: "credits", target: { to: "/mock/more/credits" } },
+  { key: "timers", target: { to: "/mock/training/timers" } },
+  { key: "trainingSettings", target: { to: "/mock/training/settings" } },
 ];
 
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [

@@ -37,6 +37,12 @@ import { photoRoutes } from "./routes/photos";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
 import { providerRoutes } from "./routes/providers";
+import {
+  exerciseRoutes,
+  exerciseSettingsRoutes,
+  routineRoutes,
+  trainingPlanRoutes,
+} from "./routes/training";
 import { trendRoutes } from "./routes/trends";
 import { waterContainerRoutes, waterRoutes } from "./routes/water";
 
@@ -119,7 +125,11 @@ export function createApp() {
     .route("/profiles/:profileId/mindful-sessions", mindfulRoutes)
     .route("/profiles/:profileId/sleep-sessions", sleepRoutes)
     .route("/profiles/:profileId/progress-photos", photoRoutes)
-    .route("/profiles/:profileId/trends", trendRoutes);
+    .route("/profiles/:profileId/trends", trendRoutes)
+    .route("/profiles/:profileId/exercises", exerciseRoutes)
+    .route("/profiles/:profileId/exercise-settings", exerciseSettingsRoutes)
+    .route("/profiles/:profileId/routines", routineRoutes)
+    .route("/profiles/:profileId/training-plans", trainingPlanRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

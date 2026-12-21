@@ -235,6 +235,7 @@ The root size is the body size. On iOS it is the member's text-size setting (`fo
 
 ### Hierarchy
 Sizes are from the tokens, given at the default 17 px body. Weights come from the approved sketch, not from a token.
+- **Timer** (700, 64 px, 1): a running timer's time, the one number on its screen, read from arm's length in a workout (T3.11, for review at T3.12).
 - **Large** (800, 34 px, 1.2, -0.02em): a screen's large title, such as "Today".
 - **Title 1** (800, 28 px, 1): the number in the energy ring.
 - **Title 2** (22 px): defined; no use is set yet.

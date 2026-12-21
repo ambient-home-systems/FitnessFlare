@@ -130,6 +130,7 @@
   --ff-text-title2: 1.2941rem; /* 22 px */
   --ff-text-title1: 1.6471rem; /* 28 px: the number in the ring */
   --ff-text-large: 2rem; /* 34 px: a screen's large title */
+  --ff-text-timer: 3.7647rem; /* 64 px: a running timer's time, read from arm's length (T3.11) */
 
   /* Space, radius and touch are in pixels: a small text setting must never
      shrink a button below what a finger can hit. Space is a 4 px step. */
