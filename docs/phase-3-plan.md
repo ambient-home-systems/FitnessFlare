@@ -2,7 +2,7 @@
 
 21 Dec 2026. Companion to the [build plan](build-plan.md), which stays the source of truth for scope and gates, to the [implementation plan for Phases 0 and 1](implementation-plan.md) and the [Phase 2 plan](phase-2-plan.md), whose authorization layer, jobs, data model, conventions and decisions this builds on, and to the [outline of later phases](later-phases.md), whose Phase 3 section this replaces. This document turns Phase 3 into buildable work.
 
-**Status: written, waiting for the owner.** Nothing of Phase 3 is built, and no task but this one (T3.0) starts before the owner approves the plan. [Section 13](#13-decisions-for-the-owner) lists what is theirs to decide, each with a default; approving the plan with no other word accepts the defaults. Phase 2's gate passed on 21 Dec 2026.
+**Status: approved.** The owner approved this plan on 21 Dec 2026 with no other word, which accepts every default in [section 13](#13-decisions-for-the-owner). T3.0 is done; nothing else of Phase 3 is built yet, and T3.1, T3.3 and T3.4 come first. Phase 2's gate passed on 21 Dec 2026.
 
 ## Contents
 
@@ -345,7 +345,7 @@ The gate passes when all four are done with no workaround; a workaround is writt
 
 ## 13. Decisions for the owner
 
-Each has a default. Approving the plan with no other word accepts them.
+Each has a default. Approving the plan with no other word accepts them. **Decided 21 Dec 2026: the owner approved the plan with every default below.** They are recorded in the first plan's [Decisions](implementation-plan.md#decisions).
 
 | # | Decision | Default |
 | --- | --- | --- |
