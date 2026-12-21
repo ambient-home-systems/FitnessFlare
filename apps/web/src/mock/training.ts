@@ -415,7 +415,7 @@ export const INTERVALS: RoutineView = {
   name: "Intervals",
   note: null,
   items: [],
-  timer: { label: "40 s on, 20 s off, 10 rounds", target: { to: "/mock" } },
+  timer: { label: "40 s on, 20 s off, 10 rounds", target: { to: "/mock/training/timers" } },
   lastUsed: null,
   onPlan: ["saturday"],
 };

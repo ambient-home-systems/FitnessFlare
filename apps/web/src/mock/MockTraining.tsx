@@ -139,8 +139,8 @@ const TRAINING_LINKS = {
   plan: { to: PLAN },
   history: WORKOUT,
   exercises: { to: EXERCISES },
-  timers: { to: "/mock" },
-  settings: { to: "/mock" },
+  timers: { to: "/mock/training/timers" },
+  settings: { to: "/mock/training/settings" },
 };
 
 // The Training place (§39).
