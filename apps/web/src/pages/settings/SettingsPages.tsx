@@ -215,6 +215,8 @@ export function withUnits(settings: Settings, units: UnitSettings): Settings {
       tape: tape ?? settings.units.tape,
       temperature: temperature ?? settings.units.temperature,
       glucose: glucose ?? settings.units.glucose,
+      // Distance (T3.4) is not on this screen yet: kept as it is.
+      distance: settings.units.distance,
     },
     weekStart,
     dateStyle: dates,
