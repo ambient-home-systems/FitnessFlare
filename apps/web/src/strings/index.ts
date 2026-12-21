@@ -23,7 +23,6 @@ import {
   signInStrings,
   twoFactorStrings,
 } from "./signIn";
-import { storageCheck } from "./storageCheck";
 import { todayStrings } from "./today";
 import { trendsStrings } from "./trends";
 
@@ -58,7 +57,6 @@ export const strings = {
   formatDayIn,
   formatDayTime,
   shell: shellStrings,
-  storageCheck,
   signIn: signInStrings,
   invitation: invitationStrings,
   passkeys: passkeyStrings,
