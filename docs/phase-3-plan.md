@@ -158,6 +158,39 @@ Rules the tables depend on:
 
 The API follows [§6.5 of the first plan](implementation-plan.md#65-the-api-as-planned): every route under `/api/v1/profiles/:profileId/`, declared with `profileRoute(table, access)`, with its row in the matrix's route table and a probe in `cross.test.ts` where it takes an ID. The catalog's routes are read routes any member may call and are declared on `catalog_exercises`. Each task adds its rows to an "API as built" table in this document.
 
+### 5.1 As built: own exercises, exercise settings, routines and plans (T3.6)
+
+Built on 21 Dec 2026, in the migration `training_library`: the four tables of the table above, each with its policy entry and its matrix case. `exercises` is a household library table as `foods` is (`{ owner: "member_id", household: "visibility" }`); `exercise_settings`, `routines` and `training_plans` are private. The repository is `src/data/repos/training.ts`, the routes `src/routes/training.ts`. Where it differs from the table above or adds to it:
+
+- **A plan's column is `weeks`**, not `days`: a JSON list of the shared `PlanWeek`, one a week of the cycle, as T3.4's `TrainingPlan` holds it.
+- **"Delete" archives an own exercise** (feature spec §41.4): `DELETE /exercises/:id` sets `archived` on the member's own, and nothing on anyone else's. An archived exercise is left out of `GET /exercises` and still read by its ID, by its maker and, if it is the household's, by everyone, so workouts and routines that name it can show it. A row is removed outright only with its member, and by the permission matrix through `removeExercise()`, which no route reaches. At most 500 own exercises a member, archived ones counted.
+- **Settings for an exercise** are one row a member and reference, saved whole by `PUT /exercise-settings/:ref` (`version` null makes it, and answers 409 with the row when it is already there). The reference must be a catalog one or an own exercise the member can read; one they cannot answers 404, as one that does not exist does. Settings already made stay the member's own if the exercise later turns private.
+- **A catalog reference is taken as sent** until T3.5 brings the catalog's tables, in a routine's item and in settings alike. The catalog is nobody's, so it reveals nothing; T3.5 may add the check that it exists, but must keep a retired one.
+- **A routine's items** are checked as a meal's are: an item naming an own exercise the member can read takes that exercise's name now; one naming an exercise they can no longer read (archived ones they can still read) is kept only if the routine already held the same item with the same reference, under the name it had; otherwise the routine is refused with `no_exercise`. So a routine keeps an exercise that left the library or was made private, and nobody learns another member's private exercise by naming it. At most 100 routines a member, archived ones counted; deleting a routine removes it.
+- **A plan's days** name only the member's own routines (`no_routine` otherwise), except one the plan already named, so a plan whose routine was deleted can be saved again, stopped included. Deleting a routine leaves plans as they are, and the day reads as nothing.
+- **The plan in force on a day** is read as one row, the latest starting on or before it, of two the same day the higher ID, and decided by the shared `planInForce()`, so the server and the phone agree; `test/training/training.test.ts` compares the two over 63 days of four plans. Plans are not capped: changing the plan saves a new one.
+
+API as built:
+
+| Method and path (under `/api/v1/profiles/:profileId`) | Table, access | Does |
+| --- | --- | --- |
+| `GET /exercises?whose=all\|mine\|household` | `exercises`, read | The member's own exercises and the household's, archived ones left out, by name |
+| `POST /exercises` | `exercises`, write | Makes one with the client's ID (201; 200 when sent again; 409 `id_taken`; 422 `too_many`) |
+| `GET /exercises/:id` | `exercises`, read | One the member may read, archived or not |
+| `PUT /exercises/:id` | `exercises`, write | The whole exercise at the version read (403 `not_yours` on the household's; 409 with the current one) |
+| `DELETE /exercises/:id` | `exercises`, write | Archives the member's own (204 always) |
+| `GET /exercise-settings` | `exercise_settings`, read | Every one of the member's settings for an exercise |
+| `PUT /exercise-settings/:ref` | `exercise_settings`, write | The whole row for one reference (201 made, 200 changed, 409 with the current row, 404 for an exercise the member cannot read) |
+| `DELETE /exercise-settings/:ref` | `exercise_settings`, write | Clears them (204) |
+| `GET /routines`, `GET /routines/:id` | `routines`, read | The member's routines, archived ones included, by name; one |
+| `POST /routines` | `routines`, write | Makes one with the client's ID (422 `no_exercise` or `too_many`) |
+| `PUT /routines/:id`, `DELETE /routines/:id` | `routines`, write | Changes one at the version read; deletes one |
+| `GET /training-plans`, `GET /training-plans/:id` | `training_plans`, read | The member's plans, the latest starting first; one |
+| `GET /training-plans/on/:date` | `training_plans`, read | `{ plan, week, routineId }`: the plan in force, the week of its cycle from 0, and the day's routine if the member still has it |
+| `POST /training-plans`, `PUT /training-plans/:id`, `DELETE /training-plans/:id` | `training_plans`, write | Makes, changes at the version read ("Stop this plan" gives a last day), deletes (422 `no_routine`) |
+
+The answers' shapes are in the shared package's `training.ts` (`ExercisesResponse`, `ExerciseSettingsListResponse`, `RoutinesResponse`, `TrainingPlansResponse`, `PlanOnDayResponse` and the one-row answers). Every route that takes an ID has a probe in `cross.test.ts`; the writers are in `test/data/read-only.test.ts`, whose pattern now counts `archive` as writing.
+
 ## 6. Strength
 
 How each screen behaves is the feature spec's to say (T3.1). This section fixes what the server holds and the rules that are not a matter of drawing.

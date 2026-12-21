@@ -899,3 +899,112 @@ export const progressPhotos = sqliteTable(
     uniqueIndex("progress_photos_asset_unique").on(table.assetId),
   ],
 );
+
+/**
+ * A member's own exercise (T3.6, Phase 3 plan §4.1 and §5): in the household
+ * library as a food is, seen by every member unless its maker marks it
+ * private, and changed by its maker alone. `primary_muscles` and
+ * `secondary_muscles` are JSON lists of the shared package's muscle keys.
+ * Deleting one in the app archives it, since routines and workouts name it.
+ * No pictures in Phase 3.
+ */
+export const exercises = sqliteTable(
+  "exercises",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    visibility: text("visibility").notNull().default("household"),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    equipment: text("equipment").notNull(),
+    records: text("records").notNull(),
+    primaryMuscles: text("primary_muscles").notNull().default("[]"),
+    secondaryMuscles: text("secondary_muscles").notNull().default("[]"),
+    instructions: text("instructions").notNull().default(""),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("exercises_member_idx").on(table.memberId),
+    index("exercises_visibility_idx").on(table.visibility),
+  ],
+);
+
+/**
+ * A member's own settings for an exercise, a catalog one or anyone's (T3.6,
+ * Phase 3 plan §4.1): one row a member and exercise reference. Private.
+ */
+export const exerciseSettings = sqliteTable(
+  "exercise_settings",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    exerciseRef: text("exercise_ref").notNull(),
+    starred: integer("starred", { mode: "boolean" }).notNull().default(false),
+    restSeconds: integer("rest_seconds"),
+    stepKg: real("step_kg"),
+    records: text("records"),
+    note: text("note"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("exercise_settings_member_ref_unique").on(table.memberId, table.exerciseRef),
+  ],
+);
+
+/**
+ * A routine (T3.6, Phase 3 plan §5): a saved workout to start from, the
+ * member's own. `items` is a JSON list of the shared `RoutineItem`, as a
+ * meal's items are, each with a copy of its exercise's name and of what its
+ * sets record; `timer` is a JSON `TimerShape` or null.
+ */
+export const routines = sqliteTable(
+  "routines",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    note: text("note"),
+    items: text("items").notNull().default("[]"),
+    timer: text("timer"),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("routines_member_idx").on(table.memberId)],
+);
+
+/**
+ * A training plan (T3.6, Phase 3 plan §5 and §6.5), dated like the weekly
+ * goal plan: the plan in force on a day is the latest that starts on or
+ * before it. `weeks` is a JSON list of the shared `PlanWeek`: a routine's ID
+ * or null on each weekday, one entry a week of the cycle.
+ */
+export const trainingPlans = sqliteTable(
+  "training_plans",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    weeks: text("weeks").notNull(),
+    startsOn: text("starts_on").notNull(),
+    endsOn: text("ends_on"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("training_plans_member_starts_idx").on(table.memberId, table.startsOn)],
+);

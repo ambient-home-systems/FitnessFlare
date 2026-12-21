@@ -3,6 +3,8 @@ assets                  private  owner member_id
 calculation_settings    private  owner member_id
 custom_nutrients        private  owner member_id
 diary_entries           private  owner member_id
+exercise_settings       private  owner member_id
+exercises               household  owner member_id  household when visibility = 'household', else its owner alone
 fasts                   private  owner member_id
 favorites               private  owner member_id
 foods                   household  owner owner_member_id  household when visibility = 'household', else its owner alone
@@ -27,8 +29,10 @@ password_resets         system
 profiles                private  owner member_id
 progress_photos         private  owner member_id
 rate_limit              system
+routines                private  owner member_id
 session                 system
 sleep_sessions          private  owner member_id
+training_plans          private  owner member_id
 two_factor              system
 user                    system
 verification            system
