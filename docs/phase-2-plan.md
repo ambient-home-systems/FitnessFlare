@@ -426,6 +426,8 @@ API as built (T2.8). Every range is `?from&to`, both included.
 - Trends' answers are not kept on the phone: their key (`trend`) is not among `KEPT_KINDS`, and with no connection Trends says it needs one.
 - **Checked**: the page tests in `apps/web/src/pages/trends/connected.test.tsx`; the end-to-end run's `e2e/trends.spec.ts` (a member's weights read back, a range change, the table, the CSV downloaded and read) and Trends with two tables in every-screen's axe run, in both themes, in Chromium. **The owner's check on an iPhone**: a CSV downloaded from Safari and from the installed app, and opened from Files.
 
+**Fixed after the gate's week (21 Dec 2026).** A night that gave minutes awake but no light, deep or REM minutes came back from `GET /trends/sleep` with stages, all but awake at zero, so Trends stacked its awake minutes alone: an empty bar, and ticks that all read "0 h". A night now has stages only when it gives light, deep or REM minutes; otherwise Trends draws its total. Sleep's and Fasting's ticks say a part of an hour as its duration, and the foot of a chart says a date once: one mark's under it, and a middle date the same as either end is left out (a range with one fast said "18 Dec" three times). Tests: `test/trends/trends.test.ts` and `apps/web/src/pages/trends/sections.test.ts`.
+
 ### 7.5 The whole-profile export
 
 A job ([§4.4](#44-kinds-in-phase-2)): every CSV of §7.4, the member's foods and meals, their goals and settings as JSON, and, if ticked, their photos, written to one zip in R2 through a streamed zip writer and R2's multipart upload. The member downloads it for seven days, then the sweep removes it. It holds only the member's own data: the household's foods are included only where the member made them.
