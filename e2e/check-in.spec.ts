@@ -85,6 +85,8 @@ test("a member checks in from Today and corrects an earlier weight", async ({
   await page.getByLabel("Waist (in)").fill("34");
   await page.getByRole("button", { name: "Estimate", exact: true }).click();
   await page.getByText(/From body mass index/).click();
+  // The chosen method's button eases into its colours; axe reads contrast once it has (WebKit read it mid-way).
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   expect(await blocking(page), "The estimate").toEqual([]);
   await page.getByRole("button", { name: "Use as today's body fat" }).click();
   await expect(page.getByText("Estimated", { exact: true })).toBeVisible();
