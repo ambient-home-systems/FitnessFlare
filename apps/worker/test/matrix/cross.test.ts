@@ -48,13 +48,14 @@ const own = {
   exercise: "",
   routine: "",
   plan: "",
+  catalogImport: "",
 };
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
 const FAST_DATE = new Date().toISOString().slice(0, 10);
 
 const as = (
-  who: "owner" | "otherMember",
+  who: "owner" | "otherMember" | "admin",
   method: string,
   path: string,
   body?: unknown,
@@ -342,6 +343,17 @@ beforeAll(async () => {
       endsOn: null,
     }),
   );
+  // T3.5: a catalog import of the owner's, failed, so that "Try again"
+  // would take it. The routes are the owner's and admins': the probes ask as
+  // the install's admin, through the admin's own profile.
+  own.catalogImport = newId();
+  await env.DB.prepare(
+    `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, attempts, error_code, error_message, version, created_at, updated_at)
+     VALUES (?, ?, 'catalog_import', 'failed', 'wger', '{"sources":["free_exercise_db","wger"]}',
+             '{"cursor":"0","steps":3,"data":null}', 1, 'source_unreadable', 'Owner''s failure', 1, ?, ?)`,
+  )
+    .bind(own.catalogImport, cast.owner.id, at, at)
+    .run();
 });
 
 /** What the owner can read of their own rows: the same before the probes and after. */
@@ -991,6 +1003,28 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.plan,
     request: (id) => as("otherMember", "DELETE", `/training-plans/${id}`),
   },
+  // T3.5: the catalog. An own exercise's ID is no catalog exercise's or
+  // picture's, and another member's catalog import is not the admin's.
+  {
+    name: "a catalog exercise by an own exercise's ID",
+    ref: () => own.exercise,
+    request: (id) => as("otherMember", "GET", `/catalog/exercises/${id}`),
+  },
+  {
+    name: "a catalog picture by a progress photo's ID",
+    ref: () => own.photoAsset,
+    request: (id) => as("otherMember", "GET", `/catalog/images/${id}`),
+  },
+  {
+    name: "GET another member's catalog import",
+    ref: () => own.catalogImport,
+    request: (id) => as("admin", "GET", `/catalog/imports/${id}`),
+  },
+  {
+    name: "try another member's catalog import again",
+    ref: () => own.catalogImport,
+    request: (id) => as("admin", "POST", `/catalog/imports/${id}/retry`),
+  },
 ];
 
 const RANGE = `from=${day(1)}&to=${day(30)}`;
@@ -1077,6 +1111,8 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/routines",
       "/training-plans",
       `/training-plans/on/${DATE}`,
+      "/catalog/exercises",
+      "/catalog/sources",
       // T2.23: Trends and its downloads read sums, which hold no ID to look for.
       ...TREND_READS,
     ];

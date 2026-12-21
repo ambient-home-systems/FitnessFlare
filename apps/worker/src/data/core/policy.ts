@@ -45,9 +45,24 @@ export type IndexTablePolicy = { readonly indexOf: string };
  */
 export type SystemTablePolicy = { readonly system: true };
 
-export type TablePolicy = ProfileTablePolicy | SystemTablePolicy | IndexTablePolicy;
+/**
+ * The exercise catalog (Phase 3 plan §4.1, decision 2; T3.5): rows that are
+ * nobody's, brought in from public sources by the catalog import. Every
+ * member reads them through their own scope's `catalog()`; no profile scope
+ * writes them, the owner's and admins' included. Only the catalog writer
+ * (`data/core/catalog.ts`) writes them, which the job runner makes for a
+ * `catalog_import` job of the owner's or an admin's, and nothing else makes.
+ */
+export type CatalogTablePolicy = { readonly catalog: true };
+
+export type TablePolicy =
+  | ProfileTablePolicy
+  | SystemTablePolicy
+  | IndexTablePolicy
+  | CatalogTablePolicy;
 
 const system: SystemTablePolicy = { system: true };
+const catalog: CatalogTablePolicy = { catalog: true };
 
 export const POLICY = {
   // The sign-in library's own tables (§5.3).
@@ -115,6 +130,11 @@ export const POLICY = {
   exercise_settings: { owner: "member_id" },
   routines: { owner: "member_id" },
   training_plans: { owner: "member_id" },
+
+  // The exercise catalog (Phase 3 plan §4.1, decision 2; T3.5): read by
+  // every member, written only by the catalog import. Nobody's data.
+  catalog_exercises: catalog,
+  catalog_exercise_images: catalog,
 } as const satisfies Record<string, TablePolicy>;
 
 /** The name of a table with an entry in the policy. */
@@ -124,6 +144,15 @@ export type PolicyTable = keyof typeof POLICY;
 export type ProfileTable = {
   [K in PolicyTable]: (typeof POLICY)[K] extends ProfileTablePolicy ? K : never;
 }[PolicyTable];
+
+/** The name of a catalog table: read by every member, written only by the import. */
+export type CatalogTable = {
+  [K in PolicyTable]: (typeof POLICY)[K] extends CatalogTablePolicy ? K : never;
+}[PolicyTable];
+
+export function isCatalogPolicy(entry: TablePolicy): entry is CatalogTablePolicy {
+  return "catalog" in entry;
+}
 
 export function isProfilePolicy(entry: TablePolicy): entry is ProfileTablePolicy {
   return "owner" in entry;
@@ -138,11 +167,12 @@ export function policyFor(tableName: string): TablePolicy | undefined {
   return Object.hasOwn(POLICY, tableName) ? POLICY[tableName as PolicyTable] : undefined;
 }
 
-export type PolicyKind = "system" | "private" | "household" | "index";
+export type PolicyKind = "system" | "private" | "household" | "index" | "catalog";
 
 /** Which of the kinds in §4.2 an entry is. */
 export function kindOf(entry: TablePolicy): PolicyKind {
   if (isIndexPolicy(entry)) return "index";
+  if (isCatalogPolicy(entry)) return "catalog";
   if (!isProfilePolicy(entry)) return "system";
   return entry.household === undefined ? "private" : "household";
 }
@@ -162,6 +192,9 @@ export function describePolicy(): string {
       parts.push(`household when ${entry.household} = 'household', else its owner alone`);
     }
     if (isIndexPolicy(entry)) parts.push(`of ${entry.indexOf}, read as ${entry.indexOf} is`);
+    if (isCatalogPolicy(entry)) {
+      parts.push("read by every member, written only by the catalog import");
+    }
     return parts.join("  ");
   });
   return `${lines.join("\n")}\n`;

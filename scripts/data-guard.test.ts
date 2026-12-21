@@ -140,7 +140,7 @@ export async function everyWaterEntry(database: Database, memberId: string) {
     expect(findViolations([{ path: "apps/worker/src/app.ts", text }])).toEqual([]);
   });
 
-  const SCOPE_MAKERS = ["systemScope(", "adminScope(", "openProfile("];
+  const SCOPE_MAKERS = ["systemScope(", "adminScope(", "openProfile(", "openCatalogWriter("];
   /** Not a way to the database: who is asking, set by the sign-in middleware only. */
   const ACTOR = "setting the actor";
   /** Not a way to the database either: the jobs queue, sent to by the jobs code only (T2.3). */
@@ -194,6 +194,12 @@ export async function everyWaterEntry(database: Database, memberId: string) {
         // T2.3: the runner opens the profile of the member a job belongs to.
         "apps/worker/src/jobs/runner.ts",
       ],
+      // T3.5: the runner makes the catalog writer for an admin's catalog import.
+      "openCatalogWriter(": [
+        "apps/worker/src/data/core/",
+        "apps/worker/src/data/index.ts",
+        "apps/worker/src/jobs/runner.ts",
+      ],
     });
     expect(RULES.find((r: { name: string }) => r.name === ACTOR)?.allowed).toEqual([
       "apps/worker/src/auth/middleware.ts",
@@ -219,6 +225,23 @@ export async function everyWaterEntry(database: Database, memberId: string) {
       expect(findViolations([{ path, text: line }]).map((v: { rule: string }) => v.rule)).toContain(
         "openProfile(",
       );
+    }
+  });
+
+  // T3.5: the runner makes the catalog writer and hands it on; a handler or a route never makes one.
+  it("allows openCatalogWriter( in the job runner and refuses it in a handler or a route", () => {
+    const line = "const catalog = openCatalogWriter(systemScope(database, why), member);";
+    const rules = (path: string) =>
+      findViolations([{ path, text: line }]).map((v: { rule: string }) => v.rule);
+    expect(rules("apps/worker/src/jobs/runner.ts")).not.toContain("openCatalogWriter(");
+    for (const path of [
+      "apps/worker/src/jobs/catalog.ts",
+      "apps/worker/src/jobs/handlers.ts",
+      "apps/worker/src/routes/catalog.ts",
+      "apps/worker/src/routes/admin.ts",
+      "apps/worker/src/data/repos/catalog.ts",
+    ]) {
+      expect(rules(path)).toContain("openCatalogWriter(");
     }
   });
 });

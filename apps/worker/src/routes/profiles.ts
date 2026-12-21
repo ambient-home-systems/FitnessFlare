@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../auth/types";
-import { openProfile, type ProfileTable } from "../data";
+import { type CatalogTable, openProfile, type ProfileTable } from "../data";
 import { errorBody } from "../http";
 
 // Everything under /api/v1/profiles/:profileId (implementation plan §4.5).
@@ -23,7 +23,14 @@ export const openProfileScope = createMiddleware<AppEnv>(async (c, next) => {
 
 export type ProfileAccess = "read" | "write";
 
-export type ProfileGuard = { readonly table: ProfileTable; readonly access: ProfileAccess };
+/**
+ * What a guard declares: a profile table, read or written, or a catalog
+ * table (T3.5), which a member only reads: its scope can never write one,
+ * so a guard declaring that refuses everyone.
+ */
+export type ProfileGuard =
+  | { readonly table: ProfileTable; readonly access: ProfileAccess }
+  | { readonly table: CatalogTable; readonly access: "read" };
 
 const guards = new WeakMap<object, ProfileGuard>();
 
@@ -34,8 +41,10 @@ const guards = new WeakMap<object, ProfileGuard>();
  * repository checks again; the guard is what lets the permission matrix test
  * every route without a valid body for each.
  */
+export function profileRoute(table: CatalogTable, access: "read"): MiddlewareHandler<AppEnv>;
+export function profileRoute(table: ProfileTable, access: ProfileAccess): MiddlewareHandler<AppEnv>;
 export function profileRoute(
-  table: ProfileTable,
+  table: ProfileTable | CatalogTable,
   access: ProfileAccess,
 ): MiddlewareHandler<AppEnv> {
   const guard = createMiddleware<AppEnv>(async (c, next) => {
@@ -46,7 +55,7 @@ export function profileRoute(
     }
     return next();
   });
-  guards.set(guard, { table, access });
+  guards.set(guard, { table, access } as ProfileGuard);
   return guard;
 }
 

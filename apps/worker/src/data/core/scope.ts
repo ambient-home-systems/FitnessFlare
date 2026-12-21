@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { SelectedFields, SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { bucket, type Database, type Orm, orm } from "./database";
 import {
   ContentMismatch,
@@ -23,6 +23,8 @@ import {
   RowMoved,
 } from "./errors";
 import {
+  type CatalogTable,
+  isCatalogPolicy,
   isIndexPolicy,
   isProfilePolicy,
   POLICY,
@@ -204,15 +206,23 @@ export class Scope {
     makeScope = (db, blobs, actor) => new Scope(db, blobs, actor);
   }
 
-  /** Whether this scope may read the table's rows. A system table: never. */
-  canRead(table: ProfileTable | string): boolean {
+  /**
+   * Whether this scope may read the table's rows: a profile table's (its
+   * own, and the household's of a library table), and the catalog's
+   * (T3.5). A system table: never.
+   */
+  canRead(table: ProfileTable | CatalogTable | string): boolean {
     const policy = policyFor(table);
-    return policy !== undefined && isProfilePolicy(policy);
+    return policy !== undefined && (isProfilePolicy(policy) || isCatalogPolicy(policy));
   }
 
-  /** Whether this scope may write the table's rows: not with a read-only credential. */
-  canWrite(table: ProfileTable | string): boolean {
-    return this.canRead(table) && !this.readOnly;
+  /**
+   * Whether this scope may write the table's rows: a profile table's, not
+   * with a read-only credential. The catalog: never, whoever the actor is.
+   */
+  canWrite(table: ProfileTable | CatalogTable | string): boolean {
+    const policy = policyFor(table);
+    return policy !== undefined && isProfilePolicy(policy) && !this.readOnly;
   }
 
   /**
@@ -274,6 +284,46 @@ export class Scope {
       throw new Error(`${info.name} is not a household library table`);
     }
     return or(this.#own(info), eq(info.household.column, "household")) as SQL;
+  }
+
+  /**
+   * Starts a select of whole rows from a catalog table (Phase 3 plan §4.1,
+   * T3.5): rows that are nobody's, read by every member and written by no
+   * scope. The caller may chain conditions and ordering. Throws `Forbidden`
+   * for any table that is not a catalog table, so no profile's rows are
+   * reached this way.
+   */
+  catalog<T extends SQLiteTable>(table: T) {
+    this.#checkCatalog(table);
+    return this.#orm.select().from(table);
+  }
+
+  /**
+   * As `catalog()`, picking the columns (`fields`, as Drizzle's `select()`
+   * takes them): for the short form and for counts. Expressions in `fields`
+   * and any join name catalog tables alone.
+   */
+  catalogFields<F extends SelectedFields, T extends SQLiteTable>(fields: F, table: T) {
+    this.#checkCatalog(table);
+    return this.#orm.select(fields).from(table);
+  }
+
+  #checkCatalog(table: SQLiteTable): void {
+    const name = getTableName(table);
+    const policy = policyFor(name);
+    if (policy === undefined || !isCatalogPolicy(policy)) {
+      throw new Forbidden(`${name} is not a catalog table`);
+    }
+  }
+
+  /**
+   * A catalog picture's object (T3.5), as R2 gives it, or null when there is
+   * none. Its key is `catalog_exercise_images/<id>`: nobody's, so the same
+   * for every member. Read only; no scope writes one.
+   */
+  async catalogObject(imageId: string): Promise<R2ObjectBody | null> {
+    if (!Id.safeParse(imageId).success) return null;
+    return await this.#bucket.get(`catalog_exercise_images/${imageId}`);
   }
 
   /**
