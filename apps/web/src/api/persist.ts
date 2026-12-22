@@ -60,6 +60,9 @@ const KEPT_KINDS = new Set([
   "exerciseSettings",
   "routines",
   "trainingPlans",
+  // An exercise opened is kept, with its instructions (feature spec §41.2, T3.13).
+  "catalogExercise",
+  "exercise",
   "workouts",
   "lastSets",
 ]);

@@ -152,6 +152,15 @@ export const trainingStrings = {
     },
     planToday: (routine: string) => `Today on your plan: ${routine}`,
     back: "Training",
+    /**
+     * A part of Training whose screens are drawn and approved but not yet on
+     * real data (T3.13): workouts, history, timers and the waiting list come
+     * with T3.14 and T3.15.
+     */
+    notYet: {
+      title: "Not connected yet",
+      body: "Logging workouts, history and timers are being connected next. Your exercises, routines and plan are saved.",
+    },
   },
 
   /** Log's row above the search field (§39). */
@@ -349,10 +358,22 @@ export const trainingStrings = {
   },
 
   routine: {
+    loadFailed: {
+      title: "This routine did not load",
+      body: "Check the connection and try again.",
+    },
+    gone: {
+      title: "This routine is not there",
+      body: "It may have been deleted on another device.",
+    },
     back: "Routines",
     start: "Start",
     edit: "Edit",
     duplicate: "Duplicate",
+    /** The name a duplicated routine is given, to change in its editor. */
+    copyName: (name: string) => `${name} (copy)`,
+    duplicateFailed: "That did not make a copy. Check the connection and try again.",
+    deleteFailed: "That did not delete. Check the connection and try again.",
     delete: "Delete",
     note: "Note",
     superset: (letter: string) => `Superset ${letter}`,
@@ -458,6 +479,7 @@ export const trainingStrings = {
     },
     offline: "Your plan works with no connection. Changing it needs one.",
     loadFailed: { title: "Your plan did not load", body: "Check the connection and try again." },
+    stopFailed: "That did not stop the plan. Check the connection and try again.",
   },
 
   planEditor: {
@@ -487,6 +509,11 @@ export const trainingStrings = {
 
   /** Exercise library, under More, for the owner and admins (§55.1). */
   sources: {
+    loadFailed: {
+      title: "The exercise library's sources did not load",
+      body: "Check the connection and try again.",
+    },
+    startFailed: "That did not start. Check the connection and try again.",
     title: "Exercise library",
     back: "More",
     intro:

@@ -1,18 +1,33 @@
 import {
   addDays,
+  CatalogExerciseResponse,
   CatalogExercisesResponse,
+  CatalogImportsResponse,
+  CatalogImportView,
+  CatalogSourcesResponse,
+  type CreateExerciseRequest,
+  type CreatePlanRequest,
+  type CreateRoutineRequest,
+  ExerciseResponse,
   ExerciseSettingsListResponse,
+  ExerciseSettingsResponse,
   ExercisesResponse,
   LastSetsResponse,
   LIMITS,
   type LocalDate,
+  type PutExerciseSettingsRequest,
   type Routine,
+  RoutineResponse,
   RoutinesResponse,
+  TrainingPlanResponse,
   TrainingPlansResponse,
+  type UpdateExerciseRequest,
+  type UpdatePlanRequest,
+  type UpdateRoutineRequest,
   WorkoutsResponse,
 } from "@fitnessflare/schema";
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import { api } from "./client";
+import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
+import { ApiError, api } from "./client";
 import { keys } from "./queries";
 
 /*
@@ -161,4 +176,190 @@ export function trainingOnPhone(queryClient: QueryClient, profileId: string): bo
     queryClient.getQueryData(keys.exercises(profileId)) !== undefined &&
     queryClient.getQueryData(keys.routines(profileId)) !== undefined
   );
+}
+
+// ---------------------------------------------------------------------------
+// The library, routines and plans on real data (T3.13): the hooks the pages
+// read, and every write they send. Each path names the signed-in member's
+// own profile, and each key begins with their ID.
+
+export function useCatalog(profileId: string) {
+  return useQuery(catalogQuery(profileId));
+}
+
+export function useExercises(profileId: string) {
+  return useQuery(exercisesQuery(profileId));
+}
+
+export function useExerciseSettings(profileId: string) {
+  return useQuery(exerciseSettingsQuery(profileId));
+}
+
+export function useRoutines(profileId: string) {
+  return useQuery(routinesQuery(profileId));
+}
+
+export function useTrainingPlans(profileId: string) {
+  return useQuery(trainingPlansQuery(profileId));
+}
+
+export function useRecentWorkouts(profileId: string, today: LocalDate) {
+  return useQuery(recentWorkoutsQuery(profileId, today));
+}
+
+/** Asks for something that may no longer be there: null when the server says it is not (404). */
+async function orGone<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** A catalog exercise whole, with its pictures' credits; null when the catalog has no such one. */
+export function useCatalogExercise(profileId: string, id: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: keys.catalogExercise(profileId, id),
+    queryFn: ({ signal }) =>
+      orGone(
+        api(`${base(profileId)}/catalog/exercises/${encodeURIComponent(id)}`, {
+          schema: CatalogExerciseResponse,
+          signal,
+        }),
+      ),
+    // The catalog changes only when an import is run.
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** A member's own exercise or a household one; null when it is gone or not theirs to see. */
+export function useOwnExercise(profileId: string, id: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: keys.exercise(profileId, id),
+    queryFn: ({ signal }) =>
+      orGone(
+        api(`${base(profileId)}/exercises/${encodeURIComponent(id)}`, {
+          schema: ExerciseResponse,
+          signal,
+        }),
+      ),
+  });
+}
+
+/** A stored picture's address: served by the API to a signed-in member, never kept by the service worker. */
+export function catalogImageUrl(profileId: string, imageId: string): string {
+  return `/api/v1${base(profileId)}/catalog/images/${encodeURIComponent(imageId)}`;
+}
+
+export function createExercise(profileId: string, body: CreateExerciseRequest) {
+  return api(`${base(profileId)}/exercises`, { method: "POST", body, schema: ExerciseResponse });
+}
+
+export function updateExercise(profileId: string, id: string, body: UpdateExerciseRequest) {
+  return api(`${base(profileId)}/exercises/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body,
+    schema: ExerciseResponse,
+  });
+}
+
+/** "Delete" on the member's own exercise: the server archives it. */
+export function archiveExercise(profileId: string, id: string) {
+  return api(`${base(profileId)}/exercises/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function putExerciseSettings(
+  profileId: string,
+  ref: string,
+  body: PutExerciseSettingsRequest,
+) {
+  return api(`${base(profileId)}/exercise-settings/${encodeURIComponent(ref)}`, {
+    method: "PUT",
+    body,
+    schema: ExerciseSettingsResponse,
+  });
+}
+
+export function createRoutine(profileId: string, body: CreateRoutineRequest) {
+  return api(`${base(profileId)}/routines`, { method: "POST", body, schema: RoutineResponse });
+}
+
+export function updateRoutine(profileId: string, id: string, body: UpdateRoutineRequest) {
+  return api(`${base(profileId)}/routines/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body,
+    schema: RoutineResponse,
+  });
+}
+
+export function deleteRoutine(profileId: string, id: string) {
+  return api(`${base(profileId)}/routines/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function createPlan(profileId: string, body: CreatePlanRequest) {
+  return api(`${base(profileId)}/training-plans`, {
+    method: "POST",
+    body,
+    schema: TrainingPlanResponse,
+  });
+}
+
+export function updatePlan(profileId: string, id: string, body: UpdatePlanRequest) {
+  return api(`${base(profileId)}/training-plans/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body,
+    schema: TrainingPlanResponse,
+  });
+}
+
+export function deletePlan(profileId: string, id: string) {
+  return api(`${base(profileId)}/training-plans/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/** Each source of the catalog and what it has given, for Credits. */
+export function useCatalogSources(profileId: string) {
+  return useQuery({
+    queryKey: keys.catalogSources(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/catalog/sources`, { schema: CatalogSourcesResponse, signal }),
+  });
+}
+
+/** Asked again every two seconds while an import works, as an import of a file is. */
+export const CATALOG_POLL_MS = 2000;
+
+/** The import the owner or an admin last ran, and the sources: Exercise library. */
+export function useCatalogImports(profileId: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: keys.catalogImports(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/catalog/imports`, { schema: CatalogImportsResponse, signal }),
+    refetchInterval: (query) =>
+      query.state.data?.import?.status === "working" ? CATALOG_POLL_MS : false,
+  });
+}
+
+export function startCatalogImport(profileId: string, id: string) {
+  return api(`${base(profileId)}/catalog/imports`, {
+    method: "POST",
+    body: { id },
+    schema: CatalogImportView,
+  });
+}
+
+/** "Try again" on a failed import: it goes on from the stage that failed. */
+export function retryCatalogImport(profileId: string, id: string) {
+  return api(`${base(profileId)}/catalog/imports/${encodeURIComponent(id)}/retry`, {
+    method: "POST",
+    schema: CatalogImportView,
+  });
+}
+
+/** Stops an import, as every job is stopped. */
+export function cancelCatalogImport(profileId: string, id: string) {
+  return api(`${base(profileId)}/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
 }

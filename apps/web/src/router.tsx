@@ -140,6 +140,54 @@ const copyMealRoute = createRoute({
   path: "/meals/$mealId/copy",
   component: onDemand(foodsFile, "CopyMealRoute"),
 });
+// Training (T3.13): the place, the exercise library, routines, the plan and
+// settings, and Exercise library and Credits under More (feature spec §39).
+const trainingFile = () => import("./pages/training/TrainingRoute");
+const trainingPage = <P extends string>(path: P, name: string) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    component: onDemand(trainingFile, name),
+  });
+const trainingRoute = trainingPage("/training", "TrainingRoute");
+const exercisesRoute = trainingPage("/training/exercises", "ExercisesRoute");
+const newExerciseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/exercises/new",
+  // A new exercise may start with the name searched for, or as a copy of another.
+  validateSearch: (raw: Record<string, unknown>): { name?: string; copy?: string } => ({
+    ...(typeof raw.name === "string" && raw.name.length <= 200 ? { name: raw.name } : {}),
+    ...(typeof raw.copy === "string" && /^(catalog|own):[0-9a-f-]{36}$/.test(raw.copy)
+      ? { copy: raw.copy }
+      : {}),
+  }),
+  component: onDemand(trainingFile, "NewExerciseRoute"),
+});
+const exerciseRoute = trainingPage("/training/exercises/$exerciseRef", "ExerciseRoute");
+const editExerciseRoute = trainingPage(
+  "/training/exercises/$exerciseRef/edit",
+  "EditExerciseRoute",
+);
+const routinesRoute = trainingPage("/training/routines", "RoutinesRoute");
+const newRoutineRoute = trainingPage("/training/routines/new", "NewRoutineRoute");
+const routineRoute = trainingPage("/training/routines/$routineId", "RoutineRoute");
+const editRoutineRoute = trainingPage("/training/routines/$routineId/edit", "EditRoutineRoute");
+const trainingPlanRoute = trainingPage("/training/plan", "PlanRoute");
+const editTrainingPlanRoute = trainingPage("/training/plan/edit", "EditPlanRoute");
+const trainingSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/settings",
+  validateSearch: (raw: Record<string, unknown>): { view?: "plates" } =>
+    raw.view === "plates" ? { view: "plates" } : {},
+  component: onDemand(trainingFile, "TrainingSettingsRoute"),
+});
+// Connected by T3.14 and T3.15; until then one page says so.
+const workoutNotYetRoute = trainingPage("/training/workout", "NotYetRoute");
+const historyNotYetRoute = trainingPage("/training/history", "NotYetRoute");
+const timersNotYetRoute = trainingPage("/training/timers", "NotYetRoute");
+const waitingNotYetRoute = trainingPage("/training/waiting", "NotYetRoute");
+const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
+const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
 // Goals (T1.19): the goals, their editor, presets, the weekly plan and calculation settings.
 const goalsFile = () => import("./pages/goals/GoalsRoute");
 const goalsRoute = createRoute({
@@ -874,6 +922,24 @@ const routeTree = rootRoute.addChildren([
   mealRoute,
   editMealRoute,
   copyMealRoute,
+  trainingRoute,
+  exercisesRoute,
+  newExerciseRoute,
+  exerciseRoute,
+  editExerciseRoute,
+  routinesRoute,
+  newRoutineRoute,
+  routineRoute,
+  editRoutineRoute,
+  trainingPlanRoute,
+  editTrainingPlanRoute,
+  trainingSettingsRoute,
+  workoutNotYetRoute,
+  historyNotYetRoute,
+  timersNotYetRoute,
+  waitingNotYetRoute,
+  exerciseSourcesRoute,
+  creditsRoute,
   goalsRoute,
   editGoalRoute,
   newPresetRoute,
