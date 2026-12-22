@@ -120,6 +120,7 @@ describe("settings", () => {
     expect(saved.status).toBe(200);
     const read = SettingsResponse.parse(await (await as("GET", "/settings")).json());
     expect(read.settings.tab).toBe("training");
+    expect(read.settings.food).toBe(true);
     const foods = await as("PUT", "/settings", {
       version: read.version,
       settings: { ...read.settings, tab: "foods" },

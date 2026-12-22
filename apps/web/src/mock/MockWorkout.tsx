@@ -910,6 +910,8 @@ function trainingDay(scene: SceneOf<"trainingToday">): TrainingDay | null {
       return today({ failed: true, workouts: [{ ...FINISHED.upper, sync: { kind: "kept" } }] });
     case "offline":
       return today({ planned: "Upper and lower" });
+    case "no-food":
+      return today({ planned: "Upper and lower", workouts: [FINISHED.morning] });
     default:
       return today({});
   }
@@ -922,10 +924,13 @@ function TodayWithTraining({
   date,
   offline = false,
   under18Name,
+  food = true,
   onStart,
   children,
 }: {
   scene: string;
+  /** False for a member who does not track food (T3.12): Training in the tab bar, no food on Today. */
+  food?: boolean;
   day: TrainingDay | null;
   date: LocalDate;
   offline?: boolean;
@@ -943,10 +948,13 @@ function TodayWithTraining({
       me={{ name: under18Name ?? me.member.displayName }}
       links={{ ...shellLinks({}), today: { to: TODAY_PATH } }}
       trends={TRENDS}
+      training={food ? undefined : { to: "/mock/training" }}
+      food={food}
       offline={offline}
     >
       <TodayScreen
         day={today}
+        food={food}
         offline={offline}
         sheet={null}
         undo={null}
@@ -980,6 +988,7 @@ export function MockTrainingToday() {
       date={day?.date ?? MOCK_TODAY}
       offline={scene === "offline"}
       under18Name={scene === "another-member" ? sam.displayName : undefined}
+      food={scene !== "no-food"}
       onStart={NOTHING}
     >
       <MockControls screen="trainingToday" scene={scene} path={TODAY_PATH} />

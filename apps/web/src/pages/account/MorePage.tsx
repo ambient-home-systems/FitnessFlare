@@ -67,7 +67,8 @@ function MoreContent({
         ...(TRAINING_TAB_READY
           ? {
               ...(tab === "training" ? { foods: FOODS_LINK } : { training: TRAINING_LINK }),
-              tabBar: { target: { to: "/more/tab-bar" }, tab },
+              // Track food is drawn on the mock screens only until the owner has seen them.
+              foodAndTraining: { target: { to: "/more/food-and-training" }, tab, food: true },
             }
           : {}),
         // The Food and units settings (T1.20), the member's own.

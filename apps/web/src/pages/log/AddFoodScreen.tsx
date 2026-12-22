@@ -205,6 +205,7 @@ export function AddFoodScreen({
   sheet,
   actions,
   training,
+  foodOff,
 }: {
   meals: MealOption[];
   target: LogTarget;
@@ -226,7 +227,32 @@ export function AddFoodScreen({
    * whose tab Training takes. Drawn on the mock screens until connected.
    */
   training?: { workout: Target; open: boolean; foods?: Target };
+  /**
+   * For a member who does not track food (T3.12, feature spec §39): Log holds
+   * the Workout row and a line saying where to turn food on, and nothing else.
+   * Drawn on the mock screens until approved.
+   */
+  foodOff?: { settings: Target };
 }) {
+  if (foodOff) {
+    return (
+      <>
+        {training ? <TrainingRows {...training} /> : null}
+        <Card>
+          <p className="text-body font-semibold">{strings.training.log.foodOff.title}</p>
+          <p className="mt-1 text-footnote text-ink-secondary">
+            {strings.training.log.foodOff.body}
+          </p>
+          <AppLink
+            link={foodOff.settings}
+            className="transition-ff mt-2 flex min-h-touch items-center font-semibold text-accent no-underline"
+          >
+            {strings.training.log.foodOff.turnOn}
+          </AppLink>
+        </Card>
+      </>
+    );
+  }
   const searching = query.trim().length >= MIN_SEARCH;
   const shown = lists[list];
   const pick = (choice: Choice) => {

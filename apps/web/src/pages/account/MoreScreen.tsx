@@ -106,8 +106,11 @@ export function MoreScreen({
     training?: Target;
     /** Foods as a row, in placement (b) of Phase 3's decision 4, where Training takes its tab. */
     foods?: Target;
-    /** The tab bar's second place, Training or Foods, as the member chose (T3.12, feature spec §39). */
-    tabBar?: { target: Target; tab: "training" | "foods" };
+    /**
+     * Food and training (T3.12, feature spec §39): whether the member tracks
+     * food, and Training or Foods in the tab bar, as they chose.
+     */
+    foodAndTraining?: { target: Target; tab: "training" | "foods"; food: boolean };
     /** The catalog's sources, for the owner and admins (feature spec §55.1). */
     exerciseLibrary?: Target;
     /** Credits, for every member (feature spec §55.2). */
@@ -177,12 +180,10 @@ export function MoreScreen({
           </Card>
         </>
       ) : null}
-      {links.training || links.foods || links.tabBar ? (
+      {links.training || links.foods || links.foodAndTraining ? (
         <>
           <SectionTitle>
-            {links.training || (!links.foods && links.tabBar?.tab === "foods")
-              ? strings.training.more.training
-              : strings.training.more.foods}
+            {links.foods ? strings.training.more.foods : strings.training.more.training}
           </SectionTitle>
           <Card flush>
             <Rows>
@@ -200,12 +201,16 @@ export function MoreScreen({
                   label={strings.training.more.foods}
                 />
               ) : null}
-              {links.tabBar ? (
+              {links.foodAndTraining ? (
                 <LinkRow
-                  target={links.tabBar.target}
+                  target={links.foodAndTraining.target}
                   icon={<PanelBottom aria-hidden="true" size={22} />}
-                  label={strings.settings.tabBar.title}
-                  value={strings.settings.tabBar.choices[links.tabBar.tab].label}
+                  label={strings.settings.foodAndTraining.title}
+                  value={
+                    strings.settings.foodAndTraining.rowValue[
+                      links.foodAndTraining.food ? links.foodAndTraining.tab : "noFood"
+                    ]
+                  }
                 />
               ) : null}
             </Rows>

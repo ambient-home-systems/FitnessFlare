@@ -41,12 +41,12 @@ import type { NutrientSetting, WaterContainer } from "../today/types";
 import { phoneTimeZone, useToday } from "../today/useToday";
 import {
   ContainersScreen,
+  FoodAndTrainingScreen,
   type MealTypeSetting,
   MealTypesScreen,
   NutrientSettingsScreen,
   ProfileSettingsScreen,
   type SaveStatus,
-  TabBarScreen,
   type UnitSettings,
   UnitsScreen,
 } from "./SettingsScreens";
@@ -255,9 +255,9 @@ export function UnitsSettingsPage() {
   );
 }
 
-// Tab bar (T3.12, feature spec §39)
+// Food and training (T3.12, feature spec §39); Track food waits for its mock's approval
 
-function TabBarContent({ me }: { me: MeResponse }) {
+function FoodAndTrainingContent({ me }: { me: MeResponse }) {
   const profileId = me.member.id;
   const online = useOnline();
   const settings = useSettings(profileId);
@@ -266,22 +266,22 @@ function TabBarContent({ me }: { me: MeResponse }) {
   if (waiting || !settings.data) return waiting;
   const { settings: current, version } = settings.data;
   return (
-    <TabBarScreen
+    <FoodAndTrainingScreen
       key={save.round}
       tab={current.tab}
       status={save.status}
       offline={!online}
-      onSave={(tab) =>
+      onSave={({ tab }) =>
         void save.run(() => putSettings(profileId, { version, settings: { ...current, tab } }))
       }
     />
   );
 }
 
-export function TabBarSettingsPage() {
+export function FoodAndTrainingPage() {
   return (
-    <SettingsFrame title={strings.settings.tabBar.title}>
-      {(me) => <TabBarContent me={me} />}
+    <SettingsFrame title={strings.settings.foodAndTraining.title}>
+      {(me) => <FoodAndTrainingContent me={me} />}
     </SettingsFrame>
   );
 }

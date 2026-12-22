@@ -18,9 +18,12 @@ export const settingsStrings = {
   failed: "This could not be saved. What you changed is still here; try again.",
   needsConnection: "Saving needs a connection.",
 
-  /** The tab bar's second place (T3.12, feature spec §39). */
-  tabBar: {
-    title: "Tab bar",
+  /** Food tracking and the tab bar's second place (T3.12, feature spec §39). */
+  foodAndTraining: {
+    title: "Food and training",
+    food: "Track food",
+    foodDetail:
+      "Meals, energy and nutrients on Today, food in Log, and Foods. Turned off, they are hidden; nothing you logged is deleted, and turning it on brings it all back.",
     legend: "Beside Today in the tab bar",
     choices: {
       training: {
@@ -32,7 +35,9 @@ export const settingsStrings = {
         detail: "Your food library and meals. Training is under More and on Today.",
       },
     },
+    foodsOff: "Needs Track food on",
     hint: "Choose the one you use most. Nothing you logged changes, and the other stays one tap away under More.",
+    rowValue: { training: "Training", foods: "Foods", noFood: "Training, no food" },
   },
 
   profile: {

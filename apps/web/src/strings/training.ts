@@ -161,6 +161,12 @@ export const trainingStrings = {
     resume: "Resume workout",
     foods: "Foods",
     foodsHint: "Your foods and meals, and the household's",
+    /** Log for a member who does not track food (T3.12, §39). */
+    foodOff: {
+      title: "Food tracking is off",
+      body: "Meals, energy and nutrients are hidden. Nothing you logged before is gone.",
+      turnOn: "Turn on in Food and training",
+    },
   },
 
   /** More's new rows (§39, §55). */

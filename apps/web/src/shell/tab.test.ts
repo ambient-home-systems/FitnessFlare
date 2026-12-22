@@ -8,6 +8,10 @@ describe("the tab bar's second place (T3.12)", () => {
     expect(tabOf(undefined, true)).toBe("training");
   });
 
+  it("is Training for a member who does not track food, whatever they chose before", () => {
+    expect(tabOf({ tab: "foods", food: false }, true)).toBe("training");
+  });
+
   it("reads an answer kept from before the choice existed as Training", () => {
     expect(tabOf({} as { tab: "training" }, true)).toBe("training");
   });

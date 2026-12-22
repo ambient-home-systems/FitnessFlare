@@ -164,13 +164,13 @@ describe("the tab bar (T3.12)", () => {
         return ok({ settings: (body as PutSettingsRequest).settings, version: 3 });
       },
     });
-    await renderAt("/more/tab-bar");
+    await renderAt("/more/food-and-training");
     const training = await screen.findByRole("radio", {
-      name: new RegExp(`^${s.tabBar.choices.training.label}`),
+      name: new RegExp(`^${s.foodAndTraining.choices.training.label}`),
     });
     expect((training as HTMLInputElement).checked).toBe(true);
     fireEvent.click(
-      screen.getByRole("radio", { name: new RegExp(`^${s.tabBar.choices.foods.label}`) }),
+      screen.getByRole("radio", { name: new RegExp(`^${s.foodAndTraining.choices.foods.label}`) }),
     );
     fireEvent.click(screen.getByRole("button", { name: s.save }));
     await waitFor(() => expect(sent).toHaveLength(1));

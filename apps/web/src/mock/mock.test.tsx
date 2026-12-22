@@ -16,7 +16,7 @@ afterEach(() => {
 const ADDRESSES: [path: string, screen: MockScreen][] = [
   ...PLACES.map((place): [string, MockScreen] => [`/mock/shell/${place}`, "shell"]),
   ["/mock/training/placement", "trainingPlacement"],
-  ["/mock/settings/tab-bar", "tabBarSettings"],
+  ["/mock/settings/food-and-training", "foodAndTraining"],
   ["/mock/training", "training"],
   ["/mock/training/exercises", "exercises"],
   ["/mock/training/exercise", "exercise"],
@@ -118,7 +118,7 @@ describe("the mock index", () => {
       .map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
       "/mock/training/placement",
-      "/mock/settings/tab-bar",
+      "/mock/settings/food-and-training",
       "/mock/training",
       "/mock/training/exercises",
       "/mock/training/exercise",

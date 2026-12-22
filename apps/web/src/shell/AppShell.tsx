@@ -67,6 +67,7 @@ export function AppShell({
   workout,
   trends,
   training,
+  food = true,
   children,
 }: {
   place: TabPlace;
@@ -96,6 +97,8 @@ export function AppShell({
   trends?: Target;
   /** Training in Foods' place, leading here: the member's tab choice since T3.12 (feature spec §39). */
   training?: Target;
+  /** False for a member who does not track food: the Log button is then "Log" (feature spec §39). */
+  food?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -208,7 +211,7 @@ export function AppShell({
         {children}
       </main>
 
-      <TabBar place={place} links={links} trends={trends} training={training} />
+      <TabBar place={place} links={links} trends={trends} training={training} food={food} />
     </div>
   );
 }

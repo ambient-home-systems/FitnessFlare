@@ -26,10 +26,12 @@ export const FOODS_LINK: Target = { to: "/foods" };
  * not after, since the settings are kept on the phone.
  */
 export function tabOf(
-  settings: Pick<Settings, "tab"> | undefined,
+  settings: (Pick<Settings, "tab"> & Partial<Pick<Settings, "food">>) | undefined,
   ready = TRAINING_TAB_READY,
 ): TabChoice {
   if (!ready) return "foods";
+  // A member who does not track food has no Foods to put there.
+  if (settings?.food === false) return "training";
   // An answer kept on the phone from before T3.12 has no `tab`.
   return settings?.tab ?? "training";
 }

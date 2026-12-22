@@ -1462,7 +1462,17 @@ Each guards against a typo or an abusive request, and none is a health rule: a n
 
 Decided: the plan's decision 4, placement (a), with (b) drawn beside it at the design gate.
 
-**Changed at the design gate (T3.12, 22 Dec 2026), Decided: placement (b), as each member's choice.** The owner chose Training in Foods' place in the tab bar as the default, and asked that each member may choose, since some may not track food at all. So the tab bar is Today, Training, Log, Trends, More for a member who has not chosen, and Today, Foods, Log, Trends, More for one who chose Foods. The choice is **More** > **Tab bar** (`/more/tab-bar`): two choices, Training and Foods, each with a line saying where the other one goes, and Save, as the other settings screens. Whichever place is not in the tab bar is a row under More, in a section of its name with the Tab bar row beneath it; a screen of that place marks More in the tab bar. Foods is also reached from Log. The table below still holds, but for where the Training place is reached from: its tab, or its row under More, and the Training card's header on Today. The tab is drawn only once the Training place is connected (T3.13); until then everyone keeps Foods. Whether a member who does not track food can hide the food parts of Today and Log is not decided.
+**Changed at the design gate (T3.12, 22 Dec 2026), Decided: placement (b), as each member's choice.** The owner chose Training in Foods' place in the tab bar as the default, and asked that each member may choose, since some may not track food at all. So the tab bar is Today, Training, Log, Trends, More for a member who has not chosen, and Today, Foods, Log, Trends, More for one who chose Foods. The choice is **More** > **Food and training** (`/more/food-and-training`): two choices, Training and Foods, each with a line saying where the other one goes, and Save, as the other settings screens. Whichever place is not in the tab bar is a row under More, in a section of its name with the Food and training row beneath it; a screen of that place marks More in the tab bar. Foods is also reached from Log. The table below still holds, but for where the Training place is reached from: its tab, or its row under More, and the Training card's header on Today. The tab is drawn only once the Training place is connected (T3.13); until then everyone keeps Foods.
+
+**Track food (Decided 22 Dec 2026, the owner's answer after the gate; what it hides is a Default, drawn for the owner before it is connected).** Some members may not track food at all, so each member may turn food off. The screen is **More** > **Food and training** (`/more/food-and-training`): a "Track food" switch, on for everyone, above the tab bar's two choices. With it off:
+
+- **Today** draws the Training card, Water and Check-in, and no energy card, meal cards, coach's line, Nutrients or day actions.
+- **The tab bar** has Training in Foods' place, and Foods cannot be chosen ("Needs Track food on"). The Log button is named "Log", not "Log food".
+- **Log** holds the Workout row (or Resume workout) and a card, "Food tracking is off", with a link to Food and training. No search, lists or scanning.
+- **More** has no Foods row; the Food and training row says "Training, no food".
+- **Nothing is deleted.** Every entry, food, meal and goal stays; turning food on brings back each screen as it was. Goals, the Food and units settings and Trends' food sections are left as they are (Default).
+
+Drawn at `/mock/settings/food-and-training` (scene "Food off"), `/mock/training/today` (scene "Food off") and `/mock/training/placement` (scenes "B: Log, food off" and "B: More, food off"). The setting is `settings.food` (on by default).
 
 | Place | Address | Holds |
 | --- | --- | --- |

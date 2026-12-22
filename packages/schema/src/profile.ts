@@ -92,7 +92,7 @@ export type TabChoice = z.infer<typeof TabChoice>;
  * Training's settings (§54), which are absent until saved.
  *
  * T3.12 added the tab bar's second place (§39), Training for everyone until
- * the member chooses Foods.
+ * the member chooses Foods, and whether they track food at all.
  */
 export const Settings = z
   .object({
@@ -121,6 +121,12 @@ export const Settings = z
     training: TrainingSettings.optional(),
     /** The tab bar's second place (§39): Training unless the member chose Foods. */
     tab: TabChoice.default("training"),
+    /**
+     * Whether the member tracks food (the owner's decision of 22 Dec 2026,
+     * feature spec §39). Off, Today and Log draw no food and the tab bar's
+     * second place is Training; nothing logged is deleted.
+     */
+    food: z.boolean().default(true),
   })
   .strict();
 export type Settings = z.infer<typeof Settings>;
@@ -145,6 +151,7 @@ export const DEFAULT_SETTINGS: Settings = {
   directions: {},
   checkIn: structuredClone(DEFAULT_CHECK_IN_SETTINGS),
   tab: "training",
+  food: true,
 };
 
 /** `GET /settings`: the member's settings, or the new member's before any are saved (`version` 0). */
