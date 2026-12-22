@@ -2,11 +2,11 @@ import { useParams, useSearch } from "@tanstack/react-router";
 import { PlanEditorPage, PlanPage } from "./PlanPages";
 import { RoutineEditorPage, RoutinePage, RoutinesPage } from "./RoutinePages";
 import { CreditsPage, ExerciseSourcesPage } from "./SourcesPages";
+import { TimersPage } from "./TimerPages";
 import {
   ExerciseEditorPage,
   ExerciseLibraryPage,
   ExercisePage,
-  NotYetPage,
   TrainingPlacePage,
   TrainingSettingsPage,
 } from "./TrainingPages";
@@ -57,15 +57,26 @@ export function TrainingSettingsRoute() {
   return <TrainingSettingsPage view={view === "plates" ? "plates" : "main"} />;
 }
 
-/** Timers: T3.15 connects them. */
-export const NotYetRoute = NotYetPage;
+/** Timers (T3.15): the kinds, one set up, or the timer kept on the phone. */
+export function TimersRoute() {
+  const { kind } = useSearch({ from: "/training/timers" });
+  return <TimersPage kind={kind} />;
+}
 
 // A workout, history and the waiting list (T3.14).
 
 export function WorkoutRoute() {
   const { workoutId } = useParams({ from: "/training/workout/$workoutId" });
-  const { from, added } = useSearch({ from: "/training/workout/$workoutId" });
-  return <WorkoutPage key={workoutId} id={workoutId} from={from} added={added === "1"} />;
+  const { from, added, guide } = useSearch({ from: "/training/workout/$workoutId" });
+  return (
+    <WorkoutPage
+      key={workoutId}
+      id={workoutId}
+      from={from}
+      added={added === "1"}
+      guide={guide === "1"}
+    />
+  );
 }
 
 export function StartRoute() {

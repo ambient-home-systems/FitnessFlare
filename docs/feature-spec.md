@@ -1978,7 +1978,7 @@ What this part adds to or settles in the [Phase 3 plan](phase-3-plan.md), for th
 - **"Put it back"** on a workout deleted elsewhere is a write with a higher `rev` and no deletion, which the plan's §7.3 already allows (T3.7, T3.8).
 - **A past workout's sets** are done at the workout's start time when they have no time of their own ([§48](#48-history)) (T3.7).
 - **A member's "Make my own copy" of a catalog exercise** copies no instructions and no pictures ([§41.2](#412-an-exercise)) (T3.6, T3.13).
-- **The band for a workout in progress** is drawn by the shell from the phone's store ([§39](#39-where-training-is)) (T3.9, T3.14).
+- **The band for a workout in progress** is drawn by the shell from the phone's store ([§39](#39-where-training-is)) (T3.9; connected by T3.15, beside the band for a timer).
 - **Addresses** are those of [§39](#39-where-training-is), the same under either placement of decision 4 (T3.9).
 - **Earlier sections.** "Logging offline" in [§14](#14-not-in-phase-1) and "Logging check-ins offline" in [§35](#35-not-in-phase-2) now say what the owner decided on 21 Dec 2026: workouts alone.
 

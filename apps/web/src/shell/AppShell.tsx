@@ -1,4 +1,4 @@
-import { ChevronLeft, Dumbbell, LogIn, ShieldAlert, WifiOff } from "lucide-react";
+import { ChevronLeft, Dumbbell, LogIn, ShieldAlert, Timer, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { strings } from "../strings";
 import { AppLink, type Target } from "../ui/AppLink";
@@ -65,6 +65,7 @@ export function AppShell({
   offlineMessage,
   resetNotice,
   workout,
+  timer,
   trends,
   training,
   food = true,
@@ -93,6 +94,11 @@ export function AppShell({
    * phone's own store, so it shows with no connection too.
    */
   workout?: { minutes: string; resume: Target };
+  /**
+   * A timer kept on this phone (feature spec §51): a band on every screen
+   * but the timer's own, naming it, with Open. Kept on the phone alone.
+   */
+  timer?: { kind: string; open: Target };
   /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; the app since T2.20). */
   trends?: Target;
   /** Training in Foods' place, leading here: the member's tab choice since T3.12 (feature spec §39). */
@@ -166,6 +172,23 @@ export function AppShell({
           }
         >
           {strings.training.band.inProgress(workout.minutes)}
+        </Notice>
+      ) : null}
+
+      {timer ? (
+        <Notice
+          band
+          icon={<Timer aria-hidden="true" size={20} />}
+          action={
+            <AppLink
+              link={timer.open}
+              className="inline-flex min-h-touch flex-none items-center font-semibold text-on-notice underline underline-offset-2"
+            >
+              {strings.timers.bandOpen}
+            </AppLink>
+          }
+        >
+          {strings.timers.band(timer.kind)}
         </Notice>
       ) : null}
 

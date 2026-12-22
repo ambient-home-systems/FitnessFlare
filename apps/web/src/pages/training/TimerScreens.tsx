@@ -953,25 +953,58 @@ export function TimerLoggedScreen({
 /**
  * A routine's timer, as the workout screen draws it above the exercises
  * (§51): the span, its time left, the round, Pause and End. Sets are ticked
- * below it as usual and no rest timer starts. T3.10's workout screen places
- * it; this mock shows it alone.
+ * below it as usual and no rest timer starts. At its end it holds the
+ * result, which finishing the workout keeps; the numbers the member types
+ * (rounds, reps) are changed in place.
  */
 export function TimerPanel({
   record,
   now,
+  result = null,
+  ending = false,
+  onSkip,
   onPause,
   onResume,
   onEnd,
+  onKeepGoing,
+  onConfirmEnd,
+  onResult,
 }: {
   record: TimerRecord;
   now: number;
+  /** The result kept with the workout, once the timer has ended. */
+  result?: TimedResult | null;
+  /** The question after End is open. */
+  ending?: boolean;
+  onSkip?: () => void;
   onPause: () => void;
   onResume: () => void;
+  /** End: a stopwatch's Finish ends it at once; any other kind asks first. */
   onEnd: () => void;
+  onKeepGoing?: () => void;
+  onConfirmEnd?: () => void;
+  onResult?: (result: TimedResult) => void;
 }) {
   const state = timerState(record, now);
   const { shape } = record;
   const stopwatch = shape.kind === "for_time";
+  if (state.finished) {
+    const shown = result ?? timerResult(record, now);
+    const early = record.stoppedAt !== null && !state.capped && !stopwatch;
+    return (
+      <Card label={t.routineTimer}>
+        <p className="text-subhead text-ink-secondary">{t.kinds[shape.kind]}</p>
+        <p className="text-body font-semibold">
+          {early ? t.endedEarly : state.capped ? t.capReached : t.doneTitle}
+        </p>
+        <p className="mt-1 text-body tabular-nums">{resultLine(shown)}</p>
+        {onResult && shown.kind !== "time" ? (
+          <PanelResult kind={shape.kind} result={shown} onResult={onResult} />
+        ) : null}
+        <p className="mt-2 text-footnote text-ink-secondary">{t.routineKept}</p>
+      </Card>
+    );
+  }
   const time =
     state.phase === "lead_in"
       ? String(state.phaseLeftSeconds ?? 0)
@@ -993,8 +1026,20 @@ export function TimerPanel({
             {state.paused ? ` · ${t.paused}` : ""}
           </p>
         </div>
-        <p className="text-large font-bold tabular-nums">{time}</p>
+        <p className="text-large font-bold tabular-nums" data-testid="timer-panel-time">
+          {time}
+        </p>
       </div>
+      {state.phase === "lead_in" && onSkip ? (
+        <Button
+          variant="plain"
+          full
+          icon={<FastForward aria-hidden="true" size={20} />}
+          onClick={onSkip}
+        >
+          {t.skip}
+        </Button>
+      ) : null}
       <div className="mt-3 grid grid-cols-2 gap-3">
         {state.paused ? (
           <Button
@@ -1018,7 +1063,93 @@ export function TimerPanel({
         </Button>
       </div>
       <p className="mt-2 text-footnote text-ink-secondary">{t.routineHint}</p>
+      {ending && onKeepGoing && onConfirmEnd ? (
+        <Sheet open onClose={onKeepGoing} title={t.endTitle}>
+          <div className="flex flex-col gap-3 px-4">
+            <p className="text-body">{t.endBody}</p>
+            <Button full onClick={onConfirmEnd}>
+              {t.endConfirm}
+            </Button>
+            <Button full variant="secondary" onClick={onKeepGoing}>
+              {t.keepGoing}
+            </Button>
+          </div>
+        </Sheet>
+      ) : null}
     </Card>
+  );
+}
+
+/** A routine timer's result, changed in place: each number kept as soon as it reads as one. */
+function PanelResult({
+  kind,
+  result,
+  onResult,
+}: {
+  kind: TimerKind;
+  result: Exclude<TimedResult, { kind: "time" }>;
+  onResult: (result: TimedResult) => void;
+}) {
+  const [rounds, setRounds] = useState(
+    result.kind === "rounds" && (kind !== "as_many_rounds" || result.rounds > 0)
+      ? String(result.rounds)
+      : "",
+  );
+  const [reps, setReps] = useState(result.reps ? String(result.reps) : "");
+  const roundsN = wholeNumber(rounds, 10_000);
+  const repsN = wholeNumber(reps, LIMITS.setReps);
+  const keep = (nextRounds: string, nextReps: string) => {
+    const r = wholeNumber(nextRounds, 10_000);
+    const p = wholeNumber(nextReps, LIMITS.setReps);
+    if (result.kind === "capped") {
+      if (p !== null) onResult({ kind: "capped", reps: p });
+      return;
+    }
+    if (r === null) return;
+    if (kind === "as_many_rounds") {
+      if (nextReps.trim() === "") onResult({ kind: "rounds", rounds: r, reps: null });
+      else if (p !== null) onResult({ kind: "rounds", rounds: r, reps: p });
+      return;
+    }
+    onResult({ kind: "rounds", rounds: r, reps: null });
+  };
+  return (
+    <div className="mt-3 flex flex-wrap gap-3">
+      {result.kind === "capped" ? (
+        <NumberField
+          label={t.capReps}
+          value={reps}
+          onChange={(value) => {
+            setReps(value);
+            keep(rounds, value);
+          }}
+          problem={reps.trim() !== "" && repsN === null ? t.numberRange : undefined}
+        />
+      ) : (
+        <>
+          <NumberField
+            label={kind === "steps" ? t.stepsDone : t.roundsDone}
+            value={rounds}
+            onChange={(value) => {
+              setRounds(value);
+              keep(value, reps);
+            }}
+            problem={rounds.trim() !== "" && roundsN === null ? t.numberRange : undefined}
+          />
+          {kind === "as_many_rounds" ? (
+            <NumberField
+              label={t.repsInto}
+              value={reps}
+              onChange={(value) => {
+                setReps(value);
+                keep(rounds, value);
+              }}
+              problem={reps.trim() !== "" && repsN === null ? t.numberRange : undefined}
+            />
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 

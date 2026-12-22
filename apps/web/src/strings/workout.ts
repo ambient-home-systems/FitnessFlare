@@ -335,6 +335,8 @@ export const workoutStrings = {
     stop: "Stop and log",
     next: (what: string) => `Next: ${what}`,
     nextSet: (n: number, of: number) => `set ${n} of ${of}`,
+    /** After the last set's rest: what comes is finishing. */
+    nextFinish: "finishing the workout",
     skipSet: "Skip set",
     skipExercise: "Skip exercise",
     back: "Back to the list",

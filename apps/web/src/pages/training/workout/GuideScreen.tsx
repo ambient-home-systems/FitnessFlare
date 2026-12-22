@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { strings } from "../../../strings";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import { FIELD } from "../../../ui/Field";
+import { FIELD, FieldProblem } from "../../../ui/Field";
 import { clockText, distanceField, liftField, secondsBetween, setText } from "./format";
-import { setName } from "./SetRow";
+import { type SetField, setName } from "./SetRow";
 import type { ExerciseView, SetView, TrainingUnits } from "./types";
 
 const t = strings.workout.guide;
@@ -41,6 +41,8 @@ export type GuideActions = {
   onRestMore: () => void;
   onRestSkip: () => void;
   onFinish: () => void;
+  /** A number changed in place, as the list's field would change it (§52). */
+  onField?: (setId: string, field: SetField, text: string) => void;
 };
 
 /**
@@ -157,7 +159,7 @@ export function GuideScreen({
             )}
           </p>
         ) : (
-          <div className="mt-2 flex items-end gap-3">
+          <div key={set.id} className="mt-2 flex items-end gap-3">
             {fields.includes("weightKg") ? (
               <label className="flex-1">
                 <span className="mb-1 block text-footnote text-ink-secondary">
@@ -168,6 +170,7 @@ export function GuideScreen({
                   defaultValue={
                     set.weightKg === null ? "" : liftField(Math.abs(set.weightKg), units.weight)
                   }
+                  onBlur={(event) => actions.onField?.(set.id, "weight", event.target.value)}
                   className={big}
                 />
               </label>
@@ -182,6 +185,7 @@ export function GuideScreen({
                   defaultValue={
                     set.distanceM === null ? "" : distanceField(set.distanceM, units.distance)
                   }
+                  onBlur={(event) => actions.onField?.(set.id, "distance", event.target.value)}
                   className={big}
                 />
               </label>
@@ -191,7 +195,12 @@ export function GuideScreen({
                 <span className="mb-1 block text-footnote text-ink-secondary">
                   {w.set.repsHead}
                 </span>
-                <input inputMode="numeric" defaultValue={set.reps ?? ""} className={big} />
+                <input
+                  inputMode="numeric"
+                  defaultValue={set.reps ?? ""}
+                  onBlur={(event) => actions.onField?.(set.id, "reps", event.target.value)}
+                  className={big}
+                />
               </label>
             ) : null}
             {fields.includes("durationS") ? (
@@ -201,12 +210,14 @@ export function GuideScreen({
                 </span>
                 <input
                   defaultValue={set.durationS === null ? "" : clockText(set.durationS)}
+                  onBlur={(event) => actions.onField?.(set.id, "time", event.target.value)}
                   className={big}
                 />
               </label>
             ) : null}
           </div>
         )}
+        {set.missing ? <FieldProblem>{w.set.missing[set.missing]}</FieldProblem> : null}
         <p className="mt-2 text-subhead text-ink-secondary">
           {set.last ? t.last(setText(set.last, exercise.records, units)) : t.noLast}
         </p>

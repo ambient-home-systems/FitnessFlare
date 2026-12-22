@@ -1,12 +1,15 @@
 import type { MeResponse } from "@fitnessflare/schema";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Navigate, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { ApiError, SignedOutError } from "../api/client";
 import { forgetOtherMembers, useMe } from "../api/queries";
 import { useSignedOut } from "../api/session";
 import { useOnline } from "../api/useOnline";
 import { useWorkoutSender } from "../api/workoutSender";
+import { isOpen, useWaitingWorkouts } from "../api/workoutStore";
+import { useRunningTimerKind } from "../pages/training/timerKeep";
+import { minutesGone } from "../pages/training/workout/format";
 import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
 import { ScreenProblem } from "../ui/ScreenProblem";
@@ -110,6 +113,24 @@ export function SignedInFrame({
   const signedOut = useSignedOut();
   const online = useOnline();
   const seenId = useResetSeen(me.data?.member.id ?? "");
+  // A workout open, or a timer kept, on this phone: a band on every screen but its own (§39, §51).
+  // Read, not followed: the page around the frame changes with the address anyway.
+  const path = useRouter().state.location.pathname;
+  const open = useWaitingWorkouts(memberId).find(isOpen);
+  const timerKind = useRunningTimerKind(memberId);
+  const workoutBand =
+    open && !path.startsWith(`/training/workout/${open.id}`)
+      ? {
+          minutes: strings.training.minutes(
+            minutesGone(open.workout.startedAt, new Date().toISOString()),
+          ),
+          resume: { to: `/training/workout/${encodeURIComponent(open.id)}` },
+        }
+      : undefined;
+  const timerBand =
+    timerKind && timerKind !== "rest" && path !== "/training/timers"
+      ? { kind: strings.timers.kinds[timerKind], open: { to: "/training/timers" } }
+      : undefined;
   const reset = me.data ? unseenReset(me.data.passwordResets, seenId) : undefined;
 
   if (!me.data && me.error instanceof SignedOutError) {
@@ -136,6 +157,8 @@ export function SignedInFrame({
       food={food}
       signInAgain={me.data && signedOut ? "/sign-in" : undefined}
       offline={!online}
+      workout={workoutBand}
+      timer={timerBand}
       resetNotice={
         reset && me.data
           ? {

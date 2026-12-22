@@ -151,19 +151,6 @@ export function TrainingPlacePage() {
   );
 }
 
-/**
- * The parts of Training that T3.14 and T3.15 connect: a workout, history,
- * timers and the waiting list. Their screens are approved; until they are on
- * real data this says so, rather than drawing invented ones.
- */
-export function NotYetPage() {
-  return (
-    <TrainingFrame title={t.place.title} back={PLACE_BACK}>
-      {() => <ScreenProblem title={t.place.notYet.title} body={t.place.notYet.body} />}
-    </TrainingFrame>
-  );
-}
-
 // The library (§41.1).
 
 const ALL: LibraryFilters = { muscle: null, equipment: null, whose: "all" };
