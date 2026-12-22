@@ -1,4 +1,5 @@
 export * from "./activities";
+export * from "./activityApi";
 export * from "./activityEnergy";
 export * from "./adaptive";
 export * from "./api";

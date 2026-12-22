@@ -15,6 +15,7 @@ import { POLICY } from "../../src/data/core/policy";
 import { noStore } from "../../src/http";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { setProviderDeps } from "../../src/routes/providers";
+import { insertFileReview } from "../activities/fixtures";
 import { CASES, type CatalogCase, insertCatalogImage, type TableCase } from "./cases";
 import { ACTORS, type ActorName, type Cast, expected, FIXTURE_DATE, seedCast } from "./cast";
 import { ROUTES, type RouteRow } from "./routes";
@@ -190,6 +191,10 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   // A preset is named by its own ID, which its versions share: one of the owner's.
   const presetId = row.path.includes(":presetId") ? await seededPresetId(profileId) : "";
   const exportId = row.path.includes(":exportId") ? await seededExportId(profileId) : "";
+  // A file waiting for review, with its track's copies (T3.17).
+  const fileId = row.path.includes(":fileId")
+    ? await insertFileReview(profileId, FIXTURE_DATE)
+    : "";
   return (
     row.path
       .replace(":profileId", profileId)
@@ -200,6 +205,7 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
       .replace(":mealTypeId", mealTypeId)
       .replace(":presetId", presetId)
       .replace(":exportId", exportId)
+      .replace(":fileId", fileId)
       .replace(":imageId", imageId)
       .replace(":date", FIXTURE_DATE)
       // An exercise's reference: a catalog one, which is nobody's (T3.6, T3.7).

@@ -55,6 +55,11 @@ export const ACTIVITY_FILE_PROBLEMS = [
 export const ActivityFileProblem = z.enum(ACTIVITY_FILE_PROBLEMS);
 export type ActivityFileProblem = z.infer<typeof ActivityFileProblem>;
 
+/** Whether a job's failure code is one of a file's own reasons (T3.17). */
+export function isActivityFileProblem(code: string): code is ActivityFileProblem {
+  return (ACTIVITY_FILE_PROBLEMS as readonly string[]).includes(code);
+}
+
 /** Whether a file's start is after now, which refuses it (feature spec §60.2). */
 export function startsInFuture(startMs: number, nowMs: number): boolean {
   return startMs > nowMs;
