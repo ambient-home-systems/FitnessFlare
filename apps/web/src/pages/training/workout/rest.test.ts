@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  countedDown,
-  countedSeconds,
-  keepClock,
-  moveRest,
-  readClock,
-  restFrom,
-} from "./rest";
+import { countedDown, countedSeconds, keepClock, moveRest, readClock, restFrom } from "./rest";
 
 const T = Date.parse("2026-12-22T17:00:00.000Z");
 

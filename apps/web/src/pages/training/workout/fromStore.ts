@@ -359,9 +359,7 @@ export function routineItemsOf(
   const kept = exercisesOf(draft).filter((exercise) => {
     const all = setsOf(draft, exercise.id);
     // A finished workout gives the routine only what was done; an open one, what is planned.
-    return draft.workout.endedAt === null
-      ? all.length > 0
-      : all.some((set) => set.doneAt !== null);
+    return draft.workout.endedAt === null ? all.length > 0 : all.some((set) => set.doneAt !== null);
   });
   return kept.map((exercise) => {
     const was = routine?.items.find(

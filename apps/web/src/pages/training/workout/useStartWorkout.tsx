@@ -168,7 +168,9 @@ export function useStartWorkout(
 
   const startRoutine = (id: string, date: LocalDate = today) => {
     const routine = routines.find((each) => each.id === id);
+    // A routine no longer there (archived, or another phone's): the sheet offers the rest.
     if (routine) void fromRoutine(routine, date);
+    else setSheet(true);
   };
 
   const startEmpty = (date: LocalDate = today) => void begin((base) => base, date);

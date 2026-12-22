@@ -262,12 +262,16 @@ function StartContent({
     if (routine) starter.startRoutine(routine);
     else starter.openSheet();
   }, [starter.ready]);
+  // Behind the sheet, nothing; while the routines are read or one starts, a placeholder.
+  const waiting = !starter.ready || (routine !== undefined && starter.sheet === null);
   return (
     <>
-      <Card>
-        <span className="sr-only">{strings.common.loading}</span>
-        <Skeleton className="h-6 w-2/3" />
-      </Card>
+      {waiting ? (
+        <Card>
+          <span className="sr-only">{strings.common.loading}</span>
+          <Skeleton className="h-6 w-2/3" />
+        </Card>
+      ) : null}
       {starter.sheet}
     </>
   );

@@ -37,7 +37,8 @@ function ids() {
   return () => `0190a000-0000-7000-8000-${String(++counter).padStart(12, "0")}`;
 }
 
-const base = () => emptyDraft({ id: "w", name: "Evening workout", date: "2026-12-22", startedAt: STARTED });
+const base = () =>
+  emptyDraft({ id: "w", name: "Evening workout", date: "2026-12-22", startedAt: STARTED });
 
 /** A finished workout of the squat: three work sets at `kg` for `reps`. */
 function squatPast(kg: number, reps: number[]): PastWorkout {
@@ -148,9 +149,10 @@ describe("logging (§43.2)", () => {
   it("refuses a tick with a required field empty, and says which", () => {
     const draft = fromRoutine();
     const set = setsOf(draft, exercisesOf(draft)[0]?.id ?? "")[0];
+    if (!set) throw new Error("No set");
     // The routine's warm-up has no weight.
-    expect(missingField(set!, "weight_reps")).toBe("weight");
-    expect(tick(draft, set?.id ?? "", at(1))).toBe(draft);
+    expect(missingField(set, "weight_reps")).toBe("weight");
+    expect(tick(draft, set.id, at(1))).toBe(draft);
   });
 
   it("adds a planned work set repeating the set above", () => {
@@ -170,7 +172,9 @@ describe("logging (§43.2)", () => {
     const removed = removeSet(draft, set?.id ?? "", at(2));
     expect(removed.sets.find((row) => row.id === set?.id)?.deletedAt).toBe(at(2));
     expect(removed.sets).toHaveLength(draft.sets.length);
-    expect(restoreDeleted(removed, at(2)).sets.find((row) => row.id === set?.id)?.deletedAt).toBeNull();
+    expect(
+      restoreDeleted(removed, at(2)).sets.find((row) => row.id === set?.id)?.deletedAt,
+    ).toBeNull();
   });
 });
 
@@ -223,7 +227,11 @@ describe("changing the workout (§43.4, §43.5)", () => {
     expect(exercisesOf(down).map((row) => row.id)).toEqual([squatRow?.id, plankRow?.id, pull?.id]);
     // The squat, alone, moves past the whole group.
     const squatDown = moveExercise(draft, squatRow?.id ?? "", 1);
-    expect(exercisesOf(squatDown).map((row) => row.id)).toEqual([pull?.id, plankRow?.id, squatRow?.id]);
+    expect(exercisesOf(squatDown).map((row) => row.id)).toEqual([
+      pull?.id,
+      plankRow?.id,
+      squatRow?.id,
+    ]);
   });
 
   it("makes and leaves a superset; a group of one is no group", () => {

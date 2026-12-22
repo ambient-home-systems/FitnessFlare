@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { acceptInvitation, invite, newAddress, uuidv7 } from "./helpers";
+import { acceptInvitation, blocking, invite, newAddress, uuidv7 } from "./helpers";
 
 // A workout on real data (T3.14): a routine is started on the phone, a set is
 // logged and reaches the server, the connection is cut and the app closed part
@@ -85,9 +85,7 @@ test("a workout from a routine is logged start to finish, part of it offline", a
   const workoutId = new URL(page.url()).pathname.split("/").pop() ?? "";
   const today = await page.evaluate(() => new Date().toLocaleDateString("en-CA"));
   const onServer = async () => {
-    const answer = await page.request.get(
-      `/api/v1/profiles/me/workouts?from=${today}&to=${today}`,
-    );
+    const answer = await page.request.get(`/api/v1/profiles/me/workouts?from=${today}&to=${today}`);
     if (answer.status() !== 200) return null;
     const body = (await answer.json()) as {
       workouts: { workout: { id: string; endedAt: string | null; setsDone: number } }[];
@@ -104,6 +102,10 @@ test("a workout from a routine is logged start to finish, part of it offline", a
     );
   };
 
+  // The workout screen as it is used, read by axe.
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  expect(await blocking(page), "the workout screen").toEqual([]);
+
   // The first set is sent with a connection.
   await logNext();
   await expect.poll(onServer).toEqual({ done: 1, ended: false });
@@ -116,9 +118,7 @@ test("a workout from a routine is logged start to finish, part of it offline", a
   const again = await context.newPage();
   await again.goto(`/training/workout/${workoutId}?from=training`);
   await expect(again.getByRole("heading", { level: 1, name: "Legs" })).toBeVisible();
-  await expect(again.getByRole("button", { name: /done\. Mark it planned again$/ })).toHaveCount(
-    2,
-  );
+  await expect(again.getByRole("button", { name: /done\. Mark it planned again$/ })).toHaveCount(2);
   await logNext(again);
   await again.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(again.getByRole("heading", { level: 1, name: "Workout finished" })).toBeVisible();

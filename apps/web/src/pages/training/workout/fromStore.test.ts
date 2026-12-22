@@ -190,7 +190,14 @@ describe("history's rows (§48)", () => {
     const deleted = { ...server, workout: { ...server.workout, id: newId(), deletedAt: at(1) } };
     const rows = historyRows(
       [record],
-      [server, deleted, { ...server, workout: { ...server.workout, ...mine.workout, setsDone: 0, volumeKg: 0, durationS: 1 } }],
+      [
+        server,
+        deleted,
+        {
+          ...server,
+          workout: { ...server.workout, ...mine.workout, setsDone: 0, volumeKg: 0, durationS: 1 },
+        },
+      ],
       false,
     );
     expect(rows.map((row) => row.id)).toEqual([mine.workout.id, server.workout.id]);
