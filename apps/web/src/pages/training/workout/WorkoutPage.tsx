@@ -141,8 +141,11 @@ export function WorkoutPage({
   const records = useWaitingWorkouts(memberId);
   const record = records.find((each) => each.id === id);
   const back = BACK[from ?? "training"];
+  // After finishing, the summary takes the screen and its title (§43.7).
+  const [finished, setFinished] = useState(false);
+  const title = finished ? w.summary.title : (record?.workout.name ?? w.title);
   return (
-    <SignedInFrame place="training" title={record?.workout.name ?? w.title} back={back}>
+    <SignedInFrame place="training" title={title} back={back}>
       {(signedIn) => (
         <WorkoutContent
           key={`${signedIn.member.id} ${id}`}
@@ -155,6 +158,7 @@ export function WorkoutPage({
           }
           back={back.target}
           added={added}
+          onSummary={setFinished}
         />
       )}
     </SignedInFrame>
@@ -183,6 +187,7 @@ function WorkoutContent({
   storeRead,
   back,
   added,
+  onSummary,
 }: {
   memberId: string;
   timeZone: string;
@@ -191,6 +196,7 @@ function WorkoutContent({
   storeRead: boolean;
   back: Target;
   added: boolean;
+  onSummary: (shown: boolean) => void;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -271,6 +277,7 @@ function WorkoutContent({
   const [undo, setUndo] = useState<{ message: string; at: string } | null>(null);
   const [summary, setSummary] = useState<FinishSummary | null>(null);
   const [summaryNote, setSummaryNote] = useState("");
+  useEffect(() => onSummary(summary !== null), [summary, onSummary]);
   const [updated, setUpdated] = useState<"done" | "failed" | null>(null);
   const [updating, setUpdating] = useState(false);
   const [now, setNow] = useState(() => Date.now());

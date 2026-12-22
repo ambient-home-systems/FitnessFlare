@@ -261,8 +261,9 @@ export function routineChangeOf(
   routine: Routine | null,
 ): FinishSummary["routineChange"] {
   if (!routine || routine.id !== draft.workout.routineId) return null;
-  const exercises = exercisesOf(draft);
   const doneOf = (id: string) => setsOf(draft, id).filter((set) => set.doneAt !== null);
+  // An exercise with nothing done would not go into the routine (routineItemsOf()).
+  const exercises = exercisesOf(draft).filter((row) => doneOf(row.id).length > 0);
   const refs = exercises.map((row) => row.exerciseRef);
   const routineRefs = routine.items.map((item) => item.exerciseRef);
   const added = refs.filter((ref) => !routineRefs.includes(ref)).length;
@@ -355,7 +356,14 @@ export function routineItemsOf(
   routine: Routine | null,
   newId: () => string,
 ): RoutineItem[] {
-  return exercisesOf(draft).map((exercise) => {
+  const kept = exercisesOf(draft).filter((exercise) => {
+    const all = setsOf(draft, exercise.id);
+    // A finished workout gives the routine only what was done; an open one, what is planned.
+    return draft.workout.endedAt === null
+      ? all.length > 0
+      : all.some((set) => set.doneAt !== null);
+  });
+  return kept.map((exercise) => {
     const was = routine?.items.find(
       (item) => item.exerciseRef === exercise.exerciseRef && item.records === exercise.records,
     );

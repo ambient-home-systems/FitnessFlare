@@ -58,3 +58,20 @@ describe("a suggestion's line (feature spec §45)", () => {
     );
   });
 });
+
+describe("reading what was typed (§38.3)", () => {
+  it("reads weights in the member's unit, reps, times and distances", async () => {
+    const { readLift, readReps, readClock, readDistance } = await import("./format");
+    expect(readLift("225", "lb")).toBeCloseTo(102.0583, 3);
+    expect(readLift("102,5", "kg")).toBe(102.5);
+    expect(readLift("ten", "kg")).toBeNull();
+    expect(readReps("8")).toBe(8);
+    expect(readReps("8.5")).toBeNull();
+    expect(readClock("1:30")).toBe(90);
+    expect(readClock("90")).toBe(90);
+    expect(readClock("1:02:05")).toBe(3725);
+    expect(readClock("0")).toBeNull();
+    expect(readDistance("2", "km")).toBe(2000);
+    expect(readDistance("1", "mi")).toBeCloseTo(1609.344);
+  });
+});
