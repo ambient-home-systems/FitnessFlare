@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { acceptInvitation, invite, newAddress, uuidv7 } from "./helpers";
+import { acceptInvitation, invite, newAddress, savedCopy, uuidv7 } from "./helpers";
 
 // Installed and read offline (T1.21): once the app has been opened with a
 // connection, the service worker keeps its files and the phone keeps the
@@ -40,8 +40,17 @@ test("with no connection the shell, today and recent days open, and logging wait
   });
   expect(made.status()).toBe(201);
 
-  // Logged once with a connection, so Recent offers it.
+  // A copy an earlier release kept in localStorage, in a shape this one does
+  // not read, is dropped unread when the app opens (T3.8).
   await page.goto("/today");
+  await page.evaluate(() =>
+    localStorage.setItem("fitnessflare:cache", JSON.stringify({ buster: "6", clientState: 1 })),
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("fitnessflare:cache"))).toBeNull();
+
+  // Logged once with a connection, so Recent offers it.
   await page.getByRole("link", { name: "Add food to Breakfast" }).click();
   await page.getByRole("searchbox", { name: "Search foods" }).fill("rye");
   await page.getByRole("button", { name: /Rye crackers/ }).click();
@@ -54,6 +63,11 @@ test("with no connection the shell, today and recent days open, and logging wait
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
+  // Since T3.8 the copy is written to IndexedDB, at most once a second, and
+  // a write begun as a page unloads may be lost with it (a phone hiding the
+  // app writes it first). Add food's answers are in the copy before the reload.
+  await expect.poll(() => savedCopy(page)).toContain('"mealTypes"');
+  await expect.poll(() => savedCopy(page)).toContain('"recentMeals"');
   await page.reload();
   await expect(page.getByRole("button", { name: /Rye crackers/ })).toBeVisible();
   await expect
@@ -65,19 +79,20 @@ test("with no connection the shell, today and recent days open, and logging wait
     return d.toLocaleDateString("en-CA");
   });
   // Saved: the day before, and Recent as it is since the food was logged.
-  const saved = () =>
-    page.evaluate(() => {
-      const copy = JSON.parse(localStorage.getItem("fitnessflare:cache") ?? "{}") as {
-        clientState?: { queries: { queryKey: unknown[]; state: { data: unknown } }[] };
-      };
-      const queries = copy.clientState?.queries ?? [];
-      return {
-        days: queries.filter((q) => q.queryKey[1] === "day").map((q) => q.queryKey[2]),
-        recent: JSON.stringify(queries.find((q) => q.queryKey[1] === "recentFoods")?.state.data),
-      };
-    });
+  // Kept in the phone's IndexedDB since T3.8, and no longer in localStorage.
+  const saved = async () => {
+    const copy = JSON.parse((await savedCopy(page)) || "{}") as {
+      clientState?: { queries: { queryKey: unknown[]; state: { data: unknown } }[] };
+    };
+    const queries = copy.clientState?.queries ?? [];
+    return {
+      days: queries.filter((q) => q.queryKey[1] === "day").map((q) => q.queryKey[2]),
+      recent: JSON.stringify(queries.find((q) => q.queryKey[1] === "recentFoods")?.state.data),
+    };
+  };
   await expect.poll(async () => (await saved()).days).toContain(yesterday);
   await expect.poll(async () => (await saved()).recent).toContain("Rye crackers");
+  expect(await page.evaluate(() => localStorage.getItem("fitnessflare:cache"))).toBeNull();
 
   // No connection: the app still opens, from what the phone has saved.
   await context.setOffline(true);

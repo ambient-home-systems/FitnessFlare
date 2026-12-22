@@ -26,7 +26,8 @@ export function isSignedOut(): boolean {
   return signedOut;
 }
 
-function subscribe(listener: () => void): () => void {
+/** Tells `listener` whenever the session is found ended or alive again. */
+export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

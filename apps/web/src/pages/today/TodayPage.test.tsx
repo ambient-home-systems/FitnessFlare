@@ -10,7 +10,7 @@ import {
 import { alexMe, FIXTURE_TIME, fixtureId, sam } from "@fitnessflare/schema/fixtures";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPersister, STORAGE_KEY } from "../../api/persist";
+import { createPersister, STORAGE_KEY, storageCacheStore } from "../../api/persist";
 import { keys } from "../../api/queries";
 import { markSignedIn } from "../../api/session";
 import { RECENT_DAYS } from "../../api/today";
@@ -207,7 +207,9 @@ function memoryStorage(): Storage {
 /** Opens Today once with a connection, so its answers are saved on the phone, and closes it. */
 async function openOnceOnline(storage: Storage) {
   stubApi(answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))));
-  await renderAt(`/today?date=${DATE}`, { persister: createPersister(storage, 0) });
+  await renderAt(`/today?date=${DATE}`, {
+    persister: createPersister(storageCacheStore(storage), 0),
+  });
   expect(await screen.findByText("Porridge oats")).toBeTruthy();
   await waitFor(() => expect(storage.getItem(STORAGE_KEY)).toContain("Porridge oats"));
   cleanup();
@@ -220,7 +222,9 @@ describe("Today with no connection (T1.21)", () => {
 
     // Every request now fails, as with no connection.
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
-    await renderAt(`/today?date=${DATE}`, { persister: createPersister(storage, 0) });
+    await renderAt(`/today?date=${DATE}`, {
+      persister: createPersister(storageCacheStore(storage), 0),
+    });
     expect(await screen.findByText("Porridge oats")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: /Breakfast/ })).toBeTruthy();
   });
@@ -248,7 +252,7 @@ describe("Today with no connection (T1.21)", () => {
 
     stubApi({ "GET /me": signedOut });
     const { router } = await renderAt(`/today?date=${DATE}`, {
-      persister: createPersister(storage, 0),
+      persister: createPersister(storageCacheStore(storage), 0),
     });
     await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
     expect(screen.queryByText("Porridge oats")).toBeNull();

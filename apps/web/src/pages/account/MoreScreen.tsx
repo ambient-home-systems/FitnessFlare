@@ -77,7 +77,10 @@ export function MoreScreen({
   links,
   signingOut = false,
   signOutProblem,
+  signOutWaiting,
   onSignOut,
+  onSignOutAnyway,
+  onStaySignedIn,
 }: {
   name: string;
   email: string;
@@ -119,7 +122,14 @@ export function MoreScreen({
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
   signOutProblem?: "offline" | "failed";
+  /**
+   * Workouts still only on this phone after trying to send them (T3.8,
+   * feature spec §53.5): Sign out asks first, in its own place.
+   */
+  signOutWaiting?: number;
   onSignOut: () => void;
+  onSignOutAnyway?: () => void;
+  onStaySignedIn?: () => void;
 }) {
   return (
     <>
@@ -331,22 +341,43 @@ export function MoreScreen({
           </Card>
         </>
       ) : null}
-      <div className="flex flex-col gap-3 pt-3">
-        {signOutProblem ? (
-          <Notice problem>
-            {signOutProblem === "offline" ? t.signOutOffline : t.signOutFailed}
-          </Notice>
-        ) : null}
-        <Button
-          variant="secondary"
-          full
-          icon={<LogOut aria-hidden="true" size={20} />}
-          busy={signingOut && strings.common.loading}
-          onClick={onSignOut}
-        >
-          {t.signOut}
-        </Button>
-      </div>
+      {signOutWaiting && signOutWaiting > 0 ? (
+        <section aria-labelledby="sign-out-ask" className="flex flex-col gap-3 pt-3">
+          <h2 id="sign-out-ask" className="text-body font-bold">
+            {t.signOutWaiting.title}
+          </h2>
+          <p className="text-subhead">{t.signOutWaiting.body(signOutWaiting)}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="secondary" onClick={onStaySignedIn}>
+              {t.signOutWaiting.no}
+            </Button>
+            <Button
+              variant="primary"
+              busy={signingOut && strings.common.loading}
+              onClick={onSignOutAnyway}
+            >
+              {t.signOutWaiting.yes}
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <div className="flex flex-col gap-3 pt-3">
+          {signOutProblem ? (
+            <Notice problem>
+              {signOutProblem === "offline" ? t.signOutOffline : t.signOutFailed}
+            </Notice>
+          ) : null}
+          <Button
+            variant="secondary"
+            full
+            icon={<LogOut aria-hidden="true" size={20} />}
+            busy={signingOut && strings.common.loading}
+            onClick={onSignOut}
+          >
+            {t.signOut}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

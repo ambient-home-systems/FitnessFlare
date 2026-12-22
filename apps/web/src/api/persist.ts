@@ -5,6 +5,7 @@ import {
   type PersistQueryClientOptions,
   removeOldestQuery,
 } from "@tanstack/react-query-persist-client";
+import { CACHE_STORE, committed, done } from "./idb";
 import { isSignedOut } from "./session";
 
 /*
@@ -14,9 +15,16 @@ import { isSignedOut } from "./session";
  * begin with their profile ID, and `/me`; never an online search, nothing
  * from before sign-in, and nothing at all once a request has found the
  * session ended. Signing out clears the cache, and with it this copy.
+ *
+ * Since T3.8 the copy is kept in the phone's IndexedDB (`idb.ts`), not in
+ * `localStorage`, which cannot hold Training's answers beside the rest; a
+ * copy a release before left in `localStorage` is removed unread
+ * (`dropOldCopy()`). The workouts waiting to be sent are not part of this
+ * copy: they are their own store (`workoutStore.ts`), which signing out
+ * leaves in place.
  */
 
-/** Where the copy is kept on the phone. */
+/** The key the copy is kept under, in IndexedDB's `cache` store and, before T3.8, in `localStorage`. */
 export const STORAGE_KEY = "fitnessflare:cache";
 
 /** How long a saved copy is used: a week, then it is dropped unread. */
@@ -46,6 +54,14 @@ const KEPT_KINDS = new Set([
   "latestWeight",
   "usualGoal",
   "dayGoal",
+  // Training (T3.8, the plan's §7.2): what a workout needs with no connection.
+  "catalog",
+  "exercises",
+  "exerciseSettings",
+  "routines",
+  "trainingPlans",
+  "workouts",
+  "lastSets",
 ]);
 
 /** Whether a query's answer is kept on the phone. */
@@ -80,7 +96,58 @@ function shouldKeep(query: Query): boolean {
 }
 
 /**
- * Keeps the copy in `storage`, at most once a second (`wait`, in
+ * Where the copy is written: one JSON text under one key. On the phone it is
+ * IndexedDB (`indexedDbCacheStore()`); a test may hand any other.
+ */
+export type CacheStore = {
+  read(): Promise<string | null>;
+  /** Rejects when the text does not fit, so that the oldest answers can be left out. */
+  write(text: string): Promise<void>;
+  remove(): Promise<void>;
+};
+
+/** The copy in the phone's IndexedDB, under `STORAGE_KEY` in the `cache` store. */
+export function indexedDbCacheStore(open: () => Promise<IDBDatabase>): CacheStore {
+  const run = async <T>(
+    mode: IDBTransactionMode,
+    act: (store: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> => {
+    const db = await open();
+    const transaction = db.transaction(CACHE_STORE, mode);
+    const result = done(act(transaction.objectStore(CACHE_STORE)));
+    await committed(transaction);
+    return result;
+  };
+  return {
+    read: async () => {
+      const text = await run("readonly", (store) => store.get(STORAGE_KEY));
+      return typeof text === "string" ? text : null;
+    },
+    write: async (text) => {
+      await run("readwrite", (store) => store.put(text, STORAGE_KEY));
+    },
+    remove: async () => {
+      await run("readwrite", (store) => store.delete(STORAGE_KEY));
+    },
+  };
+}
+
+/** Whether a write failed because the phone's storage is full. */
+function isFull(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "QuotaExceededError";
+}
+
+/** A `Storage` as a cache store: what the tests hand the persister, to read what it wrote. */
+export function storageCacheStore(storage: Storage): CacheStore {
+  return {
+    read: async () => storage.getItem(STORAGE_KEY),
+    write: async (text) => storage.setItem(STORAGE_KEY, text),
+    remove: async () => storage.removeItem(STORAGE_KEY),
+  };
+}
+
+/**
+ * Keeps the copy in `store`, at most once a second (`wait`, in
  * milliseconds), and decides at the moment of writing: while a request has
  * found the session ended it removes the copy instead, so a session that
  * ended never leaves its data behind to be opened again. When the phone's
@@ -88,52 +155,84 @@ function shouldKeep(query: Query): boolean {
  * `flush()` writes what is waiting at once: the page calls it when it is
  * hidden or closed, so the last second's answers are not lost.
  */
-export function createPersister(storage: Storage, wait = 1000): Persister & { flush: () => void } {
+export function createPersister(
+  store: CacheStore,
+  wait = 1000,
+): Persister & { flush: () => Promise<void> } {
   let latest: PersistedClient | null = null;
   let waiting = false;
 
-  const write = () => {
-    waiting = false;
-    let client = latest ? ownOnly(latest) : null;
-    const had = latest !== null;
-    latest = null;
-    if (!had) return;
+  const writeNow = async (taken: PersistedClient) => {
+    let client = ownOnly(taken);
     if (isSignedOut() || !client) {
-      storage.removeItem(STORAGE_KEY);
+      await store.remove();
       return;
     }
     for (let errorCount = 1; client; errorCount++) {
       try {
-        storage.setItem(STORAGE_KEY, JSON.stringify(client));
+        await store.write(JSON.stringify(client));
         return;
       } catch (error) {
+        // Only a full disk is answered by leaving answers out. Any other
+        // failure (the page closing mid-write) keeps the copy there was.
+        if (!isFull(error)) return;
         client =
           removeOldestQuery({ persistedClient: client, error: error as Error, errorCount }) ?? null;
       }
     }
     // Nothing fits: no copy is better than an old one.
-    storage.removeItem(STORAGE_KEY);
+    await store.remove();
+  };
+
+  // Each write's transaction is begun as soon as it is asked for, without
+  // waiting for the last to finish: IndexedDB runs a store's transactions in
+  // the order they were begun, so an older copy never lands after a newer
+  // one, and a write asked for as the page is hidden starts before it goes.
+  const write = (): Promise<void> => {
+    waiting = false;
+    const taken = latest;
+    latest = null;
+    // A copy that cannot be written is not worth a failure anywhere else.
+    return taken ? writeNow(taken).catch(() => undefined) : Promise.resolve();
   };
 
   return {
     persistClient: (client) => {
       latest = client;
-      if (wait <= 0) write();
-      else if (!waiting) {
+      if (wait <= 0) return write();
+      if (!waiting) {
         waiting = true;
         setTimeout(write, wait);
       }
+      return undefined;
     },
-    restoreClient: () => {
-      const text = storage.getItem(STORAGE_KEY);
-      return text ? (JSON.parse(text) as PersistedClient) : undefined;
+    restoreClient: async () => {
+      try {
+        const text = await store.read();
+        return text ? (JSON.parse(text) as PersistedClient) : undefined;
+      } catch {
+        // A copy that cannot be read is no copy.
+        return undefined;
+      }
     },
     removeClient: () => {
       latest = null;
-      storage.removeItem(STORAGE_KEY);
+      return store.remove().catch(() => undefined);
     },
     flush: write,
   };
+}
+
+/**
+ * Removes the copy a release before T3.8 kept in `localStorage`, unread:
+ * its shape is older than this release's, and the new copy is in IndexedDB.
+ */
+export function dropOldCopy(storage: Storage | null): void {
+  try {
+    storage?.removeItem(STORAGE_KEY);
+  } catch {
+    // A storage that cannot be reached holds nothing to drop.
+  }
 }
 
 /**
@@ -147,9 +246,10 @@ export function createPersister(storage: Storage, wait = 1000): Persister & { fl
  *   measured resting energy; calculation settings hold "Energy you use" and the switch.
  * 5 (T2.21): calculation settings' answer holds the adaptive estimate's inputs.
  * 6 (T3.4): the settings hold a distance unit, and Training's settings once saved.
- * 7 (T3.12): the settings hold the tab bar's second place, Training or Foods, and Track food.
+ * 7 (T3.8): the copy moves to IndexedDB, and holds Training's answers.
+ * 8 (T3.12): the settings hold the tab bar's second place, Training or Foods, and Track food.
  */
-export const CACHE_VERSION = "7";
+export const CACHE_VERSION = "8";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(
@@ -164,14 +264,10 @@ export function persistOptions(
   };
 }
 
-/** The phone's storage, or none where it cannot be used (a private window that refuses it). */
-export function phoneStorage(): Storage | null {
+/** The phone's `localStorage`, or none where it cannot be reached; only an old copy is looked for there. */
+export function oldStorage(): Storage | null {
   try {
-    const storage = window.localStorage;
-    const probe = `${STORAGE_KEY}:probe`;
-    storage.setItem(probe, "1");
-    storage.removeItem(probe);
-    return storage;
+    return window.localStorage;
   } catch {
     return null;
   }

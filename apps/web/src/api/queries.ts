@@ -88,6 +88,21 @@ export const keys = {
   latestWeight: (profileId: string, date: string) => [profileId, "latestWeight", date] as const,
   usualGoal: (profileId: string, date: string) => [profileId, "usualGoal", date] as const,
   dayGoal: (profileId: string, date: string) => [profileId, "dayGoal", date] as const,
+  /*
+   * Training (T3.8): what a workout needs with no connection, every one kept
+   * on the phone (the plan's §7.2). The catalog is everyone's, but is kept
+   * under the member's ID like the rest.
+   */
+  catalog: (profileId: string) => [profileId, "catalog"] as const,
+  exercises: (profileId: string) => [profileId, "exercises"] as const,
+  exerciseSettings: (profileId: string) => [profileId, "exerciseSettings"] as const,
+  routines: (profileId: string) => [profileId, "routines"] as const,
+  trainingPlans: (profileId: string) => [profileId, "trainingPlans"] as const,
+  /** The workouts of a range of days: the phone keeps the last seven. */
+  workouts: (profileId: string, from: string, to: string) =>
+    [profileId, "workouts", from, to] as const,
+  /** The last workouts and bests of a set of exercises, by their references in order. */
+  lastSets: (profileId: string, refs: string) => [profileId, "lastSets", refs] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

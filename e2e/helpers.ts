@@ -186,3 +186,34 @@ export async function signInWithPassword(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expectToday(page);
 }
+
+/**
+ * The query cache the app keeps on the phone, as JSON text (T3.8: in
+ * IndexedDB's `cache` store, under `fitnessflare:cache`), or "" when none.
+ */
+export async function savedCopy(page: Page): Promise<string> {
+  return page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const request = indexedDB.open("fitnessflare");
+        request.onerror = () => resolve("");
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("cache")) {
+            db.close();
+            resolve("");
+            return;
+          }
+          const read = db.transaction("cache").objectStore("cache").get("fitnessflare:cache");
+          read.onsuccess = () => {
+            db.close();
+            resolve(typeof read.result === "string" ? read.result : "");
+          };
+          read.onerror = () => {
+            db.close();
+            resolve("");
+          };
+        };
+      }),
+  );
+}
