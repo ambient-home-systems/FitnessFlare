@@ -40,3 +40,13 @@ export function useTab(profileId: string | undefined): TabChoice {
   const settings = useSettings(profileId ?? "", profileId !== undefined && TRAINING_TAB_READY);
   return tabOf(settings.data?.settings);
 }
+
+/**
+ * Whether the signed-in member tracks food (T3.12, feature spec §39): false
+ * hides food from Today, Log, the tab bar and More, and keeps what was logged.
+ * Settings not yet read count as tracking it.
+ */
+export function useFood(profileId: string | undefined): boolean {
+  const settings = useSettings(profileId ?? "", profileId !== undefined);
+  return settings.data?.settings.food ?? true;
+}

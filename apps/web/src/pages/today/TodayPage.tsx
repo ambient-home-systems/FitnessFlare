@@ -85,7 +85,9 @@ function useTodayDay(profileId: string, date: LocalDate, today: LocalDate, enabl
     void day.refetch();
     void settings.refetch();
   };
-  return { shaped, raw: day.data, retry };
+  // A member who does not track food sees Today without it (T3.12, feature spec §39).
+  const food = settings.data?.settings.food ?? true;
+  return { shaped, raw: day.data, retry, food };
 }
 
 type Undo = { view: TodayUndo; run: () => Promise<unknown> };
@@ -94,7 +96,7 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
   const profileId = me.member.id;
   const queryClient = useQueryClient();
   const online = useOnline();
-  const { shaped, raw, retry } = useTodayDay(profileId, date, today);
+  const { shaped, raw, retry, food } = useTodayDay(profileId, date, today);
   const [sheet, setSheet] = useState<TodaySheet | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const copyKey = useRef(newId());
@@ -167,6 +169,7 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
   return (
     <TodayScreen
       day={shaped}
+      food={food}
       offline={!online}
       sheet={screenSheet}
       undo={undo?.view ?? null}

@@ -144,7 +144,7 @@ export function TodayScreen({
   /**
    * False for a member who does not track food (T3.12, feature spec §39):
    * no energy card, meals or nutrients; Training, Water and Check-in stay.
-   * Drawn on the mock screens until approved.
+   * Connected since the owner approved the mock screens (22 Dec 2026).
    */
   food?: boolean;
   links: TodayLinks;
@@ -177,6 +177,21 @@ export function TodayScreen({
     sheet?.kind === "water" && sheet.editing
       ? day.water.entries.find((w) => w.id === sheet.editing)
       : undefined;
+
+  const undoBand = undo ? (
+    <UndoBand
+      message={
+        undo.kind === "checkIn"
+          ? undo.message
+          : undo.kind === "water"
+            ? t.undo.water(waterAmount(undo.ml, day.units.water))
+            : undo.kind === "meal"
+              ? t.undo.meal(undo.name)
+              : t.undo.entry(undo.name)
+      }
+      onUndo={actions.onUndo}
+    />
+  ) : null;
 
   if (!food) {
     return (
@@ -216,6 +231,7 @@ export function TodayScreen({
             onClose={actions.onCloseSheet}
           />
         ) : null}
+        {undoBand}
       </>
     );
   }
@@ -392,20 +408,7 @@ export function TodayScreen({
         />
       ) : null}
 
-      {undo ? (
-        <UndoBand
-          message={
-            undo.kind === "checkIn"
-              ? undo.message
-              : undo.kind === "water"
-                ? t.undo.water(waterAmount(undo.ml, day.units.water))
-                : undo.kind === "meal"
-                  ? t.undo.meal(undo.name)
-                  : t.undo.entry(undo.name)
-          }
-          onUndo={actions.onUndo}
-        />
-      ) : null}
+      {undoBand}
     </>
   );
 }

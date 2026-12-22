@@ -230,7 +230,7 @@ export function AddFoodScreen({
   /**
    * For a member who does not track food (T3.12, feature spec §39): Log holds
    * the Workout row and a line saying where to turn food on, and nothing else.
-   * Drawn on the mock screens until approved.
+   * Connected since the owner approved the mock screens (22 Dec 2026).
    */
   foodOff?: { settings: Target };
 }) {

@@ -1472,7 +1472,7 @@ Decided: the plan's decision 4, placement (a), with (b) drawn beside it at the d
 - **More** has no Foods row; the Food and training row says "Training, no food".
 - **Nothing is deleted.** Every entry, food, meal and goal stays; turning food on brings back each screen as it was. Goals, the Food and units settings and Trends' food sections are left as they are (Default).
 
-Drawn at `/mock/settings/food-and-training` (scene "Food off"), `/mock/training/today` (scene "Food off") and `/mock/training/placement` (scenes "B: Log, food off" and "B: More, food off"). The setting is `settings.food` (on by default).
+Drawn at `/mock/settings/food-and-training` (scene "Food off"), `/mock/training/today` (scene "Food off") and `/mock/training/placement` (scenes "B: Log, food off" and "B: More, food off"). The setting is `settings.food` (on by default). The owner approved these mock screens on 22 Dec 2026, and the pages are connected.
 
 | Place | Address | Holds |
 | --- | --- | --- |

@@ -179,6 +179,28 @@ describe("the tab bar (T3.12)", () => {
   });
 });
 
+describe("Track food (T3.12)", () => {
+  it("turning it off saves Training in the tab bar with food off", async () => {
+    const sent: PutSettingsRequest[] = [];
+    stubApi({
+      "GET /me": ok(alexMe),
+      [`GET ${P}/settings`]: ok({ settings: { ...DEFAULT_SETTINGS, tab: "foods" }, version: 2 }),
+      [`PUT ${P}/settings`]: ({ body }) => {
+        sent.push(body as PutSettingsRequest);
+        return ok({ settings: (body as PutSettingsRequest).settings, version: 3 });
+      },
+    });
+    await renderAt("/more/food-and-training");
+    fireEvent.click(await screen.findByRole("switch", { name: s.foodAndTraining.food }));
+    fireEvent.click(screen.getByRole("button", { name: s.save }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      version: 2,
+      settings: { ...DEFAULT_SETTINGS, tab: "training", food: false },
+    });
+  });
+});
+
 describe("nutrients", () => {
   it("a nutrient set to maximum is saved as the member's direction, and reads as a limit on Today", async () => {
     const sent: PutSettingsRequest[] = [];

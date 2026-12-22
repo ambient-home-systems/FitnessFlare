@@ -269,10 +269,13 @@ function FoodAndTrainingContent({ me }: { me: MeResponse }) {
     <FoodAndTrainingScreen
       key={save.round}
       tab={current.tab}
+      food={current.food}
       status={save.status}
       offline={!online}
-      onSave={({ tab }) =>
-        void save.run(() => putSettings(profileId, { version, settings: { ...current, tab } }))
+      onSave={({ tab, food }) =>
+        void save.run(() =>
+          putSettings(profileId, { version, settings: { ...current, tab, food } }),
+        )
       }
     />
   );
