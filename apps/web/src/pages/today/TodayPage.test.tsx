@@ -15,7 +15,7 @@ import {
   strengthDay,
   twoWeekPlan,
 } from "@fitnessflare/schema/fixtures";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPersister, STORAGE_KEY, storageCacheStore } from "../../api/persist";
 import { keys } from "../../api/queries";
@@ -121,6 +121,25 @@ function answersFor(me: MeResponse, day: () => StubAnswer) {
     [`GET ${p}/foods/recent`]: ok({ foods: [] }),
   };
 }
+
+describe("Today for a member who does not track food (T3.12)", () => {
+  it("draws water and no meals, and the tab bar has Log and Training", async () => {
+    const p = `/profiles/${alexMe.member.id}`;
+    stubApi({
+      ...answersFor(alexMe, () => ok(dayOf(alexMe.member.id, "Porridge oats"))),
+      [`GET ${p}/settings`]: ok({ settings: { ...DEFAULT_SETTINGS, food: false }, version: 0 }),
+    });
+    await renderAt(`/today?date=${DATE}`);
+    const nav = await screen.findByRole("navigation");
+    await waitFor(() =>
+      expect(within(nav).getByRole("link", { name: strings.shell.logNoFood })).toBeTruthy(),
+    );
+    expect(nav.textContent).toContain(strings.shell.places.training);
+    expect(nav.textContent).not.toContain(strings.shell.places.foods);
+    await waitFor(() => expect(screen.queryByText("Porridge oats")).toBeNull());
+    expect(screen.queryByRole("heading", { level: 2, name: /Breakfast/ })).toBeNull();
+  });
+});
 
 describe("Today on real data", () => {
   it("draws the member's own day", async () => {

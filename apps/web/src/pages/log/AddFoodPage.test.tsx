@@ -176,6 +176,21 @@ afterEach(() => {
 const targetMeal = () =>
   (screen.getAllByLabelText(strings.log.target.meal)[0] as HTMLSelectElement).value;
 
+describe("Log for a member who does not track food (T3.12)", () => {
+  it("lists no food and says where to turn it on", async () => {
+    stubApi(
+      answers({
+        [`GET ${P}/settings`]: ok({ settings: { ...DEFAULT_SETTINGS, food: false }, version: 0 }),
+      }),
+    );
+    await renderAt("/log");
+    const turnOn = await screen.findByRole("link", { name: strings.training.log.foodOff.turnOn });
+    expect(turnOn.getAttribute("href")).toBe("/more/food-and-training");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(strings.shell.logNoFood);
+    expect(screen.queryByText(OATS.name)).toBeNull();
+  });
+});
+
 describe("Add food on real data", () => {
   it("lists recent foods and meals, most recent first, and logs one in two taps", async () => {
     const sent: unknown[] = [];
