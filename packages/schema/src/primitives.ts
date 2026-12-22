@@ -167,6 +167,52 @@ export const LIMITS = {
   timerSpanSeconds: { min: 5, max: 3_600 },
   timerSteps: 50,
   timerSeconds: 6 * 3_600,
+  /**
+   * Activities (Phase 3 plan §5 and feature spec §60.7, T3.16). An activity
+   * file as sent: T3.3 measured `fit-file-parser` at about 13.5 times a
+   * file's size in memory, so 8 MB does not fit in a Worker and 4 MB does.
+   */
+  activityFileBytes: 4_000_000,
+  /** Files read and waiting for review. */
+  activitiesToReview: 10,
+  /** Points in a stored track, and in its display copy; laps an activity keeps. */
+  trackPoints: 100_000,
+  displayPoints: 2_000,
+  activityLaps: 500,
+  /** A typed activity's time, in seconds: 1 to 48 hours. */
+  activitySeconds: { min: 1, max: 48 * 3_600 },
+  /** An activity's distance, in metres: more than 0 and at most 1,000 km. */
+  activityMetres: 1_000_000,
+  /** A typed climb, in metres. */
+  climbMetres: 20_000,
+  /** A heart rate, typed or in a file, in beats a minute: as the resting heart rate kind. */
+  heartRate: { min: 20, max: 250 },
+  /** Cadence a minute, and power in watts, in a file. */
+  cadence: 300,
+  powerW: 3_000,
+  /** An elevation in a file, in metres. */
+  elevationM: { min: -500, max: 9_000 },
+  /** A typed maximum heart rate, and a typed resting one. */
+  maxHeartRate: { min: 100, max: 250 },
+  restingHeartRate: { min: 20, max: 120 },
+  /** Pairs of shoes, retired ones included. */
+  shoes: 50,
+  /** A pair's distance at the start, in metres: 0 to this; its target: more than 0 and at most this. */
+  shoeMetres: 20_000_000,
+  /** Results of one fitness test. */
+  testResults: 1_000,
+  /** A 12-minute run's distance, in metres; a 5 km time, in seconds; push-ups. */
+  twelveMinuteMetres: { min: 100, max: 6_000 },
+  fiveKmSeconds: { min: 600, max: 7_200 },
+  pushUps: 1_000,
+  /** A weekday's shift of the energy target, in whole percent either way (plan §11.2). */
+  weekdayShiftPercent: 25,
+  /**
+   * A GPX file's XML: elements inside one another, and attributes on one
+   * element. A guard against a hostile file, far above what any GPX holds.
+   */
+  xmlDepth: 32,
+  xmlAttributes: 64,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

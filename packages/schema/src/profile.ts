@@ -69,6 +69,7 @@ export const EnergyUnit = z.enum(["kcal", "kj"]);
 export const TapeUnit = z.enum(["in", "cm"]);
 /** A distance's unit (feature spec §38.3, T3.4): a set's distance, and later a run's. */
 export const DistanceUnit = z.enum(["mi", "km"]);
+export type DistanceUnit = z.infer<typeof DistanceUnit>;
 
 /**
  * What the tab bar's second place is (the owner's decision at T3.12, 22 Dec

@@ -4,6 +4,7 @@ import { Visibility } from "./food";
 import { Id } from "./id";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
 import { TimedResult, TimerShape } from "./timers";
+import { DEFAULT_ZONE_SETTINGS, ZoneSettings } from "./zones";
 
 /** A pound in kilograms, exactly (the international pound of 1959). */
 const LB_KG = 0.45359237;
@@ -173,7 +174,7 @@ export type ExerciseRef = z.infer<typeof ExerciseRef>;
 // ---------------------------------------------------------------------------
 // Exercises.
 
-const MuscleList = z
+export const MuscleList = z
   .array(Muscle)
   .max(LIMITS.exerciseMuscles)
   .refine((list) => new Set(list).size === list.length, "A muscle is there twice");
@@ -218,7 +219,7 @@ export const CatalogExercise = CatalogExerciseSummary.extend({
 });
 export type CatalogExercise = z.infer<typeof CatalogExercise>;
 
-const Instructions = z.string().trim().max(LIMITS.ownInstructionsLength);
+export const OwnInstructions = z.string().trim().max(LIMITS.ownInstructionsLength);
 
 const OwnExerciseFields = {
   name: Name,
@@ -228,7 +229,7 @@ const OwnExerciseFields = {
   records: SetRecords,
   primaryMuscles: MuscleList,
   secondaryMuscles: MuscleList,
-  instructions: Instructions,
+  instructions: OwnInstructions,
 };
 
 /**
@@ -785,6 +786,8 @@ export const TrainingSettings = z
     keepAwake: z.boolean(),
     sound: z.boolean(),
     showOnToday: z.boolean(),
+    /** Heart-rate zones (feature spec §67, T3.16): absent in settings saved before, read as the default. */
+    zones: ZoneSettings.default(DEFAULT_ZONE_SETTINGS),
   })
   .strict();
 export type TrainingSettings = z.infer<typeof TrainingSettings>;
@@ -824,5 +827,6 @@ export function defaultTrainingSettings(bodyWeightUnit: "lb" | "kg" | "st"): Tra
     keepAwake: true,
     sound: true,
     showOnToday: true,
+    zones: structuredClone(DEFAULT_ZONE_SETTINGS),
   };
 }

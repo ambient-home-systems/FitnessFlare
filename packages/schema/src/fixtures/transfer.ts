@@ -1,4 +1,4 @@
-import type { TransferFile, TransferRow } from "../transfer";
+import type { FormatFile, TransferRow } from "../transfer";
 import { FIXTURE_GROUP, fixtureId } from "./ids";
 
 /*
@@ -221,7 +221,141 @@ const mindfulness: TransferRow<"mindfulness">[] = [
 ];
 
 /** Alex's history, one list of rows per file. */
-export const alexTransfer: { [F in TransferFile]: TransferRow<F>[] } = {
+const plank = fixtureId(FIXTURE_GROUP.transfer, 4);
+
+/** Alex's own exercises (T3.16). */
+const exercises: TransferRow<"exercises">[] = [
+  {
+    id: plank,
+    name: "Plank, hands on a bench",
+    category: "strength",
+    equipment: "bodyweight",
+    records: "time",
+    primaryMuscles: ["abdominals"],
+    secondaryMuscles: [],
+    instructions: "Hands on a bench, body straight.\nHold.",
+  },
+];
+
+const legDay = {
+  date: "2026-11-01",
+  workout: "Legs",
+  workoutKind: "strength",
+  startedAt: "2026-11-01T17:30:00.000Z",
+  workoutSeconds: 3240,
+  result: null,
+  note: 'Felt strong, "easy" day',
+} as const;
+
+/** A strength workout of two exercises and a timed one, a set a row (T3.16). */
+const workouts: TransferRow<"workouts">[] = [
+  {
+    ...legDay,
+    exercise: "Back squat",
+    exerciseId: "catalog:00000000-0000-7000-8000-060000000001",
+    superset: null,
+    exerciseNote: null,
+    set: 1,
+    setKind: "warmup",
+    weightKg: 40,
+    reps: 8,
+    seconds: null,
+    distanceM: null,
+    effort: null,
+  },
+  {
+    ...legDay,
+    exercise: "Back squat",
+    exerciseId: "catalog:00000000-0000-7000-8000-060000000001",
+    superset: null,
+    exerciseNote: null,
+    set: 2,
+    setKind: "work",
+    weightKg: 82.5 + 1 / 3,
+    reps: 5,
+    seconds: null,
+    distanceM: null,
+    effort: 8,
+  },
+  {
+    ...legDay,
+    exercise: "Plank, hands on a bench",
+    exerciseId: plank,
+    superset: "A",
+    exerciseNote: "On the low bench",
+    set: 1,
+    setKind: "work",
+    weightKg: null,
+    reps: null,
+    seconds: 45,
+    distanceM: null,
+    effort: null,
+  },
+  {
+    date: "2026-11-02",
+    workout: null,
+    workoutKind: "timed",
+    startedAt: null,
+    workoutSeconds: null,
+    result: { kind: "rounds", rounds: 7, reps: 3 },
+    note: null,
+    exercise: "Burpee",
+    exerciseId: null,
+    superset: null,
+    exerciseNote: null,
+    set: null,
+    setKind: null,
+    weightKg: null,
+    reps: 10,
+    seconds: null,
+    distanceM: null,
+    effort: null,
+  },
+];
+
+/** A run from a file and a typed swim, as summaries (T3.16). */
+const activities: TransferRow<"activities">[] = [
+  {
+    date: "2026-11-01",
+    startedAt: "2026-11-01T07:00:00.000Z",
+    sport: "run",
+    name: "Morning run",
+    movingSeconds: 1864,
+    elapsedSeconds: 1930,
+    distanceM: 5005.2,
+    ascentM: 43.2,
+    descentM: 41.8,
+    avgHr: 151.25,
+    maxHr: 172,
+    avgCadence: 168.4,
+    avgPower: null,
+    energyKcal: 402,
+    energySource: "device",
+    shoes: "Blue trail pair",
+    note: null,
+  },
+  {
+    date: "2026-11-02",
+    startedAt: "2026-11-02T18:15:00.000Z",
+    sport: "swim",
+    name: "Evening swim",
+    movingSeconds: 1800,
+    elapsedSeconds: null,
+    distanceM: null,
+    ascentM: null,
+    descentM: null,
+    avgHr: null,
+    maxHr: null,
+    avgCadence: null,
+    avgPower: null,
+    energyKcal: null,
+    energySource: null,
+    shoes: null,
+    note: "Pool, slow lanes",
+  },
+];
+
+export const alexTransfer: { [F in FormatFile]: TransferRow<F>[] } = {
   diary,
   water,
   weight,
@@ -231,6 +365,9 @@ export const alexTransfer: { [F in TransferFile]: TransferRow<F>[] } = {
   fasts,
   mindfulness,
   foods,
+  workouts,
+  activities,
+  exercises,
 };
 
 /**

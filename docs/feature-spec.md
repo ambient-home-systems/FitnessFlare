@@ -2525,7 +2525,7 @@ Two new calculation settings ([§11](#11-calculation-settings)), both this proje
 | What | Equivalent | The Compendium's entry |
 | --- | --- | --- |
 | Run | 7.0 | 12020, jogging, general |
-| Walk | 3.5 | 17190, walking, 2.8 to 3.2 mph, level, firm surface |
+| Walk | 3.5 | 17190, walking, 2.8 to 3.2 mph, level, moderate pace, firm surface |
 | Hike | 6.0 | 17080, hiking, cross country |
 | Ride | 7.5 | 01015, bicycling, general |
 | Swim | 6.0 | 18310, swimming, leisurely, not lap swimming |
@@ -2533,7 +2533,7 @@ Two new calculation settings ([§11](#11-calculation-settings)), both this proje
 | A timed workout | 8.0 | 02040, circuit training, vigorous |
 | Other | None | No estimate: the member types a figure, or it counts nothing |
 
-  The first six were checked on 22 Dec 2026 against copies of the Compendium's table; the timed workout's was not found in what this session could reach, and T3.16 checks every row against the publication before using it, as the plan asks. One figure a sport is plainly rough: a fast run uses more than a slow one. The screen calls it an estimate, and a member who wants better types their device's figure.
+  The first six were checked on 22 Dec 2026 against copies of the Compendium's table, and T3.16 checked all seven the same day against the 2011 column of the Compendium's tracking guide, the timed workout's 8.0 included ([the plan's §9.8](phase-3-plan.md#98-as-built-the-shared-package-t316)). The 2024 update changed some of them (jogging 7.5, circuit training 7.5, bicycling's codes); the 2011 figures stand until the owner chooses otherwise. One figure a sport is plainly rough: a fast run uses more than a slow one. The screen calls it an estimate, and a member who wants better types their device's figure.
 - **A workout's estimate** is shown as one quiet line in its summary and on its screen ("Estimated energy: 180 kcal"), worked out when read and never stored.
 - No energy is taken off a day and nothing is "burned": the words are "energy used in exercise".
 
