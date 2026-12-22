@@ -249,6 +249,11 @@ export function TodayScreen({
         tense={when}
         links={{ profile: links.profile, goal: links.goal, goals: links.goals }}
         onGoal={day.breakdown ? () => actions.onOpenSheet({ kind: "breakdown" }) : undefined}
+        exerciseKcal={
+          day.breakdown?.source.kind === "calculated"
+            ? day.breakdown.exercise?.addedKcal
+            : undefined
+        }
       />
 
       {day.meals.map((meal) => (

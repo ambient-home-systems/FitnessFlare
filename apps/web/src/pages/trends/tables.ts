@@ -34,9 +34,15 @@ export type TableModel = {
   /** The kind picked, for a section with a picker. */
   kind?: string;
   columns: string[];
-  rows: { date: LocalDate; cells: string[] }[];
+  /** A row's `key` stands where a day can hold several rows (Distance's activities, T3.22). */
+  rows: { date: LocalDate; key?: string; cells: string[] }[];
   foot: string[] | null;
   csv: string;
+  /**
+   * More than one file to download, each with its own button (Training
+   * days, §72); `csv` is then the first's.
+   */
+  downloads?: { key: string; label: string; csv: string }[];
 };
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });

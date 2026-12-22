@@ -1,6 +1,8 @@
 import { checkInStrings } from "./checkIn";
 import { exportStrings, fieldNames, fileSize, importStrings } from "./data";
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
+import { exerciseEnergyStrings } from "./exerciseEnergy";
+import { fitnessTestStrings } from "./fitnessTests";
 import { foodsStrings } from "./foods";
 import { goalsStrings } from "./goals";
 import {
@@ -12,6 +14,7 @@ import {
 } from "./household";
 import { logStrings } from "./log";
 import { nutrientNames, unitSymbols } from "./nutrients";
+import { programStrings } from "./programs";
 import { settingsStrings } from "./settings";
 import { shellStrings } from "./shell";
 import {
@@ -27,7 +30,9 @@ import { timerStrings } from "./timers";
 import { todayStrings } from "./today";
 import { trainingStrings } from "./training";
 import { trainingSettingsStrings } from "./trainingSettings";
+import { trainingTrendsStrings } from "./trainingTrends";
 import { trendsStrings } from "./trends";
+import { weatherStrings } from "./weather";
 import { workoutStrings } from "./workout";
 
 export { formatDay, formatDayIn, formatDayTime } from "./dates";
@@ -80,6 +85,11 @@ export const strings = {
   workout: workoutStrings,
   timers: timerStrings,
   trainingSettings: trainingSettingsStrings,
+  programs: programStrings,
+  fitnessTests: fitnessTestStrings,
+  trainingTrends: trainingTrendsStrings,
+  weather: weatherStrings,
+  exerciseEnergy: exerciseEnergyStrings,
   imports: importStrings,
   exports: exportStrings,
   fieldNames,

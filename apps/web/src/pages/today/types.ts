@@ -9,6 +9,7 @@ import type {
   NutrientKey,
   NutrientUnit,
   CoachFinding as SharedCoachFinding,
+  Weekday,
 } from "@fitnessflare/schema";
 
 /*
@@ -153,6 +154,25 @@ export type Breakdown = {
   expenditure?: Expenditure;
   /** With "Use my measured resting energy" on (§33.3): the reading used, or that it ran out. */
   measured?: MeasuredResting;
+  /**
+   * With "Add half" or "Add all" chosen (feature spec §73.2, T3.22): the
+   * day's exercise energy and what was added, each activity and workout with
+   * which kind its figure is. Absent with "Do not add exercise".
+   */
+  exercise?: ExerciseEnergy;
+  /** With Different days of the week on and the day moved (§73.3). */
+  shift?: { weekday: Weekday; percent: number; kcal: number };
+};
+
+/** A day's exercise as the breakdown shows it (§73.1). */
+export type ExerciseEnergy = {
+  choice: "half" | "all";
+  /** Every activity and finished workout of the day, with the energy of each. */
+  items: { name: string; kcal: number; kind: "device" | "estimated" | "typed" }[];
+  /** Their sum. */
+  dayKcal: number;
+  /** What was added to the target: half or all of it. */
+  addedKcal: number;
 };
 
 /** What "From your food and weight" has to go on, and what it needs (§33.1). */

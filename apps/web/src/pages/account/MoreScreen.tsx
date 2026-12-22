@@ -3,6 +3,7 @@ import {
   ChartLine,
   ChevronRight,
   ClipboardList,
+  CloudSun,
   CupSoda,
   Download,
   Dumbbell,
@@ -118,6 +119,8 @@ export function MoreScreen({
     exerciseLibrary?: Target;
     /** Credits, for every member (feature spec §55.2). */
     credits?: Target;
+    /** Weather, for the owner and admins (feature spec §75.2, T3.22), with the install's setting. */
+    weather?: { target: Target; on: boolean };
   };
   signingOut?: boolean;
   /** Signing out did not reach the server: the member is still signed in (T1.23). */
@@ -321,6 +324,14 @@ export function MoreScreen({
                   target={links.exerciseLibrary}
                   icon={<SquareLibrary aria-hidden="true" size={22} />}
                   label={strings.training.more.exerciseLibrary}
+                />
+              ) : null}
+              {links.weather ? (
+                <LinkRow
+                  target={links.weather.target}
+                  icon={<CloudSun aria-hidden="true" size={22} />}
+                  label={strings.weather.row}
+                  value={links.weather.on ? strings.weather.rowOn : strings.weather.rowOff}
                 />
               ) : null}
             </Rows>

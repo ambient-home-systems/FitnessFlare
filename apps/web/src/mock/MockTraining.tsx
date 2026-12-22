@@ -143,6 +143,8 @@ const TRAINING_LINKS = {
   exercises: { to: EXERCISES },
   timers: { to: "/mock/training/timers" },
   settings: { to: "/mock/training/settings" },
+  programs: { to: "/mock/training/programs" },
+  tests: { to: "/mock/training/tests" },
 };
 
 // The Training place (§39).

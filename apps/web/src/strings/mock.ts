@@ -1,3 +1,4 @@
+import { programsMockScenes, programsMockScreens } from "./mockPrograms";
 import { workoutMockScenes, workoutMockScreens } from "./mockWorkout";
 
 /**
@@ -29,6 +30,7 @@ export const mockStrings = {
   },
   screens: {
     ...workoutMockScreens,
+    ...programsMockScreens,
     timers: {
       name: "Timers",
       detail:
@@ -369,6 +371,7 @@ export const mockStrings = {
   },
   scenes: {
     ...workoutMockScenes,
+    ...programsMockScenes,
     timers: {
       list: [
         "The kinds",

@@ -2,6 +2,7 @@ import type { LocalDate } from "@fitnessflare/schema";
 import type { Target } from "../../ui/AppLink";
 import type { CheckInUnits, MeasurementKind, SleepStage, Vital } from "../check-in/types";
 import type { NutrientSetting } from "../today/types";
+import type { TrainingSectionKey, TrainingTrendsView } from "./trainingTypes";
 
 /*
  * What Trends is given (feature spec §30; the Phase 2 plan's §7). T2.11
@@ -130,6 +131,11 @@ export type TrendsView = {
   /** The kinds with anything in the range, and the one picked; null when there are none. */
   measure: { options: MeasureChoice[]; picked: MeasureChoice } | null;
   sections: TrendSections;
+  /**
+   * Training's four sections (feature spec §72, T3.22): drawn only when
+   * given. The mock gives them now; nothing is connected before T3.23.
+   */
+  training?: TrainingTrendsView;
 };
 
 /** What a custom range being typed holds, and what is wrong with it. */
@@ -144,4 +150,6 @@ export type TrendsLinks = {
   table: (section: SectionKey) => Target;
   /** Where a longer range is tried from "Nothing logged". */
   range: (range: TrendRange) => Target;
+  /** A training section's table (T3.22). */
+  trainingTable?: (section: TrainingSectionKey) => Target;
 };

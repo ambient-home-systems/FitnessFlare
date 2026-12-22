@@ -67,6 +67,15 @@
   --ff-sleep-deep: #3f4bb0;
   --ff-sleep-rem: #8a3fb0;
   --ff-sleep-awake: #8a8a90;
+
+  /* Heart-rate zones in Trends (T3.22): five steps of one hue, darker for a
+     higher zone, never a warning colour, and always told apart by order and
+     named in the table (feature spec §72). */
+  --ff-zone-1: #1c9ca0;
+  --ff-zone-2: #177e82;
+  --ff-zone-3: #126366;
+  --ff-zone-4: #0d4a4c;
+  --ff-zone-5: #093334;
 }
 
 :root[data-theme="dark"] {
@@ -113,6 +122,13 @@
   --ff-sleep-deep: #8f97ff;
   --ff-sleep-rem: #c88bef;
   --ff-sleep-awake: #8e8e93;
+
+  /* Lighter for a higher zone, so the top zone stands out on the dark card. */
+  --ff-zone-1: #278683;
+  --ff-zone-2: #34b2ae;
+  --ff-zone-3: #51cdc8;
+  --ff-zone-4: #7dd9d6;
+  --ff-zone-5: #a8e6e4;
 }
 
 :root {

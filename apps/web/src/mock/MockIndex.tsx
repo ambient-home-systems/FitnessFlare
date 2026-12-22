@@ -73,6 +73,15 @@ const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "waiting", target: { to: "/mock/training/waiting" } },
   { key: "timers", target: { to: "/mock/training/timers" } },
   { key: "trainingSettings", target: { to: "/mock/training/settings" } },
+  { key: "programs", target: { to: "/mock/training/programs" } },
+  { key: "program", target: { to: "/mock/training/program" } },
+  { key: "programSession", target: { to: "/mock/training/program-session" } },
+  { key: "fitnessTests", target: { to: "/mock/training/tests" } },
+  { key: "fitnessTest", target: { to: "/mock/training/test" } },
+  { key: "exerciseEnergy", target: { to: "/mock/calculation/exercise" } },
+  { key: "weatherSettings", target: { to: "/mock/more/weather" } },
+  { key: "trainingTrends", target: { to: "/mock/trends/training" } },
+  { key: "trainingTrendsTable", target: { to: "/mock/trends/training-table" } },
 ];
 
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [

@@ -3,9 +3,11 @@ import {
   ChevronRight,
   CloudUpload,
   Dumbbell,
+  Gauge,
   History,
   ListChecks,
   Play,
+  Route,
   Settings2,
   Timer,
 } from "lucide-react";
@@ -72,6 +74,9 @@ export function TrainingScreen({
     exercises: Target;
     timers: Target;
     settings: Target;
+    /** Programs and Fitness tests (§61, T3.22): drawn only when given, until 3B is connected. */
+    programs?: Target;
+    tests?: Target;
   };
 }) {
   const icon = (Icon: typeof Play) => <Icon aria-hidden="true" size={22} />;
@@ -124,6 +129,12 @@ export function TrainingScreen({
           <Row target={links.history} icon={icon(History)} label={t.rows.history} />
           <Row target={links.exercises} icon={icon(Dumbbell)} label={t.rows.exercises} />
           <Row target={links.timers} icon={icon(Timer)} label={t.rows.timers} />
+          {links.programs ? (
+            <Row target={links.programs} icon={icon(Route)} label={t.rows.programs} />
+          ) : null}
+          {links.tests ? (
+            <Row target={links.tests} icon={icon(Gauge)} label={t.rows.tests} />
+          ) : null}
           <Row target={links.settings} icon={icon(Settings2)} label={t.rows.settings} />
         </Rows>
       </Card>

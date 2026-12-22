@@ -19,6 +19,13 @@ import type {
   GoalMode,
   TodayUnits,
 } from "../today/types";
+import {
+  ExerciseCard,
+  type ExerciseOffer,
+  type ExerciseSettings,
+  shiftOk,
+  WeekdaysCard,
+} from "./ExerciseCards";
 import { missingWords } from "./GoalsScreen";
 import {
   formulaOffered,
@@ -87,8 +94,11 @@ export function CalculationScreen({
   status,
   offline,
   adaptive,
+  exercise,
+  openExercise = false,
   onChange,
   onSave,
+  onExercise,
 }: {
   initial: CalcSettings;
   /** What each formula needs that the member has not given. */
@@ -108,11 +118,29 @@ export function CalculationScreen({
    * neither is drawn (the first-run profile, for one).
    */
   adaptive?: AdaptiveOffer;
+  /**
+   * "Exercise" and "Different days of the week" (§73, T3.22). Left out,
+   * neither is drawn: nothing is connected before the design gate (T3.23).
+   */
+  exercise?: ExerciseOffer;
+  /** The breakdown's exercise line drawn open (the mock's). */
+  openExercise?: boolean;
   /** Each change, so the page can work the breakdown out again. */
   onChange?: (settings: CalcSettings, choice?: AdaptiveChoice) => void;
-  onSave: (settings: CalcSettings, choice?: AdaptiveChoice) => void;
+  onSave: (settings: CalcSettings, choice?: AdaptiveChoice, exercise?: ExerciseSettings) => void;
+  /** Each change to the exercise parts. */
+  onExercise?: (exercise: ExerciseSettings) => void;
 }) {
   const [settings, setSettings] = useState(initial);
+  const [ex, setEx] = useState<ExerciseSettings>(
+    exercise?.initial ?? { exercise: "none", shift: null },
+  );
+  const [setBack, setSetBack] = useState(false);
+  const changeEx = (next: Partial<ExerciseSettings>) => {
+    const merged = { ...ex, ...next };
+    setEx(merged);
+    onExercise?.(merged);
+  };
   const [choice, setChoice] = useState<AdaptiveChoice>(
     adaptive?.initial ?? { source: "formula", measured: false },
   );
@@ -120,6 +148,11 @@ export function CalculationScreen({
     const merged = { ...choice, ...next };
     setChoice(merged);
     onChange?.(settings, merged);
+    // Not with the adaptive figure (§73.2): exercise goes back to none in the same save.
+    if (merged.source === "adaptive" && ex.exercise !== "none") {
+      changeEx({ exercise: "none" });
+      setSetBack(true);
+    }
   };
   const weekUnit = units.weight === "kg" ? "kg" : "lb";
   const [custom, setCustom] = useState(String(initial.customPercent));
@@ -150,7 +183,7 @@ export function CalculationScreen({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (customBad || weeklyBad || floorBad) return;
+    if (customBad || weeklyBad || floorBad || (exercise && !shiftOk(ex.shift))) return;
     onSave(
       {
         ...settings,
@@ -159,6 +192,7 @@ export function CalculationScreen({
         floorKcal: convert(num(floorText), units.energy, "kcal"),
       },
       adaptive ? choice : undefined,
+      exercise ? ex : undefined,
     );
   };
 
@@ -322,6 +356,32 @@ export function CalculationScreen({
         ) : null}
       </Card>
 
+      {exercise ? (
+        <>
+          <ExerciseCard
+            offer={exercise}
+            value={ex.exercise}
+            adaptive={choice.source === "adaptive" && !under18}
+            activity={settings.activity}
+            units={units}
+            onChange={(next) => {
+              setSetBack(false);
+              changeEx({ exercise: next });
+            }}
+            onActivity={(activity) => set({ activity })}
+          />
+          {setBack ? <Notice>{strings.exerciseEnergy.setBack}</Notice> : null}
+          <WeekdaysCard
+            offer={exercise}
+            value={ex.shift}
+            under18={under18}
+            adaptive={choice.source === "adaptive" && !under18}
+            units={units}
+            onChange={(shift) => changeEx({ shift })}
+          />
+        </>
+      ) : null}
+
       <Card>
         <h2 className="text-body font-bold">{t.floor}</h2>
         <p className="mb-3 text-footnote text-ink-secondary">{t.floorHint}</p>
@@ -372,7 +432,12 @@ export function CalculationScreen({
       <Card flush>
         <h2 className="px-4 pt-4 pb-1 text-body font-bold">{t.breakdown}</h2>
         {breakdown && target !== null && chosenMissing.length === 0 ? (
-          <BreakdownLines breakdown={breakdown} target={target} units={units} />
+          <BreakdownLines
+            breakdown={breakdown}
+            target={target}
+            units={units}
+            openExercise={openExercise}
+          />
         ) : (
           <p className="px-4 pb-4 text-subhead text-ink-secondary">
             {t.noTarget(missingWords(chosenMissing))}
@@ -383,7 +448,12 @@ export function CalculationScreen({
       {offline ? (
         <p className="px-1 text-footnote text-ink-secondary">{t.needsConnection}</p>
       ) : null}
-      <Button type="submit" full busy={status === "saving" ? t.saving : false} disabled={offline}>
+      <Button
+        type="submit"
+        full
+        busy={status === "saving" ? t.saving : false}
+        disabled={offline || (exercise !== undefined && !shiftOk(ex.shift))}
+      >
         {t.save}
       </Button>
     </form>
