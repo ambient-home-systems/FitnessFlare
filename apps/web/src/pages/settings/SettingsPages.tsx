@@ -41,6 +41,7 @@ import type { NutrientSetting, WaterContainer } from "../today/types";
 import { phoneTimeZone, useToday } from "../today/useToday";
 import {
   ContainersScreen,
+  FoodAndTrainingScreen,
   type MealTypeSetting,
   MealTypesScreen,
   NutrientSettingsScreen,
@@ -250,6 +251,37 @@ export function UnitsSettingsPage() {
   return (
     <SettingsFrame title={strings.settings.rows.units}>
       {(me) => <UnitsContent me={me} />}
+    </SettingsFrame>
+  );
+}
+
+// Food and training (T3.12, feature spec §39); Track food waits for its mock's approval
+
+function FoodAndTrainingContent({ me }: { me: MeResponse }) {
+  const profileId = me.member.id;
+  const online = useOnline();
+  const settings = useSettings(profileId);
+  const save = useSave(profileId);
+  const waiting = waitFor([settings]);
+  if (waiting || !settings.data) return waiting;
+  const { settings: current, version } = settings.data;
+  return (
+    <FoodAndTrainingScreen
+      key={save.round}
+      tab={current.tab}
+      status={save.status}
+      offline={!online}
+      onSave={({ tab }) =>
+        void save.run(() => putSettings(profileId, { version, settings: { ...current, tab } }))
+      }
+    />
+  );
+}
+
+export function FoodAndTrainingPage() {
+  return (
+    <SettingsFrame title={strings.settings.foodAndTraining.title}>
+      {(me) => <FoodAndTrainingContent me={me} />}
     </SettingsFrame>
   );
 }

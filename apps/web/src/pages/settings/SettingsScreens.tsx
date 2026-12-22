@@ -1,9 +1,16 @@
-import { convert, type LocalDate, type LocalTime, NUTRIENTS } from "@fitnessflare/schema";
+import {
+  convert,
+  type LocalDate,
+  type LocalTime,
+  NUTRIENTS,
+  type TabChoice,
+} from "@fitnessflare/schema";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { ChoiceList } from "../../ui/ChoiceList";
 import { FIELD, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { Segmented } from "../../ui/Segmented";
@@ -264,6 +271,70 @@ export function UnitsScreen({
         </div>
         <p className="mt-3 text-footnote text-ink-secondary">{u.hint}</p>
         <p className="mt-1 text-footnote text-ink-secondary">{u.foodHint}</p>
+      </Card>
+      <SaveBar status={status} offline={offline} />
+    </form>
+  );
+}
+
+// Food and training (T3.12, feature spec §39)
+
+export type FoodAndTraining = { tab: TabChoice; food: boolean };
+
+/**
+ * Whether the member tracks food, and what the tab bar's second place is:
+ * Training, or Foods. The owner decided at the design gate that each member
+ * chooses, Training unless they do, and that a member may turn food off; with
+ * it off, Foods cannot be chosen. The other place is a row under More.
+ * `food` is drawn only when given: the switch waits for its mock's approval.
+ */
+export function FoodAndTrainingScreen({
+  tab,
+  food,
+  status,
+  offline,
+  onSave,
+}: {
+  tab: TabChoice;
+  food?: boolean;
+  status: SaveStatus;
+  offline: boolean;
+  onSave: (choice: FoodAndTraining) => void;
+}) {
+  const [draft, setDraft] = useState<FoodAndTraining>({ tab, food: food ?? true });
+  const f = t.foodAndTraining;
+  const shownTab = draft.food ? draft.tab : "training";
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ tab: shownTab, food: draft.food });
+      }}
+      className="flex flex-col gap-3"
+    >
+      {food !== undefined ? (
+        <Card>
+          <Switch
+            label={f.food}
+            checked={draft.food}
+            onChange={(on) => setDraft((d) => ({ ...d, food: on }))}
+          />
+          <p className="mt-1 text-footnote text-ink-secondary">{f.foodDetail}</p>
+        </Card>
+      ) : null}
+      <Card>
+        <ChoiceList
+          label={f.legend}
+          value={shownTab}
+          onChange={(value) => setDraft((d) => ({ ...d, tab: value }))}
+          options={(["training", "foods"] as const).map((value) => ({
+            value,
+            label: f.choices[value].label,
+            detail: f.choices[value].detail,
+            disabled: value === "foods" && !draft.food ? f.foodsOff : undefined,
+          }))}
+        />
+        <p className="mt-3 text-footnote text-ink-secondary">{f.hint}</p>
       </Card>
       <SaveBar status={status} offline={offline} />
     </form>

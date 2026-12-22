@@ -8,6 +8,7 @@ import { GoalsScreen } from "../pages/goals/GoalsScreen";
 import { WeeklyPlanScreen } from "../pages/goals/WeeklyPlanScreen";
 import {
   ContainersScreen,
+  FoodAndTrainingScreen,
   MealTypesScreen,
   NutrientSettingsScreen,
   ProfileSettingsScreen,
@@ -422,6 +423,42 @@ export function MockUnitsSettings() {
       />
       <MockControls screen="unitsSettings" scene={scene} path="/mock/settings/units" />
     </Frame>
+  );
+}
+
+/**
+ * Food and training, under More (T3.12, feature spec §39): Track food, and
+ * Training or Foods beside Today. The tab bar drawn around it is the one the
+ * state's choice gives.
+ */
+export function MockFoodAndTraining() {
+  const path = "/mock/settings/food-and-training";
+  const { scene, go } = useScene("foodAndTraining", path);
+  const tab = scene === "foods" ? "foods" : "training";
+  const food = scene !== "no-food";
+  return (
+    <AppShell
+      key={scene}
+      place="more"
+      title={strings.settings.foodAndTraining.title}
+      back={MORE}
+      me={{ name: me.member.displayName }}
+      links={LINKS}
+      offline={scene === "offline"}
+      trends={{ to: "/mock/trends" }}
+      training={tab === "training" ? { to: "/mock/training" } : undefined}
+      food={food}
+    >
+      <FoodAndTrainingScreen
+        key={scene}
+        tab={tab}
+        food={food}
+        status={scene === "saving" ? "saving" : scene === "failed" ? "failed" : "ready"}
+        offline={scene === "offline"}
+        onSave={() => go("saving")}
+      />
+      <MockControls screen="foodAndTraining" scene={scene} path={path} />
+    </AppShell>
   );
 }
 

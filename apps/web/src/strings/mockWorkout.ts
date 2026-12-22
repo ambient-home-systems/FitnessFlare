@@ -86,6 +86,10 @@ export const workoutMockScenes = {
       "The day's answer did not arrive: the card says so, with what the phone holds.",
     ],
     offline: ["Offline", "The band, and Start still works."],
+    "no-food": [
+      "Food off",
+      "A member who does not track food: Training, Water and Check-in; no energy, meals or nutrients. Training is in the tab bar and Log says “Log”. New at T3.12.",
+    ],
     "another-member": [
       "Another member",
       "Sam signed in on Alex's phone: nothing of Alex's waiting workouts shows.",

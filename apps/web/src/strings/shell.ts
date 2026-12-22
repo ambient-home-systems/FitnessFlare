@@ -9,10 +9,12 @@ export const shellStrings = {
     goals: "Goals",
     /** Phase 2's place (decision 6), drawn in Goals' slot on the mock screens until it is approved. */
     trends: "Trends",
-    /** Phase 3's other placement (decision 4), drawn in Foods' slot on the mock screens only. */
+    /** Training, in Foods' place for a member whose tab is Training (T3.12, feature spec §39). */
     training: "Training",
     more: "More",
   },
+  /** The Log button's name for a member who does not track food (T3.12, feature spec §39). */
+  logNoFood: "Log",
   /** The member's initial in the header: its accessible name. */
   account: (name: string) => `Signed in as ${name}. Account`,
   profileLoading: "Loading your account",

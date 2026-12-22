@@ -250,8 +250,9 @@ export function dropOldCopy(storage: Storage | null): void {
  * 5 (T2.21): calculation settings' answer holds the adaptive estimate's inputs.
  * 6 (T3.4): the settings hold a distance unit, and Training's settings once saved.
  * 7 (T3.8): the copy moves to IndexedDB, and holds Training's answers.
+ * 8 (T3.12): the settings hold the tab bar's second place, Training or Foods, and Track food.
  */
-export const CACHE_VERSION = "7";
+export const CACHE_VERSION = "8";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

@@ -67,6 +67,7 @@ export function AppShell({
   workout,
   trends,
   training,
+  food = true,
   children,
 }: {
   place: TabPlace;
@@ -94,8 +95,10 @@ export function AppShell({
   workout?: { minutes: string; resume: Target };
   /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; the app since T2.20). */
   trends?: Target;
-  /** Phase 3's other placement (decision 4): Training in Foods' place, leading here. Mock screens only. */
+  /** Training in Foods' place, leading here: the member's tab choice since T3.12 (feature spec §39). */
   training?: Target;
+  /** False for a member who does not track food: the Log button is then "Log" (feature spec §39). */
+  food?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -208,7 +211,7 @@ export function AppShell({
         {children}
       </main>
 
-      <TabBar place={place} links={links} trends={trends} training={training} />
+      <TabBar place={place} links={links} trends={trends} training={training} food={food} />
     </div>
   );
 }

@@ -71,6 +71,14 @@ export const TapeUnit = z.enum(["in", "cm"]);
 export const DistanceUnit = z.enum(["mi", "km"]);
 
 /**
+ * What the tab bar's second place is (the owner's decision at T3.12, 22 Dec
+ * 2026; feature spec §39): Training, or Foods for a member who would rather
+ * keep it. The other one is a row under More.
+ */
+export const TabChoice = z.enum(["training", "foods"]);
+export type TabChoice = z.infer<typeof TabChoice>;
+
+/**
  * The member's settings (feature spec §13.2 and §13.4): units for display,
  * the week, the date style, which nutrients Today shows beyond energy and the
  * macros, and any nutrient's direction the member changed. Stored as JSON and
@@ -82,6 +90,9 @@ export const DistanceUnit = z.enum(["mi", "km"]);
  *
  * T3.4 added the distance unit (§38.3, defaulted the same way) and
  * Training's settings (§54), which are absent until saved.
+ *
+ * T3.12 added the tab bar's second place (§39), Training for everyone until
+ * the member chooses Foods, and whether they track food at all.
  */
 export const Settings = z
   .object({
@@ -108,6 +119,14 @@ export const Settings = z
      * body weight unit.
      */
     training: TrainingSettings.optional(),
+    /** The tab bar's second place (§39): Training unless the member chose Foods. */
+    tab: TabChoice.default("training"),
+    /**
+     * Whether the member tracks food (the owner's decision of 22 Dec 2026,
+     * feature spec §39). Off, Today and Log draw no food and the tab bar's
+     * second place is Training; nothing logged is deleted.
+     */
+    food: z.boolean().default(true),
   })
   .strict();
 export type Settings = z.infer<typeof Settings>;
@@ -131,6 +150,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ),
   directions: {},
   checkIn: structuredClone(DEFAULT_CHECK_IN_SETTINGS),
+  tab: "training",
+  food: true,
 };
 
 /** `GET /settings`: the member's settings, or the new member's before any are saved (`version` 0). */
