@@ -43,6 +43,12 @@ test("with no connection the shell, today and recent days open, and logging wait
   // A copy an earlier release kept in localStorage, in a shape this one does
   // not read, is dropped unread when the app opens (T3.8).
   await page.goto("/today");
+  // The service worker may still be activating from the visits before; WebKit
+  // interrupts a reload begun meanwhile, so it is waited for first.
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
   await page.evaluate(() =>
     localStorage.setItem("fitnessflare:cache", JSON.stringify({ buster: "6", clientState: 1 })),
   );
