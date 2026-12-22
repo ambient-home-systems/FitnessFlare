@@ -10,7 +10,10 @@
  * rows in this app's CSV format (`transfer.ts`), one list per file, and
  * `sample.ts` weeks of invented days for trying the app by hand. T3.4 added
  * training (`training.ts`): invented exercises, a routine, a plan and a workout.
+ * T3.16 added activities (`activities.ts`): a run and a walk worked by hand, and
+ * a GPX file; and training's three files in this app's CSV format.
  */
+export * from "./activities";
 export * from "./adaptive";
 export * from "./assets";
 export * from "./members";

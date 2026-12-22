@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EnergySource, Sport } from "./activities";
 import {
   FAST_MAX_HOURS,
   FAST_TARGET_HOURS,
@@ -21,6 +22,17 @@ import {
 } from "./measurements";
 import { type BuiltInNutrientKey, NUTRIENTS, NutrientAmounts } from "./nutrients";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
+import { TimedResult } from "./timers";
+import {
+  Equipment,
+  ExerciseCategory,
+  MuscleList,
+  OwnInstructions,
+  SetKind,
+  SetRecords,
+  SupersetLetter,
+  WorkoutKind,
+} from "./training";
 
 /*
  * This app's own CSV format (Phase 2 plan §7.4 and §8.1; built in T2.4): what
@@ -54,6 +66,20 @@ export const TRANSFER_FILES = [
 ] as const;
 export const TransferFile = z.enum(TRANSFER_FILES);
 export type TransferFile = z.infer<typeof TransferFile>;
+
+/**
+ * Training's files (Phase 3 plan §11.3, feature spec §74.1; T3.16): a row a
+ * set, a row an activity, and a row of the member's own exercises. The
+ * format is defined here; the importer and the export take them up in T3.26,
+ * which moves them into `TRANSFER_FILES`. Until then every function below
+ * reads and writes them as it does the others.
+ */
+export const TRAINING_FILES = ["workouts", "activities", "exercises"] as const;
+export type TrainingFile = (typeof TRAINING_FILES)[number];
+
+/** Every file of this app's format. */
+export const FORMAT_FILES = [...TRANSFER_FILES, ...TRAINING_FILES] as const;
+export type FormatFile = (typeof FORMAT_FILES)[number];
 
 /**
  * What a cell holds. `json` is a list or an object written as JSON, for the
@@ -99,7 +125,7 @@ const NUTRIENT_COLUMNS: TransferColumn[] = NUTRIENTS.map((n) => ({
 }));
 
 /** Every file's columns, in the order they are written. */
-export const TRANSFER_COLUMNS: Record<TransferFile, readonly TransferColumn[]> = {
+export const TRANSFER_COLUMNS: Record<FormatFile, readonly TransferColumn[]> = {
   diary: [
     column("date", "date", true),
     column("meal", "text", true),
@@ -179,16 +205,65 @@ export const TRANSFER_COLUMNS: Record<TransferFile, readonly TransferColumn[]> =
     column("note", "text"),
     ...NUTRIENT_COLUMNS,
   ],
+  workouts: [
+    column("date", "date", true),
+    column("workout", "text"),
+    column("workout_kind", "text"),
+    column("started_at", "timestamp"),
+    column("workout_seconds", "number"),
+    column("result", "json"),
+    column("note", "text"),
+    column("exercise", "text", true),
+    column("exercise_id", "text"),
+    column("superset", "text"),
+    column("exercise_note", "text"),
+    column("set", "number"),
+    column("set_kind", "text"),
+    column("weight_kg", "number"),
+    column("reps", "number"),
+    column("seconds", "number"),
+    column("distance_m", "number"),
+    column("effort", "number"),
+  ],
+  activities: [
+    column("date", "date", true),
+    column("started_at", "timestamp", true),
+    column("sport", "text", true),
+    column("name", "text", true),
+    column("moving_seconds", "number", true),
+    column("elapsed_seconds", "number"),
+    column("distance_m", "number"),
+    column("ascent_m", "number"),
+    column("descent_m", "number"),
+    column("avg_hr", "number"),
+    column("max_hr", "number"),
+    column("avg_cadence", "number"),
+    column("avg_power", "number"),
+    column("energy_kcal", "number"),
+    column("energy_source", "text"),
+    column("shoes", "text"),
+    column("note", "text"),
+  ],
+  exercises: [
+    column("id", "text", true),
+    column("name", "text", true),
+    column("category", "text", true),
+    column("equipment", "text", true),
+    column("records", "text", true),
+    column("primary_muscles", "json"),
+    column("secondary_muscles", "json"),
+    column("instructions", "text"),
+  ],
 };
 
 /** A file's header row. */
-export function transferHeader(file: TransferFile): string[] {
+export function transferHeader(file: FormatFile): string[] {
   return TRANSFER_COLUMNS[file].map((c) => c.name);
 }
 
 /** Every column name of every file, each once, sorted: this app's own names. */
 export function transferColumnNames(): string[] {
-  return [...new Set(TRANSFER_FILES.flatMap(transferHeader))].sort();
+  return [...new Set(FORMAT_FILES.flatMap(transferHeader))].sort();
 }
 
 // ---------------------------------------------------------------------------
@@ -445,6 +520,101 @@ export const FoodRow = z
   );
 export type FoodRow = z.infer<typeof FoodRow>;
 
+// Training's files (T3.16).
+
+/**
+ * A set of a workout (feature spec §74.1). Rows with the same day, workout
+ * and start are one workout; with no workout named, a day's rows are one,
+ * named for the day. The workout's own fields (its kind, start, length,
+ * result and note) are repeated on each of its rows, as a meal's name is on
+ * the diary's. A set with nothing in it is refused.
+ */
+export const WorkoutSetFileRow = z
+  .object({
+    date: LocalDate,
+    workout: Name.nullable(),
+    workoutKind: WorkoutKind.nullable(),
+    startedAt: Timestamp.nullable(),
+    workoutSeconds: Positive(LIMITS.workoutSeconds).nullable(),
+    result: TimedResult.nullable(),
+    note: Note.nullable(),
+    exercise: Name,
+    /** `catalog:<id>` for a catalog exercise, or a row of `exercises` for the member's own. */
+    exerciseId: Reference.nullable(),
+    superset: SupersetLetter.nullable(),
+    exerciseNote: Note.nullable(),
+    /** The set's place among its exercise's, from 1. */
+    set: z.number().int().min(1).max(LIMITS.workoutSets).nullable(),
+    setKind: SetKind.nullable(),
+    weightKg: z.number().min(-LIMITS.addedKg).max(LIMITS.liftedKg).nullable(),
+    reps: z.number().int().min(0).max(LIMITS.setReps).nullable(),
+    seconds: z.number().min(1).max(LIMITS.setSeconds).nullable(),
+    distanceM: Positive(LIMITS.setMetres).nullable(),
+    effort: z.number().int().min(1).max(10).nullable(),
+  })
+  .strict()
+  .refine(
+    (row) =>
+      row.weightKg !== null || row.reps !== null || row.seconds !== null || row.distanceM !== null,
+    { message: "A set needs a weight, reps, a time or a distance", path: ["reps"] },
+  );
+export type WorkoutSetFileRow = z.infer<typeof WorkoutSetFileRow>;
+
+/**
+ * An activity's summary (feature spec §74.1). No track comes in this way:
+ * an activity imported from it is a typed one.
+ */
+export const ActivityFileRow = z
+  .object({
+    date: LocalDate,
+    startedAt: Timestamp,
+    sport: Sport,
+    name: Name,
+    movingSeconds: z.number().min(LIMITS.activitySeconds.min).max(LIMITS.activitySeconds.max),
+    elapsedSeconds: z
+      .number()
+      .min(LIMITS.activitySeconds.min)
+      .max(LIMITS.activitySeconds.max)
+      .nullable(),
+    distanceM: Positive(LIMITS.activityMetres).nullable(),
+    ascentM: z.number().min(0).max(LIMITS.climbMetres).nullable(),
+    descentM: z.number().min(0).max(LIMITS.climbMetres).nullable(),
+    avgHr: z.number().min(LIMITS.heartRate.min).max(LIMITS.heartRate.max).nullable(),
+    maxHr: z.number().min(LIMITS.heartRate.min).max(LIMITS.heartRate.max).nullable(),
+    avgCadence: z.number().min(0).max(LIMITS.cadence).nullable(),
+    avgPower: z.number().min(0).max(LIMITS.powerW).nullable(),
+    energyKcal: z.number().min(0).max(LIMITS.energyGoalKcal).nullable(),
+    energySource: EnergySource.nullable(),
+    /** The pair's name. */
+    shoes: Name.nullable(),
+    note: Note.nullable(),
+  })
+  .strict()
+  .refine((row) => row.elapsedSeconds === null || row.elapsedSeconds >= row.movingSeconds, {
+    message: "Elapsed time is at least the moving time",
+    path: ["elapsedSeconds"],
+  })
+  .refine((row) => (row.energyKcal === null) === (row.energySource === null), {
+    message: "Energy and where it came from go together",
+    path: ["energySource"],
+  });
+export type ActivityFileRow = z.infer<typeof ActivityFileRow>;
+
+/** One of the member's own exercises, as Foods are written. */
+export const ExerciseFileRow = z
+  .object({
+    id: Reference,
+    name: Name,
+    category: ExerciseCategory,
+    equipment: Equipment,
+    records: SetRecords,
+    primaryMuscles: MuscleList.nullable(),
+    secondaryMuscles: MuscleList.nullable(),
+    instructions: OwnInstructions.nullable(),
+  })
+  .strict();
+export type ExerciseFileRow = z.infer<typeof ExerciseFileRow>;
+
 /** Each file's row schema. */
 export const TRANSFER_ROWS = {
   diary: DiaryRow,
@@ -456,10 +626,13 @@ export const TRANSFER_ROWS = {
   fasts: FastRow,
   mindfulness: MindfulnessRow,
   foods: FoodRow,
-} as const satisfies Record<TransferFile, z.ZodType>;
+  workouts: WorkoutSetFileRow,
+  activities: ActivityFileRow,
+  exercises: ExerciseFileRow,
+} as const satisfies Record<FormatFile, z.ZodType>;
 
 /** A row of a file. */
-export type TransferRow<F extends TransferFile> = z.infer<(typeof TRANSFER_ROWS)[F]>;
+export type TransferRow<F extends FormatFile> = z.infer<(typeof TRANSFER_ROWS)[F]>;
 
 // ---------------------------------------------------------------------------
 // Reading.
@@ -476,7 +649,7 @@ export type TransferIssue = { column: string | null; message: string; code: Tran
 
 /** How a file's header row matched its columns. */
 export type HeaderMatch = {
-  file: TransferFile;
+  file: FormatFile;
   /** The column each header cell is, or null for one this file does not have. */
   columns: (TransferColumn | null)[];
   /** Required columns the header lacks. */
@@ -492,7 +665,7 @@ export type HeaderMatch = {
 const normal = (name: string) => name.trim().toLowerCase();
 
 /** Matches a header row to a file's columns, by name alone. */
-export function matchHeader(file: TransferFile, header: readonly string[]): HeaderMatch {
+export function matchHeader(file: FormatFile, header: readonly string[]): HeaderMatch {
   const byName = new Map(TRANSFER_COLUMNS[file].map((c) => [c.name, c]));
   const seen = new Set<string>();
   const duplicate: string[] = [];
@@ -549,7 +722,7 @@ function decodeCell(type: ColumnType, raw: string): Cell {
   }
 }
 
-export type RowResult<F extends TransferFile> =
+export type RowResult<F extends FormatFile> =
   | { ok: true; row: TransferRow<F> }
   | { ok: false; issues: TransferIssue[] };
 
@@ -558,7 +731,7 @@ export type RowResult<F extends TransferFile> =
  * by column. Cells past the header's end are ignored; a record shorter than
  * the header has its missing cells empty.
  */
-export function readRow<F extends TransferFile>(
+export function readRow<F extends FormatFile>(
   match: HeaderMatch & { file: F },
   cells: readonly string[],
 ): RowResult<F> {
@@ -609,7 +782,7 @@ function issueCode(
 }
 
 /** The column a schema issue concerns, from its path. */
-function columnOf(file: TransferFile, path: readonly PropertyKey[]): string | null {
+function columnOf(file: FormatFile, path: readonly PropertyKey[]): string | null {
   const [field, key] = path;
   if (field === undefined) return null;
   if (field === "nutrients") {
@@ -641,7 +814,7 @@ function encodeCell(type: ColumnType, value: unknown): string {
 }
 
 /** A row as its file's cells, in the header's order. */
-export function writeRow<F extends TransferFile>(file: F, row: TransferRow<F>): string[] {
+export function writeRow<F extends FormatFile>(file: F, row: TransferRow<F>): string[] {
   const fields = row as Record<string, unknown>;
   const nutrients = (fields.nutrients ?? {}) as Record<string, number | undefined>;
   return TRANSFER_COLUMNS[file].map((c) =>
@@ -650,7 +823,7 @@ export function writeRow<F extends TransferFile>(file: F, row: TransferRow<F>): 
 }
 
 /** A file's lines, the header first, each ending in CRLF: for writing as a stream. */
-export function* transferLines<F extends TransferFile>(
+export function* transferLines<F extends FormatFile>(
   file: F,
   rows: Iterable<TransferRow<F>>,
 ): Generator<string> {

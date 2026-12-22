@@ -3,13 +3,13 @@ import { CsvReader, readCsv } from "./csv";
 import { alexTransfer, alexWaterCsvByHand } from "./fixtures";
 import { NUTRIENTS } from "./nutrients";
 import {
+  FORMAT_FILES,
+  type FormatFile,
   matchHeader,
   nutrientColumnName,
   readRow,
   TRANSFER_COLUMNS,
-  TRANSFER_FILES,
   TRANSFER_ROWS,
-  type TransferFile,
   type TransferRow,
   transferColumnNames,
   transferHeader,
@@ -18,12 +18,12 @@ import {
 } from "./transfer";
 
 /** A file's text, as a download writes it. */
-function write<F extends TransferFile>(file: F, rows: TransferRow<F>[]): string {
+function write<F extends FormatFile>(file: F, rows: TransferRow<F>[]): string {
   return [...transferLines(file, rows)].join("");
 }
 
 /** A file's rows, read back as an importer would, the text fed in chunks of `size`. */
-function read<F extends TransferFile>(file: F, text: string, size = 7) {
+function read<F extends FormatFile>(file: F, text: string, size = 7) {
   const reader = new CsvReader();
   const records: string[][] = [];
   for (let i = 0; i < text.length; i += size) records.push(...reader.push(text.slice(i, i + size)));
@@ -33,7 +33,7 @@ function read<F extends TransferFile>(file: F, text: string, size = 7) {
   return { match, results: body.map((cells) => readRow(match, cells)) };
 }
 
-function issuesOf<F extends TransferFile>(file: F, fields: Record<string, string>) {
+function issuesOf<F extends FormatFile>(file: F, fields: Record<string, string>) {
   const header = Object.keys(fields);
   const match = { ...matchHeader(file, header), file };
   expect(match.missing).toEqual([]);
@@ -43,7 +43,7 @@ function issuesOf<F extends TransferFile>(file: F, fields: Record<string, string
 
 describe("the columns", () => {
   it("are this project's own snake_case names, none twice in a file", () => {
-    for (const file of TRANSFER_FILES) {
+    for (const file of FORMAT_FILES) {
       const header = transferHeader(file);
       for (const name of header) expect(name).toMatch(/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/);
       expect(new Set(header).size).toBe(header.length);
@@ -71,7 +71,7 @@ describe("the columns", () => {
   });
 
   it("have a row field for every column, and a column for every row field (the fixtures set every field)", () => {
-    for (const file of TRANSFER_FILES) {
+    for (const file of FORMAT_FILES) {
       const camel = TRANSFER_COLUMNS[file]
         .filter((c) => !c.nutrient)
         .map((c) => c.name.replace(/_([a-z0-9])/g, (_, ch: string) => ch.toUpperCase()));
@@ -83,14 +83,14 @@ describe("the columns", () => {
 });
 
 describe("the fixtures", () => {
-  it.each(TRANSFER_FILES)("%s: every row validates", (file) => {
+  it.each(FORMAT_FILES)("%s: every row validates", (file) => {
     expect(alexTransfer[file].length).toBeGreaterThan(0);
     for (const row of alexTransfer[file]) expect(TRANSFER_ROWS[file].parse(row)).toEqual(row);
   });
 });
 
 describe("writing and reading back", () => {
-  it.each(TRANSFER_FILES)("%s: reads back equal, a chunk at a time", (file) => {
+  it.each(FORMAT_FILES)("%s: reads back equal, a chunk at a time", (file) => {
     const rows = alexTransfer[file] as TransferRow<typeof file>[];
     const { match, results } = read(file, write(file, rows));
     expect(match.ok).toBe(true);
@@ -314,6 +314,47 @@ describe("a row that cannot be read", () => {
     expect(
       issuesOf("foods", { ...food, basis_unit: "count", basis_label: "egg", basis_plural: "eggs" }),
     ).toEqual([]);
+  });
+
+  it("refuses a set with nothing in it, and a set kind or effort this app does not have", () => {
+    const set = { date: "2026-11-01", exercise: "Back squat" };
+    expect(issuesOf("workouts", { ...set, reps: "5" })).toEqual([]);
+    expect(issuesOf("workouts", set).map((i) => i.column)).toEqual(["reps"]);
+    expect(
+      issuesOf("workouts", { ...set, reps: "5", set_kind: "amrap" }).map((i) => i.column),
+    ).toEqual(["set_kind"]);
+    expect(issuesOf("workouts", { ...set, reps: "5", effort: "11" }).map((i) => i.column)).toEqual([
+      "effort",
+    ]);
+    expect(issuesOf("workouts", { ...set, weight_kg: "-501" }).map((i) => i.column)).toEqual([
+      "weight_kg",
+    ]);
+  });
+
+  it("keeps an activity's numbers in their ranges, its elapsed time at least its moving time, and energy with its source", () => {
+    const run = {
+      date: "2026-11-01",
+      started_at: "2026-11-01T07:00:00.000Z",
+      sport: "run",
+      name: "Run",
+      moving_seconds: "1800",
+    };
+    expect(issuesOf("activities", run)).toEqual([]);
+    expect(issuesOf("activities", { ...run, sport: "row" }).map((i) => i.column)).toEqual([
+      "sport",
+    ]);
+    expect(
+      issuesOf("activities", { ...run, moving_seconds: "172801" }).map((i) => i.column),
+    ).toEqual(["moving_seconds"]);
+    expect(
+      issuesOf("activities", { ...run, elapsed_seconds: "1799" }).map((i) => i.column),
+    ).toEqual(["elapsed_seconds"]);
+    expect(issuesOf("activities", { ...run, avg_hr: "251" }).map((i) => i.column)).toEqual([
+      "avg_hr",
+    ]);
+    expect(issuesOf("activities", { ...run, energy_kcal: "300" }).map((i) => i.column)).toEqual([
+      "energy_source",
+    ]);
   });
 
   it("reads hostile cells as text and runs nothing", () => {
