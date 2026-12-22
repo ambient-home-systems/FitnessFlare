@@ -6,6 +6,7 @@ import { ApiError, SignedOutError } from "../api/client";
 import { forgetOtherMembers, useMe } from "../api/queries";
 import { useSignedOut } from "../api/session";
 import { useOnline } from "../api/useOnline";
+import { useWorkoutSender } from "../api/workoutSender";
 import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
 import { ScreenProblem } from "../ui/ScreenProblem";
@@ -96,6 +97,8 @@ export function SignedInFrame({
   useEffect(() => {
     if (memberId) forgetOtherMembers(queryClient, memberId);
   }, [memberId, queryClient]);
+  // The member's waiting workouts go to the server while any signed-in page is open (T3.8).
+  useWorkoutSender(memberId);
   const signedOut = useSignedOut();
   const online = useOnline();
   const seenId = useResetSeen(me.data?.member.id ?? "");

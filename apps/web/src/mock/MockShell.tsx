@@ -108,7 +108,10 @@ export function MockShell() {
               ? "failed"
               : undefined
         }
+        signOutWaiting={scene === "sign-out-waiting" ? 2 : undefined}
         onSignOut={() => navigate({ to: "/mock/sign-in", search: {} })}
+        onSignOutAnyway={() => navigate({ to: "/mock/sign-in", search: {} })}
+        onStaySignedIn={() => navigate({ to: path, search: { scene: "own" } })}
       />
     ) : (
       <Card>

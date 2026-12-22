@@ -935,6 +935,10 @@ export const mockStrings = {
         "Sign out failed",
         "More: the server did not end the session. The member stays signed in (T1.23).",
       ],
+      "sign-out-waiting": [
+        "Sign out, workouts waiting",
+        "More: Sign out pressed with 2 workouts that could not be sent first. Asked before signing out; nothing is removed (T3.8, feature spec §53.5).",
+      ],
     },
     signIn: {
       ready: ["Ready", "As the screen first opens."],

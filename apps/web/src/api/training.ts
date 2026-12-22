@@ -1,0 +1,164 @@
+import {
+  addDays,
+  CatalogExercisesResponse,
+  ExerciseSettingsListResponse,
+  ExercisesResponse,
+  LastSetsResponse,
+  LIMITS,
+  type LocalDate,
+  type Routine,
+  RoutinesResponse,
+  TrainingPlansResponse,
+  WorkoutsResponse,
+} from "@fitnessflare/schema";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { api } from "./client";
+import { keys } from "./queries";
+
+/*
+ * Training's reads (T3.8): what the phone keeps so that a workout can be
+ * started, logged and finished with no connection (the plan's §7.2, feature
+ * spec §53.1): the catalog's short form, the member's own and the household's
+ * exercises, their settings for an exercise, their routines and plans, the
+ * last seven days of workouts, and for each routine the last workouts and
+ * bests of its exercises. Every key begins with the member's ID and every
+ * one is kept on the phone (`KEPT_KINDS` in `persist.ts`). The screens that
+ * read them are connected after the design gate (T3.13, T3.14); this file is
+ * what they are given.
+ */
+
+const base = (profileId: string) => `/profiles/${encodeURIComponent(profileId)}`;
+
+/** The days of workouts the phone keeps: today and the six before (the plan's §7.1). */
+export const KEPT_WORKOUT_DAYS = 7;
+
+/** The catalog's short form, for the library and its search with no connection. */
+export function catalogQuery(profileId: string) {
+  return queryOptions({
+    queryKey: keys.catalog(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/catalog/exercises`, { schema: CatalogExercisesResponse, signal }),
+    // The catalog changes only when an import is run: asked again an hour after.
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The member's own exercises and the household's. */
+export function exercisesQuery(profileId: string) {
+  return queryOptions({
+    queryKey: keys.exercises(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/exercises`, { schema: ExercisesResponse, signal }),
+  });
+}
+
+/** The member's settings for each exercise: its step, its bar, its note. */
+export function exerciseSettingsQuery(profileId: string) {
+  return queryOptions({
+    queryKey: keys.exerciseSettings(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/exercise-settings`, {
+        schema: ExerciseSettingsListResponse,
+        signal,
+      }),
+  });
+}
+
+export function routinesQuery(profileId: string) {
+  return queryOptions({
+    queryKey: keys.routines(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/routines`, { schema: RoutinesResponse, signal }),
+  });
+}
+
+/** Every plan: the one in force on a day is worked out on the phone, with `planInForce()`. */
+export function trainingPlansQuery(profileId: string) {
+  return queryOptions({
+    queryKey: keys.trainingPlans(profileId),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/training-plans`, { schema: TrainingPlansResponse, signal }),
+  });
+}
+
+/** The workouts of a range of days, at most `LIMITS.workoutRangeDays`. */
+export function workoutsQuery(profileId: string, from: LocalDate, to: LocalDate) {
+  return queryOptions({
+    queryKey: keys.workouts(profileId, from, to),
+    queryFn: ({ signal }) =>
+      api(
+        `${base(profileId)}/workouts?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+        { schema: WorkoutsResponse, signal },
+      ),
+  });
+}
+
+/** The phone's seven days of workouts, to `today`. */
+export function recentWorkoutsQuery(profileId: string, today: LocalDate) {
+  return workoutsQuery(profileId, addDays(today, -(KEPT_WORKOUT_DAYS - 1)), today);
+}
+
+/**
+ * The exercises a routine names, each once, in order: the references one
+ * `lastSets` request asks for, at most `LIMITS.lastSetsExercises`.
+ */
+export function routineRefs(routine: Pick<Routine, "items">): string[] {
+  return [...new Set(routine.items.map((item) => item.exerciseRef))].slice(
+    0,
+    LIMITS.lastSetsExercises,
+  );
+}
+
+/** The last finished workouts and bests of some exercises: "Last time", suggestions and records. */
+export function lastSetsQuery(profileId: string, refs: readonly string[]) {
+  const list = refs.join(",");
+  return queryOptions({
+    queryKey: keys.lastSets(profileId, list),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/exercise-history?refs=${encodeURIComponent(list)}`, {
+        schema: LastSetsResponse,
+        signal,
+      }),
+  });
+}
+
+/**
+ * Asks for everything a workout needs with no connection, so that the phone
+ * keeps it: what Training does when it is opened with one (feature spec
+ * §42, §53.1). A failure leaves what was kept before.
+ */
+export async function keepTrainingOnPhone(
+  queryClient: QueryClient,
+  profileId: string,
+  today: LocalDate,
+): Promise<void> {
+  const [, , , routines] = await Promise.allSettled([
+    queryClient.fetchQuery(catalogQuery(profileId)),
+    queryClient.fetchQuery(exercisesQuery(profileId)),
+    queryClient.fetchQuery(exerciseSettingsQuery(profileId)),
+    queryClient.fetchQuery(routinesQuery(profileId)),
+    queryClient.fetchQuery(trainingPlansQuery(profileId)),
+    queryClient.fetchQuery(recentWorkoutsQuery(profileId, today)),
+  ]);
+  if (routines.status !== "fulfilled") return;
+  await Promise.allSettled(
+    routines.value.routines
+      .map(routineRefs)
+      .filter((refs) => refs.length > 0)
+      .map((refs) => queryClient.fetchQuery(lastSetsQuery(profileId, refs))),
+  );
+}
+
+/**
+ * Whether the phone holds enough to start a workout with no connection: the
+ * library and the member's routines (feature spec §42: "a phone that has never
+ * opened Training with a connection cannot start a workout without one").
+ * The member's units come with the settings, which Today already keeps.
+ */
+export function trainingOnPhone(queryClient: QueryClient, profileId: string): boolean {
+  return (
+    queryClient.getQueryData(keys.catalog(profileId)) !== undefined &&
+    queryClient.getQueryData(keys.exercises(profileId)) !== undefined &&
+    queryClient.getQueryData(keys.routines(profileId)) !== undefined
+  );
+}

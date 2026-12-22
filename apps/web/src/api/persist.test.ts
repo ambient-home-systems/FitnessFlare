@@ -5,13 +5,17 @@ import {
 } from "@tanstack/react-query-persist-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./client";
+import { databaseOpener } from "./idb";
 import {
   CACHE_VERSION,
   createPersister,
+  dropOldCopy,
+  indexedDbCacheStore,
   keptKey,
   MAX_AGE_MS,
   persistOptions,
   STORAGE_KEY,
+  storageCacheStore,
 } from "./persist";
 import { keys } from "./queries";
 import { markSignedIn, markSignedOut } from "./session";
@@ -69,7 +73,7 @@ describe("what is kept on the phone", () => {
     expect(keptKey(keys.photos(ID))).toBe(false);
     expect(keptKey(keys.checkInList(ID, "fasts", "1900-01-01", "2026-12-01"))).toBe(false);
     const storage = memoryStorage();
-    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const options = persistOptions(createPersister(storageCacheStore(storage), 0), CACHE_VERSION);
     const client = filled();
     client.setQueryData(keys.photos(ID), {
       photos: [{ id: "photo-in-memory", assetId: "asset-in-memory" }],
@@ -86,7 +90,7 @@ describe("what is kept on the phone", () => {
 
   it("saves and reads back only what is kept", async () => {
     const storage = memoryStorage();
-    const persister = createPersister(storage, 0);
+    const persister = createPersister(storageCacheStore(storage), 0);
     const options = persistOptions(persister, CACHE_VERSION);
     await persistQueryClientSave({ queryClient: filled(), ...options });
     expect(storage.getItem(STORAGE_KEY)).not.toContain("oats");
@@ -101,7 +105,7 @@ describe("what is kept on the phone", () => {
 
   it("saves nothing, and removes the copy, once a request has found the session ended", async () => {
     const storage = memoryStorage();
-    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const options = persistOptions(createPersister(storageCacheStore(storage), 0), CACHE_VERSION);
     await persistQueryClientSave({ queryClient: filled(), ...options });
     expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
 
@@ -112,7 +116,7 @@ describe("what is kept on the phone", () => {
 
   it("saves nothing again after the session ended, whatever answers next (T1.23)", async () => {
     const storage = memoryStorage();
-    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const options = persistOptions(createPersister(storageCacheStore(storage), 0), CACHE_VERSION);
     markSignedOut();
     // The sign-in screen asks /install, which needs no session.
     vi.stubGlobal("fetch", async () => Response.json({ empty: false }));
@@ -124,7 +128,7 @@ describe("what is kept on the phone", () => {
 
   it("saves only the answers of the member /me names (T1.23)", async () => {
     const storage = memoryStorage();
-    const options = persistOptions(createPersister(storage, 0), CACHE_VERSION);
+    const options = persistOptions(createPersister(storageCacheStore(storage), 0), CACHE_VERSION);
     const client = filled();
     // Another tab signed someone else in: /me names them, and the earlier member's day is still in memory.
     client.setQueryData(keys.me, { member: { id: OTHER } });
@@ -144,17 +148,17 @@ describe("what is kept on the phone", () => {
 
   it("writes at most once a second, and at once when the page is hidden", async () => {
     const storage = memoryStorage();
-    const persister = createPersister(storage, 60_000);
+    const persister = createPersister(storageCacheStore(storage), 60_000);
     const options = persistOptions(persister, CACHE_VERSION);
     await persistQueryClientSave({ queryClient: filled(), ...options });
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
-    persister.flush();
+    await persister.flush();
     expect(storage.getItem(STORAGE_KEY)).toContain("2026-12-01");
   });
 
   it("drops a copy older than a week, or saved in another shape", async () => {
     const storage = memoryStorage();
-    const persister = createPersister(storage, 0);
+    const persister = createPersister(storageCacheStore(storage), 0);
     await persistQueryClientSave({ queryClient: filled(), ...persistOptions(persister, "0") });
     const other = new QueryClient();
     await persistQueryClientRestore({
@@ -178,5 +182,81 @@ describe("what is kept on the phone", () => {
       ...persistOptions(persister, CACHE_VERSION),
     });
     expect(old.getQueryData(keys.me)).toBeUndefined();
+  });
+});
+
+describe("the copy in IndexedDB (T3.8)", () => {
+  it("is written to and read back from the phone's database", async () => {
+    const { IDBFactory } = await import("fake-indexeddb");
+    const open = databaseOpener(new IDBFactory());
+    const persister = createPersister(indexedDbCacheStore(open), 0);
+    const options = persistOptions(persister, CACHE_VERSION);
+    await persistQueryClientSave({ queryClient: filled(), ...options });
+    const text = await indexedDbCacheStore(open).read();
+    expect(text).toContain("2026-12-01");
+    expect(text).not.toContain("oats");
+
+    const back = new QueryClient();
+    await persistQueryClientRestore({ queryClient: back, ...options });
+    expect(back.getQueryData(keys.day(ID, "2026-12-01"))).toEqual({ date: "2026-12-01" });
+
+    await persister.removeClient();
+    expect(await indexedDbCacheStore(open).read()).toBeNull();
+  });
+
+  it("keeps Training's answers, under the member's ID, and still only the member's", async () => {
+    for (const key of [
+      keys.catalog(ID),
+      keys.exercises(ID),
+      keys.exerciseSettings(ID),
+      keys.routines(ID),
+      keys.trainingPlans(ID),
+      keys.workouts(ID, "2026-12-15", "2026-12-21"),
+      keys.lastSets(ID, "catalog:a,own:b"),
+    ]) {
+      expect(keptKey(key)).toBe(true);
+    }
+    const storage = memoryStorage();
+    const options = persistOptions(createPersister(storageCacheStore(storage), 0), CACHE_VERSION);
+    const client = filled();
+    client.setQueryData(keys.routines(ID), { routines: [{ name: "Alex's legs" }] });
+    client.setQueryData(keys.routines(OTHER), { routines: [{ name: "Robin's arms" }] });
+    await persistQueryClientSave({ queryClient: client, ...options });
+    const saved = storage.getItem(STORAGE_KEY) ?? "";
+    expect(saved).toContain("Alex's legs");
+    expect(saved).not.toContain("Robin's arms");
+  });
+
+  it("leaves out the oldest answers when the phone's storage is full, and keeps the rest", async () => {
+    let room = 0;
+    const texts: string[] = [];
+    const store = {
+      read: async () => texts.at(-1) ?? null,
+      write: async (text: string) => {
+        if (text.length > room) throw new DOMException("Full", "QuotaExceededError");
+        texts.push(text);
+      },
+      remove: async () => void texts.push(""),
+    };
+    const options = persistOptions(createPersister(store, 0), CACHE_VERSION);
+    const client = filled();
+    await persistQueryClientSave({ queryClient: client, ...options });
+    // Nothing fits: no copy at all, rather than a stale one.
+    expect(texts.at(-1)).toBe("");
+    room = 100_000;
+    await persistQueryClientSave({ queryClient: client, ...options });
+    expect(texts.at(-1)).toContain("2026-12-01");
+  });
+
+  it("drops the copy an earlier release left in localStorage, unread", () => {
+    const storage = memoryStorage();
+    storage.setItem(STORAGE_KEY, JSON.stringify({ old: "copy" }));
+    storage.setItem("fitnessflare:theme", "dark");
+    dropOldCopy(storage);
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    // Nothing else of the app's is touched.
+    expect(storage.getItem("fitnessflare:theme")).toBe("dark");
+    // With no storage at all, nothing fails.
+    expect(() => dropOldCopy(null)).not.toThrow();
   });
 });

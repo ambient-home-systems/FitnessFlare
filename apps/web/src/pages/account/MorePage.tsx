@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { signOut } from "../../api/auth";
+import { sendBeforeSignOut } from "../../api/workoutSender";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import { MoreScreen } from "./MoreScreen";
@@ -12,10 +13,22 @@ export function MorePage() {
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
   const [problem, setProblem] = useState<"offline" | "failed" | null>(null);
+  // Workouts still only on this phone once sending them was tried (T3.8, feature spec §53.5).
+  const [waiting, setWaiting] = useState(0);
 
-  const leave = async () => {
+  const leave = async (memberId: string, anyway: boolean) => {
     setSigningOut(true);
     setProblem(null);
+    if (!anyway) {
+      // Sent first; what could not be sent is asked about, and stays on the phone either way.
+      const left = await sendBeforeSignOut(memberId, queryClient);
+      if (left > 0) {
+        setSigningOut(false);
+        setWaiting(left);
+        return;
+      }
+    }
+    setWaiting(0);
     const ended = await signOut();
     if (ended !== "ended") {
       // The session is still alive: the member stays signed in, and is told so.
@@ -23,7 +36,8 @@ export function MorePage() {
       setProblem(ended);
       return;
     }
-    // Nothing of this member's stays on the phone for the next person.
+    // Nothing of this member's stays on the phone for the next person, but
+    // their waiting workouts: kept under their ID, shown to them alone.
     queryClient.clear();
     await navigate({ to: "/sign-in", replace: true });
   };
@@ -69,7 +83,10 @@ export function MorePage() {
           }}
           signingOut={signingOut}
           signOutProblem={problem ?? undefined}
-          onSignOut={() => void leave()}
+          signOutWaiting={waiting > 0 ? waiting : undefined}
+          onSignOut={() => void leave(me.member.id, false)}
+          onSignOutAnyway={() => void leave(me.member.id, true)}
+          onStaySignedIn={() => setWaiting(0)}
         />
       )}
     </SignedInFrame>
