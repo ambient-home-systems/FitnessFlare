@@ -13,6 +13,7 @@ import { AppShell } from "./AppShell";
 import type { Place, TabPlace } from "./nav";
 import { unseenReset, useResetSeen } from "./resetSeen";
 import { ShellLoading } from "./ShellLoading";
+import { TRAINING_LINK, useTab } from "./tab";
 
 /** Where each place along the bottom leads in the app. The mock harness has its own. */
 export const PLACE_LINKS: Record<Place, Target> = {
@@ -96,6 +97,8 @@ export function SignedInFrame({
   useEffect(() => {
     if (memberId) forgetOtherMembers(queryClient, memberId);
   }, [memberId, queryClient]);
+  // Training or Foods in the tab bar, as the member chose (T3.12, feature spec §39).
+  const tab = useTab(memberId);
   const signedOut = useSignedOut();
   const online = useOnline();
   const seenId = useResetSeen(me.data?.member.id ?? "");
@@ -121,6 +124,7 @@ export function SignedInFrame({
       me={me.data ? { name: me.data.member.displayName } : me.isError ? "failed" : "loading"}
       links={PLACE_LINKS}
       trends={TRENDS_LINK}
+      training={tab === "training" ? TRAINING_LINK : undefined}
       signInAgain={me.data && signedOut ? "/sign-in" : undefined}
       offline={!online}
       resetNotice={

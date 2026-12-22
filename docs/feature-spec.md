@@ -1462,6 +1462,8 @@ Each guards against a typo or an abusive request, and none is a health rule: a n
 
 Decided: the plan's decision 4, placement (a), with (b) drawn beside it at the design gate.
 
+**Changed at the design gate (T3.12, 22 Dec 2026), Decided: placement (b), as each member's choice.** The owner chose Training in Foods' place in the tab bar as the default, and asked that each member may choose, since some may not track food at all. So the tab bar is Today, Training, Log, Trends, More for a member who has not chosen, and Today, Foods, Log, Trends, More for one who chose Foods. The choice is **More** > **Tab bar** (`/more/tab-bar`): two choices, Training and Foods, each with a line saying where the other one goes, and Save, as the other settings screens. Whichever place is not in the tab bar is a row under More, in a section of its name with the Tab bar row beneath it; a screen of that place marks More in the tab bar. Foods is also reached from Log. The table below still holds, but for where the Training place is reached from: its tab, or its row under More, and the Training card's header on Today. The tab is drawn only once the Training place is connected (T3.13); until then everyone keeps Foods. Whether a member who does not track food can hide the food parts of Today and Log is not decided.
+
 | Place | Address | Holds |
 | --- | --- | --- |
 | Today | `/today` | As before, with the Training card ([§40](#40-training-on-today)) |
@@ -1471,7 +1473,7 @@ Decided: the plan's decision 4, placement (a), with (b) drawn beside it at the d
 | More | `/more` | A new section, **Training**, with its one row. **Credits** (`/more/credits`), for everyone. **Exercise library** (`/more/exercise-library`), for the owner and admins, beside the household screens ([§55](#55-exercise-library-and-credits-under-more)). Units gains Distance ([§38.3](#383-units)) |
 
 - **A workout in progress has a band.** While a workout is open on this phone, every signed-in screen but the workout itself carries a band: "Workout in progress · 24 min" with "Resume" (Default). It is how a member who stepped away to log water finds their way back in one press. It sits with the offline band and the reset notice, and under them when they show.
-- **The other placement**, drawn in T3.9 at `/mock/placement` as Phase 2's was: Training takes Foods' place in the tab bar and opens `/training`; Foods is reached from Add food and from a row under More. The addresses do not change between the two, so choosing one at the gate changes the tab bar and the rows, not the screens.
+- **The other placement**, now the default (above), drawn in T3.9 at `/mock/training/placement` as Phase 2's was: Training takes Foods' place in the tab bar and opens `/training`; Foods is reached from Add food and from a row under More. The addresses do not change between the two, so choosing one at the gate changes the tab bar and the rows, not the screens.
 
 ## 40. Training on Today
 

@@ -153,6 +153,32 @@ describe("units", () => {
   });
 });
 
+describe("the tab bar (T3.12)", () => {
+  it("saves Foods as the member's choice and nothing else", async () => {
+    const sent: PutSettingsRequest[] = [];
+    const calls = stubApi({
+      "GET /me": ok(alexMe),
+      [`GET ${P}/settings`]: ok({ settings: DEFAULT_SETTINGS, version: 2 }),
+      [`PUT ${P}/settings`]: ({ body }) => {
+        sent.push(body as PutSettingsRequest);
+        return ok({ settings: (body as PutSettingsRequest).settings, version: 3 });
+      },
+    });
+    await renderAt("/more/tab-bar");
+    const training = await screen.findByRole("radio", {
+      name: new RegExp(`^${s.tabBar.choices.training.label}`),
+    });
+    expect((training as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${s.tabBar.choices.foods.label}`) }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: s.save }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ version: 2, settings: { ...DEFAULT_SETTINGS, tab: "foods" } });
+    expect(writes(calls)).toEqual([`PUT ${P}/settings`]);
+  });
+});
+
 describe("nutrients", () => {
   it("a nutrient set to maximum is saved as the member's direction, and reads as a limit on Today", async () => {
     const sent: PutSettingsRequest[] = [];

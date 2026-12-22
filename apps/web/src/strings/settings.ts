@@ -18,6 +18,23 @@ export const settingsStrings = {
   failed: "This could not be saved. What you changed is still here; try again.",
   needsConnection: "Saving needs a connection.",
 
+  /** The tab bar's second place (T3.12, feature spec §39). */
+  tabBar: {
+    title: "Tab bar",
+    legend: "Beside Today in the tab bar",
+    choices: {
+      training: {
+        label: "Training",
+        detail: "Workouts, routines and your plan. Foods is under More and in Log.",
+      },
+      foods: {
+        label: "Foods",
+        detail: "Your food library and meals. Training is under More and on Today.",
+      },
+    },
+    hint: "Choose the one you use most. Nothing you logged changes, and the other stays one tap away under More.",
+  },
+
   profile: {
     birthDate: "Birth date",
     sex: "Sex",

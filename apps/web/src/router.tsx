@@ -199,6 +199,11 @@ const unitsSettingsRoute = createRoute({
   path: "/more/units",
   component: onDemand(settingsFile, "UnitsSettingsPage"),
 });
+const tabBarSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/more/tab-bar",
+  component: onDemand(settingsFile, "TabBarSettingsPage"),
+});
 const mealTypesSettingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/more/meal-types",
@@ -458,6 +463,12 @@ const mockUnitsSettingsRoute = createRoute({
   path: "/mock/settings/units",
   validateSearch: validateScene("unitsSettings"),
   component: onDemand(() => import("./mock/MockGoals"), "MockUnitsSettings"),
+});
+const mockTabBarSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/settings/tab-bar",
+  validateSearch: validateScene("tabBarSettings"),
+  component: onDemand(() => import("./mock/MockGoals"), "MockTabBarSettings"),
 });
 const mockMealTypesSettingsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -884,6 +895,7 @@ const routeTree = rootRoute.addChildren([
   moreRoute,
   profileSettingsRoute,
   unitsSettingsRoute,
+  tabBarSettingsRoute,
   mealTypesSettingsRoute,
   nutrientSettingsRoute,
   containersSettingsRoute,
@@ -932,6 +944,7 @@ const routeTree = rootRoute.addChildren([
   mockFirstRunRoute,
   mockProfileSettingsRoute,
   mockUnitsSettingsRoute,
+  mockTabBarSettingsRoute,
   mockMealTypesSettingsRoute,
   mockNutrientSettingsRoute,
   mockContainersSettingsRoute,

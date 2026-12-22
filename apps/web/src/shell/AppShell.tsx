@@ -94,7 +94,7 @@ export function AppShell({
   workout?: { minutes: string; resume: Target };
   /** Draws Phase 2's tab bar, with Trends in Goals' place leading here (decision 6; the app since T2.20). */
   trends?: Target;
-  /** Phase 3's other placement (decision 4): Training in Foods' place, leading here. Mock screens only. */
+  /** Training in Foods' place, leading here: the member's tab choice since T3.12 (feature spec §39). */
   training?: Target;
   children: ReactNode;
 }) {

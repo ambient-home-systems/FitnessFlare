@@ -62,13 +62,15 @@ export function TabBar({
                 ? TRAINING_ICON
                 : PLACE_ICONS[item];
           // With Goals under More, a Goals screen is inside More; with Training in
-          // Foods' place, a Foods screen is too.
+          // Foods' place, a Foods screen is too; with Foods in its own place, a
+          // Training screen is.
           const current =
             item === place ||
             ((trends !== undefined || training !== undefined) &&
               place === "goals" &&
               item === "more") ||
-            (training !== undefined && place === "foods" && item === "more");
+            (training !== undefined && place === "foods" && item === "more") ||
+            (training === undefined && place === "training" && item === "more");
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">

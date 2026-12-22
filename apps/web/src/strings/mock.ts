@@ -340,6 +340,11 @@ export const mockStrings = {
       name: "Credits, under More",
       detail: "The sources the library came from, with their licenses. New in T3.9.",
     },
+    tabBarSettings: {
+      name: "Tab bar, under More",
+      detail:
+        "Each member chooses Training or Foods beside Today in the tab bar; Training unless they choose. The owner's word at the design gate. New in T3.12.",
+    },
     trainingPlacement: {
       name: "Where Training lives",
       detail:
@@ -1804,6 +1809,13 @@ export const mockStrings = {
     credits: {
       two: ["Two sources", "Both brought in, with their licenses."],
       none: ["None", "Nothing brought in yet."],
+    },
+    tabBarSettings: {
+      training: ["Training", "A member who has not chosen: Training beside Today."],
+      foods: ["Foods", "A member who chose Foods: Foods beside Today, Training under More."],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed."],
+      offline: ["Offline", "No connection: Save waits."],
     },
     trainingPlacement: {
       "a-log": ["A: Log", "The recommended placement: Workout above the search in Log."],

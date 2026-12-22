@@ -46,6 +46,7 @@ import {
   NutrientSettingsScreen,
   ProfileSettingsScreen,
   type SaveStatus,
+  TabBarScreen,
   type UnitSettings,
   UnitsScreen,
 } from "./SettingsScreens";
@@ -250,6 +251,37 @@ export function UnitsSettingsPage() {
   return (
     <SettingsFrame title={strings.settings.rows.units}>
       {(me) => <UnitsContent me={me} />}
+    </SettingsFrame>
+  );
+}
+
+// Tab bar (T3.12, feature spec §39)
+
+function TabBarContent({ me }: { me: MeResponse }) {
+  const profileId = me.member.id;
+  const online = useOnline();
+  const settings = useSettings(profileId);
+  const save = useSave(profileId);
+  const waiting = waitFor([settings]);
+  if (waiting || !settings.data) return waiting;
+  const { settings: current, version } = settings.data;
+  return (
+    <TabBarScreen
+      key={save.round}
+      tab={current.tab}
+      status={save.status}
+      offline={!online}
+      onSave={(tab) =>
+        void save.run(() => putSettings(profileId, { version, settings: { ...current, tab } }))
+      }
+    />
+  );
+}
+
+export function TabBarSettingsPage() {
+  return (
+    <SettingsFrame title={strings.settings.tabBar.title}>
+      {(me) => <TabBarContent me={me} />}
     </SettingsFrame>
   );
 }

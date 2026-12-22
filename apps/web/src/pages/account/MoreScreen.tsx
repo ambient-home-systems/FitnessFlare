@@ -9,6 +9,7 @@ import {
   Info,
   KeyRound,
   LogOut,
+  PanelBottom,
   RotateCcwKey,
   Ruler,
   ShieldCheck,
@@ -105,6 +106,8 @@ export function MoreScreen({
     training?: Target;
     /** Foods as a row, in placement (b) of Phase 3's decision 4, where Training takes its tab. */
     foods?: Target;
+    /** The tab bar's second place, Training or Foods, as the member chose (T3.12, feature spec §39). */
+    tabBar?: { target: Target; tab: "training" | "foods" };
     /** The catalog's sources, for the owner and admins (feature spec §55.1). */
     exerciseLibrary?: Target;
     /** Credits, for every member (feature spec §55.2). */
@@ -174,10 +177,12 @@ export function MoreScreen({
           </Card>
         </>
       ) : null}
-      {links.training || links.foods ? (
+      {links.training || links.foods || links.tabBar ? (
         <>
           <SectionTitle>
-            {links.training ? strings.training.more.training : strings.training.more.foods}
+            {links.training || (!links.foods && links.tabBar?.tab === "foods")
+              ? strings.training.more.training
+              : strings.training.more.foods}
           </SectionTitle>
           <Card flush>
             <Rows>
@@ -193,6 +198,14 @@ export function MoreScreen({
                   target={links.foods}
                   icon={<Apple aria-hidden="true" size={22} />}
                   label={strings.training.more.foods}
+                />
+              ) : null}
+              {links.tabBar ? (
+                <LinkRow
+                  target={links.tabBar.target}
+                  icon={<PanelBottom aria-hidden="true" size={22} />}
+                  label={strings.settings.tabBar.title}
+                  value={strings.settings.tabBar.choices[links.tabBar.tab].label}
                 />
               ) : null}
             </Rows>

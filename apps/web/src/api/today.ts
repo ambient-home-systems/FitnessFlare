@@ -55,9 +55,10 @@ export function prefetchRecentDays(queryClient: QueryClient, profileId: string, 
 }
 
 /** The member's settings: units, what Today shows, directions. */
-export function useSettings(profileId: string) {
+export function useSettings(profileId: string, enabled = true) {
   return useQuery({
     queryKey: keys.settings(profileId),
+    enabled,
     queryFn: ({ signal }) =>
       api(`${base(profileId)}/settings`, { schema: SettingsResponse, signal }),
   });

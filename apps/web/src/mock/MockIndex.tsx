@@ -47,6 +47,7 @@ const PHASE_1: { key: keyof typeof t.screens; target: Target }[] = [
 
 const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "trainingPlacement", target: { to: "/mock/training/placement" } },
+  { key: "tabBarSettings", target: { to: "/mock/settings/tab-bar" } },
   { key: "training", target: { to: "/mock/training" } },
   { key: "exercises", target: { to: "/mock/training/exercises" } },
   { key: "exercise", target: { to: "/mock/training/exercise" } },

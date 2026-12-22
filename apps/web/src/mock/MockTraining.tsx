@@ -803,6 +803,8 @@ export function MockTrainingPlacement() {
         yourData: { import: { to: "/mock/import" }, export: { to: "/mock/export" } },
         training: b ? undefined : { to: PLACE },
         foods: b ? { to: "/mock/foods" } : undefined,
+        // The member's choice of Training or Foods in the tab bar (T3.12).
+        tabBar: b ? { target: { to: "/mock/settings/tab-bar" }, tab: "training" } : undefined,
         exerciseLibrary: member ? undefined : { to: SOURCES },
         credits: { to: CREDITS },
       }}

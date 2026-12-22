@@ -11,6 +11,7 @@ import {
   MealTypesScreen,
   NutrientSettingsScreen,
   ProfileSettingsScreen,
+  TabBarScreen,
   UnitsScreen,
 } from "../pages/settings/SettingsScreens";
 import { BreakdownSheet } from "../pages/today/BreakdownSheet";
@@ -422,6 +423,37 @@ export function MockUnitsSettings() {
       />
       <MockControls screen="unitsSettings" scene={scene} path="/mock/settings/units" />
     </Frame>
+  );
+}
+
+/**
+ * Tab bar, under More (T3.12, feature spec §39): Training or Foods beside
+ * Today. The tab bar drawn around it is the one the state's choice gives.
+ */
+export function MockTabBarSettings() {
+  const path = "/mock/settings/tab-bar";
+  const { scene, go } = useScene("tabBarSettings", path);
+  const tab = scene === "foods" ? "foods" : "training";
+  return (
+    <AppShell
+      key={scene}
+      place="more"
+      title={strings.settings.tabBar.title}
+      back={MORE}
+      me={{ name: me.member.displayName }}
+      links={LINKS}
+      offline={scene === "offline"}
+      trends={{ to: "/mock/trends" }}
+      training={tab === "training" ? { to: "/mock/training" } : undefined}
+    >
+      <TabBarScreen
+        tab={tab}
+        status={scene === "saving" ? "saving" : scene === "failed" ? "failed" : "ready"}
+        offline={scene === "offline"}
+        onSave={() => go("saving")}
+      />
+      <MockControls screen="tabBarSettings" scene={scene} path={path} />
+    </AppShell>
   );
 }
 

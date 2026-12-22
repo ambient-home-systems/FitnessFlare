@@ -1,9 +1,16 @@
-import { convert, type LocalDate, type LocalTime, NUTRIENTS } from "@fitnessflare/schema";
+import {
+  convert,
+  type LocalDate,
+  type LocalTime,
+  NUTRIENTS,
+  type TabChoice,
+} from "@fitnessflare/schema";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { ChoiceList } from "../../ui/ChoiceList";
 import { FIELD, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { Segmented } from "../../ui/Segmented";
@@ -264,6 +271,52 @@ export function UnitsScreen({
         </div>
         <p className="mt-3 text-footnote text-ink-secondary">{u.hint}</p>
         <p className="mt-1 text-footnote text-ink-secondary">{u.foodHint}</p>
+      </Card>
+      <SaveBar status={status} offline={offline} />
+    </form>
+  );
+}
+
+// Tab bar (T3.12, feature spec §39)
+
+/**
+ * What the tab bar's second place is: Training, or Foods. The owner decided at
+ * the design gate that each member chooses, Training unless they do. The other
+ * place is a row under More.
+ */
+export function TabBarScreen({
+  tab,
+  status,
+  offline,
+  onSave,
+}: {
+  tab: TabChoice;
+  status: SaveStatus;
+  offline: boolean;
+  onSave: (tab: TabChoice) => void;
+}) {
+  const [draft, setDraft] = useState(tab);
+  const b = t.tabBar;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(draft);
+      }}
+      className="flex flex-col gap-3"
+    >
+      <Card>
+        <ChoiceList
+          label={b.legend}
+          value={draft}
+          onChange={setDraft}
+          options={(["training", "foods"] as const).map((value) => ({
+            value,
+            label: b.choices[value].label,
+            detail: b.choices[value].detail,
+          }))}
+        />
+        <p className="mt-3 text-footnote text-ink-secondary">{b.hint}</p>
       </Card>
       <SaveBar status={status} offline={offline} />
     </form>
