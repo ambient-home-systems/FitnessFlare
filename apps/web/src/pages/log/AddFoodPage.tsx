@@ -14,10 +14,12 @@ import {
 } from "../../api/log";
 import { useRecentFoods, useSettings } from "../../api/today";
 import { useOnline } from "../../api/useOnline";
+import { isOpen, useWaitingWorkouts } from "../../api/workoutStore";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import { foodsLinks } from "../foods/shared";
 import { useToday } from "../today/useToday";
+import { startLink, workoutLink } from "../training/workout/addresses";
 import { AddFoodScreen, type ListName, PROVIDERS } from "./AddFoodScreen";
 import {
   favouriteChoices,
@@ -64,6 +66,7 @@ function AddFoodContent({
   /** The search the member asked the providers about, or null before they ask. */
   const [askedOnline, setAskedOnline] = useState<string | null>(null);
   const logSheet = useLogSheet(profileId, today);
+  const waiting = useWaitingWorkouts(profileId);
   const { sheet } = logSheet;
   const providerFoods = useRef(new Map<string, ProviderFood>());
 
@@ -111,9 +114,15 @@ function AddFoodContent({
     }
   }
 
+  const open = waiting.find(isOpen);
   return (
     <AddFoodScreen
       meals={meals}
+      // The Workout row above the search (feature spec §39): the start sheet, or Resume.
+      training={{
+        workout: open ? workoutLink(open.id, "log") : startLink("log"),
+        open: open !== undefined,
+      }}
       target={target}
       query={query}
       list={list}

@@ -306,7 +306,6 @@ export const workoutMockScenes = {
     storage: ["Storage line", "Where the phone will not promise to keep its storage: said once."],
     offline: ["Offline", "Send now waits for a connection."],
     none: ["Nothing waiting", "Every workout is on the server."],
-    "sign-out": ["Signing out", "Two workouts only on this phone: they stay, and are sent after."],
   },
 } as const;
 

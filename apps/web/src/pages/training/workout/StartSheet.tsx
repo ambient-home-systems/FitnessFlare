@@ -21,6 +21,7 @@ export function StartSheet({
   routines,
   open,
   block,
+  problem = null,
   links,
   onStart,
   onEmpty,
@@ -33,6 +34,8 @@ export function StartSheet({
   /** The workout already open on this phone, by name. */
   open: string | null;
   block: StartBlock | null;
+  /** Starting failed on this phone: what to do. */
+  problem?: string | null;
   links: { timers: Target; waiting: Target };
   onStart: (routineId: string) => void;
   onEmpty: () => void;
@@ -45,6 +48,11 @@ export function StartSheet({
   return (
     <Sheet open title={t.title} onClose={onClose}>
       <div className="flex flex-col gap-3">
+        {problem ? (
+          <div className="px-4">
+            <Notice problem>{problem}</Notice>
+          </div>
+        ) : null}
         {block === "neverOnline" ? (
           <div className="px-4">
             <Notice>{t.neverOnline}</Notice>

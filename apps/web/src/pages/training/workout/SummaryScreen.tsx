@@ -19,6 +19,10 @@ export function SummaryScreen({
   routineName,
   units,
   offline,
+  note = "",
+  updating = false,
+  updated = null,
+  onNote = () => undefined,
   onUpdateRoutine,
   onDone,
 }: {
@@ -26,6 +30,13 @@ export function SummaryScreen({
   routineName: string | null;
   units: TrainingUnits;
   offline: boolean;
+  /** The workout's note, as typed. */
+  note?: string;
+  /** The routine is being updated. */
+  updating?: boolean;
+  /** How "Update the routine" went, once pressed. */
+  updated?: "done" | "failed" | null;
+  onNote?: (note: string) => void;
   onUpdateRoutine: () => void;
   onDone: () => void;
 }) {
@@ -59,11 +70,20 @@ export function SummaryScreen({
       <Card>
         <label className="block">
           <span className="mb-1 block text-subhead font-semibold">{t.note}</span>
-          <textarea rows={3} className={`${FIELD} py-2`} />
+          <textarea
+            rows={3}
+            value={note}
+            onChange={(event) => onNote(event.currentTarget.value)}
+            className={`${FIELD} py-2`}
+          />
         </label>
       </Card>
 
-      {summary.routineChange && routineName ? (
+      {updated === "done" && routineName ? (
+        <Card>
+          <p className="text-subhead">{t.update.updated(routineName)}</p>
+        </Card>
+      ) : summary.routineChange && routineName ? (
         <Card>
           <h2 className="text-body font-bold">{t.update.title(routineName)}</h2>
           <p className="mt-1 text-subhead text-ink-secondary">
@@ -74,12 +94,16 @@ export function SummaryScreen({
             full
             className="mt-3"
             disabled={offline}
+            busy={updating ? t.update.updating : false}
             onClick={onUpdateRoutine}
           >
             {t.update.action}
           </Button>
           {offline ? (
             <p className="mt-2 text-footnote text-ink-secondary">{t.update.offline}</p>
+          ) : null}
+          {updated === "failed" ? (
+            <p className="mt-2 text-footnote text-ink-secondary">{t.update.failed}</p>
           ) : null}
         </Card>
       ) : null}

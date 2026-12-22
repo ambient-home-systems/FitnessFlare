@@ -392,6 +392,8 @@ export class WorkoutStore {
   /**
    * Starts a workout on this phone (feature spec §42). One is open at a
    * time: with one open already, that one is answered and nothing starts.
+   * A workout added to an earlier day starts finished (§48), so it waits
+   * for nothing open.
    * With `LIMITS.waitingWorkouts` waiting, nothing new starts either (§53.3).
    */
   start(
@@ -401,7 +403,7 @@ export class WorkoutStore {
     return this.exclusive(async () => {
       const records = await this.read(memberId);
       const open = records.find(isOpen);
-      if (open) return { open };
+      if (open && isOpen(draft)) return { open };
       const waiting = records.filter(isWaiting).length;
       if (waiting >= LIMITS.waitingWorkouts) return { tooMany: waiting };
       const record: WaitingWorkout = {

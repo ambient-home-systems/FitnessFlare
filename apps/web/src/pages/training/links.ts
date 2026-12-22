@@ -30,8 +30,16 @@ export const trainingLinks = {
   editPlan: { to: "/training/plan/edit" } as Target,
   settings: { to: "/training/settings" } as Target,
   plates: { to: "/training/settings", search: { view: "plates" } } as Target,
-  /** Connected by T3.14 and T3.15. */
-  workout: { to: "/training/workout" } as Target,
+  /** A workout (T3.14), and the start sheet's own address, from the Training place. */
+  workout: (id: string): Target => ({
+    to: `/training/workout/${encodeURIComponent(id)}`,
+    search: { from: "training" },
+  }),
+  start: (routineId?: string): Target =>
+    routineId
+      ? { to: "/training/start", search: { from: "training", routine: routineId } }
+      : { to: "/training/start", search: { from: "training" } },
+  /** Timers: connected by T3.15. */
   history: { to: "/training/history" } as Target,
   timers: { to: "/training/timers" } as Target,
   waiting: { to: "/training/waiting" } as Target,

@@ -8,7 +8,7 @@ import {
   workoutSummary,
 } from "@fitnessflare/schema";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useSignedOut } from "../../api/session";
 import { useSettings } from "../../api/today";
 import {
   KEPT_WORKOUT_DAYS,
@@ -22,12 +22,13 @@ import { isOpen, useWaitingWorkouts, type WaitingWorkout } from "../../api/worko
 import { trainingLinks } from "./links";
 import { TrainingCard, type TrainingDay } from "./workout/TrainingCard";
 import type { SyncState, WorkoutSummary } from "./workout/types";
+import { useStartWorkout, workoutLink as workoutLinkFrom } from "./workout/useStartWorkout";
 
-/** A workout's address: T3.14 connects the workout screen. */
-const workoutLink = (id: string) => ({ ...trainingLinks.workout, search: { id } });
+/** A workout's address, from Today. */
+const workoutLink = (id: string) => workoutLinkFrom(id, "today");
 
 /** A record kept on this phone, as the card lists it. */
-function summaryOfRecord(record: WaitingWorkout): WorkoutSummary {
+function summaryOfRecord(record: WaitingWorkout, signedOut: boolean): WorkoutSummary {
   const records = new Map(record.exercises.map((e) => [e.id, e.records]));
   const counted = workoutSummary(
     record.sets.filter(
@@ -42,7 +43,7 @@ function summaryOfRecord(record: WaitingWorkout): WorkoutSummary {
     durationS: workoutDuration(record.workout.startedAt, record.workout.endedAt),
     setsDone: counted.setsDone,
     volumeKg: counted.volumeKg,
-    sync: syncStateOf(record, false, false) as SyncState,
+    sync: syncStateOf(record, false, signedOut) as SyncState,
     ...(record.workout.result ? { result: record.workout.result } : {}),
     link: workoutLink(record.id),
   };
@@ -64,7 +65,6 @@ export function TodayTraining({
   date: LocalDate;
   today: LocalDate;
 }) {
-  const navigate = useNavigate();
   const settings = useSettings(profileId);
   const plans = useTrainingPlans(profileId);
   const routines = useRoutines(profileId);
@@ -75,6 +75,8 @@ export function TodayTraining({
     kept ? recentWorkoutsQuery(profileId, today) : workoutsQuery(profileId, date, date),
   );
   const records = useWaitingWorkouts(profileId);
+  const signedOut = useSignedOut();
+  const starter = useStartWorkout(profileId, "today");
 
   const training = trainingSettingsOf(settings.data?.settings ?? DEFAULT_SETTINGS);
   const plannedId = routineOnDay(plans.data?.plans ?? [], date);
@@ -110,7 +112,7 @@ export function TodayTraining({
       startedAt: w.workout.startedAt,
     })),
     ...[...onPhone.values()].map((record) => ({
-      ...summaryOfRecord(record),
+      ...summaryOfRecord(record, signedOut),
       startedAt: record.workout.startedAt,
     })),
   ]
@@ -138,18 +140,18 @@ export function TodayTraining({
     failed: week.isError && !week.data,
   };
   return (
-    <TrainingCard
-      day={day}
-      now={new Date().toISOString()}
-      links={{ training: trainingLinks.place }}
-      onStart={() =>
-        void navigate({
-          to: trainingLinks.workout.to,
-          search: planned && !doneFromPlan ? { routine: planned.id } : {},
-        } as never)
-      }
-      onAdd={() => void navigate({ to: trainingLinks.workout.to, search: { date } } as never)}
-      onRetry={() => void week.refetch()}
-    />
+    <>
+      <TrainingCard
+        day={day}
+        now={new Date().toISOString()}
+        links={{ training: trainingLinks.place }}
+        onStart={() =>
+          planned && !doneFromPlan ? starter.startRoutine(planned.id) : starter.openSheet()
+        }
+        onAdd={() => starter.addOn(date)}
+        onRetry={() => void week.refetch()}
+      />
+      {starter.sheet}
+    </>
   );
 }

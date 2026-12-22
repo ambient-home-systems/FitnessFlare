@@ -181,11 +181,40 @@ const trainingSettingsRoute = createRoute({
     raw.view === "plates" ? { view: "plates" } : {},
   component: onDemand(trainingFile, "TrainingSettingsRoute"),
 });
-// Connected by T3.14 and T3.15; until then one page says so.
-const workoutNotYetRoute = trainingPage("/training/workout", "NotYetRoute");
-const historyNotYetRoute = trainingPage("/training/history", "NotYetRoute");
+// A workout, history and the waiting list (T3.14). Timers are T3.15's; until then one page says so.
+const STARTED_FROM = ["today", "training", "log", "history"] as const;
+const workoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/workout/$workoutId",
+  // Where it was started from, so "Done" returns there; and whether it was added afterwards.
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { from?: (typeof STARTED_FROM)[number]; added?: "1" } => ({
+    ...(STARTED_FROM.includes(raw.from as never)
+      ? { from: raw.from as (typeof STARTED_FROM)[number] }
+      : {}),
+    ...(raw.added === "1" || raw.added === 1 ? { added: "1" as const } : {}),
+  }),
+  component: onDemand(trainingFile, "WorkoutRoute"),
+});
+const startRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/start",
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { from?: (typeof STARTED_FROM)[number]; routine?: string } => ({
+    ...(STARTED_FROM.includes(raw.from as never)
+      ? { from: raw.from as (typeof STARTED_FROM)[number] }
+      : {}),
+    ...(typeof raw.routine === "string" && /^[0-9a-f-]{36}$/.test(raw.routine)
+      ? { routine: raw.routine }
+      : {}),
+  }),
+  component: onDemand(trainingFile, "StartRoute"),
+});
+const historyRoute = trainingPage("/training/history", "WorkoutHistoryRoute");
 const timersNotYetRoute = trainingPage("/training/timers", "NotYetRoute");
-const waitingNotYetRoute = trainingPage("/training/waiting", "NotYetRoute");
+const waitingRoute = trainingPage("/training/waiting", "WaitingRoute");
 const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
 const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
 // Goals (T1.19): the goals, their editor, presets, the weekly plan and calculation settings.
@@ -945,10 +974,11 @@ const routeTree = rootRoute.addChildren([
   trainingPlanRoute,
   editTrainingPlanRoute,
   trainingSettingsRoute,
-  workoutNotYetRoute,
-  historyNotYetRoute,
+  workoutRoute,
+  startRoute,
+  historyRoute,
   timersNotYetRoute,
-  waitingNotYetRoute,
+  waitingRoute,
   exerciseSourcesRoute,
   creditsRoute,
   goalsRoute,

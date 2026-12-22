@@ -154,6 +154,11 @@ describe("the store on the phone", () => {
     expect(await store.start(ALEX, first)).toHaveProperty("started");
     const second = await store.start(ALEX, draftWorkout());
     expect(second).toHaveProperty("open");
+    // A workout added to an earlier day starts finished, so the open one does not stop it.
+    const added = draftWorkout();
+    added.workout.endedAt = minute(40);
+    expect(await store.start(ALEX, added)).toHaveProperty("started");
+    await store.discard(ALEX, added.workout.id);
 
     // Another member's open workout is not Alex's.
     expect(await store.start(ROBIN, draftWorkout())).toHaveProperty("started");

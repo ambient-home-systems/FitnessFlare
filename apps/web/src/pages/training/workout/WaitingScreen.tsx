@@ -97,25 +97,3 @@ export function WaitingScreen({
     </>
   );
 }
-
-/** Signing out with workouts only on this phone (§53.5): they stay, and are sent after signing in again. */
-export function SignOutWaitingSheet({
-  count,
-  onSignOut,
-  onStay,
-}: {
-  count: number;
-  onSignOut: () => void;
-  onStay: () => void;
-}) {
-  return (
-    <Question
-      title={t.signOut.title}
-      body={t.signOut.body(count)}
-      yes={t.signOut.yes}
-      no={t.signOut.no}
-      onYes={onSignOut}
-      onNo={onStay}
-    />
-  );
-}

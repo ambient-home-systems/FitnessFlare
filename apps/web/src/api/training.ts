@@ -24,6 +24,8 @@ import {
   type UpdateExerciseRequest,
   type UpdatePlanRequest,
   type UpdateRoutineRequest,
+  type Workout,
+  WorkoutResponse,
   WorkoutsResponse,
 } from "@fitnessflare/schema";
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
@@ -362,4 +364,31 @@ export function retryCatalogImport(profileId: string, id: string) {
 /** Stops an import, as every job is stopped. */
 export function cancelCatalogImport(profileId: string, id: string) {
   return api(`${base(profileId)}/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+}
+
+/** One workout as the server holds it, deleted rows too (T3.14): a past one opened, or one from another device. */
+export function workoutQuery(profileId: string, id: string) {
+  return queryOptions({
+    // Under "workouts", so a sent workout asks for it again (`workoutSender.ts`).
+    queryKey: [profileId, "workouts", "one", id] as const,
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/workouts/${encodeURIComponent(id)}`, {
+        schema: WorkoutResponse,
+        signal,
+      }),
+  });
+}
+
+/** A workout the phone was given in a list of days, while the server is not reached (§53.1). */
+export function workoutFromLists(
+  queryClient: QueryClient,
+  profileId: string,
+  id: string,
+): Workout | undefined {
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: [profileId, "workouts"] })) {
+    const data = query.state.data as { workouts?: Workout[] } | undefined;
+    const found = data?.workouts?.find((w) => w.workout.id === id);
+    if (found) return found;
+  }
+  return undefined;
 }

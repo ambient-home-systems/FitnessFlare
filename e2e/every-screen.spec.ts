@@ -258,9 +258,68 @@ for (const colorScheme of ["light", "dark"] as const) {
       startsOn: today,
       endsOn: null,
     });
+    // A finished workout from the routine, for History and a workout read (T3.14).
+    const workoutId = uuidv7();
+    const workoutExerciseId = uuidv7();
+    const startedAt = new Date(Date.now() - 2 * 3600_000).toISOString();
+    const endedAt = new Date(Date.now() - 3600_000).toISOString();
+    await send("PUT", `/workouts/${workoutId}`, {
+      workout: {
+        id: workoutId,
+        rev: 1,
+        deletedAt: null,
+        localDate: today,
+        startedAt,
+        endedAt,
+        name: "Legs",
+        kind: "strength",
+        routineId,
+        result: null,
+        note: null,
+      },
+      exercises: [
+        {
+          id: workoutExerciseId,
+          rev: 1,
+          deletedAt: null,
+          sort: 0,
+          exerciseRef: `own:${exerciseId}`,
+          name: "Step-up",
+          records: "weight_reps",
+          superset: null,
+          note: null,
+        },
+      ],
+      sets: [
+        {
+          id: uuidv7(),
+          rev: 1,
+          deletedAt: null,
+          workoutExerciseId,
+          sort: 0,
+          kind: "work",
+          weightKg: 10,
+          reps: 8,
+          durationS: null,
+          distanceM: null,
+          effort: null,
+          doneAt: endedAt,
+        },
+      ],
+    });
 
     const visit = async (path: string) => {
       await page.goto(path);
+      // The start sheet opens once the routines are read: wait for it before reading the page.
+      if (path.startsWith("/training/start")) {
+        await expect(page.getByRole("dialog")).toBeVisible();
+        // Its answers may still arrive and redraw it, easing a button's colours: let them land
+        // and a frame pass, so check() waits for any easing to end before axe reads it.
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+      }
       await check(page, `${path}, ${colorScheme}`);
     };
     for (const path of [
@@ -304,6 +363,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/training/plan/edit",
       "/training/settings",
       "/training/settings?view=plates",
+      "/training/history",
+      `/training/workout/${workoutId}?from=history`,
+      "/training/waiting",
+      "/training/start?from=training",
       "/more/credits",
       "/more/passkeys",
       "/more/authenticator",
