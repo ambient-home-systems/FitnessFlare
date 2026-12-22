@@ -1,3 +1,5 @@
+import type { TimerRecord } from "@fitnessflare/schema";
+
 /*
  * The rest timer and a timed set counting (T3.14; feature spec §43.3, §44):
  * kept on the phone only, under the member's ID, with the workout they
@@ -26,6 +28,10 @@ export type WorkoutClock = {
   restFor: Record<string, number>;
   /** The line about a locked phone has been shown to this member once. */
   lockedLineShown?: boolean;
+  /** The routine's timer, running above the exercises (§51, T3.15). */
+  timer?: TimerRecord | null;
+  /** Sets the guide was told to skip: left planned, passed over (§52, T3.15). */
+  skipped?: string[];
 };
 
 const keyOf = (memberId: string) => `fitnessflare.workoutClock.${memberId}`;

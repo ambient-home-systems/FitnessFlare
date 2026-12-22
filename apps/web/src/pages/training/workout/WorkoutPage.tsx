@@ -5,9 +5,17 @@ import {
   LIMITS,
   type LocalDate,
   newId,
+  pauseTimer,
   type Routine,
+  resumeTimer,
   type SetValues,
   setProblem,
+  skipLeadIn,
+  startTimer,
+  stopTimer,
+  type TimedResult,
+  timerResult,
+  timerState,
   trainingSettingsOf,
   usualStepKg,
 } from "@fitnessflare/schema";
@@ -46,7 +54,10 @@ import { phoneTimeZone, useToday } from "../../today/useToday";
 import { settingsRequest } from "../fromServer";
 import { ExerciseChooserSheet } from "../library/ExerciseChooserSheet";
 import { trainingLinks } from "../links";
+import { TimerPanel } from "../TimerScreens";
+import { useTimerSignals } from "../timerSignals";
 import { useTrainingData } from "../useTrainingData";
+import { workoutLink } from "./addresses";
 import { readDistance, readLift, readReps, readClock as readTyped } from "./format";
 import {
   draftOfWorkout,
@@ -57,6 +68,9 @@ import {
   type WorkoutContext,
   workoutViewOf,
 } from "./fromStore";
+import { GuideScreen } from "./GuideScreen";
+import { GuideView } from "./GuideView";
+import { guidePlace, lastDoneExercise, setsLeft } from "./guide";
 import {
   addExercises,
   addSet,
@@ -131,19 +145,30 @@ export function WorkoutPage({
   id,
   from,
   added = false,
+  guide = false,
 }: {
   id: string;
   from?: StartedFrom;
   added?: boolean;
+  /** Shown as the guide (§52), one step at a time, while the workout is open. */
+  guide?: boolean;
 }) {
   const me = useMe();
   const memberId = me.data?.member.id;
   const records = useWaitingWorkouts(memberId);
   const record = records.find((each) => each.id === id);
-  const back = BACK[from ?? "training"];
+  // The guide is only for a workout under way; a finished one shows its list.
+  const guiding = guide && record !== undefined && isOpen(record);
+  const back = guiding
+    ? { label: w.guide.backShort, target: workoutLink(id, from) }
+    : BACK[from ?? "training"];
   // After finishing, the summary takes the screen and its title (§43.7).
   const [finished, setFinished] = useState(false);
-  const title = finished ? w.summary.title : (record?.workout.name ?? w.title);
+  const title = finished
+    ? w.summary.title
+    : guiding
+      ? w.guide.title
+      : (record?.workout.name ?? w.title);
   return (
     <SignedInFrame place="training" title={title} back={back}>
       {(signedIn) => (
@@ -156,8 +181,10 @@ export function WorkoutPage({
           storeRead={
             records.length > 0 || workoutStore()?.snapshot(signedIn.member.id) !== undefined
           }
-          back={back.target}
+          back={BACK[from ?? "training"].target}
+          from={from}
           added={added}
+          guide={guiding}
           onSummary={setFinished}
         />
       )}
@@ -186,7 +213,9 @@ function WorkoutContent({
   record,
   storeRead,
   back,
+  from,
   added,
+  guide,
   onSummary,
 }: {
   memberId: string;
@@ -195,7 +224,9 @@ function WorkoutContent({
   record: WaitingWorkout | undefined;
   storeRead: boolean;
   back: Target;
+  from: StartedFrom | undefined;
   added: boolean;
+  guide: boolean;
   onSummary: (shown: boolean) => void;
 }) {
   const navigate = useNavigate();
@@ -280,6 +311,7 @@ function WorkoutContent({
   useEffect(() => onSummary(summary !== null), [summary, onSummary]);
   const [updated, setUpdated] = useState<"done" | "failed" | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [timerEnding, setTimerEnding] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const tone = useRef(makeTone());
   const wake = useRef(makeWakeLock());
@@ -290,12 +322,19 @@ function WorkoutContent({
   const live = open;
   const mode = live ? "live" : editing ? "edit" : "record";
 
-  // The time gone, the rest and a timed set are drawn from the clock each second.
+  // The time gone, the rest and a timed set are drawn from the clock each second;
+  // a routine's timer a quarter of a second, so its seconds never look skipped.
+  const timerRuns = live && clock.timer !== undefined && clock.timer !== null;
   useEffect(() => {
     if (!live) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(Date.now()), timerRuns ? 250 : 1000);
     return () => clearInterval(timer);
-  }, [live]);
+  }, [live, timerRuns]);
+  // The routine's timer sounds at each change, as a timer does (§51); the workout keeps the screen awake.
+  const signals = useTimerSignals(live ? (clock.timer ?? null) : null, now, {
+    sound: training.sound,
+    keepAwake: false,
+  });
 
   // The screen kept awake while a workout is open, where the member chose it (§54).
   useEffect(() => {
@@ -361,6 +400,24 @@ function WorkoutContent({
       if (countedDown(counting, now)) void stopCounting(setId);
     }
   }, [now]);
+
+  // A routine with a timer starts it with the workout, its lead-in first (§51).
+  const routineTimer = routine?.timer && routine.timer.kind !== "rest" ? routine.timer : null;
+  const timedNoResult = draft?.workout.kind === "timed" && draft.workout.result === null;
+  useEffect(() => {
+    if (!live || !routineTimer || !timedNoResult) return;
+    setClock((was) => (was.timer ? was : { ...was, timer: startTimer(routineTimer, Date.now()) }));
+  }, [live, routineTimer, timedNoResult, setClock]);
+
+  // At the timer's end its result is kept with the workout at once; typed numbers change it (§51).
+  const timerDone = clock.timer ? timerState(clock.timer, now).finished : false;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: kept once, when the timer ends.
+  useEffect(() => {
+    const record = clock.timer;
+    if (!live || !timerDone || !record || !timedNoResult) return;
+    const result = timerResult(record, Date.now());
+    void change((d) => (d.workout.result ? d : { ...d, workout: { ...d.workout, result } }));
+  }, [timerDone, timedNoResult]);
 
   // The rest's tone at zero, when timers sound and the app is on screen (§44).
   const rang = useRef<string | null>(null);
@@ -441,12 +498,22 @@ function WorkoutContent({
     void navigate({ to: target.to, search: target.search ?? {} } as never);
 
   const finish = async (endedAt: string) => {
-    const before = await change((d) => d);
+    // A routine's timer still running ends with the workout, and what it reached is kept (§51).
+    const timer = clock.timer;
+    const outcome: TimedResult | null =
+      timer && draft.workout.result === null
+        ? timerResult(stopTimer(timer, Date.now()), Date.now())
+        : null;
+    const before = await change((d) =>
+      outcome && d.workout.result === null
+        ? { ...d, workout: { ...d.workout, result: outcome } }
+        : d,
+    );
     if (!before) return;
     const finished = finishWorkout(before, endedAt);
     setSummary(finishSummaryOf(finished, ctx));
     setSummaryNote(finished.workout.note ?? "");
-    setClock((was) => ({ ...was, rest: null, counting: {} }));
+    setClock((was) => ({ ...was, rest: null, counting: {}, timer: null, skipped: [] }));
     await change((d) => finishWorkout(d, endedAt));
     setSheet(null);
   };
@@ -478,7 +545,7 @@ function WorkoutContent({
     // One the server has seen is deleted there too; one only here simply goes.
     if (record && Object.keys(record.taken).length === 0) await store.discard(memberId, id);
     else await change((d) => ({ ...d, workout: { ...d.workout, deletedAt: at() } }));
-    setClock((was) => ({ ...was, rest: null, counting: {} }));
+    setClock((was) => ({ ...was, rest: null, counting: {}, timer: null, skipped: [] }));
     leave();
   };
 
@@ -553,7 +620,8 @@ function WorkoutContent({
           setMissing((was) => ({ ...was, [setId]: field }));
           return;
         }
-        if (live && training.restAfterSet && restsAfter(draft, setId)) {
+        // With a routine's timer, no rest timer starts (§51).
+        if (live && training.restAfterSet && !clock.timer && restsAfter(draft, setId)) {
           startRest(restOf(exercise.id));
         }
       }
@@ -626,7 +694,11 @@ function WorkoutContent({
       setSheet(null);
       setPlates({ exerciseId, barKg: training.barKg });
     },
-    onGuide: () => setSheet(null),
+    onGuide: () => {
+      setSheet(null);
+      const link = workoutLink(id, from);
+      void navigate({ to: link.to, search: { ...link.search, guide: "1" } } as never);
+    },
     onRestLess: () =>
       setClock((was) => (was.rest ? { ...was, rest: moveRest(was.rest, -30, Date.now()) } : was)),
     onRestMore: () =>
@@ -788,6 +860,118 @@ function WorkoutContent({
     );
   }
 
+  // The routine's timer above the exercises (§51).
+  const timer = clock.timer;
+  const timerPanel =
+    live && timer ? (
+      <TimerPanel
+        record={timer}
+        now={now}
+        result={draft.workout.result}
+        ending={timerEnding}
+        onSkip={() =>
+          setClock((was) =>
+            was.timer ? { ...was, timer: skipLeadIn(was.timer, Date.now()) } : was,
+          )
+        }
+        onPause={() =>
+          setClock((was) =>
+            was.timer ? { ...was, timer: pauseTimer(was.timer, Date.now()) } : was,
+          )
+        }
+        onResume={() => {
+          signals.prepare();
+          setClock((was) =>
+            was.timer ? { ...was, timer: resumeTimer(was.timer, Date.now()) } : was,
+          );
+        }}
+        onEnd={() => {
+          // A stopwatch's Finish is its end; any other kind asks first.
+          if (timer.shape.kind === "for_time") {
+            setClock((was) =>
+              was.timer ? { ...was, timer: stopTimer(was.timer, Date.now()) } : was,
+            );
+          } else {
+            setTimerEnding(true);
+          }
+        }}
+        onKeepGoing={() => setTimerEnding(false)}
+        onConfirmEnd={() => {
+          setTimerEnding(false);
+          setClock((was) =>
+            was.timer ? { ...was, timer: stopTimer(was.timer, Date.now()) } : was,
+          );
+        }}
+        onResult={(result) => void change((d) => ({ ...d, workout: { ...d.workout, result } }))}
+      />
+    ) : undefined;
+
+  // The guide (§52): the same workout, one step at a time, its place worked out from the sets.
+  if (guide && live) {
+    const skipped = new Set(clock.skipped ?? []);
+    const place = guidePlace(view, skipped);
+    const toList = () => {
+      const link = workoutLink(id, from);
+      void navigate({ to: link.to, search: link.search ?? {}, replace: true } as never);
+    };
+    const skip = (setIds: string[]) =>
+      setClock((was) => ({ ...was, skipped: [...(was.skipped ?? []), ...setIds] }));
+    const guideActions = {
+      onDone: () => (place ? actions.onTick(place.set.id) : undefined),
+      onStart: () => (place ? actions.onStart(place.set.id) : undefined),
+      onSkipSet: () => (place ? skip([place.set.id]) : undefined),
+      onSkipExercise: () => (place ? skip(setsLeft(place.exercise, skipped)) : undefined),
+      onBack: toList,
+      onRestMore: actions.onRestMore,
+      onRestSkip: actions.onRestSkip,
+      onFinish: () => {
+        toList();
+        actions.onFinish();
+      },
+      onField: actions.onField,
+    };
+    const resting = !timer && clock.rest !== null && Date.parse(clock.rest.endsAt) > now;
+    if (resting && clock.rest) {
+      const lastExercise = lastDoneExercise(draft.sets);
+      const next = place
+        ? place.exercise.id === lastExercise && place.set.kind === "work"
+          ? w.guide.nextSet(place.number, place.of)
+          : place.exercise.name
+        : w.guide.nextFinish;
+      return (
+        <GuideScreen
+          step={{ kind: "rest", endsAt: clock.rest.endsAt, next }}
+          units={units}
+          now={new Date(now).toISOString()}
+          actions={{ ...guideActions, onMoreInstructions: () => undefined }}
+        />
+      );
+    }
+    if (!place) {
+      return (
+        <GuideScreen
+          step={{ kind: "done" }}
+          units={units}
+          now={new Date(now).toISOString()}
+          actions={{ ...guideActions, onMoreInstructions: () => undefined }}
+        />
+      );
+    }
+    const ref = exerciseRow(place.exercise.id)?.exerciseRef ?? "";
+    return (
+      <GuideView
+        key={place.set.id}
+        memberId={memberId}
+        exerciseRef={ref}
+        place={place}
+        data={data}
+        units={units}
+        now={new Date(now).toISOString()}
+        actions={guideActions}
+      />
+    );
+  }
+
   const platesFor = plates ? exerciseRow(plates.exerciseId) : undefined;
   const platesSet = platesFor
     ? (() => {
@@ -819,7 +1003,8 @@ function WorkoutContent({
         undo={undo?.message ?? null}
         offline={!online}
         editDay={mode === "edit" && added}
-        guide={false}
+        guide={live}
+        timer={timerPanel}
         actions={actions}
       />
       {choosing ? (

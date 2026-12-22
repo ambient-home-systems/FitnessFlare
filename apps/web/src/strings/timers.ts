@@ -161,6 +161,15 @@ export const timerStrings = {
   // With a routine.
   routineTimer: "Timer",
   routineHint: "Tick sets as usual while it runs. No rest timer starts.",
+  routineKept: "Finishing the workout keeps this result with it.",
+
+  /** The band on every other screen while a timer is kept on this phone (§39, §51). */
+  band: (kind: string) => `Timer · ${kind}`,
+  bandOpen: "Open",
+  /** A timer runs at a time: starting another is refused while one is kept. */
+  oneAtATime: "A timer is already running on this phone. End it first.",
+  logFailed: "It could not be kept on this phone. Try again.",
+  tooMany: "20 workouts are waiting to be sent. Connect to send them, then log this.",
 
   /** Seconds as a clock: "0:45", "12:05", "1:02:05". */
   clock: (minutes: number, seconds: number) => `${minutes}:${String(seconds).padStart(2, "0")}`,

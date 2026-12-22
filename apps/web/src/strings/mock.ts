@@ -24,6 +24,8 @@ export const mockStrings = {
     routine: "Conditioning",
     routineNote:
       "On the phone this panel sits above the workout's exercises, which are ticked as usual while it runs. The workout screen is T3.10's.",
+    bandNote:
+      "Any screen but the timer's own: the band names the timer kept on this phone, and Open leads back to it.",
   },
   screens: {
     ...workoutMockScreens,
@@ -437,6 +439,14 @@ export const mockStrings = {
       routine: [
         "With a routine",
         "The panel the workout screen draws above its exercises (T3.10 places it).",
+      ],
+      "routine-done": [
+        "With a routine, ended",
+        "The panel at its end: the result kept with the workout, its numbers typed in place. New in T3.15.",
+      ],
+      band: [
+        "The band",
+        "A timer kept on this phone, named on every other screen with Open. New in T3.15.",
       ],
       offline: ["Offline", "No connection: a timer still starts, runs and logs."],
     },

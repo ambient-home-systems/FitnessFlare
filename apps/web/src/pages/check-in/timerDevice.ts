@@ -42,7 +42,8 @@ export function makeTone() {
         context = null;
       }
     },
-    play() {
+    /** One tone; `long` holds it longer, for a timer's end (feature spec §51). */
+    play(long = false) {
       if (!context) return;
       try {
         void context.resume();
@@ -54,10 +55,12 @@ export function makeTone() {
         // A soft swell and a long fall: one tone, never an alarm.
         gain.gain.setValueAtTime(0.0001, at);
         gain.gain.exponentialRampToValueAtTime(0.2, at + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 2.2);
+        const fall = long ? 4.2 : 2.2;
+        if (long) gain.gain.setValueAtTime(0.2, at + 1.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + fall);
         oscillator.connect(gain).connect(context.destination);
         oscillator.start(at);
-        oscillator.stop(at + 2.3);
+        oscillator.stop(at + fall + 0.1);
       } catch {
         // No tone; the screen still says the session is done.
       }

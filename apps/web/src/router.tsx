@@ -181,7 +181,7 @@ const trainingSettingsRoute = createRoute({
     raw.view === "plates" ? { view: "plates" } : {},
   component: onDemand(trainingFile, "TrainingSettingsRoute"),
 });
-// A workout, history and the waiting list (T3.14). Timers are T3.15's; until then one page says so.
+// A workout, history and the waiting list (T3.14).
 const STARTED_FROM = ["today", "training", "log", "history"] as const;
 const workoutRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -189,11 +189,13 @@ const workoutRoute = createRoute({
   // Where it was started from, so "Done" returns there; and whether it was added afterwards.
   validateSearch: (
     raw: Record<string, unknown>,
-  ): { from?: (typeof STARTED_FROM)[number]; added?: "1" } => ({
+  ): { from?: (typeof STARTED_FROM)[number]; added?: "1"; guide?: "1" } => ({
     ...(STARTED_FROM.includes(raw.from as never)
       ? { from: raw.from as (typeof STARTED_FROM)[number] }
       : {}),
     ...(raw.added === "1" || raw.added === 1 ? { added: "1" as const } : {}),
+    // The guide (T3.15, §52): the same workout, one step at a time.
+    ...(raw.guide === "1" || raw.guide === 1 ? { guide: "1" as const } : {}),
   }),
   component: onDemand(trainingFile, "WorkoutRoute"),
 });
@@ -213,7 +215,17 @@ const startRoute = createRoute({
   component: onDemand(trainingFile, "StartRoute"),
 });
 const historyRoute = trainingPage("/training/history", "WorkoutHistoryRoute");
-const timersNotYetRoute = trainingPage("/training/timers", "NotYetRoute");
+// Timers (T3.15): the kinds, or with `?kind=` one set up; a timer kept on the phone answers either.
+const TIMER_KINDS = ["intervals", "every_minute", "as_many_rounds", "for_time", "steps"] as const;
+const timersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/timers",
+  validateSearch: (raw: Record<string, unknown>): { kind?: (typeof TIMER_KINDS)[number] } =>
+    TIMER_KINDS.includes(raw.kind as never)
+      ? { kind: raw.kind as (typeof TIMER_KINDS)[number] }
+      : {},
+  component: onDemand(trainingFile, "TimersRoute"),
+});
 const waitingRoute = trainingPage("/training/waiting", "WaitingRoute");
 const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
 const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
@@ -977,7 +989,7 @@ const routeTree = rootRoute.addChildren([
   workoutRoute,
   startRoute,
   historyRoute,
-  timersNotYetRoute,
+  timersRoute,
   waitingRoute,
   exerciseSourcesRoute,
   creditsRoute,

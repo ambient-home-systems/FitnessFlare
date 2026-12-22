@@ -283,7 +283,13 @@ export function draftFromRoutine({
     );
   });
   return {
-    workout: { ...base.workout, name: routine.name, routineId: routine.id },
+    workout: {
+      ...base.workout,
+      name: routine.name,
+      routineId: routine.id,
+      // Run with its timer it is a timed workout, its result kept with it (§51).
+      kind: routine.timer && routine.timer.kind !== "rest" ? "timed" : "strength",
+    },
     exercises,
     sets,
   };

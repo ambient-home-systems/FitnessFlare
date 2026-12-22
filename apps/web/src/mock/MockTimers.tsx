@@ -192,6 +192,8 @@ function recordFor(scene: TimerScene, at: number): TimerRecord | null {
       return finished(STEPS, at);
     case "routine":
       return ranFor(INTERVALS, 70, at);
+    case "routine-done":
+      return finished(AS_MANY, at);
     default:
       return null;
   }
@@ -255,6 +257,23 @@ function TimersScene({ scene }: { scene: TimerScene }) {
     );
   }
 
+  if (scene === "band") {
+    return (
+      <AppShell
+        key={scene}
+        place="today"
+        title={strings.shell.places.today}
+        me={{ name: me.member.displayName }}
+        links={shellLinks({})}
+        trends={TRENDS}
+        timer={{ kind: kindName("intervals"), open: at("work") }}
+      >
+        <p className="px-1 text-subhead text-ink-secondary">{mockStrings.timers.bandNote}</p>
+        {controls}
+      </AppShell>
+    );
+  }
+
   if (scene === "logged" || scene === "logged-offline") {
     return (
       <Screen scene={scene} title={kindName("as_many_rounds")} offline={scene === "logged-offline"}>
@@ -274,15 +293,24 @@ function TimersScene({ scene }: { scene: TimerScene }) {
   if (!record) return null;
   const state = timerState(record, now);
 
-  if (scene === "routine") {
+  if (scene === "routine" || scene === "routine-done") {
     return (
       <Screen scene={scene} title={mockStrings.timers.routine}>
         <TimerPanel
           record={record}
           now={now}
+          result={scene === "routine-done" ? { kind: "rounds", rounds: 9, reps: 4 } : null}
+          ending={ending}
+          onSkip={() => setRecord((r) => r && skipLeadIn(r, Date.now()))}
           onPause={() => setRecord((r) => r && pauseTimer(r, Date.now()))}
           onResume={() => setRecord((r) => r && resumeTimer(r, Date.now()))}
-          onEnd={() => setRecord((r) => r && stopTimer(r, Date.now()))}
+          onEnd={() => setEnding(true)}
+          onKeepGoing={() => setEnding(false)}
+          onConfirmEnd={() => {
+            setEnding(false);
+            setRecord((r) => r && stopTimer(r, Date.now()));
+          }}
+          onResult={() => undefined}
         />
         <p className="mt-3 px-1 text-footnote text-ink-secondary">
           {mockStrings.timers.routineNote}

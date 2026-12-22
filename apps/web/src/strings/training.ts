@@ -152,15 +152,6 @@ export const trainingStrings = {
     },
     planToday: (routine: string) => `Today on your plan: ${routine}`,
     back: "Training",
-    /**
-     * A part of Training whose screens are drawn and approved but not yet on
-     * real data (T3.13): workouts, history, timers and the waiting list come
-     * with T3.14 and T3.15.
-     */
-    notYet: {
-      title: "Not connected yet",
-      body: "Logging workouts, history and timers are being connected next. Your exercises, routines and plan are saved.",
-    },
   },
 
   /** Log's row above the search field (§39). */
