@@ -10,6 +10,8 @@ import {
   TrainingPlacePage,
   TrainingSettingsPage,
 } from "./TrainingPages";
+import { WorkoutPage } from "./workout/WorkoutPage";
+import { StartPage, WaitingPage, WorkoutHistoryPage } from "./workout/WorkoutPages";
 
 // The routes' components (T3.13): each reads what the route has already checked.
 
@@ -55,8 +57,24 @@ export function TrainingSettingsRoute() {
   return <TrainingSettingsPage view={view === "plates" ? "plates" : "main"} />;
 }
 
-/** A workout, history, timers and the waiting list: T3.14 and T3.15 connect them. */
+/** Timers: T3.15 connects them. */
 export const NotYetRoute = NotYetPage;
+
+// A workout, history and the waiting list (T3.14).
+
+export function WorkoutRoute() {
+  const { workoutId } = useParams({ from: "/training/workout/$workoutId" });
+  const { from, added } = useSearch({ from: "/training/workout/$workoutId" });
+  return <WorkoutPage key={workoutId} id={workoutId} from={from} added={added === "1"} />;
+}
+
+export function StartRoute() {
+  const { from, routine } = useSearch({ from: "/training/start" });
+  return <StartPage key={routine ?? "sheet"} from={from ?? "training"} routine={routine} />;
+}
+
+export const WorkoutHistoryRoute = WorkoutHistoryPage;
+export const WaitingRoute = WaitingPage;
 
 export const ExerciseSourcesRoute = ExerciseSourcesPage;
 export const CreditsRoute = CreditsPage;

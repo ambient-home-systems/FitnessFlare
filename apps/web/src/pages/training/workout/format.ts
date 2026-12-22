@@ -111,3 +111,40 @@ export function secondsBetween(from: string, to: string): number {
 export function distanceField(metres: number, unit: TrainingUnits["distance"]): string {
   return upToTwo(unit === "km" ? metres / 1000 : metres / M_PER_MILE);
 }
+
+/** A number typed in a field: a point or a comma for decimals; null when it is not one. */
+function typedNumber(text: string): number | null {
+  const clean = text.trim().replace(",", ".");
+  if (!/^\d*\.?\d+$|^\d+\.$/.test(clean)) return null;
+  const value = Number(clean);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** A weight typed in the unit weights are lifted in, as kilograms; null when empty or not a number. */
+export function readLift(text: string, unit: LiftUnit): number | null {
+  const value = typedNumber(text);
+  if (value === null) return null;
+  return unit === "lb" ? value * LB_KG : value;
+}
+
+/** Reps typed: a whole number, or null. */
+export function readReps(text: string): number | null {
+  const clean = text.trim();
+  return /^\d+$/.test(clean) ? Number(clean) : null;
+}
+
+/** A time typed as "90", "1:30" or "1:02:05", in seconds; null when it is not one (§38.3). */
+export function readClock(text: string): number | null {
+  const clean = text.trim();
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(clean)) return null;
+  const parts = clean.split(":").map(Number);
+  const seconds = parts.reduce((sum, part) => sum * 60 + part, 0);
+  return seconds > 0 ? seconds : null;
+}
+
+/** A distance typed in kilometres or miles, as metres; null when it is not one. */
+export function readDistance(text: string, unit: TrainingUnits["distance"]): number | null {
+  const value = typedNumber(text);
+  if (value === null || value <= 0) return null;
+  return unit === "km" ? value * 1000 : value * M_PER_MILE;
+}

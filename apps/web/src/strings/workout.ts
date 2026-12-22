@@ -49,6 +49,14 @@ export const workoutStrings = {
     `${length} · ${sets} ${plural(sets, "set", "sets")} · ${volume}`,
   fromRoutine: (routine: string) => `From ${routine}`,
   empty: "No exercises yet. Add one to start logging.",
+  /** The workout screen's title while the workout is read (T3.14). */
+  title: "Workout",
+  /** A workout this phone does not hold and the server does not have (T3.14). */
+  gone: {
+    title: "This workout is not here",
+    body: "It may have been deleted on another device.",
+    offline: "This workout is not on this phone. It needs a connection to open.",
+  },
   /** The offline band on training's screens (§53.1). */
   offlineBand: "No connection. Workouts are kept on this phone and sent later.",
   addExercise: "Add exercise",
@@ -59,6 +67,8 @@ export const workoutStrings = {
     exercises: "A workout holds at most 40 exercises.",
     sets: "A workout holds at most 400 sets.",
   },
+
+  renameLabel: "Name",
 
   menu: {
     title: "Workout menu",
@@ -301,9 +311,13 @@ export const workoutStrings = {
           .filter((part): part is string => part !== null)
           .map((part, index) => (index === 0 ? part[0]?.toUpperCase() + part.slice(1) : part))
           .join(", ")
-          .concat(". Weights come from what you do."),
+          .concat(". Weights come from what you do.")
+          .replace(/^\. /, "Changes the order, groups or reps of its sets. "),
       action: "Update the routine",
+      updating: "Updating the routine",
       offline: "Updating a routine needs a connection. It is offered again next time.",
+      updated: (routine: string) => `${routine} is updated.`,
+      failed: "The routine could not be updated. Try again.",
     },
     done: "Done",
   },
@@ -349,6 +363,13 @@ export const workoutStrings = {
     tooManyWaiting:
       "20 workouts are waiting on this phone to be sent. A new one can start once some are sent.",
     seeWaiting: "See them",
+    /** An empty workout's name: the part of the day it was started in (§42). */
+    emptyName: {
+      morning: "Morning workout",
+      afternoon: "Afternoon workout",
+      evening: "Evening workout",
+    },
+    failed: "The workout could not be kept on this phone. Try again.",
   },
 
   /** The Training card on Today (§40). */
@@ -435,12 +456,5 @@ export const workoutStrings = {
       `${n} workouts are waiting, the most a phone keeps. Nothing new can start until some are sent: they go with a connection, and once you are signed in.`,
     storage:
       "This phone may clear what a website keeps if the app is not opened for a long time. Open the app with a connection to send these.",
-    signOut: {
-      title: "Sign out?",
-      body: (n: number) =>
-        `${n} ${plural(n, "workout is", "workouts are")} only on this phone. They stay here and are sent when you sign in again.`,
-      yes: "Sign out anyway",
-      no: "Stay signed in",
-    },
   },
 } as const;

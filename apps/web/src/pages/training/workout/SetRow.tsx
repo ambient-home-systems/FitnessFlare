@@ -82,6 +82,8 @@ export function SetRow({
   onTick,
   onMenu,
   onStart,
+  onField = () => undefined,
+  onSign = () => undefined,
 }: {
   set: SetView;
   /** Its number among the exercise's work sets. */
@@ -97,15 +99,26 @@ export function SetRow({
   onTick: () => void;
   onMenu: () => void;
   onStart: () => void;
+  /** A field typed and left: its text, as typed, for the page to read. */
+  onField?: (field: SetField, text: string) => void;
+  /** The added or assisted switch pressed. */
+  onSign?: () => void;
 }) {
   const name = setName(set, number);
   const ink = set.done ? "text-ink" : "text-ink-secondary";
   const fields: readonly string[] = SET_FIELDS[records];
   const field = (key: "weight" | "reps" | "time" | "distance", value: string, width: string) => (
     <input
-      key={key}
+      // Drawn again when the stored value changes, so a field shows what is kept.
+      key={`${key}-${value}`}
       inputMode={key === "reps" ? "numeric" : key === "time" ? "text" : "decimal"}
       defaultValue={value}
+      onBlur={(event) => {
+        if (event.currentTarget.value.trim() !== value) onField(key, event.currentTarget.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
       aria-label={t.set.field(name, t.set.fieldName[key], fieldUnit(key, units))}
       aria-invalid={set.missing === key ? true : undefined}
       className={`${SET_FIELD} ${width} px-2 text-center tabular-nums ${ink}`}
@@ -142,11 +155,12 @@ export function SetRow({
     }
     const parts = [];
     if (records === "weighted_reps") {
-      const assisted = (set.weightKg ?? 0) < 0;
+      const assisted = set.assisted ?? (set.weightKg ?? 0) < 0;
       parts.push(
         <span key="sign" className="flex w-[6.75rem] gap-1">
           <button
             type="button"
+            onClick={onSign}
             aria-label={assisted ? t.set.assistedSwitch(name) : t.set.addedSwitch(name)}
             className="transition-ff grid min-h-touch min-w-touch place-items-center rounded-sm border border-rule-strong text-subhead font-semibold"
           >
@@ -256,8 +270,14 @@ export function SetRow({
           <label className="text-ink-secondary">
             <span>{t.set.effort}</span>
             <input
+              key={`effort-${set.effort}`}
               inputMode="numeric"
               defaultValue={set.effort === null ? "" : String(set.effort)}
+              onBlur={(event) => {
+                const text = event.currentTarget.value.trim();
+                if (text !== (set.effort === null ? "" : String(set.effort)))
+                  onField("effort", text);
+              }}
               aria-label={t.set.effortOf(name)}
               className={`${SET_FIELD} ml-2 inline-block w-[3.5rem] px-2 text-center tabular-nums`}
             />
@@ -272,6 +292,9 @@ export function SetRow({
     </li>
   );
 }
+
+/** A field of a set row: what it records, or how hard it felt. */
+export type SetField = "weight" | "reps" | "time" | "distance" | "effort";
 
 /** The unit a field is spoken with: "pounds", "seconds". */
 function fieldUnit(key: "weight" | "reps" | "time" | "distance", units: TrainingUnits): string {

@@ -55,6 +55,8 @@ export type SetView = SetNumbers & {
   records: RecordKind[];
   /** A tick was tried with this field empty. */
   missing?: "weight" | "reps" | "time" | "distance";
+  /** Added or assisted weight with no weight typed yet: which the switch shows (§43.3). */
+  assisted?: boolean;
   /** A timed set counting from the clock: when it started and its planned length (§43.3). */
   counting?: { startedAt: string; plannedS: number | null };
 };
@@ -81,6 +83,8 @@ export type ExerciseView = {
   retired?: boolean;
   /** The step weights move by, in kilograms. */
   stepKg: number;
+  /** The rest after its sets, in seconds, for the Rest sheet (§44). */
+  restS?: number;
 };
 
 /** What the screen is: logging as it happens, a finished one read, or a finished one changed (§48). */

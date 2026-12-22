@@ -1,6 +1,6 @@
-import { hasWeight, LIMITS, ONE_REP_REPS } from "@fitnessflare/schema";
+import { hasWeight, LIMITS, ONE_REP_REPS, type SetKind } from "@fitnessflare/schema";
 import { CircleSlash, Ellipsis, Plus } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { strings } from "../../../strings";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -8,9 +8,9 @@ import { FIELD, TextField } from "../../../ui/Field";
 import { Notice } from "../../../ui/Notice";
 import { Sheet } from "../../../ui/Sheet";
 import { UndoBand } from "../../today/DayParts";
-import { lengthText, minutesGone, volumeText } from "./format";
+import { clockText, lengthText, minutesGone, volumeText } from "./format";
 import { RestBand } from "./RestBand";
-import { SetHeader, SetRow } from "./SetRow";
+import { type SetField, SetHeader, SetRow } from "./SetRow";
 import { suggestionText } from "./suggestions";
 import type {
   ExerciseView,
@@ -27,6 +27,7 @@ const t = strings.workout;
 /** The sheets the workout screen opens (§43). */
 export type WorkoutSheet =
   | { kind: "menu" }
+  | { kind: "rename" }
   | { kind: "card"; exerciseId: string }
   | { kind: "set"; setId: string }
   | { kind: "rest"; exerciseId: string }
@@ -62,6 +63,24 @@ export type WorkoutActions = {
   onAgain: () => void;
   onSaveRoutine: () => void;
   onDelete: () => void;
+  /** A set's field typed and left, as typed. */
+  onField: (setId: string, field: SetField, text: string) => void;
+  /** The added or assisted switch of a set. */
+  onSign: (setId: string) => void;
+  onRename: (name: string) => void;
+  /** A note on the workout (null) or on one exercise in it. */
+  onNote: (exerciseId: string | null, text: string) => void;
+  /** The rest after an exercise's sets, typed as a time. */
+  onRest: (exerciseId: string, text: string) => void;
+  onSuperset: (exerciseId: string, others: string[]) => void;
+  onLeaveSuperset: (exerciseId: string) => void;
+  onMove: (exerciseId: string, direction: -1 | 1) => void;
+  onReplace: (exerciseId: string) => void;
+  onRemoveExercise: (exerciseId: string) => void;
+  onSetKind: (setId: string, kind: SetKind) => void;
+  onRemoveSet: (setId: string) => void;
+  /** A finished workout's day, start and length, as typed (§48). */
+  onTimes: (times: { date: string; start: string; minutes: string }) => void;
 };
 
 /** A workout's exercises in order, the cards of a superset together under their letter (§43.4). */
@@ -113,6 +132,7 @@ export function WorkoutScreen({
   routineTimer,
   timer,
   editDay,
+  guide = true,
   actions,
 }: {
   workout: WorkoutView;
@@ -136,6 +156,8 @@ export function WorkoutScreen({
   timer?: ReactNode;
   /** Adding a workout to an earlier day (§48): the day is picked with its time. */
   editDay?: boolean;
+  /** "Guide me" is offered in the menu (§52); connected with the guide (T3.15). */
+  guide?: boolean;
   actions: WorkoutActions;
 }) {
   const { done, planned } = counts(workout);
@@ -204,7 +226,15 @@ export function WorkoutScreen({
             />
           </div>
         )}
-        {mode === "edit" ? <EditTimes workout={workout} pickDay={editDay} /> : null}
+        {mode === "edit" ? (
+          <EditTimes
+            key={`${workout.date} ${workout.startedAt} ${workout.endedAt}`}
+            workout={workout}
+            pickDay={editDay}
+            timeZone={timeZone}
+            onTimes={actions.onTimes}
+          />
+        ) : null}
         {workout.note && mode !== "edit" ? (
           <p className="mt-3 text-subhead">{workout.note}</p>
         ) : null}
@@ -314,6 +344,7 @@ export function WorkoutScreen({
         done={done}
         planned={planned}
         routineTimer={routineTimer}
+        guide={guide}
         exerciseOf={exerciseOf}
         setOf={setOf}
         actions={actions}
@@ -391,27 +422,57 @@ function timeOf(moment: string, timeZone: string): string {
 }
 
 /** Editing a finished workout: its start and length can be typed, and for one added, its day (§48). */
-function EditTimes({ workout, pickDay }: { workout: WorkoutView; pickDay?: boolean }) {
-  const seconds = workout.endedAt
+function EditTimes({
+  workout,
+  pickDay,
+  timeZone,
+  onTimes,
+}: {
+  workout: WorkoutView;
+  pickDay?: boolean;
+  timeZone: string;
+  onTimes: WorkoutActions["onTimes"];
+}) {
+  const minutes = workout.endedAt
     ? Math.round((Date.parse(workout.endedAt) - Date.parse(workout.startedAt)) / 60_000)
     : 0;
+  const [times, setTimes] = useState({
+    date: workout.date,
+    start: timeOf(workout.startedAt, timeZone),
+    minutes: minutes > 0 ? String(minutes) : "",
+  });
+  const change = (next: Partial<typeof times>) => setTimes((was) => ({ ...was, ...next }));
+  const leave = () => onTimes(times);
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {pickDay ? (
         <label className="col-span-2 block">
           <span className="mb-1 block text-subhead font-semibold">{t.edit.day}</span>
-          <input type="date" defaultValue={workout.date} className={FIELD} />
+          <input
+            type="date"
+            value={times.date}
+            onChange={(event) => change({ date: event.currentTarget.value })}
+            onBlur={leave}
+            className={FIELD}
+          />
         </label>
       ) : null}
       <label className="block">
         <span className="mb-1 block text-subhead font-semibold">{t.edit.start}</span>
-        <input type="time" defaultValue={workout.startedAt.slice(11, 16)} className={FIELD} />
+        <input
+          type="time"
+          value={times.start}
+          onChange={(event) => change({ start: event.currentTarget.value })}
+          onBlur={leave}
+          className={FIELD}
+        />
       </label>
       <TextField
         label={t.edit.minutes}
         inputMode="numeric"
-        value={seconds > 0 ? String(seconds) : ""}
-        onChange={() => undefined}
+        value={times.minutes}
+        onChange={(value) => change({ minutes: value })}
+        onBlur={leave}
       />
     </div>
   );
@@ -500,6 +561,8 @@ function ExerciseCard({
                 onTick={() => actions.onTick(set.id)}
                 onMenu={() => actions.onSheet({ kind: "set", setId: set.id })}
                 onStart={() => actions.onStart(set.id)}
+                onField={(field, text) => actions.onField(set.id, field, text)}
+                onSign={() => actions.onSign(set.id)}
               />
             ))}
           </ul>
@@ -562,6 +625,7 @@ function WorkoutSheets({
   done,
   planned,
   routineTimer,
+  guide,
   exerciseOf,
   setOf,
   actions,
@@ -573,6 +637,7 @@ function WorkoutSheets({
   done: number;
   planned: number;
   routineTimer?: string;
+  guide: boolean;
   exerciseOf: (id: string) => ExerciseView | undefined;
   setOf: (id: string) => { exercise: ExerciseView; set: SetView } | undefined;
   actions: WorkoutActions;
@@ -586,12 +651,12 @@ function WorkoutSheets({
           title={t.menu.title}
           onClose={close}
           actions={[
-            { label: t.menu.rename, onPress: close },
+            { label: t.menu.rename, onPress: () => actions.onSheet({ kind: "rename" }) },
             {
               label: t.menu.note,
               onPress: () => actions.onSheet({ kind: "note", exerciseId: null }),
             },
-            { label: t.menu.guide, onPress: actions.onGuide },
+            ...(guide ? [{ label: t.menu.guide, onPress: actions.onGuide }] : []),
             ...(routineTimer ? [{ label: t.menu.timer(routineTimer), onPress: close }] : []),
             {
               label: t.menu.discard,
@@ -633,15 +698,19 @@ function WorkoutSheets({
               onPress: () => actions.onSheet({ kind: "note", exerciseId: exercise.id }),
             },
             exercise.superset
-              ? { label: t.card.leaveSuperset, onPress: close }
+              ? { label: t.card.leaveSuperset, onPress: () => actions.onLeaveSuperset(exercise.id) }
               : {
                   label: t.card.superset,
                   onPress: () => actions.onSheet({ kind: "superset", exerciseId: exercise.id }),
                 },
-            { label: t.card.up, onPress: close },
-            { label: t.card.down, onPress: close },
-            { label: t.card.replace, onPress: actions.onAddExercise },
-            { label: t.card.remove, danger: true, onPress: close },
+            { label: t.card.up, onPress: () => actions.onMove(exercise.id, -1) },
+            { label: t.card.down, onPress: () => actions.onMove(exercise.id, 1) },
+            { label: t.card.replace, onPress: () => actions.onReplace(exercise.id) },
+            {
+              label: t.card.remove,
+              danger: true,
+              onPress: () => actions.onRemoveExercise(exercise.id),
+            },
           ]}
         />
       );
@@ -654,10 +723,19 @@ function WorkoutSheets({
           title={t.set.menuTitle}
           onClose={close}
           actions={[
-            { label: t.set.kindChoice.work, onPress: close },
-            { label: t.set.kindChoice.warmup, onPress: close },
-            { label: t.set.kindChoice.drop, onPress: close },
-            { label: t.set.remove, danger: true, onPress: close },
+            {
+              label: t.set.kindChoice.work,
+              onPress: () => actions.onSetKind(found.set.id, "work"),
+            },
+            {
+              label: t.set.kindChoice.warmup,
+              onPress: () => actions.onSetKind(found.set.id, "warmup"),
+            },
+            {
+              label: t.set.kindChoice.drop,
+              onPress: () => actions.onSetKind(found.set.id, "drop"),
+            },
+            { label: t.set.remove, danger: true, onPress: () => actions.onRemoveSet(found.set.id) },
           ]}
         />
       );
@@ -665,73 +743,48 @@ function WorkoutSheets({
     case "rest": {
       const exercise = exerciseOf(sheet.exerciseId);
       return (
-        <Sheet open title={t.restSheet.title(exercise?.name ?? "")} onClose={close}>
-          <div className="flex flex-col gap-3 px-4">
-            <TextField
-              label={t.restSheet.length}
-              inputMode="numeric"
-              value="2:00"
-              hint={offline ? t.restSheet.offline : t.restSheet.online}
-              onChange={() => undefined}
-            />
-            <Button full onClick={close}>
-              {t.restSheet.start}
-            </Button>
-          </div>
-        </Sheet>
+        <RestSheet
+          name={exercise?.name ?? ""}
+          seconds={exercise?.restS ?? 120}
+          offline={offline}
+          onStart={(text) => actions.onRest(sheet.exerciseId, text)}
+          onClose={close}
+        />
       );
     }
     case "note": {
       const exercise = sheet.exerciseId ? exerciseOf(sheet.exerciseId) : undefined;
       return (
-        <Sheet
-          open
+        <TextSheet
           title={exercise ? t.noteSheet.exercise(exercise.name) : t.noteSheet.workout}
+          label={t.noteSheet.label}
+          initial={(exercise ? exercise.todayNote : workout.note) ?? ""}
+          save={t.noteSheet.save}
+          multiline
+          onSave={(text) => actions.onNote(exercise ? exercise.id : null, text)}
           onClose={close}
-        >
-          <div className="flex flex-col gap-3 px-4">
-            <label className="block">
-              <span className="mb-1 block text-subhead font-semibold">{t.noteSheet.label}</span>
-              <textarea
-                rows={4}
-                defaultValue={(exercise ? exercise.todayNote : workout.note) ?? ""}
-                className={`${FIELD} py-2`}
-              />
-            </label>
-            <Button full onClick={close}>
-              {t.noteSheet.save}
-            </Button>
-          </div>
-        </Sheet>
+        />
       );
     }
-    case "superset": {
-      const others = workout.exercises.filter((exercise) => exercise.id !== sheet.exerciseId);
+    case "rename":
       return (
-        <Sheet open title={t.superset.chooseTitle} onClose={close}>
-          <div className="px-4">
-            <p className="text-subhead text-ink-secondary">{t.superset.choose}</p>
-            <ul className="mt-2 [&>li+li]:border-t [&>li+li]:border-rule">
-              {others.map((exercise, index) => (
-                <li key={exercise.id}>
-                  <label className="flex min-h-touch items-center gap-3 py-2">
-                    <input
-                      type="checkbox"
-                      defaultChecked={index === 0}
-                      className="min-h-touch size-5 accent-accent"
-                    />
-                    <span>{exercise.name}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <Button full className="mt-3" onClick={close}>
-              {t.superset.make}
-            </Button>
-          </div>
-        </Sheet>
+        <TextSheet
+          title={t.menu.rename}
+          label={t.renameLabel}
+          initial={workout.name}
+          save={t.noteSheet.save}
+          onSave={actions.onRename}
+          onClose={close}
+        />
       );
-    }
+    case "superset":
+      return (
+        <SupersetSheet
+          others={workout.exercises.filter((exercise) => exercise.id !== sheet.exerciseId)}
+          onMake={(ids) => actions.onSuperset(sheet.exerciseId, ids)}
+          onClose={close}
+        />
+      );
     case "discard":
       return (
         <Question
@@ -791,6 +844,123 @@ function WorkoutSheets({
         />
       );
   }
+}
+
+/** The Rest sheet (§44): the rest after an exercise's sets, typed as a time. */
+function RestSheet({
+  name,
+  seconds,
+  offline,
+  onStart,
+  onClose,
+}: {
+  name: string;
+  seconds: number;
+  offline: boolean;
+  onStart: (text: string) => void;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(clockText(seconds));
+  return (
+    <Sheet open title={t.restSheet.title(name)} onClose={onClose}>
+      <div className="flex flex-col gap-3 px-4">
+        <TextField
+          label={t.restSheet.length}
+          inputMode="numeric"
+          value={text}
+          hint={offline ? t.restSheet.offline : t.restSheet.online}
+          onChange={setText}
+        />
+        <Button full onClick={() => onStart(text)}>
+          {t.restSheet.start}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** A sheet with one field of text and its Save: a note, or the workout's name. */
+function TextSheet({
+  title,
+  label,
+  initial,
+  save,
+  multiline = false,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  label: string;
+  initial: string;
+  save: string;
+  multiline?: boolean;
+  onSave: (text: string) => void;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  return (
+    <Sheet open title={title} onClose={onClose}>
+      <div className="flex flex-col gap-3 px-4">
+        {multiline ? (
+          <label className="block">
+            <span className="mb-1 block text-subhead font-semibold">{label}</span>
+            <textarea
+              rows={4}
+              value={text}
+              maxLength={LIMITS.noteLength}
+              onChange={(event) => setText(event.currentTarget.value)}
+              className={`${FIELD} py-2`}
+            />
+          </label>
+        ) : (
+          <TextField label={label} value={text} onChange={setText} />
+        )}
+        <Button full onClick={() => onSave(text)}>
+          {save}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "Superset with…" (§43.4): the workout's other exercises, any of them chosen. */
+function SupersetSheet({
+  others,
+  onMake,
+  onClose,
+}: {
+  others: ExerciseView[];
+  onMake: (ids: string[]) => void;
+  onClose: () => void;
+}) {
+  const [chosen, setChosen] = useState<string[]>(others[0] ? [others[0].id] : []);
+  const toggle = (id: string) =>
+    setChosen((list) => (list.includes(id) ? list.filter((each) => each !== id) : [...list, id]));
+  return (
+    <Sheet open title={t.superset.chooseTitle} onClose={onClose}>
+      <div className="px-4">
+        <p className="text-subhead text-ink-secondary">{t.superset.choose}</p>
+        <ul className="mt-2 [&>li+li]:border-t [&>li+li]:border-rule">
+          {others.map((exercise) => (
+            <li key={exercise.id}>
+              <label className="flex min-h-touch items-center gap-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(exercise.id)}
+                  onChange={() => toggle(exercise.id)}
+                  className="min-h-touch size-5 accent-accent"
+                />
+                <span>{exercise.name}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <Button full className="mt-3" disabled={chosen.length === 0} onClick={() => onMake(chosen)}>
+          {t.superset.make}
+        </Button>
+      </div>
+    </Sheet>
+  );
 }
 
 /** A question in a sheet, with its two answers, the first the one it asks about. */

@@ -156,7 +156,7 @@ function RoutineContent({ me, id }: { me: MeResponse; id: string }) {
         units={data.units}
         offline={!online}
         links={{
-          start: { ...trainingLinks.workout, search: { routine: id } },
+          start: trainingLinks.start(id),
           edit: trainingLinks.editRoutine(id),
         }}
         onDuplicate={duplicate}

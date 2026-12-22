@@ -19,7 +19,7 @@ import type {
   WorkoutSummary,
   WorkoutView,
 } from "../pages/training/workout/types";
-import { SignOutWaitingSheet, WaitingScreen } from "../pages/training/workout/WaitingScreen";
+import { WaitingScreen } from "../pages/training/workout/WaitingScreen";
 import {
   type WorkoutActions,
   WorkoutScreen,
@@ -150,6 +150,19 @@ function workoutActions(close: () => void, extra: Partial<WorkoutActions> = {}):
     onAgain: NOTHING,
     onSaveRoutine: NOTHING,
     onDelete: NOTHING,
+    onField: NOTHING,
+    onSign: NOTHING,
+    onRename: close,
+    onNote: close,
+    onRest: close,
+    onSuperset: close,
+    onLeaveSuperset: close,
+    onMove: close,
+    onReplace: () => (extra.onAddExercise ?? NOTHING)(),
+    onRemoveExercise: close,
+    onSetKind: close,
+    onRemoveSet: close,
+    onTimes: NOTHING,
     ...extra,
   };
 }
@@ -832,11 +845,9 @@ export function MockWaiting() {
                 name: "Push day",
               })),
             ]
-          : scene === "sign-out"
-            ? waitingList(2)
-            : scene === "sending"
-              ? waitingList(2, { kind: "sending" })
-              : waitingList(1);
+          : scene === "sending"
+            ? waitingList(2, { kind: "sending" })
+            : waitingList(1);
   return (
     <Frame scene={scene} title={w.waiting.title} offline={scene === "offline"}>
       <WaitingScreen
@@ -850,9 +861,6 @@ export function MockWaiting() {
         onConfirmDiscard={() => go("none")}
         onCancelDiscard={() => go("one")}
       />
-      {scene === "sign-out" ? (
-        <SignOutWaitingSheet count={2} onSignOut={() => go("one")} onStay={() => go("one")} />
-      ) : null}
       <MockControls screen="waiting" scene={scene} path={WAITING_PATH} />
     </Frame>
   );

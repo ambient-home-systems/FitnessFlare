@@ -115,7 +115,7 @@ function PlaceContent({ me }: { me: MeResponse }) {
           ? {
               name: open.workout.name,
               minutes: t.minutes(minutesGone(open.workout.startedAt, new Date().toISOString())),
-              resume: trainingLinks.workout,
+              resume: trainingLinks.workout(open.id),
             }
           : null
       }
@@ -123,13 +123,13 @@ function PlaceContent({ me }: { me: MeResponse }) {
         planned && !doneToday
           ? {
               name: planned.name,
-              start: { ...trainingLinks.workout, search: { routine: planned.id } },
+              start: trainingLinks.start(planned.id),
             }
           : null
       }
       waiting={records.filter((record) => isWaiting(record) && !isOpen(record)).length}
       links={{
-        start: trainingLinks.workout,
+        start: trainingLinks.start(),
         waiting: trainingLinks.waiting,
         routines: trainingLinks.routines,
         plan: trainingLinks.plan,
