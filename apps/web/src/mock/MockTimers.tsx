@@ -444,7 +444,13 @@ function SettingsScene({ scene }: { scene: SettingsScene }) {
         offline={offline}
         cannot={scene === "cannot" ? ["tone", "awake"] : []}
         offer={offer}
-        links={{ plates: at("plates") }}
+        links={{
+          plates: at("plates"),
+          zones: {
+            target: { to: "/mock/training/zones" },
+            line: strings.activities.zones.rowSet(180),
+          },
+        }}
         onChange={change}
         onTakeOffer={() => {
           if (offer) setSettings((s) => ({ ...s, ...usualSetOf(offer), plateUnit: offer }));

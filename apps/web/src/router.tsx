@@ -956,6 +956,73 @@ const memberRoute = createRoute({
   component: onDemand(() => import("./pages/household/MemberPage"), "MemberPage"),
 });
 
+// T3.21's activity mocks.
+const mockActivityTodayRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/today",
+  validateSearch: validateScene("activityToday"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityToday"),
+});
+const mockActivityHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/history",
+  validateSearch: validateScene("activityHistory"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityHistory"),
+});
+const mockActivityAddRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/add",
+  validateSearch: validateScene("activityAdd"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityAdd"),
+});
+const mockActivityReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/review",
+  validateSearch: validateScene("activityReview"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityReview"),
+});
+const mockActivityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/activity",
+  validateSearch: validateScene("activity"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivity"),
+});
+const mockActivityTrackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/track",
+  validateSearch: validateScene("activityTrack"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityTrack"),
+});
+const mockActivityEditorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/activities/editor",
+  validateSearch: validateScene("activityEditor"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockActivityEditor"),
+});
+const mockZonesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/zones",
+  validateSearch: validateScene("zones"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockZones"),
+});
+const mockShoesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/shoes",
+  validateSearch: validateScene("shoes"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockShoes"),
+});
+const mockShoeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/shoes/pair",
+  validateSearch: validateScene("shoe"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockShoe"),
+});
+const mockMapSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/more/map",
+  validateSearch: validateScene("mapSettings"),
+  component: onDemand(() => import("./mock/MockActivities"), "MockMapSettings"),
+});
 const routeTree = rootRoute.addChildren([
   homeRoute,
   signInRoute,
@@ -1103,6 +1170,17 @@ const routeTree = rootRoute.addChildren([
   mockWorkoutHistoryRoute,
   mockExerciseRecordsRoute,
   mockWaitingRoute,
+  mockActivityTodayRoute,
+  mockActivityHistoryRoute,
+  mockActivityAddRoute,
+  mockActivityReviewRoute,
+  mockActivityRoute,
+  mockActivityTrackRoute,
+  mockActivityEditorRoute,
+  mockZonesRoute,
+  mockShoesRoute,
+  mockShoeRoute,
+  mockMapSettingsRoute,
   mockPasskeysRoute,
   mockAuthenticatorRoute,
   mockSignInRoute,

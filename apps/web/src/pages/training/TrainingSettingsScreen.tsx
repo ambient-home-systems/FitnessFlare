@@ -191,7 +191,8 @@ export function TrainingSettingsScreen({
   cannot: ("tone" | "awake")[];
   /** Once, after "Weights lifted" changes: switching the plates and bar to that unit's usual set. */
   offer: LiftUnit | null;
-  links: { plates: Target };
+  /** `zones`, the heart-rate zones' row with what is set (3B, feature spec §67): drawn only when given. */
+  links: { plates: Target; zones?: { target: Target; line: string } };
   onChange: (key: SettingKey, patch: Partial<TrainingSettings>) => void;
   onTakeOffer: () => void;
   onDeclineOffer: () => void;
@@ -297,6 +298,28 @@ export function TrainingSettingsScreen({
           </li>
         </Rows>
       </Card>
+      {links.zones ? (
+        <Card flush>
+          <Rows>
+            <li>
+              <AppLink
+                link={links.zones.target}
+                className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body">{strings.activities.zones.row}</span>
+                  <span className="block text-footnote text-ink-secondary">{links.zones.line}</span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  size={20}
+                  className="flex-none text-ink-secondary"
+                />
+              </AppLink>
+            </li>
+          </Rows>
+        </Card>
+      ) : null}
 
       <SectionTitle>{t.rest}</SectionTitle>
       <Card>
