@@ -1,10 +1,12 @@
-import type { MeResponse } from "@fitnessflare/schema";
+import type { MeResponse, PutWorkoutRequest } from "@fitnessflare/schema";
 import { alexMe, robin } from "@fitnessflare/schema/fixtures";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as auth from "../../api/auth";
 import { keys } from "../../api/queries";
 import { markSignedIn } from "../../api/session";
+import { memoryWorkoutBackend, setWorkoutStore, WorkoutStore } from "../../api/workoutStore";
+import { draftWorkout, memoryServer } from "../../api/workoutTesting";
 import { strings } from "../../strings";
 import { renderAt, stubApi } from "../../test-utils";
 
@@ -65,6 +67,56 @@ describe("signing out with no connection (T1.23)", () => {
     expect(await screen.findByText(strings.more.signOutOffline)).toBeTruthy();
     expect(router.state.location.pathname).toBe("/more");
     expect(queryClient.getQueryData(keys.me)).toEqual(alexMe);
+  });
+});
+
+describe("signing out with workouts waiting (T3.8, feature spec §53.5)", () => {
+  afterEach(() => setWorkoutStore(null));
+
+  it("sends them first, asks about those it could not, and removes none", async () => {
+    const store = new WorkoutStore(memoryWorkoutBackend());
+    setWorkoutStore(store);
+    const draft = draftWorkout(2);
+    await store.start(alexMe.member.id, draft);
+    // The server cannot be reached for the workout.
+    stubApi({ "GET /me": { status: 200, body: alexMe } });
+    const { router } = await renderAt("/more");
+
+    fireEvent.click(await screen.findByRole("button", { name: strings.more.signOut }));
+    expect(await screen.findByText(strings.more.signOutWaiting.body(1))).toBeTruthy();
+    expect(auth.signOut).not.toHaveBeenCalled();
+
+    // "Stay signed in" changes nothing.
+    fireEvent.click(screen.getByRole("button", { name: strings.more.signOutWaiting.no }));
+    expect(router.state.location.pathname).toBe("/more");
+    expect(screen.getByRole("button", { name: strings.more.signOut })).toBeTruthy();
+
+    // Asked again, "Sign out anyway" signs out, and the workout stays on the phone.
+    fireEvent.click(screen.getByRole("button", { name: strings.more.signOut }));
+    fireEvent.click(await screen.findByRole("button", { name: strings.more.signOutWaiting.yes }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
+    expect(auth.signOut).toHaveBeenCalled();
+    expect(await store.list(alexMe.member.id)).toHaveLength(1);
+  });
+
+  it("signs out without asking once they have been sent", async () => {
+    const store = new WorkoutStore(memoryWorkoutBackend());
+    setWorkoutStore(store);
+    const draft = draftWorkout(1);
+    await store.start(alexMe.member.id, draft);
+    const server = memoryServer();
+    stubApi({
+      "GET /me": { status: 200, body: alexMe },
+      [`PUT /profiles/${alexMe.member.id}/workouts/${draft.workout.id}`]: ({ body }) => ({
+        status: 200,
+        body: server.put(body as PutWorkoutRequest),
+      }),
+    });
+    const { router } = await renderAt("/more");
+    fireEvent.click(await screen.findByRole("button", { name: strings.more.signOut }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
+    expect(server.writes).toBeGreaterThan(0);
+    expect(screen.queryByText(strings.more.signOutWaiting.title)).toBeNull();
   });
 });
 

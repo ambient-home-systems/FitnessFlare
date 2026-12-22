@@ -203,6 +203,19 @@ export const moreStrings = {
   /** Signing out did not reach the server, so the session is still alive (T1.23). */
   signOutOffline: "Signing out needs a connection. You are still signed in.",
   signOutFailed: "Signing out did not work. You are still signed in. Try again.",
+  /**
+   * Signing out with workouts only on this phone (T3.8, feature spec §53.5):
+   * they were tried first, and these could not be sent. Signing out removes nothing.
+   */
+  signOutWaiting: {
+    title: "Sign out?",
+    body: (count: number) =>
+      count === 1
+        ? "1 workout is only on this phone. It stays here and is sent when you sign in again."
+        : `${count} workouts are only on this phone. They stay here and are sent when you sign in again.`,
+    yes: "Sign out anyway",
+    no: "Stay signed in",
+  },
   /** Shown to the owner and admins (T0.16). */
   household: "Household",
   /** Reset links made for the member in the last 30 days (T0.19). */

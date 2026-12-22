@@ -5,6 +5,7 @@ import {
   expectToday,
   invite,
   newAddress,
+  savedCopy,
   signedInApi,
   uuidv7,
 } from "./helpers";
@@ -292,10 +293,8 @@ test("a member fasts, logs mood, mindfulness and sleep, and compares photos", as
     photos: { id: string; assetId: string }[];
   };
   expect(photos.photos).toHaveLength(2);
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("fitnessflare:cache") ?? ""))
-    .toContain('"photos":["front"]');
-  const saved = await page.evaluate(() => localStorage.getItem("fitnessflare:cache") ?? "");
+  await expect.poll(() => savedCopy(page)).toContain('"photos":["front"]');
+  const saved = await savedCopy(page);
   for (const photo of photos.photos) {
     expect(saved).not.toContain(photo.id);
     expect(saved).not.toContain(photo.assetId);
