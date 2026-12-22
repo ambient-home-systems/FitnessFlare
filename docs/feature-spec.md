@@ -6,7 +6,7 @@ It was written from the [build plan](build-plan.md), the implementation plan, `P
 
 **Phase 2 begins at [section 17](#17-phase-2-how-this-part-is-read)**, added on 10 Dec 2026 by task T2.2 of the [Phase 2 plan](phase-2-plan.md). Sections 1 to 16 are Phase 1 as it was built and are changed only where a Phase 2 section says so.
 
-**Phase 3 begins at [section 37](#37-phase-3-strength-how-this-part-is-read)**, added on 21 Dec 2026 by task T3.1 of the [Phase 3 plan](phase-3-plan.md): sections 37 to 58 are its first half, strength. Its second half (T3.2) follows them. Sections 1 to 36 are changed only where a Phase 3 section says so.
+**Phase 3 begins at [section 37](#37-phase-3-strength-how-this-part-is-read)**, added on 21 Dec 2026 by task T3.1 of the [Phase 3 plan](phase-3-plan.md): sections 37 to 58 are its first half, strength. **Its second half begins at [section 59](#59-phase-3-activities-and-programs-how-this-part-is-read)**, added on 22 Dec 2026 by task T3.2: sections 59 to 78 are activities, zones, shoes, tests, the run programs, Training in Trends, the energy target, the workout importer and the export. Sections 1 to 36 are changed only where a Phase 3 section says so.
 
 How to read it:
 
@@ -85,6 +85,30 @@ Phase 3, strength:
 - [57. Not in this half](#57-not-in-this-half)
 - [58. What this changes in the Phase 3 plan](#58-what-this-changes-in-the-phase-3-plan)
 - [What was read for Phase 3, strength](#what-was-read-for-phase-3-strength)
+
+Phase 3, activities and programs:
+
+- [59. Phase 3, activities and programs: how this part is read](#59-phase-3-activities-and-programs-how-this-part-is-read)
+- [60. Rules every screen of this half follows](#60-rules-every-screen-of-this-half-follows)
+- [61. Where things are in this half](#61-where-things-are-in-this-half)
+- [62. Activities on Today and in History](#62-activities-on-today-and-in-history)
+- [63. An activity from a file](#63-an-activity-from-a-file)
+- [64. An activity](#64-an-activity)
+- [65. A typed activity](#65-a-typed-activity)
+- [66. The track and the map](#66-the-track-and-the-map)
+- [67. Heart-rate zones](#67-heart-rate-zones)
+- [68. Shoes](#68-shoes)
+- [69. Fitness tests](#69-fitness-tests)
+- [70. Run programs](#70-run-programs)
+- [71. The programs, week by week](#71-the-programs-week-by-week)
+- [72. Training in Trends](#72-training-in-trends)
+- [73. Exercise in the energy target](#73-exercise-in-the-energy-target)
+- [74. Importing and the export](#74-importing-and-the-export)
+- [75. Routes and weather](#75-routes-and-weather)
+- [76. The gate, second half](#76-the-gate-second-half)
+- [77. Not in this half](#77-not-in-this-half)
+- [78. What this changes in the Phase 3 plan, second half](#78-what-this-changes-in-the-phase-3-plan-second-half)
+- [What was read for Phase 3, activities and programs](#what-was-read-for-phase-3-activities-and-programs)
 
 ## Decisions
 
@@ -1989,3 +2013,692 @@ The reference product's public feature pages, on its documentation site, on 21 D
 Where this part and that product do the same thing, it is because the build plan asks for the same behaviour, or because it is how lifting is written down everywhere: sets of weight and reps, a planned set logged with one press, the last workout's set shown beside this one, warm-up and drop sets kept out of the counts, supersets, a rest timer, plates worked out for a side from the plates owned, an estimated maximum by a published formula. Where the behaviour is a matter of design, this project's own is used and marked where it is a Default, and where that product documents a choice of its own this part was written without it: the member's own weight is not counted into a bodyweight set, and added or assisted weight is chosen with a switch; the warm-up shares and reps; the three rules for the next set, their cases and every number in them, from the plan; the nearest weight the plates can make, shown as one answer; effort as a bare optional number on a set that nothing reads; the muscle diagram and the credits; the Training card, the band for a workout in progress and the Training place; routines with a starting weight; plans counted from their start day with nothing ever missed; the timers' set-up and results; the guide; every line a waiting workout says, the waiting screen, and what happens when a workout comes back different; and every range and cap.
 
 The two one-rep formulas are named from their publications, as the plan cites them, and the common bar and plate sizes are facts about equipment.
+
+## 59. Phase 3, activities and programs: how this part is read
+
+22 Dec 2026. Task T3.2 of the [Phase 3 plan](phase-3-plan.md). Sections 59 to 78 say how each screen of the plan's second half (3B) behaves: activities from a file and typed, the track and the map, heart-rate zones, shoes, fitness tests, the run programs and their content, Training in Trends, exercise in the energy target, the workout importer, the export's new files, and routes and weather as the owner decided them. The shared package and server tasks (T3.16 to T3.20) hold their rules, the mock tasks (T3.21, T3.22) draw from them, and the owner's review of the mocks (T3.23) sends its changes back here.
+
+They were written from the Phase 3 plan as approved on 21 Dec 2026, whose sections 9 to 11 fix what the server holds, from `PRODUCT.md`, `apps/web/DESIGN.md`, and sections 1 to 58 above as built and as changed at the first design gate (T3.12). Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§78](#78-what-this-changes-in-the-phase-3-plan-second-half) lists what this part adds to the plan.
+
+**Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T3.23, where the owner also reads the programs of [§71](#71-the-programs-week-by-week). No new decision was asked of the owner for this part: everything it adds is a Default.
+
+### 59.1 Decisions
+
+Made by the owner on 21 Dec 2026, with the plan ([its section 13](phase-3-plan.md#13-decisions-for-the-owner)), and on 22 Dec 2026 at the first design gate. Those that shape this half:
+
+| Decision | Choice | Where it shows |
+| --- | --- | --- |
+| Files read | FIT and GPX. TCX is not read | [§63](#63-an-activity-from-a-file) |
+| A map under a track | None at first: a track is drawn as a line with its marks and profile. A map appears when the install has its own tiles file. No public tile server | [§66](#66-the-track-and-the-map) |
+| A routing server | None until the owner names one. Route generation is not shown, and nothing of it is drawn | [§75.1](#751-routes) |
+| Weather | Built, and off until the owner or an admin turns it on for the install | [§75.2](#752-weather) |
+| Under 18 | The programs, fitness tests and zones are offered at any age. The weekday shift is not offered under 18. Earning energy back is offered, since it only raises a day's target | [§60.5](#605-members-under-18) |
+| Earning energy back with the adaptive figure | Not offered together | [§73.2](#732-earning-it-back) |
+| What works with no connection | Workouts only. An activity is added with a connection | [§60.1](#601-states) |
+| Where Training is | In the tab bar by default, as each member's choice (22 Dec 2026). A member may turn food off | [§61](#61-where-things-are-in-this-half), [§72](#72-training-in-trends) |
+
+## 60. Rules every screen of this half follows
+
+[Section 1](#1-rules-every-screen-follows), [section 18](#18-rules-every-phase-2-screen-follows) and [section 38](#38-rules-every-training-screen-follows) hold. This section adds what activities and programs need.
+
+### 60.1 States
+
+An activity is not a workout: it is written with a connection, like food and Check-in (Decided). So every screen of this half follows [§1.1](#11-states) unchanged: offline it shows what the phone has saved, with its writing controls turned off. Beyond §1.1 and [§18.1](#181-states):
+
+| State | What the member sees |
+| --- | --- |
+| Reading a file | A file sent and being read: its name and "Reading…". The screen can be left; the file is found again under "To review" |
+| To review | A file read and not yet saved: what it holds, waiting for the member's "Save" ([§63.3](#633-review)) |
+| Could not be read | The file's name and the reason, in plain words, with "Remove" |
+| No track | An activity typed, or from a file with no places: its numbers, and no line |
+| The track needs a connection | The summary, splits and zones are on the phone; the line and its charts are not ([§66](#66-the-track-and-the-map)) |
+| Zones not set up | Heart rate is drawn, and one line offers to set zones up ([§67](#67-heart-rate-zones)) |
+
+What the phone saves, beyond 3A's: the summaries of the activities of today and the six days before, the member's shoes, their zones (with their settings), and the program they are on with its progress. **A track is never saved on the phone**, in the query cache, the service worker or anywhere else (the plan's §9.3).
+
+Deleting an activity, a pair of shoes or a test result asks first. Marking a program session done or not done asks nothing and is undone by pressing again.
+
+### 60.2 Days and times
+
+- **An activity belongs to the day it started**, in the member's time zone ([§13.1](#131-profile)). A file's times are moments; the day is worked out from the start and shown at review, where it can be changed.
+- **Nothing is logged ahead**, as in [§38.2](#382-days-and-times). A file whose start is after now is refused with that reason: the device's clock was wrong.
+- **Two times.** An activity's **time** is the time spent moving; its **elapsed time** runs from start to end, pauses included. From a FIT file both are the device's own. A GPX file has no pauses marked, so its moving time is the elapsed time less every gap of more than 30 seconds between two points (Default, a named constant). A typed activity has one time, which is both.
+- **Pace and speed** are worked out from the distance and the moving time, when read, and are never stored.
+- A program's weeks are the program's own, counted in sessions, and not weeks of the calendar ([§70.3](#703-when-a-session-falls)).
+
+### 60.3 Units
+
+No new setting: everything follows the member's distance unit ([§38.3](#383-units)) and the units of Phases 1 and 2.
+
+| What | A member on miles | A member on kilometres | Stored as |
+| --- | --- | --- | --- |
+| Distance | mi, to two decimals ("3.11 mi") | km, to two decimals | Metres |
+| Pace, for a run, a walk and a hike | Minutes and seconds a mile ("9:42 /mi") | A kilometre ("6:02 /km") | Not stored |
+| Speed, for a ride and "other" | mph, to one decimal | km/h | Not stored |
+| Pace, for a swim | A hundred yards ("2:05 /100 yd") | A hundred metres | Not stored |
+| Climb and elevation | Feet, whole | Metres, whole | Metres |
+| Splits | A row a mile | A row a kilometre | Both, worked out when the file is read |
+| Heart rate | Beats a minute, whole | The same | Beats a minute |
+| Cadence | Steps a minute for a run, a walk and a hike; turns a minute for a ride | The same | As the file gives it, a minute |
+| Power | Watts, whole | The same | Watts |
+| Wind ([§75.2](#752-weather)) | mph | km/h | Metres a second |
+
+- Which of pace or speed a sport shows, and tying feet to miles, are Defaults.
+- A time is shown as minutes and seconds, and above an hour as hours, minutes and seconds ("1:04:32").
+- Energy is in the member's energy unit; a temperature in their Check-in temperature unit.
+
+### 60.4 A record, not advice
+
+[§18.4](#184-a-record-not-advice) and [§38.4](#384-a-record-and-a-suggestion-not-a-verdict) hold. What they mean here:
+
+- **An activity is never graded.** No run is called good, slow, easy or hard; no pace is coloured; nothing compares one activity with another but the member's own charts.
+- **Zones are numbered, never named** (the plan's §9.5). No zone is called fat-burning, hard or best, no zone has a warning colour, and no time in a zone is called too much or too little.
+- **A fitness test's result is a number with its date.** Nothing ranks it, no table of norms is shown, and the one estimate made from a test is called an estimate, with its source ([§69](#69-fitness-tests)).
+- **A program is general**, and says so on its own screen in one plain paragraph ([§70.1](#701-the-list-and-a-program)). It is the one place in the app that says what to do next; it never says a session was missed, late or behind, and a session waits for the member as long as it takes.
+- **Shoes past their target** are said once, plainly, as a distance. Nothing says to replace them.
+- **Energy from exercise is an estimate** unless the member's device gave it or they typed it, and the screen says which of the three it is, every time.
+- No predicted race time, no "fitness", "form", "load" or "readiness" figure is made (the plan's §11.1). The coach's line on Today still reads food alone.
+
+### 60.5 Members under 18
+
+Decided (the plan's decision 11), unless marked:
+
+- Activities, zones, shoes, fitness tests and the programs are offered to every member alike.
+- **Earning energy back** is offered: it can only raise a day's target.
+- **The weekday shift is listed and not offered** ([§73.3](#733-different-days-of-the-week)), with the one line of [§11.6](#116-members-under-18).
+- **The estimate of maximal oxygen uptake** from the 12-minute run is not shown for a day on which the member is under 18; the distance is kept and drawn like any result (the plan's §9.6: the estimate is for adults).
+- **The maximum heart rate estimated from age** was worked out from adults. Under 18 it is still given, with one line saying so and that a typed or tested figure is better (Default).
+
+### 60.6 Whose things
+
+Everything in this half is the member's alone: their activities, files and tracks, zones, shoes, test results, program and progress. Nothing here is the household's, and no screen shows where another member ran. A track is where a member lives: it is served to its member only, is in no saved copy, and leaves the app only in an export the member asked to hold tracks ([§74.3](#743-the-export)). The programs' content is the app's own, the same for everyone.
+
+### 60.7 Size caps and ranges
+
+As in [§38.7](#387-size-caps-and-ranges): each guards against a typo or a hostile file, none is a health rule, and a typed number outside its range says "Check this number". Those the plan's §5 names are marked; the rest are Defaults, and T3.16 adds each to `LIMITS`.
+
+| Thing | Cap or range |
+| --- | --- |
+| An activity file | 4 MB (the plan, as T3.3 measured) |
+| Files read and waiting for review | 10 (the plan) |
+| Points in a stored track; in its display copy; laps | 100,000; 2,000; 500 (the plan) |
+| A typed activity's time | 1 second to 48 hours |
+| A typed distance | More than 0 and at most 1,000 km |
+| A typed climb | 0 to 20,000 m |
+| Heart rate, typed or in a file | 20 to 250 beats a minute, as the resting heart rate kind |
+| Cadence; power, in a file | 0 to 300 a minute; 0 to 3,000 W |
+| A place in a file | A latitude from −90 to 90 and a longitude from −180 to 180; an elevation from −500 to 9,000 m |
+| An activity's energy, typed | 0 to 20,000 kcal, as elsewhere |
+| A typed maximum heart rate; a typed resting one | 100 to 250; 20 to 120 |
+| A zone's bound | Each above the one below it, inside 20 to 250 |
+| Pairs of shoes, retired ones included | 50 (the plan) |
+| A pair's distance at the start; its target | 0 to 20,000 km; more than 0 and at most 20,000 km |
+| Results of one fitness test | 1,000 |
+| A 12-minute run's distance; a 5 km time; push-ups; a tested maximum | 100 to 6,000 m; 10 minutes to 2 hours; 0 to 1,000; a weight lifted, as §38.7 |
+| A weekday's shift | −25% to +25%, whole, the seven summing to zero (the plan) |
+| Programs a member is on | 1 (the plan) |
+
+## 61. Where things are in this half
+
+Training's place and tab are [§39](#39-where-training-is)'s, as the first design gate left them. This half adds:
+
+| Place | Address | Holds |
+| --- | --- | --- |
+| Today | `/today` | The Training card gains the day's activities, files to review, and the program's next session ([§62](#62-activities-on-today-and-in-history)) |
+| Log | `/log` | A second row beside "Workout": "Activity", which opens the add sheet ([§63.1](#631-adding-one)). It is there with food on or off |
+| Training | `/training` | New rows: **Programs**, **Shoes**, **Fitness tests**. History now holds activities too. "To review" shows when files wait |
+| Activities | `/training/activities/new` (choosing files, or typing one); `/training/activities/review/:jobId`; `/training/activities/:id`; `/training/activities/:id/edit` | [§63](#63-an-activity-from-a-file) to [§65](#65-a-typed-activity) |
+| Zones | `/training/settings/zones` | From a row in Training settings ([§67](#67-heart-rate-zones)) |
+| Shoes | `/training/shoes`, `/training/shoes/new`, `/training/shoes/:id` | [§68](#68-shoes) |
+| Fitness tests | `/training/tests`, `/training/tests/:kind` | [§69](#69-fitness-tests) |
+| Programs | `/training/programs`, `/training/programs/:key`, `/training/programs/:key/session/:session` | [§70](#70-run-programs) |
+| Trends | `/trends` | Four new sections ([§72](#72-training-in-trends)) |
+| Calculation settings | `/goals/calculation` | "Exercise" and "Different days of the week" ([§73](#73-exercise-in-the-energy-target)) |
+| More | `/more` | Import and Export gain training's files ([§74](#74-importing-and-the-export)). For the owner and admins, beside the household screens: **Weather** (`/more/weather`) and **Map** (`/more/map`) |
+
+Addresses are a Default. Each screen has a back link to where the member came from, as 3A's have.
+
+## 62. Activities on Today and in History
+
+**The Training card** ([§40](#40-training-on-today)) gains rows. It stays a glance: words and numbers, no line and no chart.
+
+| The day has | The card shows |
+| --- | --- |
+| An activity | A row: its name, its distance and its time ("Morning run · 3.11 mi · 31:04"), opening it. With no distance, the name and the time |
+| A file being read, or read and waiting | One row, "1 activity to review", opening it, or the list when there are several. On today only, whatever day the file is of |
+| A program in progress, with its next session falling on this day or waiting from an earlier one | A row: the program's name, the week and session ("First 5K · Week 3, session 2"), and the session's length, opening the session ([§70.2](#702-a-session)). It is there until the session is done or skipped |
+| A session done that day | The same row, marked done, beside the activity that did it when there is one |
+
+- Workouts and activities are listed together in the order they started.
+- **"Add"** on the card, on today and on a day in the past, offers "Workout" (the start sheet, or "Add a workout" on a past day, as before) and "Activity" ([§63.1](#631-adding-one)). On today, 3A's "Start a workout" stays as it is, with "Add activity" beside it (Default).
+- "Show Training on Today" ([§54](#54-training-settings)) hides the card as before, and never on a day that has an activity, a file to review or a session due.
+- The strength plan's routine and the program's session are two rows, each its own. Neither knows of the other.
+
+**History** (`/training/history`, [§48](#48-history)) lists workouts and activities together, by day, the newest first, an activity with its sport, distance, time and pace or speed. Above the list, three choices: All, Workouts, Activities (Default). "Add" offers both. Files to review are listed first, under "To review", until each is saved or removed.
+
+States drawn, beyond [§40](#40-training-on-today)'s: a day with a run; a run and a workout; a typed walk with no distance; one file being read; two to review; a session due today; a session waiting from three days ago, with no word about the days; a session done by an activity; History with both kinds, with each choice, and with a file to review; offline, where the rows are read and "Add activity" says it needs a connection.
+
+## 63. An activity from a file
+
+The plan's §9.2 says what the server does with a file. This section says what the member sees.
+
+### 63.1 Adding one
+
+"Activity" in Log, "Add activity" on Today and "Add" in History open one sheet with two choices: **"From a file"** and **"Type one"** ([§65](#65-a-typed-activity)).
+
+- **"From a file"** opens the iPhone's own chooser, for one file or several. A file is taken when it is FIT or GPX by its first bytes, whatever its name, and at most 4 MB.
+- **Refused on the phone**, before anything is sent, each with which: not a FIT or GPX file; empty; over 4 MB ("Files up to 4 MB can be read. That is more than a day of recording."); more files than there is room for among the ten that may wait.
+- One line under the button says where such a file comes from, without naming a product: "A watch or a recording app can save or share an activity as a FIT or GPX file." (Default.)
+- Each file is sent in two steps with its progress, as a photo is, and read by its own job.
+
+### 63.2 Reading
+
+- A file is usually read in a few seconds. The sheet shows each file's name with "Sending…", "Reading…" and then "Ready to review", and the member can leave at any point: nothing depends on the screen staying open.
+- **The same file twice** is not read again. It answers the activity already there: "You already have this activity." with a link to it. A file that waits for review answers that review.
+- **A file that cannot be read** says why, in plain words for each reason the job can end with:
+
+| Reason | The line |
+| --- | --- |
+| Nothing usable in it | "This file has no activity this app can read." |
+| A route with no times | "This file is a planned route, not a recorded activity. It has no times." |
+| A FIT file of another kind (settings, a course, a workout plan) | "This FIT file is not a recorded activity." |
+| Its start is after now | "This file says it starts in the future. Check the clock of the device that made it." |
+| Damaged | "This file is damaged and could not be read." |
+| The server failed | The usual error, with "Try again", which reads the same file |
+
+- **What is distrusted** (the plan's §9.2): a point outside the world, a time that goes backwards, and a heart rate, cadence, power or elevation outside its range are left out and counted. Review says so only when there were any: "38 points were left out because their place, time or heart rate could not be right."
+- A recording of more than 100,000 points is thinned evenly and review says so: "This is a long recording. One point in three was kept."
+- A file that holds several activities in one recording is read as one, with the sport of its longest part, and review says so (Default).
+
+### 63.3 Review
+
+What will be saved, before it is. One screen an activity.
+
+- **The line of the track**, small, so the member can tell it is the run they mean; or "No track in this file."
+- **What the file says**, not changed here: the distance, the time and the elapsed time, the climb, the average and highest heart rate, and the energy where the device gave one.
+- **What the member can change**: the name (the file's own where it has one, otherwise the part of the day and the sport, "Morning run", Default); the sport, guessed from the file's own word for it and never from the speed, "Other" when the file does not say; the day and the start time; shoes ([§68](#68-shoes)), filled with the usual pair for the sport; a note.
+- **A program session**, when the member is on a program and the activity is a run, a walk or a hike: "This was Week 3, session 2." It is ticked when the activity's day is on or after the day that session falls on, and not ticked otherwise (Default). The app does not check the activity against the session's steps.
+- **"Save"** writes the activity and opens it. **"Remove"** asks, then cancels the job and removes the file; nothing was written.
+- With several files, "Save" leads to the next one, and "Save all" at the top saves each as it stands (Default).
+- A review left for seven days is cancelled and its file removed (the plan's T3.28), and History says so once: "A file you did not review was removed."
+
+### 63.4 States
+
+Beyond [§60.1](#601-states): the sheet; choosing; each refusal on the phone; sending and reading, one file and three; ready; the same file again; each reason a file cannot be read; review with a track and heart rate, with no heart rate, with no track, with points left out, thinned, with the sport not known, with shoes and with none set up, with a program session ticked and not; saving; removing; ten waiting; a review that ran out; needs a connection.
+
+## 64. An activity
+
+`/training/activities/:id`, from top to bottom. A part is drawn only when the activity has it; nothing says "none" for a thing a file did not record.
+
+- **The name**, the sport, the day and the start time.
+- **Three numbers, large**: the distance, the time, and the pace or speed ([§60.3](#603-units)).
+- **The rest, as a short list**: elapsed time when it differs from the time; climb and descent; average and highest heart rate; average cadence; average power; energy, with which it is ("From your device", "Estimated", "You typed this", [§73.1](#731-what-exercise-comes-to)).
+- **The track** ([§66](#66-the-track-and-the-map)), with the elevation profile under it.
+- **Heart rate**, as a line over the activity's time, with Trends' line chart and its rules ([§30.3](#303-reading-a-chart)).
+- **Time in zones**: five rows, zone 1 to zone 5, each with its bounds in beats a minute, its time and its share of the time that had a heart rate, and a quiet bar. Time under zone 1 is one more line, "Below zone 1". One line says which zones these are: "Your zones on 3 Nov, when this was added." with **"Work out again with today's zones"** when the member's zones have changed since ([§67.3](#673-an-activitys-time-in-zones)).
+- **Splits**: a row a mile or a kilometre, by the member's unit: its number, its time, its climb, its average heart rate. The last, shorter one says its distance. A split's time is its pace, so no pace column repeats it.
+- **Laps**, when the device marked two or more: a row each with its distance, time and average heart rate.
+- **Shoes**, the pair by name, opening it.
+- **Weather**, one line, when the install has it on and it was asked for this activity ([§75.2](#752-weather)).
+- **The program session** it did, by name, opening the program; and **the test** it is a result of ([§69](#69-fitness-tests)).
+- **The note.**
+- **Actions**: "Edit" and "Delete". "Use as a test result" and "Use for a program session" where either fits and is not already so.
+
+Rules:
+
+- **Under a finger.** Pressing or dragging along the elevation profile or the heart-rate chart marks that moment on both charts and on the line of the track, and shows its distance, time, elevation and heart rate in the line above, as [§30.3](#303-reading-a-chart) has it (Default).
+- **What a file said is not edited** (Default): the distance, the times, the climb and the heart rate of an activity from a file are the file's. "Edit" changes its name, sport, day and start time, shoes, note, and its energy ("Use my own figure", and "Back to the estimate" or "Back to your device's figure"). Changing the sport works the estimate out again where the energy is an estimate.
+- **"Delete"** asks first and says what goes with it: "Delete this run? Its track and its file are deleted too. This cannot be undone." It also says, when true, that a program session will be marked not done, and that a test result made from it will be removed. The pair of shoes loses its distance, and every sum in Trends loses the activity.
+- **With no connection** the screen shows what the phone holds for the last seven days: the numbers, splits, laps and zones. In place of the line and its charts: "The track needs a connection."
+- To a screen reader the track is one image with a sentence ("Track of a 3.11 mile run, 142 feet of climb."), and each chart has its summary and its table, as Trends' do. The splits are a real table.
+
+States drawn: a run with everything; a ride, with speed; a swim; a walk with no heart rate; an activity from a file with no places; a typed one ([§65](#65-a-typed-activity)); one lap, and five; zones not set up; zones changed since, with the offer, and being worked out again; a moment under a finger; energy of each of the three kinds; weather shown; a program session and a test named; editing; deleting, with each thing its question can say; the track failing alone, beside the numbers; offline.
+
+## 65. A typed activity
+
+"Type one" in the add sheet, and "Edit" on a typed activity. One screen, saved with a connection.
+
+| Field | Notes |
+| --- | --- |
+| Sport | Run, Walk, Hike, Ride, Swim, Other. Nothing is chosen to begin with |
+| Day and start time | Today and now less the time typed, unless changed. Today or earlier |
+| Time | Hours, minutes and seconds. Needed |
+| Distance | In the member's unit. May be left empty (Default): a walk or a swim is often timed and not measured |
+| Name | The part of the day and the sport unless typed |
+| Average heart rate; climb | Optional |
+| Energy | Empty, which means the estimate ([§73.1](#731-what-exercise-comes-to)); or the member's own figure |
+| Shoes | The usual pair for the sport, for a run, a walk or a hike |
+| Note | |
+
+- The pace or speed is shown under the distance as it is typed.
+- A typed activity has no track, no splits, no laps and no time in zones, and its screen draws none of them.
+- Everything on it can be edited afterwards, and it is deleted as any activity is.
+- It can do a program session and be a 5 km test result ([§69](#69-fitness-tests)), since both need only its numbers.
+
+States drawn: empty; filled, with the pace shown; no distance; a number out of range; a day ahead refused; editing; changed elsewhere; leaving with changes; offline.
+
+## 66. The track and the map
+
+### 66.1 The line
+
+Decided (the plan's decision 6): a track is always drawn on its own, by this app's own SVG, from the display copy of at most 2,000 points.
+
+- **True to shape**: north is up, and east and north are scaled alike at the track's own latitude, so a square mile is a square. The line fits its card with a margin.
+- **Marks**: the start and the end, told apart by shape and named ("Start", "End"); a small numbered mark at each whole mile or kilometre; a scale bar. No streets, names or background: without a map the line says how far and what shape, and not where.
+- **A pause in the recording** is drawn as a break joined by a dashed line (Default).
+- **The elevation profile** under it: elevation against distance, with Trends' chart frame, the axis fitting the track's own range.
+- An out-and-back draws one line over itself; nothing is done about it (Default).
+- The line is drawn in the accent, the marks in ink, in both themes; nothing is said by colour alone.
+
+### 66.2 The map
+
+A map goes under the line only when the install has its own tiles file (Decided). Nothing is fetched from anywhere but the app's own address: no public tile server, no fonts, no style from elsewhere.
+
+- **For members**: where the track lies inside the file's area, the same card shows the map under the line, drawn in the app's quiet colours with roads, water, green places and names, and it can be pinched and dragged. "Line only" and "Map" switch between the two (Default), and the line alone stays the first thing drawn. A track outside the file's area, or partly outside, is drawn as the line alone.
+- The map's library is loaded only when a map is shown (the plan's §9.4). If it fails to load or the phone cannot draw it, the line stays and one quiet line says the map could not be shown.
+- **The credit** the tiles' data asks for is shown on the map, always, and on Credits ([§55.2](#552-credits)).
+- **For the owner and admins**, More > **Map** (`/more/map`): whether the install has a tiles file; when it has, its size, the area it covers in words and as a small outline, and the credit line, which they can correct; a switch, "Show the map on activities", on once a file is found. With no file, the screen says what a tiles file is, that it is made once for the household's region and put in the install's storage outside the app, and points to `docs/operations.md` for the steps. A region's file is far larger than the app can send, so the app has no upload for it (Default).
+- The screen says what the choice means in one line: "The map is drawn from a file this install holds. Nothing about where anyone ran leaves the app."
+
+States drawn: a loop; an out-and-back; a track with a pause; a short walk, where no mile mark fits; the line with a moment marked; the profile flat and hilly; the map under a track, and "Line only"; a track outside the map's area; the map failing; Map under More with no file, with a file, and for a member who is not an admin, for whom the row is not there.
+
+## 67. Heart-rate zones
+
+`/training/settings/zones`, from a row in Training settings that says what is set ("5 zones, from a maximum of 180", or "Not set up"). Five zones, the member's own, by this project's reading of three published methods (the plan's §9.5). Saved with a connection.
+
+### 67.1 Setting them up
+
+| Choice | Asks for | Notes |
+| --- | --- | --- |
+| **A share of your maximum** | A maximum heart rate | The default method |
+| **A share of your reserve** | A maximum and a resting heart rate | Karvonen's method: a bound is the resting rate plus a share of the difference between the two |
+| **My own zones** | The lowest beat of each of the five zones | Each above the one before |
+
+- **The maximum** is one of: typed; **tested**, the latest measured maximum of [§69](#69-fitness-tests), named with its day; or **estimated from age**, by Tanaka, Monahan and Seals' formula (2001): 208 less 0.7 times the member's age in years, worked out on the day. The screen always says which is in use ("Estimated from your age: 180"), and an estimate is called one. A new member starts on the estimate (Default); with no birth date there is no estimate, and the zones are not set up until a maximum is typed.
+- **The resting rate** is the member's latest resting heart rate from Check-in ([§23](#23-vitals)), named with its day, or a typed one. With neither, the reserve method cannot be chosen and says what it needs.
+- **The shares** are the widely published tenths: zone 1 from 50% to 60%, zone 2 to 70%, zone 3 to 80%, zone 4 to 90%, zone 5 to 100%. They are not changed on this screen; a member who wants other bounds types their own (Default).
+- **The table under the choices** shows the five zones in beats a minute as they will be, changing as anything is typed. A worked case, for the tests: a maximum of 180 gives 90, 108, 126, 144 and 162 as the lowest beat of zones 1 to 5; with a resting rate of 60, the reserve method gives 120, 132, 144, 156 and 168.
+- A bound is rounded to a whole beat, half up. A heart rate equal to a bound is in the higher zone. A heart rate above the maximum is in zone 5, and one below zone 1 is in no zone (Defaults).
+
+### 67.2 What the screen does not say
+
+No zone has a name, a purpose or a colour that warns ([§60.4](#604-a-record-not-advice)). One line under the title says what zones are for here: "Zones sort an activity's heart rate into five bands, so you can see where the time went." Nothing says which zone to train in, and no program names one.
+
+### 67.3 An activity's time in zones
+
+- **Worked out when the activity is added, and kept** (the plan's §9.5), from the stored track at up to a point a second: the time after each point goes to the zone of that point's heart rate, up to the next point or a pause. Time with no heart rate is counted nowhere.
+- **The zones used are kept with it**, their bounds and the day, so an old activity still says "Zone 3: 126 to 143" as it was.
+- **Changing the zones changes no past activity.** The zones screen says so when zones are saved: "New activities will use these. Activities you have already added keep the zones they had."
+- **"Work out again with today's zones"** on an activity ([§64](#64-an-activity)) reads it again from its file, as a job, and replaces its time in zones and the zones kept with it. Nothing else about the activity changes. There is no way to do this for every activity at once in Phase 3 (Default).
+- **With zones not set up** an activity is saved with none, and offers them once zones exist.
+- A typed activity has no time in zones.
+
+States drawn: not set up, with no birth date; the estimate from age; a typed maximum; a tested one; the reserve method with a resting rate from Check-in, typed, and missing; own zones, and a bound out of order; the line shown under 18; saving, with its line about past activities; offline.
+
+## 68. Shoes
+
+`/training/shoes`. Distance counted on a pair, so the member knows how far it has gone.
+
+- **The list**: pairs in use, the most recently used first, each with its name and its distance, and its target when it has one ("Blue trail pair · 312 of 500 mi"). Retired pairs follow under their own heading. "New pair" at the top.
+- **A pair** (`/training/shoes/new`, `/training/shoes/:id`): a name; the day it was first used; the distance already on it at that day, 0 unless typed; a target distance, empty unless typed (Default: the app suggests none); and "Usual pair for", none or one of Run, Walk and Hike. One pair is the usual one for a sport: choosing a second moves it, and says so.
+- **Its distance** is its starting distance plus the distance of every activity that names it, worked out when read. Its screen lists those activities, the newest first.
+- **On an activity**, a pair is picked at review and in "Edit", for a run, a walk or a hike, from pairs in use; the usual pair for the sport is filled in. A ride, a swim and "other" offer no shoes (Default).
+- **Past its target**, said once and plainly, on its row, on its screen, and in the shoes picker: "Past its 500 mi target by 12 mi." Nothing else happens: no band, nothing on Today, no word about replacing it ([§60.4](#604-a-record-not-advice)).
+- **"Retire"** asks for the day, today unless changed. A retired pair is offered on no new activity, keeps its activities and its distance, and can be brought back with "Use again".
+- **"Delete"** asks first: "Delete this pair? Its 41 activities stay, with no shoes named." It is for a pair made by mistake; retiring is for one worn out.
+- An activity with no distance adds nothing to a pair.
+
+States drawn: no pairs, with one line on what this is for and "New pair"; one pair; several, with one past its target and two retired; a pair's screen with its activities; the editor new and filled; the usual pair moved; retiring; bringing back; deleting; at 50 pairs; changed elsewhere; offline.
+
+## 69. Fitness tests
+
+`/training/tests`. A short list of this project's own choosing, each from a published or plainly described protocol (the plan's §9.6). A result is a number the member types, or an activity they mark as the test.
+
+| Test | The result | From an activity | What else is shown |
+| --- | --- | --- | --- |
+| **12-minute run** (Cooper, 1968) | The distance covered in 12 minutes | The distance the track had reached 12 minutes after its start. Needs a track of 12 minutes or more | For a day on which the member is 18 or over, an **estimated** maximal oxygen uptake: the distance in metres less 504.9, divided by 44.73, in millilitres a kilogram a minute, to one decimal. 2,400 m gives 42.4 |
+| **5 km time** | The time to cover 5 km | The moving time at which the track reached 5 km. A typed activity of 5 km gives its time | Its pace |
+| **Push-ups** | The most in one go, a whole number | | |
+| **One-rep maximum** | A weight lifted once, for one exercise the member picks from the library | | The exercise's screen shows the latest beside its estimated maximum ([§47](#47-records-and-the-estimated-maximum)): "Tested: 225 lb on 3 Nov." |
+| **Maximum heart rate** | The highest heart rate reached in an all-out effort, typed | The activity's highest heart rate | The zones can use the latest ([§67.1](#671-setting-them-up)) |
+
+- **The list** shows each test with its latest result and day, or "Not tried yet".
+- **A test's screen** (`/training/tests/:kind`): how it is done, in a few plain steps written for this app; "Add a result"; the results over time as Trends' line chart with points; and every result as a list, the newest first, each opening to be changed or deleted. The one-rep maximum has a picker for the exercise, and its chart and list are that exercise's.
+- **"Add a result"** asks for the day, today or earlier, the number, and a note; or "Use an activity", which lists the member's activities that fit (a run or a walk with what the test needs) and works the number out. The same is offered from the activity ([§64](#64-an-activity)).
+- **A result from an activity** names the activity and opens it. Deleting the activity removes the result, after saying so.
+- **Nothing is graded** ([§60.4](#604-a-record-not-advice)): no norms, no age groups, no "good". The estimate from the 12-minute run is the one figure worked out, always called estimated, with its source named once on the test's screen and one line that it describes adults.
+- **A tested one-rep maximum is not a record** of the member's sets: it is in no workout, no volume and no suggestion, and it does not change the estimated maximum, which is still worked out from sets (Default).
+- **A test is hard effort**, and each screen says so in the same one line, of the kind the programs carry: "This is general information, not advice for your body. An all-out effort is not for everyone: if you are unsure, ask someone who knows your health." (Default.)
+- Results are added and changed with a connection.
+
+States drawn: the list with nothing tried, and with results; each test's screen empty, with one result, and with many; the estimate shown, and not shown under 18 with its line; adding a typed result; using an activity, with the number worked out, and with no activity that fits; a track shorter than the test needs; the one-rep maximum's picker; the tested line on an exercise's screen; deleting; changed elsewhere; offline.
+
+## 70. Run programs
+
+`/training/programs`. Multi-week programs written for this project (the plan's §9.7), as data in the shared package: three to start with, written out in [§71](#71-the-programs-week-by-week). A member is on one at a time (Decided, the plan).
+
+### 70.1 The list and a program
+
+- **The list**: each program's name, one line on who it is for, its length and its sessions a week. The one in progress is first, with where the member is.
+- **A program opened** (`/training/programs/:key`): what it is and who it is for; where to begin ("You can walk briskly for 30 minutes."); **every week and every session written out**, so the member reads the whole of it before starting; and the paragraph every program carries: "This is a general program, written for no one in particular. It is not advice for your body or for any condition. Go at your own speed, repeat a week whenever you like, and stop if something hurts."
+- **The words for effort**, said once on the screen and used the same way in every session: "Walk" is a brisk walk; "Run" and "Easy" are running at a speed at which you could talk in full sentences; "Steady" is a little quicker, a speed at which you could say a few words at a time. No pace, heart rate or zone is given for any step (Default).
+- **"Start"** asks for the day to begin, today unless changed, and for **three weekdays** (Default: every program here has three sessions a week). One line, not a rule: "A day between sessions leaves room to recover." Any three can be chosen.
+- **With another program in progress**, "Start" asks first: "You are on First 5K, week 3. Stop it and start this one?"
+
+### 70.2 A session
+
+`/training/programs/:key/session/:session`, from Today's row or the program's screen.
+
+- **Its steps**, in order, each with its kind and its time or distance ("Run 3 min", "Walk 2 min"), a repeated group written once with its count ("5 times: run 3 min, walk 2 min"), and the whole length under them.
+- **"Start with the timer"** runs the steps on 3A's Steps timer ([§51](#51-timers)): the step's name large, the time left, what comes next, a tone at each change. It is offered for a session whose steps are all by time. A session with a step by distance offers the stopwatch instead.
+- **When the timer ends** it asks what a program needs and no more: "Done" marks the session done, and "Add it as an activity" opens a typed run or walk filled with the day, the start and the time, for the distance to be added ([§65](#65-a-typed-activity)); that activity then does the session. A member who also recorded the run on a watch brings the file in later and ticks the session at review ([§63.3](#633-review)), and the tick is replaced by the activity (Default).
+- **Without the timer**: "Mark as done", for today or an earlier day; "Use an activity", which lists the member's runs, walks and hikes that do no session yet; and "Skip", which moves on and leaves the session marked skipped.
+- **A done session** shows the day it was done and its activity, and "Not done", which takes the mark away. The activity stays an activity.
+- The app never checks what was done against the steps. A session is done because the member says so.
+
+### 70.3 When a session falls
+
+This project's own rule, in the shared package, so the phone and the server agree.
+
+- Sessions are done **in order**. The next session is the first one neither done nor skipped.
+- **The first session falls on** the first of the member's three weekdays on or after the day the program starts. **Each later session falls on** the first of those weekdays after the day the session before it was done or skipped.
+- **A session waits.** From the day it falls on, Today offers it every day until it is done or skipped. When it is done late, the sessions after it move with it: nothing is doubled up, and nothing is dropped (the plan's §9.7).
+- **It can be done early**: the next session can be marked done, or run, on any day from the program's screen.
+- **"Repeat this week"** on the program's screen marks the sessions of the week the member is in as not done, so the week begins again (Default). Nothing counts how many times.
+- **"Week 3, session 2"** is the program's week. The screen says "about 10 weeks" of a program's length and promises no end date.
+- **No word for late.** No screen says missed, behind, overdue or days late, and nothing counts sessions in a row ([§60.4](#604-a-record-not-advice)).
+- A member who changes their weekdays changes when the next session falls and nothing before it.
+
+### 70.4 The end, and stopping
+
+- **After the last session** the program's screen says so in one plain line ("You have done every session of First 5K.") and offers the programs that follow on from it, by name. Nothing bursts or plays.
+- **"Stop this program"** asks first and says what stays: "Your activities stay. The program's place is kept under Earlier programs."
+- **Earlier programs** are listed under the list, each with its days and how many sessions were done. One can be started again, from its first session.
+- A program in progress is on the phone, so Today shows its session and the timer runs with no connection. Marking a session done needs one, and says so; a session run on the timer with no connection keeps its result on the timer's end screen until there is one (Default).
+
+### 70.5 States
+
+Beyond [§60.1](#601-states): the list with none in progress, and with one; a program opened, read through; starting, with the weekdays; starting with another in progress; a session with repeats, and one by distance; the timer running a session, on a walk step and a run step; the timer's end with both choices; marked done by hand, by an activity, and skipped; not done again; a session waiting from an earlier day; done early; repeating a week; the last session done; stopping; earlier programs; weekdays changed; offline.
+
+## 71. The programs, week by week
+
+Written fresh for this project on 22 Dec 2026, from nothing but the common practice of building up slowly: run and walk in turns, lengthen the runs a little each week, never add much in one week, and put a lighter week before asking for more. No other program's weeks, numbers or words were used. **The owner reads these at the design gate (T3.23) before they ship**, and any number here is theirs to change. Every session is a Default.
+
+Each program has three sessions a week. Times are minutes. The words for effort are [§70.1](#701-the-list-and-a-program)'s.
+
+### 71.1 First 5K
+
+**For** someone who does not run yet. **Begin when** you can walk briskly for 30 minutes. **About 10 weeks**, 30 sessions of 34 to 40 minutes.
+
+Every session begins with a 5-minute walk and ends with a 5-minute walk; between them are the steps below. In weeks 1 to 8 the three sessions of a week are the same.
+
+| Week | Between the walks | Running | Whole session |
+| --- | --- | --- | --- |
+| 1 | 10 times: run 1, walk 1½ | 10 | 35 |
+| 2 | 6 times: run 2, walk 2 | 12 | 34 |
+| 3 | 5 times: run 3, walk 2 | 15 | 35 |
+| 4 | 4 times: run 4, walk 2 | 16 | 34 |
+| 5 | 4 times: run 5, walk 2 | 20 | 38 |
+| 6 | 3 times: run 7, walk 2 | 21 | 37 |
+| 7 | 3 times: run 8, walk 2 | 24 | 40 |
+| 8 | 2 times: run 13, walk 2 | 26 | 40 |
+| 9, sessions 1 and 2 | Run 15, walk 2, run 12 | 27 | 39 |
+| 9, session 3 | Run 20, walk 2, run 8 | 28 | 40 |
+| 10, session 1 | Run 25 | 25 | 35 |
+| 10, session 2 | Run 28 | 28 | 38 |
+| 10, session 3 | Run 30 | 30 | 40 |
+
+The program ends at 30 minutes of running without a walk. For some people that is 5 km and for others it is less; its screen says so, and that the distance follows from running regularly, not from running faster. **After it**: 5K to 10K, or Steady running.
+
+### 71.2 5K to 10K
+
+**For** someone who runs 5 km, or 30 minutes without a walk. **About 8 weeks**, 24 sessions: 23 of 25 to 60 minutes, and a last one of 10 km. Each week has an easy run, a run with steady parts, and a longer easy run. Weeks 4 and 8 are lighter on purpose.
+
+| Week | Session 1 | Session 2 | Session 3 |
+| --- | --- | --- | --- |
+| 1 | Easy 30 | Easy 10; 3 times: steady 3, easy 2; easy 10 (35) | Easy 35 |
+| 2 | Easy 30 | Easy 10; 4 times: steady 3, easy 2; easy 10 (40) | Easy 40 |
+| 3 | Easy 30 | Easy 10; 3 times: steady 5, easy 3; easy 6 (40) | Easy 45 |
+| 4 | Easy 25 | Easy 30 | Easy 40 |
+| 5 | Easy 35 | Easy 10; 4 times: steady 5, easy 2; easy 7 (45) | Easy 50 |
+| 6 | Easy 35 | Easy 10; 2 times: steady 10, easy 3; easy 9 (45) | Easy 55 |
+| 7 | Easy 35 | Easy 10; steady 20; easy 10 (40) | Easy 60 |
+| 8 | Easy 30 | Easy 25 | Easy, 10 km |
+
+The last session is by distance, 10 km, shown in the member's unit ("6.21 mi"). Walking for a minute at any point in any session is part of the program, and its screen says so. **After it**: Steady running.
+
+### 71.3 Steady running
+
+**For** someone who runs 25 minutes without a walk and wants running to be a regular thing, with no race in mind. **About 8 weeks**, 24 sessions of 25 to 50 minutes, all easy. Weeks 4 and 8 are lighter. It can be started again when it ends, as often as the member likes.
+
+| Week | Session 1 | Session 2 | Session 3 |
+| --- | --- | --- | --- |
+| 1 | Easy 25 | Easy 25 | Easy 30 |
+| 2 | Easy 25 | Easy 30 | Easy 35 |
+| 3 | Easy 30 | Easy 30 | Easy 40 |
+| 4 | Easy 25 | Easy 25 | Easy 30 |
+| 5 | Easy 30 | Easy 30 | Easy 40 |
+| 6 | Easy 30 | Easy 35 | Easy 45 |
+| 7 | Easy 30 | Easy 35 | Easy 50 |
+| 8 | Easy 30 | Easy 30 | Easy 40 |
+
+### 71.4 What a program is, as data
+
+For T3.16: a program is a key, a name, its lines of text by key in `strings/`, and its weeks; a week is its sessions; a session is a list of steps, a step one of four kinds (walk, run, easy, steady) by seconds or by metres, with a repeated group held as a group and its count. A session's key is its week and its number, which is what an enrolment's progress names. A test holds that every session of the three programs has the length this section's tables give, and that every session by time fits the Steps timer's caps ([§38.7](#387-size-caps-and-ranges)): the longest, week 1 of First 5K, is 22 steps.
+
+## 72. Training in Trends
+
+Four new sections of [§30](#30-trends), each with its chart, headline, table and CSV, and each following §30's rules: the range, Compare, a day under a finger, the spoken summary, loading and failing alone. A section shows only when the range has something for it.
+
+**Order** (Default): the four sit together. For a member whose tab is Training ([§39](#39-where-training-is)) they come first, above Energy and macros; for a member who keeps Foods there, they follow Mindfulness.
+
+| Section | Chart | Headline | Notes |
+| --- | --- | --- | --- |
+| **Training days** | The strip of days: one small square a day, in rows of a week, filled on a day with a finished workout or an activity. Past 90 days, a bar a week of the days trained, 0 to 7 | "3.2 days a week, over 30 days" | Here alone a day with nothing is not a gap: it is a day not trained, and it counts in the average. No day is called missed or a rest day. The table's foot gives the days trained, the weeks with at least one, and the most weeks in a row with at least one, as plain numbers (the plan's §11.1) |
+| **Strength** | Three charts. A bar a week of volume, with the week's workouts and work sets in the line above under a finger. For one exercise the member picks: its best estimated maximum on each day it was done, as a line with points, and its heaviest set as a second, quieter line. Work sets a muscle: a list of muscles, the most first, each with its sets a week and a quiet bar | "2.5 workouts a week · 41 work sets a week" | Always by week, whatever the range, and by month past two years (Default): a day of lifting is not compared with a day of none. The picker lists exercises done in the range, and remembers the last one while the app stays open. A set counts for each muscle its exercise mainly works, and not for those it also works (Default). Only done work and drop sets count, as in [§47](#47-records-and-the-estimated-maximum) |
+| **Distance**, named by the sport picked ("Running") | A bar a week of distance. Under it, each activity's pace as a point, or speed for a ride, with the faster end at the top and the axis saying so. Under that, each activity's average heart rate as a point, on the same dates, for activities that have one | "12.4 mi a week, over 4 weeks · longest 6.2 mi on 14 Dec" | The picker lists the sports with anything in the range and opens on Running, or the sport with the most (Default). Pace and heart rate sit one above the other so the two are read together; no line is fitted through either and no figure is made from the pair |
+| **Heart-rate zones** | A bar a week, stacked by zone, of time | "5 h 10 min with heart rate, over 30 days" | The zones are told apart by order and by step of one hue, never by a warning colour, and named in the table. Each activity counts with the zones it kept ([§67.3](#673-an-activitys-time-in-zones)). Time below zone 1 is in the table and not the chart |
+
+- **The strip of days** to a screen reader is one image with its sentence ("Training days, last 30 days. 14 days with training, 3.2 a week.") and its table, as every chart is.
+- **Tables** (`/trends/:section`): a row a day, the newest first: for Training days, the workouts and activities of the day by count and their time; for Strength, workouts, work sets and volume, and the picked exercise's best; for Distance, a row an activity; for zones, the time in each.
+- **CSV**: Strength downloads the `workouts` file for the range, Distance and zones the `activities` file, and Training days offers both (Default).
+- **Compare** gives each headline for the range before, as [§30.4](#304-comparing) does.
+- **Energy and macros'** goal line follows the day's target as [§73](#73-exercise-in-the-energy-target) now works it out, as it follows the adaptive figure.
+- A deleted workout, exercise, set or activity is in none of it.
+- Nothing is predicted and no score is made ([§60.4](#604-a-record-not-advice)).
+
+States drawn, beyond [§30.6](#306-trends-states): each section full at 30 days; the strip at 7, 30 and 90 days and as weekly bars at a year; a member who only lifts, and one who only runs; Strength with each picker and an exercise done once; Distance for a run, a ride (speed) and a walk with no heart rate; zones with activities under two sets of zones; the four first, and the four last; each table; compare on; one section failing beside the others.
+
+## 73. Exercise in the energy target
+
+Two new calculation settings ([§11](#11-calculation-settings)), both this project's own design (the plan's §11.2), both off for everyone until chosen, and both dated like every calculation setting: a change applies from today.
+
+### 73.1 What exercise comes to
+
+- **A day's exercise energy** is the sum of its activities' and its finished workouts' energy.
+- **An activity's energy** is one of three, and the screen always says which: **"From your device"**, the file's own figure, used as it is; **"You typed this"**; or **"Estimated"**.
+- **The estimate**, for an activity with no figure and for every workout: the time in hours, times the member's weight in kilograms, times the activity's metabolic equivalent less one. The "less one" is what resting would have used in that time, at the one kilocalorie a kilogram an hour a metabolic equivalent stands for, so the energy target does not count rest twice. A 70 kg member's 30-minute run: (7.0 − 1) × 70 × 0.5 = 210 kcal.
+- **The weight** is the member's latest on or before the day, as the energy target uses. With no weight there is no estimate, and the screen says what it needs.
+- **The time** is an activity's moving time, and a workout's length.
+- **The equivalents**, from the 2011 Compendium of Physical Activities (Ainsworth and others), one a sport (Default):
+
+| What | Equivalent | The Compendium's entry |
+| --- | --- | --- |
+| Run | 7.0 | 12020, jogging, general |
+| Walk | 3.5 | 17190, walking, 2.8 to 3.2 mph, level, firm surface |
+| Hike | 6.0 | 17080, hiking, cross country |
+| Ride | 7.5 | 01015, bicycling, general |
+| Swim | 6.0 | 18310, swimming, leisurely, not lap swimming |
+| A strength workout | 3.5 | 02054, resistance training, multiple exercises |
+| A timed workout | 8.0 | 02040, circuit training, vigorous |
+| Other | None | No estimate: the member types a figure, or it counts nothing |
+
+  The first six were checked on 22 Dec 2026 against copies of the Compendium's table; the timed workout's was not found in what this session could reach, and T3.16 checks every row against the publication before using it, as the plan asks. One figure a sport is plainly rough: a fast run uses more than a slow one. The screen calls it an estimate, and a member who wants better types their device's figure.
+- **A workout's estimate** is shown as one quiet line in its summary and on its screen ("Estimated energy: 180 kcal"), worked out when read and never stored.
+- No energy is taken off a day and nothing is "burned": the words are "energy used in exercise".
+
+### 73.2 Earning it back
+
+A new choice in calculation settings, **"Exercise"**:
+
+| Choice | Means |
+| --- | --- |
+| Do not add exercise | The default. The day's target is as before |
+| Add half | The target is raised by half of the day's exercise energy |
+| Add all | By all of it |
+
+- **It applies to the calculated target alone**: after the goal mode and before the safety floor (the plan). A day whose goal the member typed, or that comes from a preset on the weekly plan, is not changed, and the breakdown says so in a line (Default).
+- **The breakdown** ([§11.5](#115-the-breakdown)) gains a line after the goal mode: "Exercise: +105 kcal (half of 210)", which opens to list the day's activities and workouts with the energy of each and which kind it is. With nothing logged yet the line reads "Exercise: nothing logged yet today."
+- **The target moves during the day** as training is logged, and Today's energy card says why in a quiet line: "Includes 105 kcal for exercise." Macro goals in grams follow the target as they always do.
+- **Not twice** (the plan's conflict 10). Choosing "Add half" or "Add all" shows, once, before it is saved: "Your activity level should now describe your day outside training. It is set to Active." with the activity level's picker open beside it. Nothing is changed for the member.
+- **Not with the adaptive figure** (Decided). With "From your food and weight" chosen ([§33.1](#331-energy-you-use)), "Exercise" is listed and not offered, with the reason: "Your target is already worked out from what you eat and weigh, which includes your training." Choosing the adaptive figure while exercise is being added says the same and sets "Exercise" back to "Do not add exercise" in the same save.
+- **Under 18** it is offered (Decided).
+- **A past day** uses the setting it had and the training it holds now: changing or deleting a workout or an activity changes that day's target, as changing its food changes its total.
+
+### 73.3 Different days of the week
+
+A new part of calculation settings, **"Different days of the week"**, off until used.
+
+- **Seven rows**, Monday first, each a whole percentage from −25 to +25. A weekday's calculated target is moved by its percentage.
+- **They must sum to zero**, so the week's total is unchanged. The screen shows the sum as it is typed ("These add up to +5%. They need to add up to 0."), and Save waits.
+- **A helper** fills them (Default): "Higher on these days" takes the days and a percentage, and spreads the opposite evenly over the others, rounding so the sum is zero.
+- **Where it applies**: after the goal mode and exercise, before the safety floor. **The floor still holds on every day**; when it raises a lowered day the week comes to more than before, and the screen says so.
+- **The breakdown** gains a line on a day it moves: "Wednesday: +10%".
+- **A typed goal, or a day from the weekly plan's presets, is not shifted.** The weekly plan ([§10.4](#104-the-weekly-plan)) is for members who want different goals by hand; this is for those who want the calculated one moved.
+- **Under 18 it is listed and not offered** (Decided), since it lowers some days.
+- It works with the adaptive figure: it moves days and adds nothing.
+
+### 73.4 States
+
+Beyond [§11.7](#117-calculation-settings-states) and [§33.4](#334-states): "Exercise" at its default; half and all, with the breakdown's line open; the line about the activity level; a day with nothing logged yet; a day with a device's figure, an estimate and a typed one together; no weight; a typed goal, not changed; the adaptive figure chosen, with "Exercise" not offered; the weekday rows empty, filled by the helper, not summing to zero, and with the floor raising a day; under 18; Today's card with its line; a past day.
+
+## 74. Importing and the export
+
+Phase 2's importer ([§31](#31-importing)) and export ([§32](#32-export)), with training's files (the plan's §11.3). Nothing about their steps changes but what is said here.
+
+### 74.1 The files
+
+"What it holds" ([§31.2](#312-choosing-a-file)) gains three, each a file of this app's own format, which T3.16 defines:
+
+| File | A row is | Notes |
+| --- | --- | --- |
+| **Workouts** | A set: its day, its workout, its exercise, its place in order and kind, weight, reps, time, distance, effort, a note | Rows with the same day and workout are one workout |
+| **Activities** | An activity's summary | No track comes in this way: an imported row is a typed activity. A track comes from its own file ([§63](#63-an-activity-from-a-file)) |
+| **Exercises** | One of the member's own exercises | As Foods are imported |
+
+### 74.2 A workout file from elsewhere
+
+A set a row, through the member's own mapping (the plan's conflict 9: no other product's column is named in this repository).
+
+- **What it needs**: a date; an exercise's name; and at least one of weight, reps, time and distance. Without a column for the workout, a day's rows are one workout, named for the day (Default). Without one for order, the file's own order is kept.
+- **Questions the file cannot answer**, beside §31.3's: the unit of the weight column and of the distance column.
+- **Kinds of set.** When a column is matched to the set's kind, each word the file uses is set to Work, Warm-up or Drop, as meal names are set to meal types; with no such column every set is a work set.
+- **Exercise names**, one new step before review. Each different name in the file is a row:
+  - a name the library holds exactly, whatever the capitals or accents, is filled in, a member's own exercise before a catalog one;
+  - **every other name is asked about and never guessed**: the member picks an exercise from the chooser ([§41.1](#411-the-list-and-its-search)), or "Make my own", or "Leave these rows out";
+  - "Make my own" makes an exercise of the member's with that name and what its rows record. It is **private**, as imported foods are, and the screen says it can be shared afterwards from its editor (Default);
+  - a name matched to an exercise whose sets record something else (reps typed for a timed exercise) is said, and those rows are among the ones that cannot be imported;
+  - "Continue" waits until every name has an answer. With many names, "Make my own for all the rest" answers what is left (Default).
+- **Review** counts workouts, sets and days. "Days that already have something" is by workout: a day that already has a workout is skipped unless the switch is on.
+- **Rows that cannot be imported** gain: a workout past 40 exercises or 400 sets, whole; a set with nothing in it.
+- **What is written**: finished workouts, every set done, on their days, with a length only where the file gave one. They count in history, records, suggestions and Trends like any other. No rest timer, no "Record" notice and nothing on Today's card but their rows.
+- **Undo** removes the workouts the import wrote and the member has not changed since, and exercises it made that nothing else uses.
+
+### 74.3 The export
+
+- **New files**, always in the zip when there is anything for them: workouts, activities and the member's own exercises as CSV; and with the settings, as JSON: routines, plans, training settings and zones, shoes, fitness test results, and the program in progress with what was done.
+- **"Include tracks"**, a second switch under "Include progress photos", off (Decided, the plan), with how many there are and one line: "A track shows where you were. Leave this off unless you want them." Ticked, the zip holds `tracks/`, one GPX file an activity, named by its day and name, written by this app from the stored track.
+- The files as first sent are not in the export; the GPX holds what the app kept.
+- An export brought into an empty profile reads equal, workouts and activities included (the plan's T3.26); tracks come back only by adding their files one at a time.
+
+States drawn, beyond [§31.8](#318-importings-states) and [§32](#32-export)'s: choosing Workouts; mapping with the weight's unit asked; the kinds of set; exercise names all matched, with three to answer, with one made the member's own, with one left out, with a mismatch, and "all the rest"; review of a workout file with a day that already has one; done; undo with a changed workout kept; the export with tracks unticked and ticked.
+
+## 75. Routes and weather
+
+Neither is part of the gate (the plan's §10).
+
+### 75.1 Routes
+
+Decided: no routing server is named, so route generation is not shown anywhere: no row, no button, no setting, and nothing is asked of any service. **This spec draws no screen for it**, and T3.21 and T3.22 mock none. If the owner names a server, its screens are specified in a section of their own before T3.27 builds them.
+
+### 75.2 Weather
+
+Decided: built, and off until the owner or an admin turns it on. With it off nothing is shown and nothing is asked of anyone.
+
+- **More > Weather** (`/more/weather`), for the owner and admins: one switch, "Show weather on activities", and under it exactly what turning it on does: "When someone adds an activity with a track, this install asks Open-Meteo, a weather service, for the weather at that hour, at the activity's start rounded to about a kilometre. The service is told the place and the hour, and nothing about who asked." Its credit is shown here, on each line of weather, and on Credits.
+- **Each member can leave it off for themselves**: "Weather on my activities" in Training settings, shown only when the install has it on, on unless changed (Default).
+- **On an activity**: one line, asked once when the activity is added and kept with it: the temperature, the wind in a word and a speed, and the sky in a word ("54 °F · light wind, 6 mph · cloudy"). The words are this app's own short list, for the service's codes. The server asks, never the phone (the plan's §10.2).
+- **Not filled in afterwards**: an activity added while weather was off, typed, or with no track has none, and nothing says it is missing (Default).
+- **If the service does not answer**, the activity is saved without it, and it is not asked again.
+- **A forecast for a program session**: with weather on, a session's screen ([§70.2](#702-a-session)) shows the next six hours as a short row, asked when the screen is opened with a connection, for the start of the member's latest activity with a track, rounded the same way. With no such activity there is none. It is not on Today (Default).
+- Nothing reads the weather: no pace is adjusted and no advice is given from it.
+- T3.27 reads the service's terms as they are then and records them in the plan before any of this is turned on; if they do not allow it, this section is withdrawn.
+
+States drawn: Weather under More off and on; a member's own switch; an activity with its line, and without; a session with its forecast; the service not answering; a member who is not an admin, for whom the row is not there.
+
+## 76. The gate, second half
+
+The gate is the plan's §12 and adds no screen. What its parts lean on in this half:
+
+- **Part 1, a planned strength workout.** "Trends' Strength section shows the week": its bar for that week holds the workout's volume and its work sets, equal to the workout's own summary, since both count done work and drop sets alone ([§72](#72-training-in-trends), [§47](#47-records-and-the-estimated-maximum)).
+- **Part 2, an imported run.** The distance, time and average heart rate shown are the device's own figures from the file, not worked out again here ([§63.3](#633-review), [§60.2](#602-days-and-times)), so they equal the watch's own app to the rounding of [§60.3](#603-units). Its track is drawn with no map needed ([§66.1](#661-the-line)); its splits and time in zones are on its screen ([§64](#64-an-activity)), which means zones are set up first ([§67](#67-heart-rate-zones)); and Trends' Distance section has it ([§72](#72-training-in-trends)). Which app gets the file off the watch is the owner's to choose and is named nowhere in the app.
+
+Programs, shoes, tests, the energy settings, weather and the workout importer are not part of the gate.
+
+## 77. Not in this half
+
+None is a bug in 3B.
+
+| Thing | When |
+| --- | --- |
+| Recording an activity with the phone's GPS; anything on a watch; Apple Health | With the iOS app, after Phase 7 |
+| Activities synced from a service | Phase 4 |
+| TCX files, and any file but FIT and GPX | Not read (Decided) |
+| Route generation | Not shown until the owner names a server (Decided); Phase 7's scope walk otherwise |
+| A map from a public tile server | Not built (Decided) |
+| Adding an activity with no connection | Not built (Decided): workouts alone |
+| Correcting a file's distance or time; trimming or joining tracks | Not built (Default); the owner can ask for it at the design gate |
+| Working zones out again for every activity at once | Not in Phase 3 |
+| Pace zones, a race plan, a predicted race time, a "fitness" or "load" figure | Not planned (the plan's §1 and §11.1) |
+| Named zones, or advice on which zone to train in | Not planned ([§60.4](#604-a-record-not-advice)) |
+| Norms or grades for a fitness test | Not planned |
+| Programs for anything but running; a program a member writes | Not in Phase 3 |
+| A program that changes itself from how a session went | Not planned (the plan's conflict 7) |
+| Spoken steps in a session; a tone from a locked phone | Not in Phase 3 (Decided) |
+| Sharing an activity, a track or a program's progress with the household | Never: each member's data is theirs alone |
+| An assistant that reviews training | Phase 6 |
+| Steps changing the energy target | Phase 4, with what counts them |
+
+## 78. What this changes in the Phase 3 plan, second half
+
+What this part adds to or settles in the [Phase 3 plan](phase-3-plan.md), for the tasks that build it. It is recorded there in this pull request. Nothing here loosens a policy entry or adds a table. It asks for one column and two changes to columns on tables not yet built, and raises one question of the authorization rules, each marked.
+
+- **Ranges and caps** of [§60.7](#607-size-caps-and-ranges) join `LIMITS` (T3.16).
+- **Display rules** of [§60.3](#603-units): pace or speed by sport, feet with miles; no new unit setting (T3.16, T3.21).
+- **Reading a file** (T3.16, T3.17): a FIT file's own summary is used as it is; a GPX file's moving time leaves out gaps of more than 30 seconds; a file of several activities is read as one; a file that starts after now is refused; the reasons of [§63.2](#632-reading) are the job's failure codes.
+- **`activities.distance_m` may be empty** for a typed activity ([§65](#65-a-typed-activity)) (T3.17). *A change to a planned column.*
+- **`activities.zone_seconds`** holds, beside the five times, the time below zone 1, the bounds used and the day they were the member's ([§67.3](#673-an-activitys-time-in-zones)) (T3.16, T3.17). Inside the JSON the plan already has.
+- **Zones** join `settings.training`: the method; where the maximum comes from (typed, tested, estimated from age) and a typed one; where the resting rate comes from and a typed one; own bounds. A bound rounds half up, a rate on a bound is in the higher zone, above the maximum is zone 5, below zone 1 is no zone (T3.16).
+- **"Work out again with today's zones"** is a job that reads the kept file again and replaces `zone_seconds` alone (T3.17).
+- **Shoes**: one usual pair a sport, moved by choosing another; a pair offered for a run, a walk and a hike (T3.17).
+- **`fitness_tests` gains `exercise_ref`**, empty but for a one-rep maximum ([§69](#69-fitness-tests)) (T3.18). *A column the plan's table lacks.* A result made from an activity goes when the activity is deleted.
+- **`program_enrolments.done`** holds for each session one of: an activity, a tick, or skipped, each with its day; `weekdays` holds exactly three ([§70](#70-run-programs)). When a session falls is one function in `programs.ts`, used by the phone and the server (T3.16, T3.18). "Repeat this week" clears a week's marks.
+- **The programs** are [§71](#71-the-programs-week-by-week)'s, with four kinds of step and the test of §71.4 (T3.16). A session's timer is 3A's Steps timer, and its end offers a typed activity (T3.25).
+- **Exercise energy** ([§73.1](#731-what-exercise-comes-to)): the equivalents of its table, each checked against the publication by T3.16; time times weight times the equivalent less one; a device's figure used as it is; "other" with no estimate; a workout's energy worked out when read, with no column (T3.16, T3.20).
+- **The energy target** ([§73.2](#732-earning-it-back), [§73.3](#733-different-days-of-the-week)): exercise and the weekday shift apply to the calculated target alone, in the order goal mode, exercise, shift, floor; choosing the adaptive figure sets `exercise` to `none` in the same save (T3.20).
+- **Trends** ([§72](#72-training-in-trends)): the four sections' order follows the member's tab; Strength is grouped by week; a set counts for the muscles its exercise mainly works; Training days counts a day with nothing; Training days offers two downloads; five zone colours as steps of one hue join the tokens with their contrast pairings (T3.19, T3.22).
+- **Importing** ([§74.2](#742-a-workout-file-from-elsewhere)): the exercise-name step and the kinds-of-set question join the mapping's answers; an exercise the import makes is private; imported workouts are finished with every set done. Undo cannot remove a workout's rows, which are never removed: it writes them as deleted with a higher `rev`, through `upsertNewer()` (T3.26).
+- **The export** ([§74.3](#743-the-export)): shoes, test results and the program's progress are exported with routines and plans (T3.26).
+- **What the phone keeps** ([§60.1](#601-states)): seven days of activity summaries, shoes, and the program with its progress, each the member's own under their profile ID; never a track. `CACHE_VERSION` is raised by the task that adds them (T3.24, T3.25).
+- **The map's tiles file** ([§66.2](#662-the-map)) is put in the install's bucket outside the app, by steps T3.24 writes into `docs/operations.md`; its style and fonts are served from the app's own address. *A question of the authorization rules, for the owner to see in T3.24's pull request:* the file is nobody's, as the catalog's pictures are, and is read by every signed-in member, so it needs its own named exception to the rule that R2 is reached through a scope's own rows. T3.24 proposes it and does not build it before the owner has seen it.
+- **Weather** ([§75.2](#752-weather)): an install setting and a member's own switch in `settings.training`; the forecast's place is the start of the member's latest tracked activity, rounded (T3.27).
+- **Routes**: no screen is specified, and T3.21 and T3.22 mock none ([§75.1](#751-routes)).
+- **Earlier sections.** [§40](#40-training-on-today), [§48](#48-history) and [§54](#54-training-settings) said the second half would add activities to the card and the list, and zones to the settings: [§62](#62-activities-on-today-and-in-history) and [§67](#67-heart-rate-zones) are where.
+
+## What was read for Phase 3, activities and programs
+
+No page of the reference product was read for this part. It was written from the Phase 3 plan, which read that product's public feature pages on 21 Dec 2026 and lists them, and records what it took from them: that these features exist. Its repository was not opened, and the two pages that list its schema were not read.
+
+Everything that is a matter of design in sections 59 to 78 is this project's own and marked where it is a Default: the add sheet, reading and review; what a file's own figures are trusted for and what is left out; the activity's screen, the line of the track and its marks; how zones are set up, kept with an activity and worked out again; shoes and their one plain line; the list of fitness tests and how an activity gives a result; the programs' screens, the rule for when a session falls, and every week, session and number of the three programs, written on 22 Dec 2026 for this project; the four Trends sections and the strip of days; one metabolic equivalent a sport and the "less one" rule, the three choices for earning energy back, and the weekday shift with its helper; the exercise-name step of the importer; the tracks switch of the export; the weather's line, words and switches; and every range and cap.
+
+Formulas and figures are named from their publications, as the plan cites them: Karvonen, Kentala and Mustala (1957) for the reserve; Tanaka, Monahan and Seals (2001) for the maximum heart rate from age; Cooper (1968) for the 12-minute run; Ainsworth and others (2011) for the metabolic equivalents. On 22 Dec 2026 this session searched for each and found Tanaka's formula on its PubMed record, six of the seven equivalents on copies of the Compendium's table, and Cooper's and Karvonen's only as others restate them; the publishers' own files were outside what the session could reach. T3.16 checks each against its source before using it, as the plan already requires, and corrects this spec where a source differs.
