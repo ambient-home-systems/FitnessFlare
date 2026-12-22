@@ -7,7 +7,14 @@ import {
   type MeResponse,
   NEW_MEMBER_GOAL,
 } from "@fitnessflare/schema";
-import { alexMe, FIXTURE_TIME, fixtureId, sam } from "@fitnessflare/schema/fixtures";
+import {
+  alexMe,
+  FIXTURE_TIME,
+  fixtureId,
+  sam,
+  strengthDay,
+  twoWeekPlan,
+} from "@fitnessflare/schema/fixtures";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPersister, STORAGE_KEY, storageCacheStore } from "../../api/persist";
@@ -288,5 +295,32 @@ describe("no target yet (T1.24)", () => {
     await renderAt(`/today?date=${DATE}`);
     const link = await screen.findByRole("link", { name: strings.today.energy.setUpProfile });
     expect(link.getAttribute("href")).toBe("/welcome/profile");
+  });
+});
+
+describe("the Training card (T3.13)", () => {
+  it("offers the plan's routine for today, and Start", async () => {
+    // A plan with the routine on every day, so whatever today is, it is on it.
+    const today = localDateIn(phoneTimeZone(), new Date());
+    const p = `/profiles/${alexMe.member.id}`;
+    const every = Object.fromEntries(
+      ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((d) => [
+        d,
+        strengthDay.id,
+      ]),
+    );
+    stubApi({
+      ...answersFor(alexMe, () => ok({ ...dayOf(alexMe.member.id, "Porridge oats"), date: today })),
+      [`GET ${p}/days/${today}`]: ok({ ...dayOf(alexMe.member.id, "Porridge oats"), date: today }),
+      [`GET ${p}/routines`]: ok({ routines: [strengthDay] }),
+      [`GET ${p}/training-plans`]: ok({
+        plans: [{ ...twoWeekPlan, weeks: [every], startsOn: addDays(today, -10) }],
+      }),
+      [`GET ${p}/workouts`]: ok({ workouts: [] }),
+    });
+    await renderAt("/today");
+    expect(await screen.findByText(strengthDay.name)).toBeTruthy();
+    expect(screen.getByText(strings.workout.today.fromPlan)).toBeTruthy();
+    expect(screen.getByRole("button", { name: strings.workout.today.start })).toBeTruthy();
   });
 });

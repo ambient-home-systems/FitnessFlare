@@ -101,6 +101,16 @@ export const keys = {
   /** The workouts of a range of days: the phone keeps the last seven. */
   workouts: (profileId: string, from: string, to: string) =>
     [profileId, "workouts", from, to] as const,
+  /**
+   * One exercise whole (T3.13): a catalog one with its instructions and
+   * pictures' credits, or an own one. Kept once opened (feature spec §41.2).
+   */
+  catalogExercise: (profileId: string, id: string) => [profileId, "catalogExercise", id] as const,
+  exercise: (profileId: string, id: string) => [profileId, "exercise", id] as const,
+  /** Where the catalog's sources stand, for Credits and Exercise library. Not kept. */
+  catalogSources: (profileId: string) => [profileId, "catalogSources"] as const,
+  /** The catalog import the owner or an admin last ran. Not kept: it needs a connection. */
+  catalogImports: (profileId: string) => [profileId, "catalogImports"] as const,
   /** The last workouts and bests of a set of exercises, by their references in order. */
   lastSets: (profileId: string, refs: string) => [profileId, "lastSets", refs] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */

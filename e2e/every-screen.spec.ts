@@ -211,6 +211,54 @@ for (const colorScheme of ["light", "dark"] as const) {
       awakeMinutes: 20,
     });
 
+    // Training (T3.13): an exercise of Quinn's own, a routine of it, and a plan with it on every day.
+    const exerciseId = uuidv7();
+    await send("POST", "/exercises", {
+      id: exerciseId,
+      name: "Step-up",
+      visibility: "household",
+      category: "strength",
+      equipment: "dumbbell",
+      records: "weight_reps",
+      primaryMuscles: ["quadriceps"],
+      secondaryMuscles: ["glutes"],
+      instructions: "Step onto the box and down again.",
+    });
+    const routineId = uuidv7();
+    await send("POST", "/routines", {
+      id: routineId,
+      name: "Legs",
+      note: null,
+      items: [
+        {
+          id: uuidv7(),
+          exerciseRef: `own:${exerciseId}`,
+          name: "Step-up",
+          records: "weight_reps",
+          superset: null,
+          note: null,
+          rule: { kind: "add_when_done" },
+          sets: [
+            { id: uuidv7(), kind: "work", weightKg: 10, reps: 8, durationS: null, distanceM: null },
+          ],
+        },
+      ],
+      timer: null,
+    });
+    const everyDay = Object.fromEntries(
+      ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((d) => [
+        d,
+        routineId,
+      ]),
+    );
+    await send("POST", "/training-plans", {
+      id: uuidv7(),
+      name: "Every day",
+      weeks: [everyDay],
+      startsOn: today,
+      endsOn: null,
+    });
+
     const visit = async (path: string) => {
       await page.goto(path);
       await check(page, `${path}, ${colorScheme}`);
@@ -243,6 +291,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/more/meal-types",
       "/more/nutrients",
       "/more/containers",
+      "/training",
+      "/training/exercises",
+      `/training/exercises/own:${exerciseId}`,
+      `/training/exercises/own:${exerciseId}/edit`,
+      "/training/exercises/new",
+      "/training/routines",
+      `/training/routines/${routineId}`,
+      `/training/routines/${routineId}/edit`,
+      "/training/routines/new",
+      "/training/plan",
+      "/training/plan/edit",
+      "/training/settings",
+      "/training/settings?view=plates",
+      "/more/credits",
       "/more/passkeys",
       "/more/authenticator",
       "/more/password-resets",
@@ -342,7 +404,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     try {
       const ownerPage = await owner.newPage();
       await signInWithPassword(ownerPage, OWNER);
-      for (const path of ["/more/household", "/more/household/invite", "/more/providers"]) {
+      for (const path of [
+        "/more/household",
+        "/more/household/invite",
+        "/more/providers",
+        "/more/exercise-library",
+      ]) {
         await ownerPage.goto(path);
         await check(ownerPage, `${path}, ${colorScheme}`);
       }

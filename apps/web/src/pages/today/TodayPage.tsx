@@ -33,6 +33,7 @@ import type { Target } from "../../ui/AppLink";
 import { TodayCheckIn } from "../check-in/TodayCheckIn";
 import { foodsLinks } from "../foods/shared";
 import { goalsLinks } from "../goals/links";
+import { TodayTraining } from "../training/TodayTraining";
 import { AllNutrientsScreen } from "./AllNutrientsScreen";
 import { DateStepper } from "./DayParts";
 import { recentOf, todayDay } from "./fromDay";
@@ -180,6 +181,7 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
           }
         />
       }
+      training={<TodayTraining profileId={profileId} date={date} today={today} />}
       links={{
         addFood: (mealId) => ({ to: "/log", search: { date, meal: mealId } }),
         profile: goalsLinks.profile,
