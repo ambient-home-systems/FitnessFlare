@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { signOut } from "../../api/auth";
 import { sendBeforeSignOut } from "../../api/workoutSender";
 import { SignedInFrame } from "../../shell/SignedInFrame";
-import { FOODS_LINK, TRAINING_LINK, TRAINING_TAB_READY, useTab } from "../../shell/tab";
+import { FOODS_LINK, TRAINING_LINK, TRAINING_TAB_READY, useFood, useTab } from "../../shell/tab";
 import { strings } from "../../strings";
 import { MoreScreen } from "./MoreScreen";
 
@@ -48,7 +48,7 @@ export function MorePage() {
     <SignedInFrame place="more" title={strings.more.title}>
       {(me) => (
         <TabChoice memberId={me.member.id}>
-          {(tab) => (
+          {(tab, food) => (
             <MoreScreen
               name={me.member.displayName}
               email={me.member.email}
@@ -64,12 +64,16 @@ export function MorePage() {
                 // Training or Foods, whichever is not in the tab bar, and the choice (T3.12).
                 ...(TRAINING_TAB_READY
                   ? {
-                      ...(tab === "training" ? { foods: FOODS_LINK } : { training: TRAINING_LINK }),
-                      // Track food is drawn on the mock screens only until it is connected.
+                      // A member who does not track food has no Foods row (feature spec §39).
+                      ...(tab === "training"
+                        ? food
+                          ? { foods: FOODS_LINK }
+                          : {}
+                        : { training: TRAINING_LINK }),
                       foodAndTraining: {
                         target: { to: "/more/food-and-training" },
                         tab,
-                        food: true,
+                        food,
                       },
                     }
                   : {}),
@@ -115,13 +119,16 @@ export function MorePage() {
   );
 }
 
-/** The tab bar's second place, as the member chose (T3.12): the other one is a row under More. */
+/**
+ * The tab bar's second place, as the member chose (T3.12): the other one is a
+ * row under More; and whether they track food.
+ */
 function TabChoice({
   memberId,
   children,
 }: {
   memberId: string;
-  children: (tab: TabChoiceValue) => ReactNode;
+  children: (tab: TabChoiceValue, food: boolean) => ReactNode;
 }) {
-  return <>{children(useTab(memberId))}</>;
+  return <>{children(useTab(memberId), useFood(memberId))}</>;
 }

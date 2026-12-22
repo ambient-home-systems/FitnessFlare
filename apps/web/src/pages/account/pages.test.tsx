@@ -1,4 +1,4 @@
-import type { MeResponse, PutWorkoutRequest } from "@fitnessflare/schema";
+import { DEFAULT_SETTINGS, type MeResponse, type PutWorkoutRequest } from "@fitnessflare/schema";
 import { alexMe, robin } from "@fitnessflare/schema/fixtures";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,6 +54,47 @@ describe("More", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
     expect(auth.signOut).toHaveBeenCalled();
     expect(queryClient.getQueryData(keys.me)).toBeUndefined();
+  });
+});
+
+describe("More's Foods and Food and training rows (T3.12)", () => {
+  const settingsAt = `GET /profiles/${alexMe.member.id}/settings`;
+
+  it("has a Foods row while Training is in the tab bar", async () => {
+    stubApi({
+      "GET /me": { status: 200, body: alexMe },
+      [settingsAt]: { status: 200, body: { settings: DEFAULT_SETTINGS, version: 0 } },
+    });
+    await renderAt("/more");
+    const row = await screen.findByRole("link", {
+      name: new RegExp(strings.settings.foodAndTraining.title),
+    });
+    await waitFor(() =>
+      expect(row.textContent).toContain(strings.settings.foodAndTraining.rowValue.training),
+    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(`^${strings.shell.places.foods}`) }),
+    ).toBeTruthy();
+  });
+
+  it("has no Foods row for a member who does not track food", async () => {
+    stubApi({
+      "GET /me": { status: 200, body: alexMe },
+      [settingsAt]: {
+        status: 200,
+        body: { settings: { ...DEFAULT_SETTINGS, food: false }, version: 0 },
+      },
+    });
+    await renderAt("/more");
+    const row = await screen.findByRole("link", {
+      name: new RegExp(strings.settings.foodAndTraining.title),
+    });
+    await waitFor(() =>
+      expect(row.textContent).toContain(strings.settings.foodAndTraining.rowValue.noFood),
+    );
+    expect(
+      screen.queryByRole("link", { name: new RegExp(`^${strings.shell.places.foods}`) }),
+    ).toBeNull();
   });
 });
 

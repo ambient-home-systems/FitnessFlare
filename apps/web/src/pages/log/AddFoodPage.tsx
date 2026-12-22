@@ -131,6 +131,12 @@ function AddFoodContent({
       online={onlineAnswers}
       offline={!online}
       units={(settings.data?.settings ?? DEFAULT_SETTINGS).units}
+      // A member who does not track food is told where to turn it on (T3.12, feature spec §39).
+      foodOff={
+        settings.data?.settings.food === false
+          ? { settings: { to: "/more/food-and-training" } }
+          : undefined
+      }
       links={{
         scan: { to: "/log/scan", search: { date: target.date, meal: target.mealId } },
         newFood: (name) => foodsLinks.newFood({ name }),
@@ -168,7 +174,7 @@ function AddFoodContent({
 /** Add food (feature spec §4), on the signed-in member's own data. */
 export function AddFoodPage(asked: { date?: LocalDate; meal?: string }) {
   return (
-    <SignedInFrame place="log" title={strings.log.title}>
+    <SignedInFrame place="log" title={strings.log.title} titleNoFood={strings.shell.logNoFood}>
       {(me) => <AddFoodContent key={me.member.id} me={me} asked={asked} />}
     </SignedInFrame>
   );
