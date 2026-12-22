@@ -113,6 +113,28 @@ describe("settings", () => {
     expect(body.settings.units.distance).toBe("km");
   });
 
+  it("keep the tab bar's choice, and read Training where none was saved (T3.12)", async () => {
+    const before = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    const { tab: _, ...older } = before.settings;
+    const saved = await as("PUT", "/settings", { version: before.version, settings: older });
+    expect(saved.status).toBe(200);
+    const read = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    expect(read.settings.tab).toBe("training");
+    expect(read.settings.food).toBe(true);
+    const foods = await as("PUT", "/settings", {
+      version: read.version,
+      settings: { ...read.settings, tab: "foods" },
+    });
+    expect(foods.status).toBe(200);
+    const body = SettingsResponse.parse(await (await as("GET", "/settings")).json());
+    expect(body.settings.tab).toBe("foods");
+    const bad = await as("PUT", "/settings", {
+      version: body.version,
+      settings: { ...body.settings, tab: "goals" },
+    });
+    expect(bad.status).toBe(400);
+  });
+
   it("refuse Check-in's choices that do not fit", async () => {
     const bad = {
       ...DEFAULT_SETTINGS,

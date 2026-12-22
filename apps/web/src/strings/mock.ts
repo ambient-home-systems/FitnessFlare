@@ -340,6 +340,11 @@ export const mockStrings = {
       name: "Credits, under More",
       detail: "The sources the library came from, with their licenses. New in T3.9.",
     },
+    foodAndTraining: {
+      name: "Food and training, under More",
+      detail:
+        "Each member chooses whether to track food, and Training or Foods beside Today in the tab bar; Training unless they choose. The owner's words at the design gate. New in T3.12.",
+    },
     trainingPlacement: {
       name: "Where Training lives",
       detail:
@@ -1809,6 +1814,17 @@ export const mockStrings = {
       two: ["Two sources", "Both brought in, with their licenses."],
       none: ["None", "Nothing brought in yet."],
     },
+    foodAndTraining: {
+      training: ["Training", "A member who has not chosen: Training beside Today."],
+      foods: ["Foods", "A member who chose Foods: Foods beside Today, Training under More."],
+      "no-food": [
+        "Food off",
+        "A member who does not track food: Training beside Today, Foods not offered, and Log says “Log”.",
+      ],
+      saving: ["Saving", "Save pressed and waiting."],
+      failed: ["Not saved", "The save failed."],
+      offline: ["Offline", "No connection: Save waits."],
+    },
     trainingPlacement: {
       "a-log": ["A: Log", "The recommended placement: Workout above the search in Log."],
       "a-log-open": ["A: Log, a workout open", "Resume workout, and the band."],
@@ -1827,6 +1843,14 @@ export const mockStrings = {
       ],
       "b-log": ["B: Log", "Workout, and Foods, whose tab Training takes."],
       "b-more": ["B: More", "Foods as a row under More."],
+      "b-log-no-food": [
+        "B: Log, food off",
+        "A member who does not track food: Workout, and where to turn food on. New at T3.12.",
+      ],
+      "b-more-no-food": [
+        "B: More, food off",
+        "No Foods row; Food and training says so. New at T3.12.",
+      ],
     },
   },
 } as const;

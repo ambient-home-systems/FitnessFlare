@@ -113,4 +113,49 @@ describe("the shell", () => {
       ),
     ).toBeTruthy();
   });
+
+  describe("Training or Foods in the second place (T3.12)", () => {
+    const names = () =>
+      within(screen.getByRole("navigation", { name: "Main" }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-label") ?? link.textContent);
+    const current = (name: string) =>
+      within(screen.getByRole("navigation", { name: "Main" }))
+        .getByRole("link", { name })
+        .getAttribute("aria-current");
+
+    it("draws Training in Foods' place when given, and a Foods screen is inside More", () => {
+      render(
+        <AppShell
+          place="foods"
+          title="Foods"
+          me={{ name: "Alex" }}
+          links={links}
+          trends={{ to: "/trends" }}
+          training={{ to: "/training" }}
+        >
+          <p>Page</p>
+        </AppShell>,
+      );
+      expect(names()).toEqual(["Today", "Training", "Log food", "Trends", "More"]);
+      expect(current("More")).toBe("page");
+    });
+
+    it("keeps Foods without it, and a Training screen is inside More", () => {
+      render(
+        <AppShell
+          place="training"
+          title="Training"
+          me={{ name: "Alex" }}
+          links={links}
+          trends={{ to: "/trends" }}
+        >
+          <p>Page</p>
+        </AppShell>,
+      );
+      expect(names()).toEqual(["Today", "Foods", "Log food", "Trends", "More"]);
+      expect(current("More")).toBe("page");
+      expect(current("Foods")).toBeNull();
+    });
+  });
 });

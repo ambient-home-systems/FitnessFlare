@@ -9,6 +9,7 @@ import {
   Info,
   KeyRound,
   LogOut,
+  PanelBottom,
   RotateCcwKey,
   Ruler,
   ShieldCheck,
@@ -108,6 +109,11 @@ export function MoreScreen({
     training?: Target;
     /** Foods as a row, in placement (b) of Phase 3's decision 4, where Training takes its tab. */
     foods?: Target;
+    /**
+     * Food and training (T3.12, feature spec §39): whether the member tracks
+     * food, and Training or Foods in the tab bar, as they chose.
+     */
+    foodAndTraining?: { target: Target; tab: "training" | "foods"; food: boolean };
     /** The catalog's sources, for the owner and admins (feature spec §55.1). */
     exerciseLibrary?: Target;
     /** Credits, for every member (feature spec §55.2). */
@@ -184,10 +190,10 @@ export function MoreScreen({
           </Card>
         </>
       ) : null}
-      {links.training || links.foods ? (
+      {links.training || links.foods || links.foodAndTraining ? (
         <>
           <SectionTitle>
-            {links.training ? strings.training.more.training : strings.training.more.foods}
+            {links.foods ? strings.training.more.foods : strings.training.more.training}
           </SectionTitle>
           <Card flush>
             <Rows>
@@ -203,6 +209,18 @@ export function MoreScreen({
                   target={links.foods}
                   icon={<Apple aria-hidden="true" size={22} />}
                   label={strings.training.more.foods}
+                />
+              ) : null}
+              {links.foodAndTraining ? (
+                <LinkRow
+                  target={links.foodAndTraining.target}
+                  icon={<PanelBottom aria-hidden="true" size={22} />}
+                  label={strings.settings.foodAndTraining.title}
+                  value={
+                    strings.settings.foodAndTraining.rowValue[
+                      links.foodAndTraining.food ? links.foodAndTraining.tab : "noFood"
+                    ]
+                  }
                 />
               ) : null}
             </Rows>

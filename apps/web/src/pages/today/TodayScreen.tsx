@@ -127,6 +127,7 @@ export function TodayScreen({
   openMeals = [],
   checkIn,
   training,
+  food = true,
   links,
   actions,
 }: {
@@ -140,6 +141,12 @@ export function TodayScreen({
   checkIn?: ReactNode;
   /** Training (Phase 3, feature spec §40), drawn under the meal cards and above Water. */
   training?: ReactNode;
+  /**
+   * False for a member who does not track food (T3.12, feature spec §39):
+   * no energy card, meals or nutrients; Training, Water and Check-in stay.
+   * Drawn on the mock screens until approved.
+   */
+  food?: boolean;
   links: TodayLinks;
   actions: TodayActions;
 }) {
@@ -170,6 +177,48 @@ export function TodayScreen({
     sheet?.kind === "water" && sheet.editing
       ? day.water.entries.find((w) => w.id === sheet.editing)
       : undefined;
+
+  if (!food) {
+    return (
+      <>
+        {training}
+        <WaterCard
+          entries={day.water.entries}
+          goalMl={day.water.goalMl}
+          containers={day.water.containers}
+          unit={day.units.water}
+          offline={offline}
+          onAdd={actions.onAddWater}
+          onOther={() => actions.onOpenSheet({ kind: "water" })}
+          onEntries={() => actions.onOpenSheet({ kind: "waterEntries" })}
+        />
+        {checkIn}
+        {sheet?.kind === "water" ? (
+          <WaterAmountSheet
+            unit={day.units.water}
+            more={waterButtons(day.water.containers, day.units.water).more}
+            editing={editingWater?.amountMl}
+            busy={sheet.busy ?? false}
+            offline={offline}
+            onAdd={(ml) => actions.onWaterAmount(ml, sheet.editing)}
+            onAddContainer={actions.onAddWater}
+            onClose={actions.onCloseSheet}
+          />
+        ) : null}
+        {sheet?.kind === "waterEntries" ? (
+          <WaterEntriesSheet
+            entries={day.water.entries}
+            unit={day.units.water}
+            timeZone={day.timeZone}
+            offline={offline}
+            onChange={(id) => actions.onOpenSheet({ kind: "water", editing: id })}
+            onDelete={actions.onDeleteWater}
+            onClose={actions.onCloseSheet}
+          />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <>

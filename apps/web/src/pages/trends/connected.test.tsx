@@ -89,7 +89,8 @@ describe("Trends on real data", () => {
     const names = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent || link.getAttribute("aria-label"));
-    expect(names).toEqual(["Today", "Foods", "Log food", "Trends", "More"]);
+    // Training in Foods' place, a new member's tab bar since T3.12.
+    expect(names).toEqual(["Today", "Training", "Log food", "Trends", "More"]);
     expect(within(nav).getByRole("link", { name: "Trends" }).getAttribute("aria-current")).toBe(
       "page",
     );

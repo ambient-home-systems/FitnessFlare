@@ -26,6 +26,7 @@ export function TabBar({
   links,
   trends,
   training,
+  food = true,
 }: {
   place: TabPlace;
   links: Record<Place, Target>;
@@ -40,6 +41,8 @@ export function TabBar({
    * in Foods' place, leading here, beside Trends. Mock screens only (T3.9).
    */
   training?: Target;
+  /** False for a member who does not track food: the Log button is "Log", not "Log food". */
+  food?: boolean;
 }) {
   const places: readonly TabPlace[] = training ? TRAINING_PLACES : trends ? TRENDS_PLACES : PLACES;
   const linkOf = (item: TabPlace): Target =>
@@ -62,19 +65,21 @@ export function TabBar({
                 ? TRAINING_ICON
                 : PLACE_ICONS[item];
           // With Goals under More, a Goals screen is inside More; with Training in
-          // Foods' place, a Foods screen is too.
+          // Foods' place, a Foods screen is too; with Foods in its own place, a
+          // Training screen is.
           const current =
             item === place ||
             ((trends !== undefined || training !== undefined) &&
               place === "goals" &&
               item === "more") ||
-            (training !== undefined && place === "foods" && item === "more");
+            (training !== undefined && place === "foods" && item === "more") ||
+            (training === undefined && place === "training" && item === "more");
           if (item === "log") {
             return (
               <li key={item} className="grid place-items-center">
                 <AppLink
                   link={linkOf(item)}
-                  aria-label={t.places.log}
+                  aria-label={food ? t.places.log : t.logNoFood}
                   aria-current={current ? "page" : undefined}
                   className="grid min-h-touch min-w-touch place-items-center"
                 >

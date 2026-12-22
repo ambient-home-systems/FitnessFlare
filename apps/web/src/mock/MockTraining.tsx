@@ -687,6 +687,8 @@ export function MockCredits() {
 export function MockTrainingPlacement() {
   const { scene } = useScene("trainingPlacement", PLACEMENT);
   const b = scene.startsWith("b-");
+  // A member who does not track food (T3.12, feature spec §39).
+  const noFood = scene.endsWith("-no-food");
   const controls = <MockControls screen="trainingPlacement" scene={scene} path={PLACEMENT} />;
   const at = (next: SceneOf<"trainingPlacement">): Target => ({
     to: PLACEMENT,
@@ -694,8 +696,8 @@ export function MockTrainingPlacement() {
   });
   const links = {
     ...LINKS,
-    log: at(b ? "b-log" : "a-log"),
-    more: at(b ? "b-more" : "a-more"),
+    log: at(noFood ? "b-log-no-food" : b ? "b-log" : "a-log"),
+    more: at(noFood ? "b-more-no-food" : b ? "b-more" : "a-more"),
   };
   const workout = scene === "a-log-open" || scene === "a-band" ? BAND : undefined;
   const shell = (
@@ -713,6 +715,7 @@ export function MockTrainingPlacement() {
       links={links}
       trends={TRENDS}
       training={b ? { to: PLACEMENT, search: { scene: "b-training" } } : undefined}
+      food={!noFood}
       workout={workout}
     >
       {children}
@@ -720,10 +723,15 @@ export function MockTrainingPlacement() {
     </AppShell>
   );
 
-  if (scene === "a-log" || scene === "a-log-open" || scene === "b-log") {
+  if (
+    scene === "a-log" ||
+    scene === "a-log-open" ||
+    scene === "b-log" ||
+    scene === "b-log-no-food"
+  ) {
     return shell(
       "log",
-      strings.log.title,
+      noFood ? strings.shell.logNoFood : strings.log.title,
       <AddFoodScreen
         meals={MEAL_OPTIONS}
         target={LOG_TARGET}
@@ -756,8 +764,13 @@ export function MockTrainingPlacement() {
         training={{
           workout: WORKOUT,
           open: scene === "a-log-open",
-          foods: b ? { to: "/mock/foods" } : undefined,
+          foods: b && !noFood ? { to: "/mock/foods" } : undefined,
         }}
+        foodOff={
+          noFood
+            ? { settings: { to: "/mock/settings/food-and-training", search: { scene: "no-food" } } }
+            : undefined
+        }
       />,
     );
   }
@@ -802,7 +815,18 @@ export function MockTrainingPlacement() {
         goals: { to: "/mock/goals" },
         yourData: { import: { to: "/mock/import" }, export: { to: "/mock/export" } },
         training: b ? undefined : { to: PLACE },
-        foods: b ? { to: "/mock/foods" } : undefined,
+        foods: b && !noFood ? { to: "/mock/foods" } : undefined,
+        // The member's choice of Training or Foods in the tab bar (T3.12).
+        foodAndTraining: b
+          ? {
+              target: {
+                to: "/mock/settings/food-and-training",
+                search: noFood ? { scene: "no-food" } : {},
+              },
+              tab: "training",
+              food: !noFood,
+            }
+          : undefined,
         exerciseLibrary: member ? undefined : { to: SOURCES },
         credits: { to: CREDITS },
       }}

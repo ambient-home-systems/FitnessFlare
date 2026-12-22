@@ -1,9 +1,11 @@
+import type { TabChoice as TabChoiceValue } from "@fitnessflare/schema";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { signOut } from "../../api/auth";
 import { sendBeforeSignOut } from "../../api/workoutSender";
 import { SignedInFrame } from "../../shell/SignedInFrame";
+import { FOODS_LINK, TRAINING_LINK, TRAINING_TAB_READY, useTab } from "../../shell/tab";
 import { strings } from "../../strings";
 import { MoreScreen } from "./MoreScreen";
 
@@ -45,54 +47,81 @@ export function MorePage() {
   return (
     <SignedInFrame place="more" title={strings.more.title}>
       {(me) => (
-        <MoreScreen
-          name={me.member.displayName}
-          email={me.member.email}
-          passkeyCount={me.signIn.passkeys}
-          totpOn={me.signIn.totp}
-          resetCount={me.passwordResets.length}
-          links={{
-            passkeys: { to: "/more/passkeys" },
-            twoFactor: { to: "/more/authenticator" },
-            passwordResets: { to: "/more/password-resets" },
-            // Goals is under More since Trends took its place in the tab bar (T2.20).
-            goals: { to: "/goals" },
-            // The Food and units settings (T1.20), the member's own.
-            settings: {
-              profile: { to: "/more/profile" },
-              units: { to: "/more/units" },
-              mealTypes: { to: "/more/meal-types" },
-              nutrients: { to: "/more/nutrients" },
-              containers: { to: "/more/containers" },
-            },
-            // Check-in's settings (T2.18, T2.19).
-            checkIn: {
-              whatToShow: { to: "/more/check-in" },
-              categories: { to: "/more/check-in/categories" },
-              moodTags: { to: "/more/check-in/mood-tags" },
-            },
-            // Your data (T2.21): importing, and the export (T2.17).
-            yourData: { import: { to: "/more/import" }, export: { to: "/more/export" } },
-            // The household is for the owner and admins (T0.17).
-            ...(me.member.role === "member"
-              ? {}
-              : {
-                  household: { to: "/more/household" },
-                  providers: { to: "/more/providers" },
-                  // Bringing in the exercise catalog (T3.13, feature spec §55.1).
-                  exerciseLibrary: { to: "/more/exercise-library" },
-                }),
-            // Every member (§55.2).
-            credits: { to: "/more/credits" },
-          }}
-          signingOut={signingOut}
-          signOutProblem={problem ?? undefined}
-          signOutWaiting={waiting > 0 ? waiting : undefined}
-          onSignOut={() => void leave(me.member.id, false)}
-          onSignOutAnyway={() => void leave(me.member.id, true)}
-          onStaySignedIn={() => setWaiting(0)}
-        />
+        <TabChoice memberId={me.member.id}>
+          {(tab) => (
+            <MoreScreen
+              name={me.member.displayName}
+              email={me.member.email}
+              passkeyCount={me.signIn.passkeys}
+              totpOn={me.signIn.totp}
+              resetCount={me.passwordResets.length}
+              links={{
+                passkeys: { to: "/more/passkeys" },
+                twoFactor: { to: "/more/authenticator" },
+                passwordResets: { to: "/more/password-resets" },
+                // Goals is under More since Trends took its place in the tab bar (T2.20).
+                goals: { to: "/goals" },
+                // Training or Foods, whichever is not in the tab bar, and the choice (T3.12).
+                ...(TRAINING_TAB_READY
+                  ? {
+                      ...(tab === "training" ? { foods: FOODS_LINK } : { training: TRAINING_LINK }),
+                      // Track food is drawn on the mock screens only until it is connected.
+                      foodAndTraining: {
+                        target: { to: "/more/food-and-training" },
+                        tab,
+                        food: true,
+                      },
+                    }
+                  : {}),
+                // The Food and units settings (T1.20), the member's own.
+                settings: {
+                  profile: { to: "/more/profile" },
+                  units: { to: "/more/units" },
+                  mealTypes: { to: "/more/meal-types" },
+                  nutrients: { to: "/more/nutrients" },
+                  containers: { to: "/more/containers" },
+                },
+                // Check-in's settings (T2.18, T2.19).
+                checkIn: {
+                  whatToShow: { to: "/more/check-in" },
+                  categories: { to: "/more/check-in/categories" },
+                  moodTags: { to: "/more/check-in/mood-tags" },
+                },
+                // Your data (T2.21): importing, and the export (T2.17).
+                yourData: { import: { to: "/more/import" }, export: { to: "/more/export" } },
+                // The household is for the owner and admins (T0.17).
+                ...(me.member.role === "member"
+                  ? {}
+                  : {
+                      household: { to: "/more/household" },
+                      providers: { to: "/more/providers" },
+                      // Bringing in the exercise catalog (T3.13, feature spec §55.1).
+                      exerciseLibrary: { to: "/more/exercise-library" },
+                    }),
+                // Every member (§55.2).
+                credits: { to: "/more/credits" },
+              }}
+              signingOut={signingOut}
+              signOutProblem={problem ?? undefined}
+              signOutWaiting={waiting > 0 ? waiting : undefined}
+              onSignOut={() => void leave(me.member.id, false)}
+              onSignOutAnyway={() => void leave(me.member.id, true)}
+              onStaySignedIn={() => setWaiting(0)}
+            />
+          )}
+        </TabChoice>
       )}
     </SignedInFrame>
   );
+}
+
+/** The tab bar's second place, as the member chose (T3.12): the other one is a row under More. */
+function TabChoice({
+  memberId,
+  children,
+}: {
+  memberId: string;
+  children: (tab: TabChoiceValue) => ReactNode;
+}) {
+  return <>{children(useTab(memberId))}</>;
 }
