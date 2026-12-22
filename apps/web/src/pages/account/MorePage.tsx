@@ -95,7 +95,11 @@ export function MorePage() {
                   : {
                       household: { to: "/more/household" },
                       providers: { to: "/more/providers" },
+                      // Bringing in the exercise catalog (T3.13, feature spec §55.1).
+                      exerciseLibrary: { to: "/more/exercise-library" },
                     }),
+                // Every member (§55.2).
+                credits: { to: "/more/credits" },
               }}
               signingOut={signingOut}
               signOutProblem={problem ?? undefined}

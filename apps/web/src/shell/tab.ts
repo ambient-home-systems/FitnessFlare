@@ -3,14 +3,13 @@ import { useSettings } from "../api/today";
 import type { Target } from "../ui/AppLink";
 
 /**
- * Whether Training's tab may be drawn yet. The owner chose at the design gate
+ * Whether Training's tab may be drawn. The owner chose at the design gate
  * (T3.12, 22 Dec 2026) that Training takes Foods' place in the tab bar by
  * default, and that each member may keep Foods instead (feature spec §39).
- * The tab must not lead to an empty place, so until the Training place is
- * connected at `/training` (T3.13) every member is drawn Foods, as before.
- * Whichever of this and T3.13 reaches `main` second turns it on.
+ * The tab must not lead to an empty place, so it was held off until the
+ * Training place was connected at `/training` (T3.13); it is on since.
  */
-export const TRAINING_TAB_READY = false;
+export const TRAINING_TAB_READY = true;
 
 /** Where Training's tab, and its row under More, lead. */
 export const TRAINING_LINK: Target = { to: "/training" };

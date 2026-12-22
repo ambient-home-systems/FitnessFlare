@@ -1,0 +1,40 @@
+import type { Target } from "../../ui/AppLink";
+
+/**
+ * Training's addresses (feature spec §39). The workout, history, timers and
+ * waiting screens are connected by T3.14 and T3.15; until then they lead to
+ * one page that says so.
+ */
+export const trainingLinks = {
+  place: { to: "/training" } as Target,
+  exercises: { to: "/training/exercises" } as Target,
+  exercise: (ref: string): Target => ({ to: `/training/exercises/${encodeURIComponent(ref)}` }),
+  newExercise: (from?: { name?: string; copy?: string }): Target => {
+    const search: Record<string, string> = {};
+    if (from?.name) search.name = from.name;
+    if (from?.copy) search.copy = from.copy;
+    return Object.keys(search).length > 0
+      ? { to: "/training/exercises/new", search }
+      : { to: "/training/exercises/new" };
+  },
+  editExercise: (ref: string): Target => ({
+    to: `/training/exercises/${encodeURIComponent(ref)}/edit`,
+  }),
+  routines: { to: "/training/routines" } as Target,
+  routine: (id: string): Target => ({ to: `/training/routines/${encodeURIComponent(id)}` }),
+  newRoutine: { to: "/training/routines/new" } as Target,
+  editRoutine: (id: string): Target => ({
+    to: `/training/routines/${encodeURIComponent(id)}/edit`,
+  }),
+  plan: { to: "/training/plan" } as Target,
+  editPlan: { to: "/training/plan/edit" } as Target,
+  settings: { to: "/training/settings" } as Target,
+  plates: { to: "/training/settings", search: { view: "plates" } } as Target,
+  /** Connected by T3.14 and T3.15. */
+  workout: { to: "/training/workout" } as Target,
+  history: { to: "/training/history" } as Target,
+  timers: { to: "/training/timers" } as Target,
+  waiting: { to: "/training/waiting" } as Target,
+  exerciseLibrary: { to: "/more/exercise-library" } as Target,
+  credits: { to: "/more/credits" } as Target,
+};

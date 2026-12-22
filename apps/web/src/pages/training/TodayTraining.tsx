@@ -1,0 +1,155 @@
+import {
+  DEFAULT_SETTINGS,
+  daysBetween,
+  type LocalDate,
+  routineOnDay,
+  trainingSettingsOf,
+  workoutDuration,
+  workoutSummary,
+} from "@fitnessflare/schema";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useSettings } from "../../api/today";
+import {
+  KEPT_WORKOUT_DAYS,
+  recentWorkoutsQuery,
+  useRoutines,
+  useTrainingPlans,
+  workoutsQuery,
+} from "../../api/training";
+import { syncStateOf } from "../../api/workoutSender";
+import { isOpen, useWaitingWorkouts, type WaitingWorkout } from "../../api/workoutStore";
+import { trainingLinks } from "./links";
+import { TrainingCard, type TrainingDay } from "./workout/TrainingCard";
+import type { SyncState, WorkoutSummary } from "./workout/types";
+
+/** A workout's address: T3.14 connects the workout screen. */
+const workoutLink = (id: string) => ({ ...trainingLinks.workout, search: { id } });
+
+/** A record kept on this phone, as the card lists it. */
+function summaryOfRecord(record: WaitingWorkout): WorkoutSummary {
+  const records = new Map(record.exercises.map((e) => [e.id, e.records]));
+  const counted = workoutSummary(
+    record.sets.filter(
+      (set) => !record.exercises.find((e) => e.id === set.workoutExerciseId)?.deletedAt,
+    ),
+    (set) => records.get(set.workoutExerciseId) ?? "weight_reps",
+  );
+  return {
+    id: record.id,
+    name: record.workout.name,
+    date: record.workout.localDate,
+    durationS: workoutDuration(record.workout.startedAt, record.workout.endedAt),
+    setsDone: counted.setsDone,
+    volumeKg: counted.volumeKg,
+    sync: syncStateOf(record, false, false) as SyncState,
+    ...(record.workout.result ? { result: record.workout.result } : {}),
+    link: workoutLink(record.id),
+  };
+}
+
+/**
+ * The Training card on Today (feature spec §40), for the day shown: the
+ * plan's routine, a workout open on this phone, and the day's finished
+ * workouts, from their own answer and from the phone's store. Its failure is
+ * its own; the rest of Today stands. "Start" and the workouts lead to the
+ * workout screens, which T3.14 connects.
+ */
+export function TodayTraining({
+  profileId,
+  date,
+  today,
+}: {
+  profileId: string;
+  date: LocalDate;
+  today: LocalDate;
+}) {
+  const navigate = useNavigate();
+  const settings = useSettings(profileId);
+  const plans = useTrainingPlans(profileId);
+  const routines = useRoutines(profileId);
+  // The phone keeps today and the six days before (§40): one answer for them all.
+  const gap = daysBetween(date, today);
+  const kept = gap >= 0 && gap < KEPT_WORKOUT_DAYS;
+  const week = useQuery(
+    kept ? recentWorkoutsQuery(profileId, today) : workoutsQuery(profileId, date, date),
+  );
+  const records = useWaitingWorkouts(profileId);
+
+  const training = trainingSettingsOf(settings.data?.settings ?? DEFAULT_SETTINGS);
+  const plannedId = routineOnDay(plans.data?.plans ?? [], date);
+  const planned = (routines.data?.routines ?? []).find((r) => r.id === plannedId) ?? null;
+  const open = date === today ? (records.find(isOpen) ?? null) : null;
+
+  const onPhone = new Map(
+    records
+      .filter(
+        (record) =>
+          record.workout.localDate === date && !isOpen(record) && !record.workout.deletedAt,
+      )
+      .map((record) => [record.id, record]),
+  );
+  const fromServer = (week.data?.workouts ?? []).filter(
+    (w) =>
+      w.workout.localDate === date &&
+      w.workout.deletedAt === null &&
+      w.workout.endedAt !== null &&
+      !onPhone.has(w.workout.id),
+  );
+  const workouts: WorkoutSummary[] = [
+    ...fromServer.map((w) => ({
+      id: w.workout.id,
+      name: w.workout.name,
+      date: w.workout.localDate,
+      durationS: w.workout.durationS,
+      setsDone: w.workout.setsDone,
+      volumeKg: w.workout.volumeKg,
+      sync: { kind: "sent" } as SyncState,
+      ...(w.workout.result ? { result: w.workout.result } : {}),
+      link: workoutLink(w.workout.id),
+      startedAt: w.workout.startedAt,
+    })),
+    ...[...onPhone.values()].map((record) => ({
+      ...summaryOfRecord(record),
+      startedAt: record.workout.startedAt,
+    })),
+  ]
+    .sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
+    .map(({ startedAt: _startedAt, ...summary }) => summary);
+
+  // Offered until a workout from it is finished that day (§40).
+  const doneFromPlan =
+    plannedId !== null &&
+    [...fromServer.map((w) => w.workout), ...[...onPhone.values()].map((r) => r.workout)].some(
+      (w) => w.routineId === plannedId && w.endedAt !== null,
+    );
+
+  // Turned off, the card is drawn only on a day with a workout, or while one is open.
+  if (!training.showOnToday && workouts.length === 0 && !open) return null;
+
+  const day: TrainingDay = {
+    date,
+    today,
+    planned: planned && !doneFromPlan ? planned.name : null,
+    open: open
+      ? { name: open.workout.name, startedAt: open.workout.startedAt, link: workoutLink(open.id) }
+      : null,
+    workouts,
+    failed: week.isError && !week.data,
+  };
+  return (
+    <TrainingCard
+      day={day}
+      now={new Date().toISOString()}
+      links={{ training: trainingLinks.place }}
+      onStart={() =>
+        void navigate({
+          to: trainingLinks.workout.to,
+          search: planned && !doneFromPlan ? { routine: planned.id } : {},
+        } as never)
+      }
+      onAdd={() => void navigate({ to: trainingLinks.workout.to, search: { date } } as never)}
+      onRetry={() => void week.refetch()}
+    />
+  );
+}
