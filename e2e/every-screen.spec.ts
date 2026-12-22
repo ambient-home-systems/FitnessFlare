@@ -310,6 +310,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     const visit = async (path: string) => {
       await page.goto(path);
+      // The start sheet opens once the routines are read: wait for it before reading the page.
+      if (path.startsWith("/training/start")) {
+        await expect(page.getByRole("dialog")).toBeVisible();
+      }
       await check(page, `${path}, ${colorScheme}`);
     };
     for (const path of [

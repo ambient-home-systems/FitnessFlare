@@ -111,12 +111,19 @@ test("a workout from a routine is logged start to finish, part of it offline", a
   await expect.poll(onServer).toEqual({ done: 1, ended: false });
 
   // With no connection the second set is kept on the phone, and the app is
-  // closed and opened again.
+  // closed and opened again (in Chromium).
   await context.setOffline(true);
   await logNext();
-  await page.close();
-  const again = await context.newPage();
-  await again.goto(`/training/workout/${workoutId}?from=training`);
+  // Playwright's WebKit cannot open a page while its connection is cut ("WebKit
+  // encountered an internal error"), as offline.spec.ts found, so closing the
+  // app and opening it cold is driven in Chromium; WebKit goes on in the same
+  // page. Doing it in Safari is part of the owner's iPhone check.
+  let again = page;
+  if (browserName === "chromium") {
+    await page.close();
+    again = await context.newPage();
+    await again.goto(`/training/workout/${workoutId}?from=training`);
+  }
   await expect(again.getByRole("heading", { level: 1, name: "Legs" })).toBeVisible();
   await expect(again.getByRole("button", { name: /done\. Mark it planned again$/ })).toHaveCount(2);
   await logNext(again);
