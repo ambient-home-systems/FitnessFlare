@@ -134,6 +134,14 @@ export function ProfileSettingsScreen({
   onSave: (profile: Profile) => void;
 }) {
   const [draft, setDraft] = useState(initialDraft ?? profile);
+  // The profile the fields were filled from. A newer one from the server (the
+  // saved copy shown first, then the answer) fills them again unless the
+  // member has typed a change; otherwise it would read as theirs.
+  const [filledFrom, setFilledFrom] = useState(profile);
+  if (JSON.stringify(profile) !== JSON.stringify(filledFrom)) {
+    setFilledFrom(profile);
+    if (JSON.stringify(draft) === JSON.stringify(filledFrom)) setDraft(profile);
+  }
   const changed = JSON.stringify(draft) !== JSON.stringify(profile);
   const heightBad = draft.heightCm !== null && !within(draft.heightCm, RANGES.heightCm);
   const submit = (event: FormEvent) => {
