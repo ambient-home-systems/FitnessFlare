@@ -25,6 +25,7 @@ import type {
   PlanView,
   RoutineView,
 } from "../pages/training/types";
+import { ExerciseRecords } from "../pages/training/workout/ExerciseRecords";
 import { AppShell } from "../shell/AppShell";
 import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
@@ -66,6 +67,7 @@ import {
   TRAINING_UNITS,
   TWENTY_SETS,
 } from "./training";
+import { EXERCISE_HISTORY, UNITS as WORKOUT_UNITS } from "./workout";
 
 const t = strings.training;
 
@@ -324,6 +326,16 @@ export function MockExercise() {
         onDelete={() => go("gone")}
         onKeep={() => go("yours")}
         onRetry={() => go("pictures")}
+        history={
+          typeof detail === "object" ? (
+            <ExerciseRecords
+              history={
+                scene === "offline" ? "offline" : { ...EXERCISE_HISTORY.weight, name: detail.name }
+              }
+              units={WORKOUT_UNITS}
+            />
+          ) : undefined
+        }
       />
       <MockControls screen="exercise" scene={scene} path={EXERCISE} />
     </Frame>

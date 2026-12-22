@@ -119,7 +119,7 @@ function openRow(thing: CheckInThing, go: (target: Target) => void, fastOpen = f
 }
 
 /** Today's own links on the mock, as Today's mock has them. */
-function todayLinks(goals?: Target): TodayLinks {
+export function todayLinks(goals?: Target): TodayLinks {
   return {
     addFood: () => ({ to: "/mock/shell/log" }),
     profile: { to: "/mock/first-run" },

@@ -126,6 +126,7 @@ export function TodayScreen({
   undo,
   openMeals = [],
   checkIn,
+  training,
   links,
   actions,
 }: {
@@ -137,6 +138,8 @@ export function TodayScreen({
   openMeals?: string[];
   /** Check-in (Phase 2, feature spec §20), drawn under Water and above Nutrients. */
   checkIn?: ReactNode;
+  /** Training (Phase 3, feature spec §40), drawn under the meal cards and above Water. */
+  training?: ReactNode;
   links: TodayLinks;
   actions: TodayActions;
 }) {
@@ -197,6 +200,8 @@ export function TodayScreen({
           onDeleteMeal={actions.onDeleteMeal}
         />
       ))}
+
+      {training}
 
       <WaterCard
         entries={day.water.entries}
