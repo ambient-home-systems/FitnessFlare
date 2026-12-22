@@ -313,6 +313,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       // The start sheet opens once the routines are read: wait for it before reading the page.
       if (path.startsWith("/training/start")) {
         await expect(page.getByRole("dialog")).toBeVisible();
+        // Its answers may still arrive and redraw it, easing a button's colours: let them land
+        // and a frame pass, so check() waits for any easing to end before axe reads it.
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
       }
       await check(page, `${path}, ${colorScheme}`);
     };
