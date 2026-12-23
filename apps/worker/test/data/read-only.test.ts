@@ -128,6 +128,17 @@ const WRITERS = [
   "updateShoe",
   "deleteShoe",
   "zoneSecondsWrite",
+  "createFitnessTest",
+  "updateFitnessTest",
+  "deleteFitnessTest",
+  "startProgram",
+  "updateEnrolment",
+  "stopProgram",
+  "markSession",
+  "unmarkSession",
+  "repeatProgramWeek",
+  "sessionsOfActivity",
+  "removeEnrolment",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */

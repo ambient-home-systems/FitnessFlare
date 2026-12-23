@@ -229,6 +229,21 @@ export const ROUTES: readonly RouteRow[] = [
   route("PUT", "/shoes/:id", "shoes", "write"),
   route("DELETE", "/shoes/:id", "shoes", "write"),
   route("GET", "/shoes/:id/activities", "shoes", "read"),
+  // T3.18: fitness tests and run programs.
+  route("GET", "/fitness-tests", "fitness_tests", "read"),
+  route("GET", "/fitness-tests/latest", "fitness_tests", "read"),
+  route("POST", "/fitness-tests", "fitness_tests", "write"),
+  route("GET", "/fitness-tests/:id", "fitness_tests", "read"),
+  route("PUT", "/fitness-tests/:id", "fitness_tests", "write"),
+  route("DELETE", "/fitness-tests/:id", "fitness_tests", "write"),
+  route("GET", "/program-enrolments", "program_enrolments", "read"),
+  route("POST", "/program-enrolments", "program_enrolments", "write"),
+  route("GET", "/program-enrolments/:id", "program_enrolments", "read"),
+  route("PUT", "/program-enrolments/:id", "program_enrolments", "write"),
+  route("POST", "/program-enrolments/:id/stop", "program_enrolments", "write"),
+  route("POST", "/program-enrolments/:id/repeat-week", "program_enrolments", "write"),
+  route("PUT", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
+  route("DELETE", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
   // T3.5: the exercise catalog, read by every member and written by no route;
   // the import, for the owner and admins, a job of their own.
   route("GET", "/catalog/exercises", "catalog_exercises", "read"),

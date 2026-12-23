@@ -19,12 +19,22 @@ import {
   zonesOn,
 } from "@fitnessflare/schema";
 import { and, asc, desc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
-import { activities, assets, measurements, shoes, weightEntries } from "../core/schema";
+import { RowMoved } from "../core/errors";
+import {
+  activities,
+  assets,
+  fitnessTests,
+  measurements,
+  shoes,
+  weightEntries,
+} from "../core/schema";
 import type { Scope, Write } from "../core/scope";
 import { getAssetContent } from "./assets";
 import { aheadRefusal, birthDateOn } from "./checkin";
+import { testedMaxOn } from "./fitnessTests";
 import { closeReview } from "./jobs";
 import { getSettings } from "./profile";
+import { sessionsOfActivity } from "./programs";
 import type { CreateResult, UpdateResult } from "./water";
 
 // Activities (T3.17, Phase 3 plan §9, feature spec sections 62 to 67): a
@@ -296,26 +306,50 @@ export async function updateActivity(
 const assetIdsOf = (row: Row) =>
   [row.fileAssetId, row.trackAssetId, row.displayAssetId].filter((id): id is string => id !== null);
 
+/** Times a delete is tried again when a program it takes a mark from moved on meanwhile. */
+const DELETE_TRIES = 3;
+
 /**
  * Deletes an activity and the rows of its files in one batch, and answers
  * the step that removes their objects, for the route to run after answering.
- * Deleting one already gone, or one the scope cannot see, changes nothing.
+ * The same batch removes the fitness test results made from it and takes its
+ * marks off the member's programs, so a session it did is not done any more
+ * (T3.18, feature spec §64). Deleting one already gone, or one the scope
+ * cannot see, changes nothing.
  */
 export async function deleteActivity(scope: Scope, id: string): Promise<() => Promise<void>> {
   scope.mustWrite(activities);
   scope.mustWrite(assets);
-  const row = await scope.rows(activities, eq(activities.id, id)).get();
-  if (!row) return async () => {};
-  const files = assetIdsOf(row);
-  await scope.write([
-    scope.remove(activities, id),
-    ...files.map((asset) =>
-      scope.remove(assets, asset, inArray(assets.kind, ACTIVITY_ASSET_KINDS)),
-    ),
-  ]);
-  return async () => {
-    for (const asset of files) await scope.removeObject(assets, asset);
-  };
+  scope.mustWrite(fitnessTests);
+  for (let attempt = 1; ; attempt += 1) {
+    const row = await scope.rows(activities, eq(activities.id, id)).get();
+    if (!row) return async () => {};
+    const files = assetIdsOf(row);
+    const [results, sessions] = await Promise.all([
+      scope.rows(fitnessTests, eq(fitnessTests.activityId, id)),
+      sessionsOfActivity(scope, id),
+    ]);
+    try {
+      await scope.write([
+        scope.removeMany(
+          fitnessTests,
+          results.map((r) => r.id),
+        ),
+        ...sessions,
+        scope.remove(activities, id),
+        ...files.map((asset) =>
+          scope.remove(assets, asset, inArray(assets.kind, ACTIVITY_ASSET_KINDS)),
+        ),
+      ]);
+    } catch (error) {
+      // A program was marked meanwhile: read it again and take the mark off what is there.
+      if (error instanceof RowMoved && attempt < DELETE_TRIES) continue;
+      throw error;
+    }
+    return async () => {
+      for (const asset of files) await scope.removeObject(assets, asset);
+    };
+  }
 }
 
 /** The kinds of asset an activity keeps. */
@@ -515,14 +549,15 @@ export async function saveFileActivity(
 
 /**
  * A member's zones on a day, from their settings, their birth date on that
- * day and their latest resting heart rate from Check-in. A tested maximum
- * joins with fitness tests (T3.18); until then "tested" has none.
+ * day, their latest tested maximum on or before it (a fitness test, T3.18)
+ * and their latest resting heart rate from Check-in.
  */
 export async function zonesFor(scope: Scope, day: LocalDate): Promise<ResolvedZones> {
   const settings = await getSettings(scope);
   const zones = trainingSettingsOf(settings.settings).zones;
-  const [birthDate, resting] = await Promise.all([
+  const [birthDate, testedMax, resting] = await Promise.all([
     birthDateOn(scope, day),
+    testedMaxOn(scope, day),
     scope
       .rows(
         measurements,
@@ -534,7 +569,7 @@ export async function zonesFor(scope: Scope, day: LocalDate): Promise<ResolvedZo
   ]);
   return zonesOn(zones, day, {
     birthDate,
-    testedMax: null,
+    testedMax,
     restingFromCheckIn: resting[0]?.value ?? null,
   });
 }

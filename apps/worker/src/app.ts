@@ -19,6 +19,7 @@ import { catalogRoutes } from "./routes/catalog";
 import { fastRoutes, mindfulRoutes, moodRoutes, sleepRoutes } from "./routes/checkin";
 import { dayRoutes, diaryEntryRoutes, mealTypeRoutes } from "./routes/diary";
 import { exportRoutes } from "./routes/exports";
+import { fitnessTestRoutes, programRoutes } from "./routes/fitness";
 import { favouriteRoutes, foodRoutes } from "./routes/foods";
 import {
   calculationRoutes,
@@ -138,7 +139,9 @@ export function createApp() {
     .route("/profiles/:profileId/catalog", catalogRoutes)
     .route("/profiles/:profileId/activities", activityRoutes)
     .route("/profiles/:profileId/activity-files", activityFileRoutes)
-    .route("/profiles/:profileId/shoes", shoeRoutes);
+    .route("/profiles/:profileId/shoes", shoeRoutes)
+    .route("/profiles/:profileId/fitness-tests", fitnessTestRoutes)
+    .route("/profiles/:profileId/program-enrolments", programRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

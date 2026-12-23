@@ -208,6 +208,8 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
       .replace(":fileId", fileId)
       .replace(":imageId", imageId)
       .replace(":date", FIXTURE_DATE)
+      // A run program's first session (T3.18).
+      .replace(":session", "1-1")
       // An exercise's reference: a catalog one, which is nobody's (T3.6, T3.7).
       .replace(":ref", `catalog:${id}`)
       .replace(":code", "5012345678900")

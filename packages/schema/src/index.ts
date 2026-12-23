@@ -14,6 +14,7 @@ export * from "./dates";
 export * from "./diary";
 export * from "./energy";
 export * from "./exports";
+export * from "./fitnessApi";
 export * from "./fitnessTests";
 export * from "./food";
 export * from "./goals";

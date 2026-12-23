@@ -136,6 +136,9 @@ export const POLICY = {
   workout_sets: { owner: "member_id" },
   shoes: { owner: "member_id" },
   activities: { owner: "member_id" },
+  // Fitness tests and run programs (T3.18): the member's alone.
+  fitness_tests: { owner: "member_id" },
+  program_enrolments: { owner: "member_id" },
 
   // The exercise catalog (Phase 3 plan §4.1, decision 2; T3.5): read by
   // every member, written only by the catalog import. Nobody's data.

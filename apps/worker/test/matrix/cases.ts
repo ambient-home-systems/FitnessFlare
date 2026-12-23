@@ -19,6 +19,7 @@ import {
   createDiaryEntry,
   createExercise,
   createFast,
+  createFitnessTest,
   createFood,
   createJob,
   createMeal,
@@ -42,6 +43,7 @@ import {
   deleteDiaryEntry,
   deleteExerciseSettings,
   deleteFast,
+  deleteFitnessTest,
   deleteFood,
   deleteGoalSet,
   deleteJob,
@@ -68,10 +70,12 @@ import {
   getCategory,
   getCustomNutrient,
   getDiaryEntry,
+  getEnrolment,
   getExercise,
   getExerciseSettingsRow,
   getFast,
   getFavourite,
+  getFitnessTest,
   getFood,
   getGoalSet,
   getJob,
@@ -103,9 +107,11 @@ import {
   listCategories,
   listCustomNutrients,
   listDiaryEntries,
+  listEnrolments,
   listExercises,
   listFasts,
   listFavourites,
+  listFitnessTests,
   listFoods,
   listGoalSets,
   listJobs,
@@ -137,6 +143,7 @@ import {
   putPreset,
   putProfile,
   putWorkout,
+  removeEnrolment,
   removeExercise,
   removeFavourite,
   removeMealFavourite,
@@ -148,13 +155,16 @@ import {
   saveWeightEntry,
   starFood,
   starMeal,
+  startProgram,
   storeAssetContent,
   updateActivity,
   updateCategory,
   updateCustomNutrient,
   updateDiaryEntry,
+  updateEnrolment,
   updateExercise,
   updateFast,
+  updateFitnessTest,
   updateFood,
   updateMeal,
   updateMealType,
@@ -1623,5 +1633,90 @@ export const CASES = {
       expect(await updateShoe(scope, id, { version: 1, ...SHOE_BODY })).toHaveProperty("updated");
     },
     remove: (scope, id) => deleteShoe(scope, id),
+  },
+
+  // T3.18. A member's fitness test results, and their time on a run program.
+  fitness_tests: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO fitness_tests (id, member_id, local_date, kind, value, activity_id, exercise_ref, note, version, created_at, updated_at)
+         VALUES (?, ?, ?, 'push_ups', 20, NULL, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listFitnessTests(scope, { kind: "push_ups" }),
+    get: (scope, id) => getFitnessTest(scope, id),
+    async create(scope, id) {
+      const result = await createFitnessTest(scope, {
+        id,
+        kind: "push_ups",
+        localDate: FIXTURE_DATE,
+        value: 25,
+        exerciseRef: null,
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateFitnessTest(scope, id, {
+        version: 1,
+        localDate: FIXTURE_DATE,
+        value: 30,
+        exerciseRef: null,
+        note: "Matrix",
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteFitnessTest(scope, id),
+  },
+
+  // One program in progress at a time: a seed stops the one in progress, as
+  // a start that replaces it would, and a create replaces whatever is.
+  program_enrolments: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE program_enrolments SET ended_on = ? WHERE member_id = ? AND ended_on IS NULL",
+        ).bind(FIXTURE_DATE, profileId),
+        env.DB.prepare(
+          `INSERT INTO program_enrolments (id, member_id, program, starts_on, weekdays, done, ended_on, version, created_at, updated_at)
+           VALUES (?, ?, 'first_5k', ?, '["monday","wednesday","friday"]', '{}', NULL, 1, ?, ?)`,
+        ).bind(id, profileId, FIXTURE_DATE, now(), now()),
+      ]);
+      return id;
+    },
+    async list(scope) {
+      const { current, earlier } = await listEnrolments(scope);
+      return current === null ? earlier : [current, ...earlier];
+    },
+    get: (scope, id) => getEnrolment(scope, id),
+    async create(scope, id) {
+      const { current } = await listEnrolments(scope);
+      const result = await startProgram(scope, {
+        id,
+        program: "steady_running",
+        startsOn: FIXTURE_DATE,
+        weekdays: ["tuesday", "thursday", "saturday"],
+        replaces:
+          current === null
+            ? null
+            : { id: current.id, version: current.version, endedOn: FIXTURE_DATE },
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateEnrolment(scope, id, {
+        version: 1,
+        weekdays: ["monday", "thursday", "saturday"],
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    // A program is stopped, not removed, by a route; `removeEnrolment()` is
+    // the matrix's own way to remove one, as `removeWorkout()` is.
+    remove: (scope, id) => removeEnrolment(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | CatalogCase | typeof SYSTEM | typeof INDEX>;
