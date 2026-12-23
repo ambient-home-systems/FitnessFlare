@@ -33,6 +33,8 @@ export type GpxRead =
       /** The sport the tracks' types name, that of the longest by time (feature spec §63.2). */
       sport: Sport;
       points: RawPoint[];
+      /** How many recorded tracks were read as one: more than one is said at review (feature spec §63.2, T3.17). */
+      tracks: number;
     }
   | { ok: false; problem: "no_activity" | "route_only" | "damaged" };
 
@@ -277,6 +279,7 @@ export function readGpx(xml: string): GpxRead {
       recorded.map((p) => ({ sport: sportFromWord(p.type), seconds: seconds(p) })),
     ),
     points,
+    tracks: recorded.length,
   };
 }
 

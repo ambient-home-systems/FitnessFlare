@@ -48,6 +48,7 @@ describe("reading a GPX file", () => {
     if (!read.ok) throw new Error("not read");
     expect(read.name).toBe("Park & back");
     expect(read.sport).toBe("run");
+    expect(read.tracks).toBe(2);
   });
 
   it("falls back on the file's name, and on other with no type", () => {

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { newId } from "@fitnessflare/schema";
 import { beforeAll, describe, expect, it } from "vitest";
+import { insertFileActivity, insertFileReview } from "../activities/fixtures";
 import { SMALL_JPEG } from "../photos/images";
 import { type Cast, seedCast } from "./cast";
 import { asMember } from "./request";
@@ -52,6 +53,10 @@ const own = {
   workout: "",
   workoutExercise: "",
   workoutSet: "",
+  activity: "",
+  activityAsset: "",
+  activityFile: "",
+  shoe: "",
 };
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
@@ -112,6 +117,16 @@ const planWeek = (monday: string | null) => ({
   saturday: null,
   sunday: null,
 });
+
+/** A pair of shoes (T3.17). */
+const SHOE = {
+  name: "Owner's pair",
+  startedOn: DATE,
+  retiredOn: null,
+  startDistanceM: 0,
+  targetDistanceM: null,
+  usual: null,
+};
 
 /** The owner's workout (T3.7), its every row at `rev`. */
 const ownersWorkout = (rev: number) => ({
@@ -397,6 +412,16 @@ beforeAll(async () => {
   own.workoutExercise = newId();
   own.workoutSet = newId();
   await made(as("owner", "PUT", `/workouts/${own.workout}`, ownersWorkout(1)));
+  // T3.17: an activity of the owner's from a file, with its track; a file
+  // of theirs waiting for review; and a pair of their shoes.
+  own.activity = await insertFileActivity(cast.owner.id, DATE);
+  own.activityFile = await insertFileReview(cast.owner.id, DATE);
+  const fileJob = await env.DB.prepare("SELECT input FROM jobs WHERE id = ?")
+    .bind(own.activityFile)
+    .first<{ input: string }>();
+  own.activityAsset = (JSON.parse(fileJob?.input ?? "{}") as { assetId: string }).assetId;
+  own.shoe = newId();
+  await made(as("owner", "POST", "/shoes", { id: own.shoe, ...SHOE }));
   // T3.5: a catalog import of the owner's, failed, so that "Try again"
   // would take it. The routes are the owner's and admins': the probes ask as
   // the install's admin, through the admin's own profile.
@@ -448,6 +473,16 @@ async function ownersRows(): Promise<string[]> {
     `/exercise-history/own:${own.exercise}`,
     `/exercise-history/own:${own.exercise}/records`,
     `/exercise-history?refs=own:${own.exercise}`,
+    `/activities/${own.activity}`,
+    `/activities?from=${DATE}&to=${DATE}`,
+    `/activities/${own.activity}/track`,
+    `/activities/${own.activity}/track?copy=full`,
+    "/activity-files",
+    `/activity-files/${own.activityFile}`,
+    `/activity-files/${own.activityFile}/track`,
+    "/shoes",
+    `/shoes/${own.shoe}`,
+    `/shoes/${own.shoe}/activities`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -1083,6 +1118,126 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.exercise,
     request: (id) => as("otherMember", "GET", `/exercise-history?refs=own:${id}`),
   },
+  // T3.17: activities, their tracks, files waiting for review, and shoes.
+  {
+    name: "GET an activity",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "GET", `/activities/${id}`),
+  },
+  {
+    name: "PUT an activity",
+    ref: () => own.activity,
+    request: (id) =>
+      as("otherMember", "PUT", `/activities/${id}`, {
+        version: 1,
+        sport: "walk",
+        localDate: DATE,
+        startedAt: `${DATE}T07:00:00.000Z`,
+        name: "Changed",
+        shoeId: null,
+        note: null,
+        energyKcal: null,
+      }),
+  },
+  {
+    name: "DELETE an activity",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "DELETE", `/activities/${id}`),
+  },
+  {
+    name: "an activity's track",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "GET", `/activities/${id}/track`),
+  },
+  {
+    name: "an activity's whole track",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "GET", `/activities/${id}/track?copy=full`),
+  },
+  {
+    name: "an activity's zones worked out again",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "POST", `/activities/${id}/zones`, { id: newId() }),
+  },
+  {
+    name: "a typed activity naming another member's shoes",
+    ref: () => own.shoe,
+    request: (id) =>
+      as("otherMember", "POST", "/activities", {
+        id: newId(),
+        sport: "run",
+        localDate: DATE,
+        startedAt: `${DATE}T07:00:00.000Z`,
+        movingS: 600,
+        distanceM: 2000,
+        name: null,
+        avgHr: null,
+        ascentM: null,
+        energyKcal: null,
+        shoeId: id,
+        note: null,
+      }),
+  },
+  {
+    name: "reading another member's activity file",
+    ref: () => own.activityAsset,
+    request: (id) =>
+      as("otherMember", "POST", "/activity-files", { id: newId(), assetId: id, fileName: "x.gpx" }),
+  },
+  {
+    name: "GET a file waiting for review",
+    ref: () => own.activityFile,
+    request: (id) => as("otherMember", "GET", `/activity-files/${id}`),
+  },
+  {
+    name: "a file's track before review",
+    ref: () => own.activityFile,
+    request: (id) => as("otherMember", "GET", `/activity-files/${id}/track`),
+  },
+  {
+    name: "save a file's review",
+    ref: () => own.activityFile,
+    request: (id) =>
+      as("otherMember", "POST", `/activity-files/${id}/save`, {
+        sport: "run",
+        localDate: DATE,
+        startedAt: `${DATE}T07:00:00.000Z`,
+        name: null,
+        shoeId: null,
+        note: null,
+      }),
+  },
+  {
+    name: "remove a file",
+    ref: () => own.activityFile,
+    request: (id) => as("otherMember", "POST", `/activity-files/${id}/remove`),
+  },
+  {
+    name: "try a file again",
+    ref: () => own.activityFile,
+    request: (id) => as("otherMember", "POST", `/activity-files/${id}/retry`),
+  },
+  {
+    name: "GET a pair of shoes",
+    ref: () => own.shoe,
+    request: (id) => as("otherMember", "GET", `/shoes/${id}`),
+  },
+  {
+    name: "PUT a pair of shoes",
+    ref: () => own.shoe,
+    request: (id) =>
+      as("otherMember", "PUT", `/shoes/${id}`, { version: 1, ...SHOE, name: "Changed" }),
+  },
+  {
+    name: "DELETE a pair of shoes",
+    ref: () => own.shoe,
+    request: (id) => as("otherMember", "DELETE", `/shoes/${id}`),
+  },
+  {
+    name: "a pair's activities",
+    ref: () => own.shoe,
+    request: (id) => as("otherMember", "GET", `/shoes/${id}/activities`),
+  },
   // T3.5: the catalog. An own exercise's ID is no catalog exercise's or
   // picture's, and another member's catalog import is not the admin's.
   {
@@ -1219,6 +1374,9 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       "/training-plans",
       `/training-plans/on/${DATE}`,
       `/workouts?from=${DATE}&to=${DATE}`,
+      `/activities?from=${DATE}&to=${DATE}`,
+      "/activity-files",
+      "/shoes",
       // An exercise's history echoes the reference asked: its probes are above.
       "/catalog/exercises",
       "/catalog/sources",
