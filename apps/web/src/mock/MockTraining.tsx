@@ -143,6 +143,7 @@ const TRAINING_LINKS = {
   exercises: { to: EXERCISES },
   timers: { to: "/mock/training/timers" },
   settings: { to: "/mock/training/settings" },
+  shoes: { to: "/mock/training/shoes" },
 };
 
 // The Training place (§39).
@@ -165,6 +166,14 @@ export function MockTrainingPlace() {
         planToday={scene === "plan" ? { name: STRENGTH_A.name, start: WORKOUT } : null}
         waiting={scene === "waiting" ? 2 : 0}
         links={TRAINING_LINKS}
+        toReview={
+          scene === "to-review"
+            ? {
+                count: 2,
+                target: { to: "/mock/training/activities/history", search: { scene: "to-review" } },
+              }
+            : null
+        }
       />
       <MockControls screen="training" scene={scene} path={PLACE} />
     </Frame>
@@ -765,6 +774,7 @@ export function MockTrainingPlacement() {
           workout: WORKOUT,
           open: scene === "a-log-open",
           foods: b && !noFood ? { to: "/mock/foods" } : undefined,
+          activity: { to: "/mock/training/activities/add" },
         }}
         foodOff={
           noFood
@@ -828,6 +838,7 @@ export function MockTrainingPlacement() {
             }
           : undefined,
         exerciseLibrary: member ? undefined : { to: SOURCES },
+        map: member ? undefined : { to: "/mock/more/map" },
         credits: { to: CREDITS },
       }}
       onSignOut={NOTHING}

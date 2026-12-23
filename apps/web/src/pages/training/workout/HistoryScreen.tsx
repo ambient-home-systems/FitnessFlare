@@ -1,10 +1,15 @@
 import { ChevronRight, Plus } from "lucide-react";
+import { useState } from "react";
 import { strings } from "../../../strings";
 import { AppLink } from "../../../ui/AppLink";
 import { Button } from "../../../ui/Button";
 import { Card, Rows, SectionTitle } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
+import { Segmented } from "../../../ui/Segmented";
 import { Skeleton } from "../../../ui/Skeleton";
+import { fileLine } from "../activities/AddActivitySheet";
+import { clockText, distanceText, paceText } from "../activities/format";
+import type { ActivitySummary, PendingFile } from "../activities/types";
 import { resultLine } from "../TimerScreens";
 import { lengthText, volumeText } from "./format";
 import type { TrainingUnits, WorkoutSummary } from "./types";
@@ -14,6 +19,35 @@ const t = strings.workout.history;
 
 /** What the list shows past the seven days the phone holds (§48). */
 export type OlderState = "more" | "loading" | "needsConnection" | "end";
+
+/** Which of the two kinds History lists (3B, feature spec §62). */
+export type HistoryFilter = "all" | "workouts" | "activities";
+
+const a = strings.activities;
+
+/** An activity's row in History: its sport, distance, time and pace or speed (§62). */
+function ActivityRow({ activity, unit }: { activity: ActivitySummary; unit: "mi" | "km" }) {
+  return (
+    <li>
+      <AppLink
+        link={activity.link}
+        className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-semibold">{activity.name}</span>
+          <span className="block text-footnote text-ink-secondary">
+            {a.historyLine(
+              activity.distanceM === null ? null : distanceText(activity.distanceM, unit),
+              clockText(activity.movingS),
+              paceText(activity.sport, activity.distanceM, activity.movingS, unit),
+            )}
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" size={20} className="flex-none text-ink-secondary" />
+      </AppLink>
+    </li>
+  );
+}
 
 /**
  * History (§48): the member's workouts by day, the newest first, each with
@@ -26,25 +60,96 @@ export function WorkoutHistoryScreen({
   units,
   onAdd,
   onRetry,
+  activities,
+  toReview = [],
+  expired = false,
+  firstFilter = "all",
 }: {
   workouts: WorkoutSummary[] | "failed";
   older: OlderState;
   units: TrainingUnits;
   onAdd: () => void;
   onRetry: () => void;
+  /** Activities, listed with the workouts (3B): the choices All, Workouts, Activities show only when given. */
+  activities?: ActivitySummary[];
+  /** Files waiting for review, listed first. */
+  toReview?: PendingFile[];
+  /** A file left unreviewed for seven days was removed: said once. */
+  expired?: boolean;
+  /** The choice the list opens on, for the mock harness. */
+  firstFilter?: HistoryFilter;
 }) {
+  const [filter, setFilter] = useState<HistoryFilter>(firstFilter);
   if (workouts === "failed") {
     return <ScreenProblem title={t.failed} body={t.failedBody} onRetry={onRetry} />;
   }
-  const days = [...new Set(workouts.map((workout) => workout.date))];
+  const shownWorkouts = filter === "activities" ? [] : workouts;
+  const shownActivities = filter === "workouts" ? [] : (activities ?? []);
+  const days = [...new Set([...shownWorkouts, ...shownActivities].map((item) => item.date))].sort(
+    (x, y) => (x < y ? 1 : x > y ? -1 : 0),
+  );
   return (
     <>
       <Button variant="secondary" full icon={<Plus aria-hidden="true" size={20} />} onClick={onAdd}>
         {t.add}
       </Button>
-      {workouts.length === 0 ? (
+      {activities ? (
+        <Segmented
+          label={a.history.filter}
+          value={filter}
+          options={(["all", "workouts", "activities"] as const).map((value) => ({
+            value,
+            label: a.history.filters[value],
+          }))}
+          onChange={setFilter}
+        />
+      ) : null}
+      {expired ? (
+        <p className="px-1 text-footnote text-ink-secondary">{a.history.expired}</p>
+      ) : null}
+      {toReview.length > 0 && filter !== "workouts" ? (
+        <section aria-label={a.history.toReview}>
+          <SectionTitle>{a.history.toReview}</SectionTitle>
+          <Card flush className="mt-2">
+            <Rows>
+              {toReview.map((file) => (
+                <li key={file.id}>
+                  {file.state === "ready" || file.state === "duplicate" ? (
+                    <AppLink
+                      link={file.link}
+                      className="transition-ff flex min-h-touch items-center gap-3 py-3 text-ink no-underline"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body">{file.name}</span>
+                        <span className="block text-footnote text-ink-secondary">
+                          {fileLine(file)}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        size={20}
+                        className="flex-none text-ink-secondary"
+                      />
+                    </AppLink>
+                  ) : (
+                    <div className="flex min-h-touch flex-col justify-center py-3">
+                      <span className="block truncate text-body">{file.name}</span>
+                      <span className="block text-footnote text-ink-secondary">
+                        {fileLine(file)}
+                      </span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </Rows>
+          </Card>
+        </section>
+      ) : null}
+      {shownWorkouts.length === 0 && shownActivities.length === 0 ? (
         <Card>
-          <p className="text-subhead text-ink-secondary">{t.empty}</p>
+          <p className="text-subhead text-ink-secondary">
+            {filter === "activities" ? a.history.emptyActivities : t.empty}
+          </p>
         </Card>
       ) : null}
       {days.map((date) => (
@@ -52,7 +157,12 @@ export function WorkoutHistoryScreen({
           <SectionTitle>{strings.today.longDay(date)}</SectionTitle>
           <Card flush className="mt-2">
             <Rows>
-              {workouts
+              {shownActivities
+                .filter((activity) => activity.date === date)
+                .map((activity) => (
+                  <ActivityRow key={activity.id} activity={activity} unit={units.distance} />
+                ))}
+              {shownWorkouts
                 .filter((workout) => workout.date === date)
                 .map((workout) => (
                   <li key={workout.id}>

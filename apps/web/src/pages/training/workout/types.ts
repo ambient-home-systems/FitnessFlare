@@ -160,6 +160,8 @@ export type WorkoutSummary = {
   id: string;
   name: string;
   date: LocalDate;
+  /** When it started, for ordering it among a day's activities (§62). */
+  startedAt?: string;
   /** Seconds, or null while it is open. */
   durationS: number | null;
   setsDone: number;
