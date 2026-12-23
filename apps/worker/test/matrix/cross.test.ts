@@ -1160,6 +1160,13 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.exercise,
     request: (id) => as("otherMember", "GET", `/exercise-history?refs=own:${id}`),
   },
+  // T3.19: Strength in Trends, picking another member's exercise.
+  {
+    name: "Strength in Trends for an exercise",
+    ref: () => own.exercise,
+    request: (id) =>
+      as("otherMember", "GET", `/trends/strength?from=${day(1)}&to=${day(30)}&exercise=own:${id}`),
+  },
   // T3.17: activities, their tracks, files waiting for review, and shoes.
   {
     name: "GET an activity",
@@ -1395,16 +1402,27 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
 ];
 
 const RANGE = `from=${day(1)}&to=${day(30)}`;
-const TREND_SECTIONS = ["weight", "sleep", "mood", "mindfulness", "measurements"] as const;
+const TREND_SECTIONS = [
+  "weight",
+  "sleep",
+  "mood",
+  "mindfulness",
+  "measurements",
+  // T3.19: the owner's workout and run are on DATE.
+  "training-days",
+  "strength",
+  "distance",
+] as const;
 /** Trends over the owner's day, and each section's download (T2.23). */
 const TREND_READS = [
   "/trends",
-  ...["energy", "water", "fasting", ...TREND_SECTIONS].flatMap((section) => [
+  ...["energy", "water", "fasting", "zones", ...TREND_SECTIONS].flatMap((section) => [
     `/trends/${section}?${RANGE}`,
     `/trends/${section}/csv?${RANGE}`,
   ]),
   `/trends/nutrients?${RANGE}&nutrient=protein`,
   `/trends/nutrients/csv?${RANGE}`,
+  `/trends/training-days/csv?${RANGE}&file=activities`,
 ];
 
 describe("another member's row IDs, through the caller's own profile (T1.23)", () => {
@@ -1459,8 +1477,8 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
   });
 
   it("gives the other member no day of the owner's in Trends (T2.23)", async () => {
-    // The owner has a weight, a night, a mood, a session and a waist on DATE;
-    // the other member has logged none of these.
+    // The owner has a weight, a night, a mood, a session, a waist, a workout
+    // and a run on DATE; the other member has logged none of these.
     for (const section of TREND_SECTIONS) {
       const mine = await as("owner", "GET", `/trends/${section}?${RANGE}`);
       expect(await mine.text(), section).toContain(DATE);

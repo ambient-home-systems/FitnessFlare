@@ -331,6 +331,26 @@ describe("a row that cannot be read", () => {
     ]);
   });
 
+  it("reads a row with no exercise as a workout with no sets, which needs its name (T3.19)", () => {
+    const timed = { date: "2026-11-01", workout: "Intervals", workout_kind: "timed" };
+    expect(issuesOf("workouts", timed)).toEqual([]);
+    expect(issuesOf("workouts", { date: "2026-11-01" }).map((i) => i.column)).toEqual(["workout"]);
+    expect(issuesOf("workouts", { ...timed, reps: "5" }).map((i) => i.column)).toEqual([
+      "exercise",
+    ]);
+  });
+
+  it("reads an activity with no name, which the app names (T3.19)", () => {
+    expect(
+      issuesOf("activities", {
+        date: "2026-11-01",
+        started_at: "2026-11-01T07:00:00.000Z",
+        sport: "run",
+        moving_seconds: "1800",
+      }),
+    ).toEqual([]);
+  });
+
   it("keeps an activity's numbers in their ranges, its elapsed time at least its moving time, and energy with its source", () => {
     const run = {
       date: "2026-11-01",

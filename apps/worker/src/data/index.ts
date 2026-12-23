@@ -405,6 +405,14 @@ export {
   updateTrainingPlan,
 } from "./repos/training";
 export {
+  activityFileRows,
+  distanceTrend,
+  strengthTrend,
+  trainingDaysTrend,
+  workoutFileRows,
+  zonesTrend,
+} from "./repos/trainingTrends";
+export {
   energyTrend,
   fastingTrend,
   firstTrendDay,

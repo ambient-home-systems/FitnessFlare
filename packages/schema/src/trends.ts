@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { Sport } from "./activities";
 import { SleepStage } from "./checkin";
 import { daysBetween, LocalDate } from "./dates";
 import { MeasurementKind } from "./measurements";
 import { NutrientKey } from "./nutrients";
-import { LIMITS } from "./primitives";
-import type { TransferFile } from "./transfer";
+import { LIMITS, Timestamp } from "./primitives";
+import { ExerciseRef, Muscle } from "./training";
+import type { TrainingFile, TransferFile } from "./transfer";
 
 /*
  * Trends on the server (Phase 2 plan §7.2 and §7.4, feature spec §30; built
@@ -223,3 +225,160 @@ export const MindfulTrendDay = z.object({ date: LocalDate, minutes: z.number() }
 export type MindfulTrendDay = z.infer<typeof MindfulTrendDay>;
 export const MindfulnessTrendResponse = z.object({ days: z.array(MindfulTrendDay) });
 export type MindfulnessTrendResponse = z.infer<typeof MindfulnessTrendResponse>;
+
+// ---------------------------------------------------------------------------
+// Training's sections (Phase 3 plan §11.1, feature spec §72; built in T3.19).
+
+/**
+ * Training's four sections, in their order (§72), and the address of each
+ * under `/trends`. They are apart from `TREND_SECTIONS`, since where they sit
+ * among those follows the member's tab, which the phone decides.
+ */
+export const TRAINING_TREND_SECTIONS = ["trainingDays", "strength", "distance", "zones"] as const;
+export const TrainingTrendSection = z.enum(TRAINING_TREND_SECTIONS);
+export type TrainingTrendSection = z.infer<typeof TrainingTrendSection>;
+
+export const TRAINING_TREND_PATHS = {
+  trainingDays: "training-days",
+  strength: "strength",
+  distance: "distance",
+  zones: "zones",
+} as const satisfies Record<TrainingTrendSection, string>;
+
+/**
+ * The files a section's download can save (§72, Default): Strength the
+ * workouts, Distance and zones the activities, and Training days either,
+ * the first unless `?file` says.
+ */
+export const TRAINING_TREND_FILES = {
+  trainingDays: ["workouts", "activities"],
+  strength: ["workouts"],
+  distance: ["activities"],
+  zones: ["activities"],
+} as const satisfies Record<TrainingTrendSection, readonly TrainingFile[]>;
+
+/**
+ * A training download's name: `fitnessflare-strength-2026-11-11-to-2026-12-10.csv`,
+ * and for Training days the file too, `fitnessflare-training-days-activities-…`.
+ */
+export function trainingTrendFileName(
+  section: TrainingTrendSection,
+  file: TrainingFile,
+  from: LocalDate,
+  to: LocalDate,
+): string {
+  const what =
+    TRAINING_TREND_FILES[section].length > 1
+      ? `${TRAINING_TREND_PATHS[section]}-${file}`
+      : TRAINING_TREND_PATHS[section];
+  return `fitnessflare-${what}-${from}-to-${to}.csv`;
+}
+
+/** `?from&to&exercise`: the exercise picked for Strength's best, or none for the one with the most work sets. */
+export const TrendStrengthQuery = z
+  .object({ ...rangeShape, exercise: ExerciseRef.optional() })
+  .strict()
+  .superRefine(checkRange);
+export type TrendStrengthQuery = z.infer<typeof TrendStrengthQuery>;
+
+/** `?from&to&sport`: the sport picked for Distance, or none for Running, or the one with the most. */
+export const TrendDistanceQuery = z
+  .object({ ...rangeShape, sport: Sport.optional() })
+  .strict()
+  .superRefine(checkRange);
+export type TrendDistanceQuery = z.infer<typeof TrendDistanceQuery>;
+
+/** Training days' download: `?from&to&file`, the workouts unless it says the activities. */
+export const TrendTrainingDaysCsvQuery = z
+  .object({ ...rangeShape, file: z.enum(TRAINING_TREND_FILES.trainingDays).optional() })
+  .strict()
+  .superRefine(checkRange);
+export type TrendTrainingDaysCsvQuery = z.infer<typeof TrendTrainingDaysCsvQuery>;
+
+/**
+ * A day trained: its finished workouts and its activities, by count, and
+ * their time in minutes (a workout's length, an activity's moving time). A
+ * day with neither has no row; here alone the phone counts it as a day not
+ * trained rather than a gap (§72).
+ */
+export const TrainingTrendDay = z.object({
+  date: LocalDate,
+  workouts: z.number().int(),
+  activities: z.number().int(),
+  minutes: z.number(),
+});
+export type TrainingTrendDay = z.infer<typeof TrainingTrendDay>;
+export const TrainingDaysTrendResponse = z.object({ days: z.array(TrainingTrendDay) });
+export type TrainingDaysTrendResponse = z.infer<typeof TrainingDaysTrendResponse>;
+
+/**
+ * A day of lifting: its finished workouts that lifted, their work sets (done
+ * work and drop sets, as §47 counts them) and volume; work sets for each
+ * muscle the day's exercises mainly work; and the picked exercise's best
+ * estimated maximum and heaviest set, when it was done that day (each null
+ * where its sets give none, as a set of more than 12 reps gives no estimate).
+ */
+export const StrengthTrendDay = z.object({
+  date: LocalDate,
+  workouts: z.number().int(),
+  workSets: z.number().int(),
+  volumeKg: z.number(),
+  muscles: z.partialRecord(Muscle, z.number().int()),
+  best: z.object({ oneRepKg: z.number().nullable(), heaviestKg: z.number().nullable() }).nullable(),
+});
+export type StrengthTrendDay = z.infer<typeof StrengthTrendDay>;
+
+/** An exercise the picker offers: done in the range with a weight and reps, by its name in the latest workout. */
+export const StrengthTrendExercise = z.object({ ref: ExerciseRef, name: z.string() });
+export type StrengthTrendExercise = z.infer<typeof StrengthTrendExercise>;
+
+/**
+ * Strength: the exercises the picker offers, the most work sets first; the
+ * one read for `best` (the one asked for when it is offered, otherwise the
+ * first, null with none); and a row a day.
+ */
+export const StrengthTrendResponse = z.object({
+  exercises: z.array(StrengthTrendExercise),
+  exercise: ExerciseRef.nullable(),
+  days: z.array(StrengthTrendDay),
+});
+export type StrengthTrendResponse = z.infer<typeof StrengthTrendResponse>;
+
+/**
+ * An activity of the sport read: its day and start, its name (null when the
+ * app names it from the sport and the part of the day), its distance in
+ * metres, its moving time in seconds, and its average heart rate.
+ */
+export const DistanceTrendRow = z.object({
+  id: z.string(),
+  date: LocalDate,
+  startedAt: Timestamp,
+  name: z.string().nullable(),
+  metres: z.number(),
+  seconds: z.number(),
+  avgHr: z.number().nullable(),
+});
+export type DistanceTrendRow = z.infer<typeof DistanceTrendRow>;
+
+/**
+ * Distance: the sports with an activity with a distance in the range, in
+ * their list's order; the one read (the one asked for when it is there,
+ * otherwise Running, otherwise the one with the most; null with none); and
+ * its activities with a distance, the earliest first.
+ */
+export const DistanceTrendResponse = z.object({
+  sports: z.array(Sport),
+  sport: Sport.nullable(),
+  rows: z.array(DistanceTrendRow),
+});
+export type DistanceTrendResponse = z.infer<typeof DistanceTrendResponse>;
+
+/** A day's time in zones 1 to 5 and below zone 1, in seconds, each activity as it kept its zones (§67.3). */
+export const ZoneTrendDay = z.object({
+  date: LocalDate,
+  seconds: z.array(z.number()).length(5),
+  below: z.number(),
+});
+export type ZoneTrendDay = z.infer<typeof ZoneTrendDay>;
+export const ZonesTrendResponse = z.object({ days: z.array(ZoneTrendDay) });
+export type ZonesTrendResponse = z.infer<typeof ZonesTrendResponse>;
