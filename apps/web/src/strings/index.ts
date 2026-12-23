@@ -1,3 +1,4 @@
+import { activityStrings } from "./activities";
 import { checkInStrings } from "./checkIn";
 import { exportStrings, fieldNames, fileSize, importStrings } from "./data";
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
@@ -78,6 +79,7 @@ export const strings = {
   trends: trendsStrings,
   training: trainingStrings,
   workout: workoutStrings,
+  activities: activityStrings,
   timers: timerStrings,
   trainingSettings: trainingSettingsStrings,
   imports: importStrings,

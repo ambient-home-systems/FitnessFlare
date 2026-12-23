@@ -1,3 +1,4 @@
+import { activityMockScenes, activityMockScreens } from "./mockActivities";
 import { workoutMockScenes, workoutMockScreens } from "./mockWorkout";
 
 /**
@@ -29,6 +30,7 @@ export const mockStrings = {
   },
   screens: {
     ...workoutMockScreens,
+    ...activityMockScreens,
     timers: {
       name: "Timers",
       detail:
@@ -369,6 +371,7 @@ export const mockStrings = {
   },
   scenes: {
     ...workoutMockScenes,
+    ...activityMockScenes,
     timers: {
       list: [
         "The kinds",
@@ -1686,6 +1689,10 @@ export const mockStrings = {
         "Resume, and the band, which shows here because this is not the workout.",
       ],
       waiting: ["Waiting to send", "Two workouts kept on this phone, with their row."],
+      "to-review": [
+        "Files to review",
+        "Two activity files read and waiting, with their row (T3.21).",
+      ],
       offline: [
         "Offline",
         "Starting and the rows still work; what they open says what needs a connection.",
