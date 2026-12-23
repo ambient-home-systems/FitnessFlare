@@ -1,6 +1,7 @@
+import type { LocalDate } from "@fitnessflare/schema";
 import { ChevronRight } from "lucide-react";
 import { strings } from "../../../strings";
-import { AppLink } from "../../../ui/AppLink";
+import { AppLink, type Target } from "../../../ui/AppLink";
 import { Card, Rows } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { Skeleton } from "../../../ui/Skeleton";
@@ -38,9 +39,15 @@ function recordValue(record: HeldRecord, units: TrainingUnits): string {
 export function ExerciseRecords({
   history,
   units,
+  tested,
 }: {
   history: ExerciseHistory | "loading" | "failed" | "offline";
   units: TrainingUnits;
+  /**
+   * The latest tested one-rep maximum (feature spec §69, T3.22): shown beside
+   * the estimate, never one of the sets, and opening the test.
+   */
+  tested?: { kg: number; day: LocalDate; link: Target };
 }) {
   if (history === "loading") {
     return (
@@ -104,6 +111,23 @@ export function ExerciseRecords({
         )}
         {history.records === "weight_reps" && history.held.length > 0 ? (
           <p className="px-4 pb-3 text-footnote text-ink-secondary">{t.estimateLine}</p>
+        ) : null}
+        {tested ? (
+          <div className="border-t border-rule px-4 pb-3">
+            <AppLink
+              link={tested.link}
+              className="transition-ff flex min-h-touch items-center gap-3 text-ink no-underline"
+            >
+              <span className="min-w-0 flex-1 text-body">
+                {strings.fitnessTests.tested(
+                  liftText(tested.kg, units.weight),
+                  strings.today.shortDay(tested.day),
+                )}
+              </span>
+              <ChevronRight aria-hidden="true" size={20} className="flex-none text-ink-secondary" />
+            </AppLink>
+            <p className="text-footnote text-ink-secondary">{strings.fitnessTests.testedHint}</p>
+          </div>
         ) : null}
       </Card>
 

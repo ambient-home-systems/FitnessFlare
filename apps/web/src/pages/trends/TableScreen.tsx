@@ -24,6 +24,7 @@ export function TableScreen({
   downloadProblem = false,
   onDownload,
   onRetry,
+  downloadLine,
 }: {
   table: TableModel | "loading" | "failed";
   /** The range in words, such as "1 Nov 2026 to 30 Nov 2026". */
@@ -32,8 +33,11 @@ export function TableScreen({
   downloading?: boolean;
   /** The last download did not arrive. */
   downloadProblem?: boolean;
-  onDownload: () => void;
+  /** The file to download: the table's own, or one of its `downloads`. */
+  onDownload: (file?: string) => void;
   onRetry: () => void;
+  /** A line under the download in place of the usual units line (Training, §72). */
+  downloadLine?: string;
 }) {
   if (table === "failed") {
     return <ScreenProblem title={c.failed.title} body={c.failed.body} onRetry={onRetry} />;
@@ -83,7 +87,7 @@ export function TableScreen({
               </thead>
               <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-rule">
                 {table.rows.map((row) => (
-                  <tr key={row.date}>
+                  <tr key={row.key ?? row.date}>
                     <th scope="row" className="px-4 py-2 font-normal whitespace-nowrap">
                       {strings.formatDay(row.date)}
                     </th>
@@ -136,23 +140,27 @@ export function TableScreen({
         )}
       </Card>
       <Card>
-        <Button
-          variant="secondary"
-          full
-          icon={<Download aria-hidden="true" size={20} />}
-          busy={downloading ? c.downloading : false}
-          disabled={offline || table.rows.length === 0}
-          onClick={onDownload}
-        >
-          {c.download}
-        </Button>
+        {(table.downloads ?? [{ key: "csv", label: c.download, csv: table.csv }]).map((file, i) => (
+          <div key={file.key} className={i > 0 ? "mt-3" : undefined}>
+            <Button
+              variant="secondary"
+              full
+              icon={<Download aria-hidden="true" size={20} />}
+              busy={downloading && i === 0 ? c.downloading : false}
+              disabled={offline || table.rows.length === 0}
+              onClick={() => onDownload(table.downloads ? file.key : undefined)}
+            >
+              {file.label}
+            </Button>
+          </div>
+        ))}
         {downloadProblem && !offline ? (
           <p role="alert" className="mt-2 text-footnote text-danger">
             {c.downloadFailed}
           </p>
         ) : null}
         <p className="mt-2 text-footnote text-ink-secondary">
-          {offline ? c.downloadOffline : c.downloadLine}
+          {offline ? c.downloadOffline : (downloadLine ?? c.downloadLine)}
         </p>
         {/* The name breaks either side of "to", never inside a date or ".csv" (T2.22). */}
         <p className="mt-1 text-footnote break-words text-ink-secondary">

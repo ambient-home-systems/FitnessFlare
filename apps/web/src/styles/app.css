@@ -36,6 +36,11 @@
   --color-sleep-deep: var(--ff-sleep-deep);
   --color-sleep-rem: var(--ff-sleep-rem);
   --color-sleep-awake: var(--ff-sleep-awake);
+  --color-zone-1: var(--ff-zone-1);
+  --color-zone-2: var(--ff-zone-2);
+  --color-zone-3: var(--ff-zone-3);
+  --color-zone-4: var(--ff-zone-4);
+  --color-zone-5: var(--ff-zone-5);
   --color-transparent: transparent;
 
   --font-sans: var(--ff-font);

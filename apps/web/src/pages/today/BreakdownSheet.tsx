@@ -7,6 +7,7 @@ import { energyAmount, percent } from "./format";
 import type { Breakdown, HeightUnit, TodayUnits, WeightUnit } from "./types";
 
 const t = strings.today.breakdown;
+const x = strings.exerciseEnergy;
 
 export function weightText(kg: number, unit: WeightUnit): string {
   if (unit === "st") {
@@ -38,6 +39,7 @@ function Step({
   name,
   result,
   marked = false,
+  open = false,
   children,
 }: {
   n: number;
@@ -45,6 +47,8 @@ function Step({
   result: string;
   /** This line set the day's target. */
   marked?: boolean;
+  /** Drawn open, for the mock's "the line open". */
+  open?: boolean;
   children?: ReactNode;
 }) {
   const head = (
@@ -71,7 +75,7 @@ function Step({
   }
   return (
     <li>
-      <details className="group">
+      <details className="group" open={open || undefined}>
         <summary className="transition-ff flex min-h-touch cursor-pointer list-none items-center gap-3 py-2 pr-4 hover:bg-surface-sunk [&::-webkit-details-marker]:hidden">
           {head}
           <ChevronDown
@@ -97,11 +101,14 @@ export function BreakdownLines({
   breakdown,
   target,
   units,
+  openExercise = false,
 }: {
   breakdown: Breakdown;
   /** The day's energy target, in kilocalories. */
   target: number;
   units: TodayUnits;
+  /** The exercise line drawn open, listing the day's training (the mock's). */
+  openExercise?: boolean;
 }) {
   const kcal = (n: number) => energyAmount(n, units.energy);
   const { resting, activity, goal, floor, source, expenditure, measured } = breakdown;
@@ -137,6 +144,9 @@ export function BreakdownLines({
             <span className="flex-none text-body font-semibold">{kcal(target)}</span>
           </li>
         </ol>
+      ) : null}
+      {sourceWords && (breakdown.exercise || breakdown.shift) ? (
+        <p className="px-4 pt-1 text-footnote text-ink-secondary">{x.typedLine}</p>
       ) : null}
       {sourceWords ? (
         <h3 className="px-4 pt-4 pb-1 text-subhead font-semibold text-ink-secondary">
@@ -205,6 +215,39 @@ export function BreakdownLines({
         >
           {goal.percent === 0 ? t.noChange : t.goalDetail(mode, percent(goal.percent, true))}
         </Step>
+        {breakdown.exercise ? (
+          breakdown.exercise.items.length === 0 ? (
+            <Step n={++n} name={x.steps.exerciseNothing} result={kcal(0)} />
+          ) : (
+            <Step
+              n={++n}
+              name={x.steps.exercise(
+                signedKcal(breakdown.exercise.addedKcal),
+                breakdown.exercise.choice === "half"
+                  ? x.half(kcal(breakdown.exercise.dayKcal))
+                  : x.all(kcal(breakdown.exercise.dayKcal)),
+              )}
+              result={kcal(goal.kcal + breakdown.exercise.addedKcal)}
+              open={openExercise}
+            >
+              {breakdown.exercise.items.map((item) => (
+                <span key={item.name} className="block">
+                  {x.item(item.name, kcal(item.kcal), x.kinds[item.kind])}
+                </span>
+              ))}
+            </Step>
+          )
+        ) : null}
+        {breakdown.shift ? (
+          <Step
+            n={++n}
+            name={x.steps.shift(
+              strings.goals.weekdays[breakdown.shift.weekday],
+              percent(breakdown.shift.percent, true),
+            )}
+            result={kcal(breakdown.shift.kcal)}
+          />
+        ) : null}
         {floor ? (
           <Step n={++n} name={t.steps.floor} result={kcal(floor.to)} marked={calculated}>
             {t.floorDetail[floor.by](kcal(floor.from), kcal(floor.to))}

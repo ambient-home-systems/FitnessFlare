@@ -30,6 +30,11 @@ colors:
   sleep-deep: "#3f4bb0"
   sleep-rem: "#8a3fb0"
   sleep-awake: "#8a8a90"
+  zone-1: "#1c9ca0"
+  zone-2: "#177e82"
+  zone-3: "#126366"
+  zone-4: "#0d4a4c"
+  zone-5: "#093334"
   ink-dark: "#f2f2f7"
   ink-secondary-dark: "#a1a1aa"
   ground-dark: "#000000"
@@ -58,6 +63,11 @@ colors:
   sleep-deep-dark: "#8f97ff"
   sleep-rem-dark: "#c88bef"
   sleep-awake-dark: "#8e8e93"
+  zone-1-dark: "#278683"
+  zone-2-dark: "#34b2ae"
+  zone-3-dark: "#51cdc8"
+  zone-4-dark: "#7dd9d6"
+  zone-5-dark: "#a8e6e4"
 typography:
   large:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, \"Helvetica Neue\", sans-serif"
@@ -213,6 +223,7 @@ A quiet neutral system in the manner of iOS, with one teal accent and three fixe
 - **Skeleton** (skeleton): placeholder shapes while a screen loads.
 - **Scrim**: what dims the page behind a sheet or dialog.
 - **Sleep stages** (sleep-deep, sleep-rem, sleep-awake; T2.11): the stages of a night in Trends, with the accent for light sleep. Never used for anything else, and never read by colour alone (see Charts).
+- **Heart-rate zones** (zone-1 to zone-5; T3.22): five steps of one hue, the accent's teal, darker for a higher zone in light and lighter in dark, so zone 5 always stands out most from the card. They draw time in zones in Trends and on an activity, stacked from zone 1 at the foot, and are always told apart by order and named in the table. No zone is a warning colour, and none means good or bad (feature spec §60.4).
 - **QR code** (qr-ink, qr-ground): black on white in both themes, on purpose, since not every scanner reads a code drawn the other way round. Used only for QR codes (T0.11).
 
 ### Named Rules
@@ -376,6 +387,8 @@ Trends' charts are this app's own, drawn as SVG by React in `src/ui/charts/` wit
 - **Bars** are most of their slot, 1.5 to 24 px wide, with rounded tops only. A day with nothing logged is a gap, never a zero.
 - **Points** are solid dots; an estimated body fat is a ring. A day taken several times has a faint bar of the accent from its lowest to its highest behind its point. Weight's points sit under its smoothed line, drawn as a curve; readings are joined with straight lines, so no shape is invented between them.
 - **Sleep's stages** stack from the foot: deep (solid, sleep-deep), light (solid, accent), REM (hatched, sleep-rem), awake (outlined, sleep-awake), a hair apart, with a key under the chart in the same order. A night without stages is a plain accent bar.
+- **Heart-rate zones** stack from the foot, zone 1 to zone 5, each solid in its zone token, a hair apart, with a key under the chart in the same order (T3.22). Time below zone 1 is in the table, not the chart.
+- **Training days** is a strip of days, one small rounded square a day in rows of a week, filled in the accent on a day with training and outlined in rule-strong on a day without; past 90 days it becomes a bar a week, 0 to 7 (T3.22). A day without training is outlined, never coloured as missed.
 - **The value under a finger** replaces the headline in the line above the chart: the day (or week, or month) and its value, with the goal where there is one. The marked slot keeps its full colour, the rest fall to 40%, and a hairline in secondary ink runs through it. Nothing floats over the chart. Lifting the finger brings the headline back.
 - **A headline** is a number in title 1, its unit in subhead secondary ink beside it, and its words in footnote under it. With Compare on, a line in ink under that gives the range before and the difference, a signed number with no arrow or colour. The smaller charts (macros, mood and energy) use body bold for the number.
 - **No animation**: a chart is drawn at once, at the width its card gives it.

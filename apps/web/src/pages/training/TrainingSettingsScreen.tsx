@@ -182,6 +182,7 @@ export function TrainingSettingsScreen({
   onTakeOffer,
   onDeclineOffer,
   onRetry,
+  weather,
 }: {
   settings: TrainingSettings | "loading" | "failed";
   view: TrainingSettingsView;
@@ -197,6 +198,11 @@ export function TrainingSettingsScreen({
   onTakeOffer: () => void;
   onDeclineOffer: () => void;
   onRetry: () => void;
+  /**
+   * The member's own weather switch (feature spec §75.2, T3.22), drawn only
+   * when the install has weather on. Left out, there is no row at all.
+   */
+  weather?: { on: boolean; onChange: (on: boolean) => void };
 }) {
   if (settings === "loading") return <Loading />;
   if (settings === "failed") {
@@ -425,6 +431,17 @@ export function TrainingSettingsScreen({
             />
             <StatusLine status={status} of="showOnToday" />
           </li>
+          {weather ? (
+            <li className="py-1">
+              <Switch
+                label={strings.weather.memberSwitch}
+                checked={weather.on}
+                disabled={offline}
+                onChange={weather.onChange}
+                hint={strings.weather.memberHint}
+              />
+            </li>
+          ) : null}
         </Rows>
       </Card>
     </div>

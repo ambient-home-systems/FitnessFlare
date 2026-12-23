@@ -148,6 +148,8 @@ export const trainingStrings = {
       history: "History",
       exercises: "Exercises",
       timers: "Timers",
+      programs: "Programs",
+      tests: "Fitness tests",
       settings: "Training settings",
     },
     planToday: (routine: string) => `Today on your plan: ${routine}`,
