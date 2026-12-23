@@ -57,7 +57,12 @@ const own = {
   activityAsset: "",
   activityFile: "",
   shoe: "",
+  fitnessTest: "",
+  program: "",
 };
+
+/** The other member's own program (T3.18): theirs, so not in `own`, which their lists must not show. */
+let theirProgram = "";
 
 /** The day the owner's open fast started: today by the server's clock, since a fast is never ahead. */
 const FAST_DATE = new Date().toISOString().slice(0, 10);
@@ -117,6 +122,14 @@ const planWeek = (monday: string | null) => ({
   saturday: null,
   sunday: null,
 });
+
+/** A start of a run program (T3.18). */
+const PROGRAM = {
+  program: "first_5k",
+  startsOn: DATE,
+  weekdays: ["monday", "wednesday", "friday"],
+  replaces: null,
+};
 
 /** A pair of shoes (T3.17). */
 const SHOE = {
@@ -422,6 +435,29 @@ beforeAll(async () => {
   own.activityAsset = (JSON.parse(fileJob?.input ?? "{}") as { assetId: string }).assetId;
   own.shoe = newId();
   await made(as("owner", "POST", "/shoes", { id: own.shoe, ...SHOE }));
+  // T3.18: a test result of the owner's made from their activity, and a
+  // program of theirs whose first session that activity did. The other
+  // member has a program of their own, to name the owner's activity in.
+  await env.DB.prepare("UPDATE activities SET max_hr = 181 WHERE id = ?").bind(own.activity).run();
+  own.fitnessTest = newId();
+  await made(
+    as("owner", "POST", "/fitness-tests", {
+      id: own.fitnessTest,
+      kind: "max_heart_rate",
+      activityId: own.activity,
+      note: "Owner's test",
+    }),
+  );
+  own.program = newId();
+  await made(as("owner", "POST", "/program-enrolments", { id: own.program, ...PROGRAM }));
+  await made(
+    as("owner", "PUT", `/program-enrolments/${own.program}/sessions/1-1`, {
+      version: 1,
+      mark: { kind: "activity", activityId: own.activity },
+    }),
+  );
+  theirProgram = newId();
+  await made(as("otherMember", "POST", "/program-enrolments", { id: theirProgram, ...PROGRAM }));
   // T3.5: a catalog import of the owner's, failed, so that "Try again"
   // would take it. The routes are the owner's and admins': the probes ask as
   // the install's admin, through the admin's own profile.
@@ -483,6 +519,12 @@ async function ownersRows(): Promise<string[]> {
     "/shoes",
     `/shoes/${own.shoe}`,
     `/shoes/${own.shoe}/activities`,
+    "/fitness-tests/latest",
+    "/fitness-tests?kind=max_heart_rate",
+    `/fitness-tests?activityId=${own.activity}`,
+    `/fitness-tests/${own.fitnessTest}`,
+    "/program-enrolments",
+    `/program-enrolments/${own.program}`,
   ];
   return await Promise.all(
     reads.map(async (path) => await (await as("owner", "GET", path)).text()),
@@ -1238,6 +1280,96 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.shoe,
     request: (id) => as("otherMember", "GET", `/shoes/${id}/activities`),
   },
+  // T3.18: fitness tests and run programs, and the owner's activity named
+  // in the other member's own test result and program.
+  {
+    name: "GET a test result",
+    ref: () => own.fitnessTest,
+    request: (id) => as("otherMember", "GET", `/fitness-tests/${id}`),
+  },
+  {
+    name: "PUT a test result",
+    ref: () => own.fitnessTest,
+    request: (id) =>
+      as("otherMember", "PUT", `/fitness-tests/${id}`, {
+        version: 1,
+        localDate: DATE,
+        value: 190,
+        exerciseRef: null,
+        note: null,
+      }),
+  },
+  {
+    name: "DELETE a test result",
+    ref: () => own.fitnessTest,
+    request: (id) => as("otherMember", "DELETE", `/fitness-tests/${id}`),
+  },
+  {
+    name: "the results made from an activity",
+    ref: () => own.activity,
+    request: (id) => as("otherMember", "GET", `/fitness-tests?activityId=${id}`),
+  },
+  {
+    name: "a test result from another member's activity",
+    ref: () => own.activity,
+    request: (id) =>
+      as("otherMember", "POST", "/fitness-tests", {
+        id: newId(),
+        kind: "max_heart_rate",
+        activityId: id,
+        note: null,
+      }),
+  },
+  {
+    name: "GET a program",
+    ref: () => own.program,
+    request: (id) => as("otherMember", "GET", `/program-enrolments/${id}`),
+  },
+  {
+    name: "PUT a program's weekdays",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "PUT", `/program-enrolments/${id}`, {
+        version: 2,
+        weekdays: ["tuesday", "thursday", "saturday"],
+      }),
+  },
+  {
+    name: "stop a program",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "POST", `/program-enrolments/${id}/stop`, { version: 2, endedOn: DATE }),
+  },
+  {
+    name: "repeat a program's week",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "POST", `/program-enrolments/${id}/repeat-week`, { version: 2 }),
+  },
+  {
+    name: "mark a program's session",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "PUT", `/program-enrolments/${id}/sessions/1-2`, {
+        version: 2,
+        mark: { kind: "tick", day: DATE },
+      }),
+  },
+  {
+    name: "take a program's mark away",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "DELETE", `/program-enrolments/${id}/sessions/1-1?version=2`),
+  },
+  {
+    name: "a session of one's own done by another member's activity",
+    ref: () => own.activity,
+    request: (id) =>
+      as("otherMember", "PUT", `/program-enrolments/${theirProgram}/sessions/1-1`, {
+        version: 1,
+        mark: { kind: "activity", activityId: id },
+      }),
+  },
   // T3.5: the catalog. An own exercise's ID is no catalog exercise's or
   // picture's, and another member's catalog import is not the admin's.
   {
@@ -1377,6 +1509,9 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/activities?from=${DATE}&to=${DATE}`,
       "/activity-files",
       "/shoes",
+      "/fitness-tests/latest",
+      "/fitness-tests?kind=max_heart_rate",
+      "/program-enrolments",
       // An exercise's history echoes the reference asked: its probes are above.
       "/catalog/exercises",
       "/catalog/sources",

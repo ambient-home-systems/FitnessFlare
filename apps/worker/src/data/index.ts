@@ -163,6 +163,16 @@ export {
   updateFast,
 } from "./repos/fasts";
 export {
+  createFitnessTest,
+  deleteFitnessTest,
+  getFitnessTest,
+  latestFitnessTests,
+  listFitnessTests,
+  type TestRefusal,
+  testedMaxOn,
+  updateFitnessTest,
+} from "./repos/fitnessTests";
+export {
   createFood,
   foodsByBarcode,
   ftsQuery,
@@ -340,6 +350,20 @@ export {
   updateWeightEntry,
   weightOn,
 } from "./repos/profile";
+export {
+  getEnrolment,
+  type InProgress,
+  listEnrolments,
+  markSession,
+  type ProgramRefusal,
+  removeEnrolment,
+  repeatProgramWeek,
+  sessionsOfActivity,
+  startProgram,
+  stopProgram,
+  unmarkSession,
+  updateEnrolment,
+} from "./repos/programs";
 export {
   createShoe,
   deleteShoe,

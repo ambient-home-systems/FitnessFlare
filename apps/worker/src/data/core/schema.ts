@@ -1295,3 +1295,66 @@ export const activities = sqliteTable(
     index("activities_member_shoe_idx").on(table.memberId, table.shoeId),
   ],
 );
+
+/**
+ * A fitness test's result (T3.18, Phase 3 plan §5 and §9.6, feature spec
+ * §69): a number in its test's unit on a day, typed or worked out from one of
+ * the member's activities (`activity_id`), which goes when the activity is
+ * deleted. `exercise_ref` names a one-rep maximum's exercise and is null for
+ * every other test. The plan's `value2` is not built: no test of the spec's
+ * has a second number. Private.
+ */
+export const fitnessTests = sqliteTable(
+  "fitness_tests",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    kind: text("kind").notNull(),
+    value: real("value").notNull(),
+    activityId: text("activity_id").references(() => activities.id, { onDelete: "cascade" }),
+    exerciseRef: text("exercise_ref"),
+    note: text("note"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("fitness_tests_member_kind_date_idx").on(table.memberId, table.kind, table.localDate),
+    index("fitness_tests_member_activity_idx").on(table.memberId, table.activityId),
+  ],
+);
+
+/**
+ * A member's time on a run program (T3.18, Phase 3 plan §5 and §9.7, feature
+ * spec §70). The programs are data in the shared package (`programs.ts`), not
+ * rows: `program` is a key of its list. `weekdays` is JSON of exactly three
+ * weekdays; `done` is JSON of the shared `ProgramDone`, each marked session's
+ * mark by its key. One program at a time: the partial unique index on the
+ * member where `ended_on` is null, so two starts racing leave one. Private.
+ */
+export const programEnrolments = sqliteTable(
+  "program_enrolments",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    program: text("program").notNull(),
+    startsOn: text("starts_on").notNull(),
+    weekdays: text("weekdays").notNull(),
+    done: text("done").notNull().default("{}"),
+    endedOn: text("ended_on"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("program_enrolments_member_idx").on(table.memberId),
+    uniqueIndex("program_enrolments_member_open_unique")
+      .on(table.memberId)
+      .where(sql`${table.endedOn} IS NULL`),
+  ],
+);
