@@ -80,6 +80,12 @@ const GRAPHIC_PAIRS: [mark: string, background: string][] = [
   ["--ff-sleep-deep", "--ff-surface"],
   ["--ff-sleep-rem", "--ff-surface"],
   ["--ff-sleep-awake", "--ff-surface"],
+  // Heart-rate zones (T3.22): five steps of one hue.
+  ["--ff-zone-1", "--ff-surface"],
+  ["--ff-zone-2", "--ff-surface"],
+  ["--ff-zone-3", "--ff-surface"],
+  ["--ff-zone-4", "--ff-surface"],
+  ["--ff-zone-5", "--ff-surface"],
 ];
 
 describe.each([
@@ -143,6 +149,29 @@ describe("the sleep stages", () => {
       const macros = ["--ff-protein", "--ff-carbs", "--ff-fat"].map((t) => theme.get(t));
       expect(new Set(stages).size).toBe(4);
       for (const stage of stages) expect(macros).not.toContain(stage);
+    }
+  });
+});
+
+describe("the heart-rate zones", () => {
+  const ZONES = ["--ff-zone-1", "--ff-zone-2", "--ff-zone-3", "--ff-zone-4", "--ff-zone-5"];
+
+  it("step away from the card one after another, so zone 5 stands out most, in both themes", () => {
+    for (const theme of [light, dark]) {
+      const surface = theme.get("--ff-surface") as string;
+      const steps = ZONES.map((z) => contrast(theme.get(z) as string, surface));
+      for (let i = 1; i < steps.length; i += 1) {
+        expect(steps[i] as number).toBeGreaterThan((steps[i - 1] as number) * 1.1);
+      }
+    }
+  });
+
+  it("are not a warning colour, a macro or the danger red", () => {
+    for (const theme of [light, dark]) {
+      const others = ["--ff-warn", "--ff-danger", "--ff-protein", "--ff-carbs", "--ff-fat"].map(
+        (t) => theme.get(t),
+      );
+      for (const zone of ZONES) expect(others).not.toContain(theme.get(zone));
     }
   });
 });

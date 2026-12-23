@@ -1,12 +1,13 @@
 import type { LocalDate } from "@fitnessflare/schema";
 import { CalendarSearch, WifiOff } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { strings } from "../../strings";
-import { AppLink } from "../../ui/AppLink";
+import { AppLink, type Target } from "../../ui/AppLink";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { BarChart } from "../../ui/charts/BarChart";
 import { ChartReadout } from "../../ui/charts/ChartFrame";
+import { DayStrip } from "../../ui/charts/DayStrip";
 import { LineChart } from "../../ui/charts/LineChart";
 import { RangeBarChart } from "../../ui/charts/RangeBarChart";
 import { LayerKey, StackedBarChart } from "../../ui/charts/StackedBarChart";
@@ -32,6 +33,8 @@ import {
   waterSection,
   weightSection,
 } from "./sections";
+import { type TrainingSectionModel, trainingModel } from "./trainingSections";
+import { TRAINING_SECTIONS, type TrainingSectionKey } from "./trainingTypes";
 import { dayCount } from "./trends";
 import {
   type CustomRange,
@@ -62,7 +65,7 @@ function slotOf(chart: ChartModel, date: LocalDate | undefined): number | null {
 }
 
 /** One chart with the line above it, which shows the headline or the slot under a finger. */
-function ChartBlock({
+export function ChartBlock({
   chart,
   marked,
   ruled,
@@ -172,6 +175,100 @@ function SectionLoading({ name }: { name: string }) {
   );
 }
 
+const LETTERS = {
+  monday: "M",
+  tuesday: "T",
+  wednesday: "W",
+  thursday: "T",
+  friday: "F",
+  saturday: "S",
+  sunday: "S",
+} as const;
+
+/** A training section's card (§72): its strip or charts, the muscles list, its key and table. */
+function TrainingSectionCard({
+  section,
+  picker,
+  table,
+  marked,
+  weekStart,
+}: {
+  section: TrainingSectionModel;
+  picker?: ReactNode;
+  table?: Target;
+  marked?: LocalDate;
+  weekStart: "sunday" | "monday";
+}) {
+  const id = `trends-${section.key}`;
+  const x = strings.trainingTrends;
+  return (
+    <section aria-labelledby={id} className="rounded-md bg-surface p-4 shadow-card">
+      <h2 id={id} className="text-title3 font-bold">
+        {section.title}
+      </h2>
+      {picker ? <div className="mt-3">{picker}</div> : null}
+      {section.strip ? (
+        <div className="mt-3">
+          <ChartReadout
+            number={section.strip.headline.number}
+            unit={section.strip.headline.unit}
+            words={section.strip.headline.words}
+            more={section.strip.headline.more}
+          />
+          <div className="mt-2">
+            <DayStrip
+              from={section.strip.model.from}
+              to={section.strip.model.to}
+              trained={section.strip.model.trained}
+              weekStart={weekStart}
+              letters={LETTERS}
+              summary={section.strip.model.summary}
+            />
+          </div>
+        </div>
+      ) : null}
+      {section.charts.map((chart, i) => (
+        <div key={chart.key} className="mt-3">
+          <ChartBlock chart={chart} marked={marked} ruled={i > 0 || Boolean(section.strip)} />
+        </div>
+      ))}
+      {section.muscles ? (
+        <div className="mt-5 border-t border-rule pt-4">
+          <h3 className="text-subhead font-semibold">{x.musclesName}</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {section.muscles.map((muscle) => (
+              <li key={muscle.key} className="text-subhead">
+                <div className="flex justify-between gap-3">
+                  <span>{muscle.name}</span>
+                  <span className="text-ink-secondary tabular-nums">{muscle.value}</span>
+                </div>
+                <div aria-hidden="true" className="mt-1 h-1.5 rounded-pill bg-surface-sunk">
+                  <div
+                    className="h-1.5 rounded-pill bg-rule-strong"
+                    style={{ width: `${Math.round(muscle.share * 100)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-footnote text-ink-secondary">{x.musclesHint}</p>
+        </div>
+      ) : null}
+      {section.layers ? <LayerKey layers={section.layers} label={x.zonesKey} /> : null}
+      {section.note ? <p className="mt-3 text-subhead text-ink-secondary">{section.note}</p> : null}
+      {table ? (
+        <AppLink
+          link={table}
+          aria-label={t.showTableLabel(section.title)}
+          className="mt-2 inline-flex min-h-touch items-center font-semibold no-underline"
+        >
+          {t.showTable}
+        </AppLink>
+      ) : null}
+    </section>
+  );
+}
+
 /** Each section's card, or nothing when the range has nothing for it. */
 function sectionModel(
   key: SectionKey,
@@ -252,6 +349,9 @@ function CustomRangeCard({
 }
 
 export type TrendsActions = {
+  onSport?: (sport: string) => void;
+  onExercise?: (ref: string) => void;
+  onRetryTraining?: (section: TrainingSectionKey) => void;
   onRange: (range: TrendRange) => void;
   onCompare: (on: boolean) => void;
   onNutrient: (key: string) => void;
@@ -340,7 +440,57 @@ export function TrendsScreen({
   }
 
   const models = SECTIONS.map((key) => ({ key, model: sectionModel(key, view, ctx) }));
-  const nothing = models.every(({ model }) => model === null);
+  const training = view.training;
+  const trainingModels = training
+    ? TRAINING_SECTIONS.map((key) => ({ key, model: trainingModel(key, training, ctx) }))
+    : [];
+  const nothing =
+    models.every(({ model }) => model === null) &&
+    trainingModels.every(({ model }) => model === null);
+  const trainingCards = trainingModels.map(({ key, model }) => {
+    const name = strings.trainingTrends.sections[key];
+    if (model === null || !training) return null;
+    if (model === "loading") return <SectionLoading key={key} name={name} />;
+    if (model === "failed") {
+      return (
+        <ScreenProblem
+          key={key}
+          title={t.sectionFailed(name)}
+          body={t.sectionFailedBody}
+          onRetry={() => on.onRetryTraining?.(key)}
+        />
+      );
+    }
+    const picker =
+      key === "distance" && training.sport ? (
+        <Select
+          label={strings.trainingTrends.pickSport}
+          value={training.sport.picked}
+          onChange={(sport) => on.onSport?.(sport)}
+          options={training.sport.options.map((sport) => ({
+            value: sport,
+            label: strings.trainingTrends.sportTitles[sport],
+          }))}
+        />
+      ) : key === "strength" && training.exercise ? (
+        <Select
+          label={strings.trainingTrends.pickExercise}
+          value={training.exercise.picked}
+          onChange={(ref) => on.onExercise?.(ref)}
+          options={training.exercise.options.map((o) => ({ value: o.ref, label: o.name }))}
+        />
+      ) : undefined;
+    return (
+      <TrainingSectionCard
+        key={`${key}-${view.from}-${view.to}`}
+        section={model}
+        picker={picker}
+        table={links.trainingTable?.(key)}
+        marked={marked}
+        weekStart={view.weekStart}
+      />
+    );
+  });
   const longer = LONGER[view.range];
 
   return (
@@ -381,6 +531,7 @@ export function TrendsScreen({
             </div>
           </Card>
         ) : null}
+        {training?.first ? <Fragment key="training-first">{trainingCards}</Fragment> : null}
         {models.map(({ key, model }) => {
           const name = t.sections[key];
           if (model === null) return null;
@@ -428,6 +579,9 @@ export function TrendsScreen({
             />
           );
         })}
+        {training && !training.first ? (
+          <Fragment key="training-last">{trainingCards}</Fragment>
+        ) : null}
       </div>
     </>
   );

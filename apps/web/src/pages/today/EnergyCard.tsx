@@ -217,6 +217,7 @@ export function EnergyCard({
   tense,
   links,
   onGoal,
+  exerciseKcal,
 }: {
   eaten: NutrientAmounts;
   waterMl: number;
@@ -234,6 +235,8 @@ export function EnergyCard({
    * not a button.
    */
   onGoal?: () => void;
+  /** The energy added to the target for exercise today (feature spec §73.2), when any was. */
+  exerciseKcal?: number;
 }) {
   const energy = eaten.energy ?? 0;
   const symbol = strings.units[units.energy];
@@ -297,6 +300,11 @@ export function EnergyCard({
           </div>
         </div>
       )}
+      {target !== null && exerciseKcal ? (
+        <p className="mt-2 text-footnote text-ink-secondary">
+          {strings.exerciseEnergy.includes(energyAmount(exerciseKcal, units.energy))}
+        </p>
+      ) : null}
       <MacroBars eaten={eaten} goals={goals} />
       {coach && target !== null && tense !== "future" ? (
         <CoachLine finding={coach} tense={tense} units={units} nutrients={nutrients} />
