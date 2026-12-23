@@ -1,4 +1,5 @@
 account                  system
+activities               private  owner member_id
 assets                   private  owner member_id
 calculation_settings     private  owner member_id
 catalog_exercise_images  catalog  read by every member, written only by the catalog import
@@ -33,6 +34,7 @@ progress_photos          private  owner member_id
 rate_limit               system
 routines                 private  owner member_id
 session                  system
+shoes                    private  owner member_id
 sleep_sessions           private  owner member_id
 training_plans           private  owner member_id
 two_factor               system

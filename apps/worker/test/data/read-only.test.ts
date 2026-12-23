@@ -117,6 +117,17 @@ const WRITERS = [
   "removeWorkout",
   "removeWorkoutExercise",
   "removeWorkoutSet",
+  "createTypedActivity",
+  "updateActivity",
+  "deleteActivity",
+  "putTrackCopy",
+  "removeActivityFiles",
+  "saveFileActivity",
+  "closeReview",
+  "createShoe",
+  "updateShoe",
+  "deleteShoe",
+  "zoneSecondsWrite",
 ] as const;
 
 /** Writers that take a system or admin scope, which hold their own checks. */

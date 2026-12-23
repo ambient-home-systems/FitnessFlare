@@ -186,6 +186,21 @@ async function finish(
   throw new Error("The job kept changing while it was being ended");
 }
 
+/**
+ * The write that ends a job waiting for review as done, for a route that
+ * finishes the work itself with the member's answer (T3.17: an activity
+ * file's "Save"), to go in one batch with what it writes. If the job has
+ * moved past the version read, the batch fails whole: `RowMoved`.
+ */
+export function closeReview(scope: Scope, job: Job, result: unknown): Write<Row[]> {
+  scope.mustWrite(jobs);
+  return scope.updateOrFail(jobs, job.id, job.version, {
+    status: "done",
+    result: JSON.stringify(result ?? null),
+    finishedAt: new Date().toISOString(),
+  });
+}
+
 /** The member's jobs of one kind, newest first, with their input: imports and their undos (T2.14). */
 export async function listJobRuns(scope: Scope, kinds: readonly JobKind[]): Promise<JobRun[]> {
   const rows = await scope

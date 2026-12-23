@@ -12,6 +12,7 @@ import {
 import type { AppEnv } from "./auth/types";
 import { ContentMismatch, Forbidden, IdempotencyKeyReused, NotFound } from "./data";
 import { errorBody, noStore } from "./http";
+import { activityFileRoutes, activityRoutes, shoeRoutes } from "./routes/activities";
 import { adminRoutes } from "./routes/admin";
 import { assetRoutes } from "./routes/assets";
 import { catalogRoutes } from "./routes/catalog";
@@ -134,7 +135,10 @@ export function createApp() {
     .route("/profiles/:profileId/training-plans", trainingPlanRoutes)
     .route("/profiles/:profileId/workouts", workoutRoutes)
     .route("/profiles/:profileId/exercise-history", exerciseHistoryRoutes)
-    .route("/profiles/:profileId/catalog", catalogRoutes);
+    .route("/profiles/:profileId/catalog", catalogRoutes)
+    .route("/profiles/:profileId/activities", activityRoutes)
+    .route("/profiles/:profileId/activity-files", activityFileRoutes)
+    .route("/profiles/:profileId/shoes", shoeRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 

@@ -1200,3 +1200,98 @@ export const workoutSets = sqliteTable(
     index("workout_sets_member_import_idx").on(table.memberId, table.importJobId),
   ],
 );
+
+/**
+ * A pair of shoes (T3.17, Phase 3 plan §5 and §9.6, feature spec §68). Its
+ * distance is not stored: it is its start plus the distance of every
+ * activity naming it, summed when read. `usual` is the sport it is the usual
+ * pair for, one pair a sport, held by a partial unique index. Private.
+ */
+export const shoes = sqliteTable(
+  "shoes",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    startedOn: text("started_on").notNull(),
+    retiredOn: text("retired_on"),
+    startDistanceM: real("start_distance_m").notNull().default(0),
+    targetDistanceM: real("target_distance_m"),
+    usual: text("usual"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("shoes_member_idx").on(table.memberId),
+    uniqueIndex("shoes_member_usual_unique")
+      .on(table.memberId, table.usual)
+      .where(sql`${table.usual} IS NOT NULL`),
+  ],
+);
+
+/**
+ * An activity (T3.17, Phase 3 plan §5 and §9): a run, walk, hike, ride, swim
+ * or other on a day, from a file or typed. D1 holds its summary; its track
+ * and the track's display copy are assets in R2, and so is the file as sent,
+ * kept so it can be read again. The same file twice is one activity, by its
+ * SHA-256. `laps`, `splits` and `zone_seconds` are JSON of the shared
+ * `Lap[]`, `Splits` and `ZoneSeconds`. `energy_kcal` is the figure in use
+ * when `energy_source` is the device's or typed, and null for an estimate,
+ * which is worked out when read; `device_kcal` keeps the file's own figure.
+ * `name` is null when the app names it by the part of the day and the sport.
+ * `weather` (T3.27) and `test_kind` (T3.18) are empty until their tasks.
+ * Private.
+ */
+export const activities = sqliteTable(
+  "activities",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    localDate: text("local_date").notNull(),
+    startedAt: text("started_at").notNull(),
+    endedAt: text("ended_at").notNull(),
+    sport: text("sport").notNull(),
+    name: text("name"),
+    source: text("source").notNull(),
+    fileAssetId: text("file_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    trackAssetId: text("track_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    displayAssetId: text("display_asset_id").references(() => assets.id, {
+      onDelete: "set null",
+    }),
+    fileSha256: text("file_sha256"),
+    hasPlaces: integer("has_places", { mode: "boolean" }).notNull().default(false),
+    distanceM: real("distance_m"),
+    movingS: real("moving_s").notNull(),
+    elapsedS: real("elapsed_s").notNull(),
+    ascentM: real("ascent_m"),
+    descentM: real("descent_m"),
+    avgHr: real("avg_hr"),
+    maxHr: real("max_hr"),
+    avgCadence: real("avg_cadence"),
+    avgPower: real("avg_power"),
+    energyKcal: real("energy_kcal"),
+    energySource: text("energy_source").notNull(),
+    deviceKcal: real("device_kcal"),
+    laps: text("laps").notNull().default("[]"),
+    splits: text("splits"),
+    zoneSeconds: text("zone_seconds"),
+    weather: text("weather"),
+    shoeId: text("shoe_id").references(() => shoes.id, { onDelete: "set null" }),
+    testKind: text("test_kind"),
+    note: text("note"),
+    importJobId: text("import_job_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("activities_member_file_unique").on(table.memberId, table.fileSha256),
+    index("activities_member_date_idx").on(table.memberId, table.localDate),
+    index("activities_member_shoe_idx").on(table.memberId, table.shoeId),
+  ],
+);
