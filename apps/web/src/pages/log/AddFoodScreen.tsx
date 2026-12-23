@@ -3,6 +3,7 @@ import {
   Apple,
   ChevronRight,
   Dumbbell,
+  Footprints,
   Globe,
   Plus,
   ScanBarcode,
@@ -53,10 +54,13 @@ function TrainingRows({
   workout,
   open,
   foods,
+  activity,
 }: {
   workout: Target;
   open: boolean;
   foods?: Target;
+  /** "Activity", which opens the add sheet (3B, feature spec §61): drawn only when given. */
+  activity?: Target;
 }) {
   const w = strings.training.log;
   const row = (target: Target, icon: ReactNode, label: string, hint?: string) => (
@@ -83,6 +87,14 @@ function TrainingRows({
           open ? w.resume : w.workout,
           open ? undefined : w.workoutHint,
         )}
+        {activity
+          ? row(
+              activity,
+              <Footprints aria-hidden="true" size={22} />,
+              strings.activities.log.activity,
+              strings.activities.log.activityHint,
+            )
+          : null}
         {foods ? row(foods, <Apple aria-hidden="true" size={22} />, w.foods, w.foodsHint) : null}
       </Rows>
     </Card>
@@ -226,7 +238,7 @@ export function AddFoodScreen({
    * workout" while one is open; and in placement (b) of decision 4, Foods,
    * whose tab Training takes. Drawn on the mock screens until connected.
    */
-  training?: { workout: Target; open: boolean; foods?: Target };
+  training?: { workout: Target; open: boolean; foods?: Target; activity?: Target };
   /**
    * For a member who does not track food (T3.12, feature spec §39): Log holds
    * the Workout row and a line saying where to turn food on, and nothing else.

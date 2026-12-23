@@ -293,6 +293,45 @@ API as built:
 
 Every route that takes an ID or a reference has a probe in `cross.test.ts`; the writers are in `test/data/read-only.test.ts`; the checks of §7.5 for the Worker, the records worked by hand and the matrix cases of each `query()` and `derive()` are in `test/training/workouts.test.ts`.
 
+### 5.4 As built: activities and shoes (T3.17)
+
+Built on 22 Dec 2026, in the migration `activities`: `activities` and `shoes` of the table above, each private, with its policy entry and its matrix case. The repositories are `src/data/repos/activities.ts` and `shoes.ts`, the file readers `src/activityFiles.ts`, the jobs `src/jobs/activities.ts`, the routes `src/routes/activities.ts`, the answers' shapes the shared package's `activityApi.ts`. FIT files are read with `fit-file-parser` 7.1.0 (MIT), GPX with the shared package's own reader. Where it differs from the table and §9 or adds to them:
+
+- **Two columns more.** `has_places` (whether the stored track has any place, so a list can say whether there is a map without reading R2) and `device_kcal` (the device's own figure, kept beside `energy_kcal` so that clearing a typed figure goes back to the device's). `name` is nullable: an activity with none is named by the app from its sport and part of the day (`dayPartOf()`). `weather`, `test_kind` and `import_job_id` exist and are written by no route yet (T3.19, T3.20 and T3.26).
+- **A file is read by a job, `import_activity`, in one stage**, and waits for the member's review as an import does: the stage reads the file (FIT by its content type `application/vnd.ant.fit`, anything else as GPX), builds the track with the shared `buildTrack()`, takes the device's own session totals where every session gives them, and the laps a device marked when there are two or more, works out the day in the member's time zone when the file was sent, the usual pair for the sport, and the time in zones, and writes the stored track and its display copy, gzipped, as two assets in the same batch as `endStage()`. A stage delivered twice writes once (the assets' IDs are made when the job is). A file that cannot be read fails with one of the shared package's five reasons, or `server` for anything else; only `server` offers Try again.
+- **Saving is the route's, not a stage.** `POST /activity-files/:fileId/save` writes the activity and closes the review (`closeReview()`, an `updateOrFail()` on the job) in one batch, with the member's sport, day, start, name, pair and note; the activity's ID is the job's, so a save sent twice is one activity. The same file sent twice is caught first when it is sent (409 `same_file`, with the activity or the file it already is, and the new copy's asset removed) and held by the unique (`member_id`, `file_sha256`) in any case.
+- **Zones are worked out from the stored track**, not the file, by a job of their own, `activity_zones` (`POST /activities/:id/zones`), so they can be worked out again when the member's zones change. A tested maximum heart rate is not read until fitness tests exist (T3.18); the resting rate is the latest measured one.
+- **The track is served gzipped as stored**, `Content-Encoding: gzip`, `private, no-cache`, with an ETag: the display copy by default, the whole track with `?copy=full`. A file waiting for review serves its display copy at `/activity-files/:fileId/track`.
+- **The activity-file routes are declared on `jobs`** (a file waiting for review is a job of the member's), except Save, on `activities`. At most ten files open at a time (`LIMITS.activitiesToReview`).
+- **A typed activity** takes its sport, day, start, moving time and, each optional, distance, heart rate, climb, energy, pair and note; its energy is typed or the estimate when read. An activity from a file keeps the file's numbers: only its sport, day, start (its end moves with it), name, pair, note and energy are changed (422 `from_file` otherwise). Refused: a day more than one day past the server's UTC date (`day_ahead`), a start more than five minutes past now (`in_future`), a pair not the member's own in use (`no_shoe`), a pair on a sport that wears none (400).
+- **Shoes**: at most 50 (422 `too_many`); one usual pair a sport (a partial unique index), and naming a new usual pair moves the mark from the old one in the same batch (`movedFrom` in the answer); a retired pair is never usual. A pair's distance, count of activities and last use are summed when read through `scope.query()` (its matrix case in `test/activities/activities.test.ts`). Deleting a pair clears it from its activities.
+- **Deleting an activity** removes its row and its three assets' rows in one batch, then their objects.
+- **Not yet swept**: a review left past its time and an activity file no activity holds are left to the sweep's task (T3.28); the routes and `review_expired` answer for them already.
+
+API as built:
+
+| Method and path (under `/api/v1/profiles/:profileId`) | Table, access | Does |
+| --- | --- | --- |
+| `GET /activities?from&to` | `activities`, read | The activities of up to 31 days, the latest first (`ActivitiesResponse`) |
+| `POST /activities` | `activities`, write | A typed activity (`CreateTypedActivityRequest`); the same ID again answers it; 409 `id_taken`; 422 as above |
+| `GET /activities/:id` | `activities`, read | One activity (`ActivityResponse`) |
+| `PUT /activities/:id` | `activities`, write | A change (`UpdateActivityRequest`, with the `version` read); 409 `version_conflict` with the stored activity |
+| `DELETE /activities/:id` | `activities`, write | Deletes it and its track |
+| `GET /activities/:id/track?copy=` | `activities`, read | The display copy or the whole track, gzipped JSON in the shared package's stored format |
+| `POST /activities/:id/zones` | `activities`, write | Works its zones out again (a job, 202) |
+| `GET /activity-files` | `jobs`, read | The files being read, waiting for review, failed or expired |
+| `POST /activity-files` | `jobs`, write | Reads a file sent as an asset of kind `activity_file` (at most 4 MB); 409 `same_file`, `too_many_files`; 422 `file_not_sent` |
+| `GET /activity-files/:fileId` | `jobs`, read | One file: its status, failure and review (`ActivityFileResponse`) |
+| `GET /activity-files/:fileId/track` | `jobs`, read | The display copy while it waits for review |
+| `POST /activity-files/:fileId/save` | `activities`, write | Saves it as an activity (`SaveActivityFileRequest`) |
+| `POST /activity-files/:fileId/remove` | `jobs`, write | Drops it and its files; 409 `saved` once saved |
+| `POST /activity-files/:fileId/retry` | `jobs`, write | Reads it again after a `server` failure |
+| `GET /shoes`, `POST /shoes` | `shoes`, read, write | The member's pairs, in use by last use then retired; a new pair (`CreateShoeRequest`) |
+| `GET`, `PUT`, `DELETE /shoes/:id` | `shoes`, read, write | One pair; a change with its `version` (409 `version_conflict`, `usual_taken`); deleting it (its activities keep no pair) |
+| `GET /shoes/:id/activities?before=` | `shoes`, read | A pair's activities, 50 a page |
+
+Every route that takes an ID has a probe in `cross.test.ts`; the writers are in `test/data/read-only.test.ts`; the acceptance checks (a FIT and a GPX of one invented run give one summary, a file sent twice is one activity, a file at the cap is read, rubbish fails with a reason, a stage delivered twice writes once) are in `test/activities/activities.test.ts`.
+
 ## 6. Strength
 
 How each screen behaves is the feature spec's to say (T3.1). This section fixes what the server holds and the rules that are not a matter of drawing.

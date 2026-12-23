@@ -6,10 +6,12 @@ import { LIMITS, Timestamp } from "./primitives";
  * What an asset holds (implementation plan §9). An enumeration that grows:
  * each later phase adds its own kinds (heart-rate series, lab documents,
  * exports). A track is a GPS track; a photo is a progress photo; an import
- * is a CSV file to import (T2.14). The importer's own working files
- * (`import_work`) are made by the server alone, never declared by a client.
+ * is a CSV file to import (T2.14); an activity file is a FIT or GPX file as
+ * sent, kept so it can be read again (T3.17). The importer's own working
+ * files (`import_work`) and a track's display copy (`track_display`) are
+ * made by the server alone, never declared by a client.
  */
-export const ASSET_KINDS = ["track", "photo", "import"] as const;
+export const ASSET_KINDS = ["track", "photo", "import", "activity_file"] as const;
 export const AssetKind = z.enum(ASSET_KINDS);
 export type AssetKind = z.infer<typeof AssetKind>;
 
@@ -66,6 +68,11 @@ export const CreateAssetRequest = z
   .refine((asset) => asset.kind !== "import" || asset.bytes <= LIMITS.importFileBytes, {
     path: ["bytes"],
     message: "A file to import is at most 25 MB",
+  })
+  // An activity file is at most 4 MB (T3.3, feature spec §63.1), refused before it is sent.
+  .refine((asset) => asset.kind !== "activity_file" || asset.bytes <= LIMITS.activityFileBytes, {
+    path: ["bytes"],
+    message: "An activity file is at most 4 MB",
   });
 export type CreateAssetRequest = z.infer<typeof CreateAssetRequest>;
 

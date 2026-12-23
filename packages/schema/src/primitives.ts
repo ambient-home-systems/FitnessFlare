@@ -185,6 +185,10 @@ export const LIMITS = {
   activityMetres: 1_000_000,
   /** A typed climb, in metres. */
   climbMetres: 20_000,
+  /** An activity's energy, typed, in kilocalories (feature spec §60.7, as elsewhere). */
+  activityKcal: 20_000,
+  /** A pair's activities, a page at a time (T3.17). */
+  shoeActivitiesPage: 50,
   /** A heart rate, typed or in a file, in beats a minute: as the resting heart rate kind. */
   heartRate: { min: 20, max: 250 },
   /** Cadence a minute, and power in watts, in a file. */

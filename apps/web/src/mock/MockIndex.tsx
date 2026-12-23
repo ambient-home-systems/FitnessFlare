@@ -82,6 +82,18 @@ const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "weatherSettings", target: { to: "/mock/more/weather" } },
   { key: "trainingTrends", target: { to: "/mock/trends/training" } },
   { key: "trainingTrendsTable", target: { to: "/mock/trends/training-table" } },
+  // T3.21: activities.
+  { key: "activityToday", target: { to: "/mock/training/activities/today" } },
+  { key: "activityHistory", target: { to: "/mock/training/activities/history" } },
+  { key: "activityAdd", target: { to: "/mock/training/activities/add" } },
+  { key: "activityReview", target: { to: "/mock/training/activities/review" } },
+  { key: "activity", target: { to: "/mock/training/activities/activity" } },
+  { key: "activityTrack", target: { to: "/mock/training/activities/track" } },
+  { key: "activityEditor", target: { to: "/mock/training/activities/editor" } },
+  { key: "zones", target: { to: "/mock/training/zones" } },
+  { key: "shoes", target: { to: "/mock/training/shoes" } },
+  { key: "shoe", target: { to: "/mock/training/shoes/pair" } },
+  { key: "mapSettings", target: { to: "/mock/more/map" } },
 ];
 
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [

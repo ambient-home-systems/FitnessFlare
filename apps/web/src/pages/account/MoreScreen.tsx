@@ -10,6 +10,7 @@ import {
   Info,
   KeyRound,
   LogOut,
+  Map as MapIcon,
   PanelBottom,
   RotateCcwKey,
   Ruler,
@@ -117,6 +118,8 @@ export function MoreScreen({
     foodAndTraining?: { target: Target; tab: "training" | "foods"; food: boolean };
     /** The catalog's sources, for the owner and admins (feature spec §55.1). */
     exerciseLibrary?: Target;
+    /** The install's map file, for the owner and admins (3B, feature spec §66.2). */
+    map?: Target;
     /** Credits, for every member (feature spec §55.2). */
     credits?: Target;
     /** Weather, for the owner and admins (feature spec §75.2, T3.22), with the install's setting. */
@@ -332,6 +335,13 @@ export function MoreScreen({
                   icon={<CloudSun aria-hidden="true" size={22} />}
                   label={strings.weather.row}
                   value={links.weather.on ? strings.weather.rowOn : strings.weather.rowOff}
+                />
+              ) : null}
+              {links.map ? (
+                <LinkRow
+                  target={links.map}
+                  icon={<MapIcon aria-hidden="true" size={22} />}
+                  label={strings.activities.map.row}
                 />
               ) : null}
             </Rows>

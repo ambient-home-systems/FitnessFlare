@@ -3,6 +3,8 @@ import {
   ChevronRight,
   CloudUpload,
   Dumbbell,
+  FileClock,
+  Footprints,
   Gauge,
   History,
   ListChecks,
@@ -58,6 +60,7 @@ export function TrainingScreen({
   planToday,
   waiting,
   links,
+  toReview = null,
 }: {
   /** The workout open on this phone: its name and the time gone, in words. */
   open: { name: string; minutes: string; resume: Target } | null;
@@ -77,7 +80,11 @@ export function TrainingScreen({
     /** Programs and Fitness tests (§61, T3.22): drawn only when given, until 3B is connected. */
     programs?: Target;
     tests?: Target;
+    /** Shoes (3B, feature spec §61): drawn only when given. */
+    shoes?: Target;
   };
+  /** Files waiting for review (3B, §61): a row when there are any. */
+  toReview?: { count: number; target: Target } | null;
 }) {
   const icon = (Icon: typeof Play) => <Icon aria-hidden="true" size={22} />;
   return (
@@ -122,6 +129,17 @@ export function TrainingScreen({
           </Rows>
         </Card>
       ) : null}
+      {toReview && toReview.count > 0 ? (
+        <Card flush>
+          <Rows>
+            <Row
+              target={toReview.target}
+              icon={icon(FileClock)}
+              label={strings.activities.today.toReview(toReview.count)}
+            />
+          </Rows>
+        </Card>
+      ) : null}
       <Card flush label={strings.training.place.title}>
         <Rows>
           <Row target={links.routines} icon={icon(ListChecks)} label={t.rows.routines} />
@@ -131,6 +149,13 @@ export function TrainingScreen({
           <Row target={links.timers} icon={icon(Timer)} label={t.rows.timers} />
           {links.programs ? (
             <Row target={links.programs} icon={icon(Route)} label={t.rows.programs} />
+          ) : null}
+          {links.shoes ? (
+            <Row
+              target={links.shoes}
+              icon={icon(Footprints)}
+              label={strings.activities.shoes.row}
+            />
           ) : null}
           {links.tests ? (
             <Row target={links.tests} icon={icon(Gauge)} label={t.rows.tests} />

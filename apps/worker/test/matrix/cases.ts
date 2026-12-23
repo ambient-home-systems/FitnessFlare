@@ -28,10 +28,13 @@ import {
   createMoodEntry,
   createProgressPhoto,
   createRoutine,
+  createShoe,
   createSleepSession,
   createTrainingPlan,
+  createTypedActivity,
   createWaterContainer,
   createWaterEntry,
+  deleteActivity,
   deleteAsset,
   deleteCalculation,
   deleteCategory,
@@ -52,12 +55,14 @@ import {
   deleteProgressPhoto,
   deleteRoutine,
   deleteSettingsRow,
+  deleteShoe,
   deleteSleepSession,
   deleteTrainingPlan,
   deleteWaterContainer,
   deleteWaterEntry,
   deleteWeightEntry,
   exerciseSettingsRows,
+  getActivity,
   getAsset,
   getCalculation,
   getCategory,
@@ -82,6 +87,7 @@ import {
   getProgressPhoto,
   getRoutine,
   getSettingsRow,
+  getShoe,
   getSleepSession,
   getTrainingPlan,
   getWaterContainer,
@@ -91,6 +97,7 @@ import {
   getWorkoutRow,
   getWorkoutSetRow,
   insertSettings,
+  listActivities,
   listAssets,
   listCalculations,
   listCategories,
@@ -114,6 +121,7 @@ import {
   listProgressPhotos,
   listRoutines,
   listSettingsRows,
+  listShoes,
   listSleepSessions,
   listTrainingPlans,
   listWaterContainers,
@@ -141,6 +149,7 @@ import {
   starFood,
   starMeal,
   storeAssetContent,
+  updateActivity,
   updateCategory,
   updateCustomNutrient,
   updateDiaryEntry,
@@ -155,6 +164,7 @@ import {
   updatePresetRow,
   updateRoutine,
   updateSettingsRow,
+  updateShoe,
   updateSleepSession,
   updateTrainingPlan,
   updateWaterContainer,
@@ -163,6 +173,7 @@ import {
 } from "../../src/data";
 import type { PolicyTable } from "../../src/data/core/policy";
 import { catalogExerciseImages, catalogExercises } from "../../src/data/core/schema";
+import { insertFileActivity } from "../activities/fixtures";
 import { SMALL_JPEG } from "../photos/images";
 import { FIXTURE_DATE } from "./cast";
 
@@ -484,6 +495,15 @@ const EMPTY_WEEK = Object.fromEntries(WEEKDAYS.map((day) => [day, null])) as Rec
   (typeof WEEKDAYS)[number],
   null
 >;
+
+const SHOE_BODY = {
+  name: "Matrix pair",
+  startedOn: FIXTURE_DATE,
+  retiredOn: null,
+  startDistanceM: 0,
+  targetDistanceM: null,
+  usual: null,
+};
 
 export const CASES = {
   user: SYSTEM,
@@ -1540,5 +1560,68 @@ export const CASES = {
       });
     },
     remove: (scope, id) => removeWorkoutSet(scope, id),
+  },
+
+  // T3.17. A member's own activities, each seeded from a file with its
+  // track's two copies stored, so the track's routes reach a real one.
+  activities: {
+    seed: (profileId) => insertFileActivity(profileId, FIXTURE_DATE),
+    list: (scope) => listActivities(scope, addDays(FIXTURE_DATE, -30), FIXTURE_DATE),
+    get: (scope, id) => getActivity(scope, id),
+    async create(scope, id) {
+      const result = await createTypedActivity(scope, {
+        id,
+        sport: "walk",
+        localDate: FIXTURE_DATE,
+        startedAt: `${FIXTURE_DATE}T12:00:00.000Z`,
+        movingS: 1800,
+        distanceM: null,
+        name: null,
+        avgHr: null,
+        ascentM: null,
+        energyKcal: null,
+        shoeId: null,
+        note: null,
+      });
+      expect(result).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      const result = await updateActivity(scope, id, {
+        version: 1,
+        sport: "run",
+        localDate: FIXTURE_DATE,
+        startedAt: `${FIXTURE_DATE}T07:00:00.000Z`,
+        name: "Matrix run",
+        shoeId: null,
+        note: null,
+        energyKcal: null,
+      });
+      expect(result).toHaveProperty("updated");
+    },
+    async remove(scope, id) {
+      await (await deleteActivity(scope, id))();
+    },
+  },
+
+  shoes: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO shoes (id, member_id, name, started_on, retired_on, start_distance_m, target_distance_m, usual, version, created_at, updated_at)
+         VALUES (?, ?, 'Matrix pair', ?, NULL, 0, NULL, NULL, 1, ?, ?)`,
+      )
+        .bind(id, profileId, FIXTURE_DATE, now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listShoes(scope),
+    get: (scope, id) => getShoe(scope, id),
+    async create(scope, id) {
+      expect(await createShoe(scope, { id, ...SHOE_BODY })).toHaveProperty("created");
+    },
+    async update(scope, id) {
+      expect(await updateShoe(scope, id, { version: 1, ...SHOE_BODY })).toHaveProperty("updated");
+    },
+    remove: (scope, id) => deleteShoe(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | CatalogCase | typeof SYSTEM | typeof INDEX>;

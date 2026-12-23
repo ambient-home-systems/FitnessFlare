@@ -79,6 +79,28 @@ export {
   systemScope,
 } from "./core/system";
 export {
+  ACTIVITY_ASSET_KINDS,
+  type ActivityRefusal,
+  activityFileContent,
+  activityOfFile,
+  activityTrackBytes,
+  CLOCK_SLACK_MS,
+  createTypedActivity,
+  deleteActivity,
+  type FileActivity,
+  getActivity,
+  getActivityTrack,
+  listActivities,
+  putTrackCopy,
+  removeActivityFiles,
+  saveFileActivity,
+  shoeActivities,
+  updateActivity,
+  usualShoe,
+  zoneSecondsWrite,
+  zonesFor,
+} from "./repos/activities";
+export {
   type AssetSweep,
   createAsset,
   deleteAsset,
@@ -212,6 +234,7 @@ export {
   cancelJob,
   cancelStaleReviews,
   claimJob,
+  closeReview,
   createJob,
   deleteJob,
   endStage,
@@ -317,6 +340,14 @@ export {
   updateWeightEntry,
   weightOn,
 } from "./repos/profile";
+export {
+  createShoe,
+  deleteShoe,
+  getShoe,
+  listShoes,
+  type ShoeSaved,
+  updateShoe,
+} from "./repos/shoes";
 export {
   createSleepSession,
   deleteSleepSession,
