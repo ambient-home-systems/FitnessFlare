@@ -31,6 +31,7 @@ import {
 } from "../../../api/activities";
 import { conflictOf } from "../../../api/foods";
 import { useProfile } from "../../../api/goals";
+import { markSession, usePrograms } from "../../../api/programs";
 import { keys, useMe } from "../../../api/queries";
 import { useSettings } from "../../../api/today";
 import { useOnline } from "../../../api/useOnline";
@@ -41,8 +42,9 @@ import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useLeaveGuard } from "../../foods/useLeaveGuard";
 import { useToday } from "../../today/useToday";
-import { type ActivityFrom, trainingLinks } from "../links";
+import { type ActivityFrom, type ForSession, trainingLinks } from "../links";
 import { TrainingFrame } from "../TrainingPages";
+import { keepTimerFor, readTimerFor } from "../timerKeep";
 import { useTrainingRefresh } from "../useTrainingData";
 import { ActivityEditorScreen } from "./ActivityEditorScreen";
 import { ActivityScreen } from "./ActivityScreen";
@@ -56,6 +58,7 @@ import {
   pendingOf,
   reviewViewOf,
   saveRequestOf,
+  sessionDraft,
   shoeChoices,
   typedRequestOf,
   updateRequestOf,
@@ -135,15 +138,37 @@ function AddContent({ me, from }: { me: MeResponse; from: ActivityFrom }) {
 }
 
 /** Adding an activity, at `/training/activities/new`: the sheet, or with `typed` the typed one. */
-export function AddActivityPage({ from, typed }: { from: ActivityFrom; typed: boolean }) {
+export function AddActivityPage({
+  from,
+  typed,
+  forSession = null,
+}: {
+  from: ActivityFrom;
+  typed: boolean;
+  /** A run program's session it is added for (T3.25): filled from its timer, and done by it. */
+  forSession?: ForSession | null;
+}) {
   return (
     <TrainingFrame
       title={typed ? a.editor.newTitle : a.add.title}
-      back={{ label: strings.workout.history.title, target: ADD_BACK[from] }}
+      back={
+        forSession
+          ? {
+              label: strings.programs.title,
+              target: trainingLinks.session(forSession.program, forSession.session),
+            }
+          : { label: strings.workout.history.title, target: ADD_BACK[from] }
+      }
     >
       {(me) =>
         typed ? (
-          <EditorContent key={`${me.member.id}-new`} me={me} id={null} from={from} />
+          <EditorContent
+            key={`${me.member.id}-new`}
+            me={me}
+            id={null}
+            from={from}
+            forSession={forSession}
+          />
         ) : (
           <AddContent key={me.member.id} me={me} from={from} />
         )
@@ -454,11 +479,13 @@ function EditorForm({
   activity,
   first,
   from,
+  forSession = null,
 }: {
   me: MeResponse;
   activity: Activity | null;
   first: ActivityDraft;
   from: ActivityFrom;
+  forSession?: ForSession | null;
 }) {
   const profileId = me.member.id;
   const navigate = useNavigate();
@@ -468,6 +495,7 @@ function EditorForm({
   const refresh = useTrainingRefresh(profileId);
   const { units, timeZone } = useActivityBasics(me);
   const shoes = useShoes(profileId);
+  const programs = usePrograms(profileId);
   const guard = useLeaveGuard<ActivityDraft>(first);
   const [start, setStart] = useState({ draft: first, key: 0, row: activity });
   const [current, setCurrent] = useState(first);
@@ -483,17 +511,50 @@ function EditorForm({
           : null
         : row.energy;
 
+  // The activity does the session it was added for (§70.2), at the program's version read,
+  // and the session's timer is put away. Not done, the activity is kept and the session's
+  // "Use an activity" offers it.
+  const doSession = async (activityId: string, session: ForSession): Promise<boolean> => {
+    const enrolment = programs.data?.current ?? null;
+    if (!enrolment || enrolment.program !== session.program) return false;
+    try {
+      const answer = await markSession(profileId, enrolment.id, session.session, {
+        version: enrolment.version,
+        mark: { kind: "activity", activityId },
+      });
+      queryClient.setQueryData(keys.programs(profileId), {
+        ...programs.data,
+        current: answer.enrolment,
+      });
+      const kept = readTimerFor(localStorage, profileId);
+      if (kept?.program === session.program && kept.session === session.session) {
+        keepTimerFor(localStorage, profileId, null, null);
+      }
+      return true;
+    } catch {
+      void queryClient.invalidateQueries({ queryKey: keys.programs(profileId) });
+      return false;
+    }
+  };
+
   const save = (draft: ActivityDraft) => {
     setStatus("saving");
     const request = row
       ? updateActivity(profileId, row.id, updateRequestOf(draft, row, timeZone, units))
       : createTypedActivity(profileId, typedRequestOf(draft, id, timeZone, units));
     request
-      .then(({ activity: saved }) => {
+      .then(async ({ activity: saved }) => {
         guard.allow();
         queryClient.setQueryData(keys.activity(profileId, saved.id), { activity: saved });
+        const done = row === null && forSession ? await doSession(saved.id, forSession) : false;
         void refresh();
-        go(navigate, trainingLinks.activity(saved.id), true);
+        go(
+          navigate,
+          done && forSession
+            ? trainingLinks.session(forSession.program, forSession.session)
+            : trainingLinks.activity(saved.id),
+          true,
+        );
       })
       .catch((error) => {
         const now = conflictOf(error, (body) => (body as { activity?: Activity }).activity ?? null);
@@ -533,7 +594,15 @@ function EditorForm({
       onKeepEditing={guard.onKeepEditing}
       onDiscard={() => {
         guard.onDiscard();
-        if (!row) go(navigate, ADD_BACK[from], true);
+        if (!row) {
+          go(
+            navigate,
+            forSession
+              ? trainingLinks.session(forSession.program, forSession.session)
+              : ADD_BACK[from],
+            true,
+          );
+        }
       }}
     />
   );
@@ -543,10 +612,12 @@ function EditorContent({
   me,
   id,
   from,
+  forSession = null,
 }: {
   me: MeResponse;
   id: string | null;
   from: ActivityFrom;
+  forSession?: ForSession | null;
 }) {
   const profileId = me.member.id;
   const today = useToday();
@@ -554,6 +625,17 @@ function EditorContent({
   const activity = useActivity(profileId, id ?? "");
   const nowTime = useMemo(() => localParts(new Date().toISOString(), timeZone)[1], [timeZone]);
   if (id === null) {
+    if (forSession) {
+      return (
+        <EditorForm
+          me={me}
+          activity={null}
+          first={sessionDraft(forSession, timeZone)}
+          from={from}
+          forSession={forSession}
+        />
+      );
+    }
     const first: ActivityDraft = {
       sport: null,
       date: today,

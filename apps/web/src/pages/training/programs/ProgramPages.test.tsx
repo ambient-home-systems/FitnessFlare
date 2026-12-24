@@ -1,6 +1,7 @@
 import {
   type Activity,
   addDays,
+  type CreateTypedActivityRequest,
   DEFAULT_SETTINGS,
   type EnrolmentsResponse,
   localDateIn,
@@ -10,6 +11,8 @@ import {
   programOf,
   type StartProgramRequest,
   startingAt,
+  startTimer,
+  stopTimer,
 } from "@fitnessflare/schema";
 import {
   alexMe,
@@ -23,6 +26,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { markSignedIn } from "../../../api/session";
 import { strings } from "../../../strings";
 import { renderAt, type StubAnswer, type StubRequest, stubApi } from "../../../test-utils";
+import { sessionDraft } from "../activities/fromServer";
+import { forSessionOf, trainingLinks } from "../links";
+import { STARTING_SHAPES } from "../TimerScreens";
+import { keepTimerFor, readTimerFor } from "../timerKeep";
 import { sessionOnDay } from "./fromServer";
 
 // T3.25's checks of run programs on real data, with the options the owner
@@ -221,5 +228,113 @@ describe("the session on Today's card", () => {
       mark: null,
     });
     expect(sessionOnDay(row, "2026-12-10", "2026-12-10")).toBeNull();
+  });
+});
+
+describe("adding a session's run as an activity (§70.2)", () => {
+  const STARTED = Date.parse("2026-12-14T12:05:00Z");
+
+  it("reads the session back from the address whole, or not at all", () => {
+    const target = trainingLinks.sessionActivity({
+      program: "first_5k",
+      session: "1-1",
+      startedAt: STARTED,
+      seconds: 1710,
+    });
+    expect(forSessionOf(target.search as Record<string, unknown>)).toEqual({
+      program: "first_5k",
+      session: "1-1",
+      startedAt: STARTED,
+      seconds: 1710,
+    });
+    expect(forSessionOf({ program: "nope", session: "1-1", startedAt: 1, seconds: 1 })).toBeNull();
+    expect(forSessionOf({ program: "first_5k", session: "1-1", seconds: 1 })).toBeNull();
+    expect(
+      forSessionOf({ program: "first_5k", session: "x", startedAt: 1, seconds: 1 }),
+    ).toBeNull();
+  });
+
+  it("is a walk for Walking start and a run otherwise, at the timer's day, start and time", () => {
+    const run = sessionDraft({ program: "first_5k", startedAt: STARTED, seconds: 1710 }, "UTC");
+    expect(run).toMatchObject({
+      sport: "run",
+      date: "2026-12-14",
+      startTime: "12:05",
+      hours: "",
+      minutes: "28",
+      seconds: "30",
+      distance: "",
+    });
+    const walk = sessionDraft(
+      { program: "walking_start", startedAt: STARTED, seconds: 3900 },
+      "UTC",
+    );
+    expect(walk).toMatchObject({ sport: "walk", hours: "1", minutes: "5", seconds: "" });
+  });
+
+  it("is filled from the timer, saved, and then does the session, putting its timer away", async () => {
+    const memberId = alexMe.member.id;
+    keepTimerFor(
+      localStorage,
+      memberId,
+      stopTimer(startTimer(STARTING_SHAPES.steps, STARTED), STARTED + 1_710_000),
+      { program: "first_5k", session: "1-1" },
+    );
+    let created: CreateTypedActivityRequest | null = null;
+    const marks: MarkSessionRequest[] = [];
+    const row = enrolment();
+    stubApi(
+      base(
+        { current: row, earlier: [] },
+        {
+          [`GET ${P}/shoes`]: ok({ shoes: [] }),
+          [`GET ${P}/profile`]: ok({ profile: null }),
+          [`GET ${P}/activities`]: ok({ activities: [] }),
+          [`POST ${P}/activities`]: ({ body }) => {
+            created = body as CreateTypedActivityRequest;
+            return ok({ activity: { ...RUN, ...created, source: "typed" } });
+          },
+          [`PUT ${P}/program-enrolments/${ID}/sessions/1-1`]: ({ body }) => {
+            const request = body as MarkSessionRequest;
+            marks.push(request);
+            return ok({
+              enrolment: {
+                ...row,
+                version: 2,
+                done: {
+                  "1-1": {
+                    kind: "activity",
+                    activityId: (created as unknown as Activity).id,
+                    day: TODAY,
+                  },
+                },
+              },
+            });
+          },
+        },
+      ),
+    );
+    const target = trainingLinks.sessionActivity({
+      program: "first_5k",
+      session: "1-1",
+      startedAt: STARTED,
+      seconds: 1710,
+    });
+    const search = new URLSearchParams(target.search as Record<string, string>);
+    await renderAt(`${target.to}?${search}`);
+    const minutes = (await screen.findByLabelText(
+      strings.activities.editor.minutes,
+    )) as HTMLInputElement;
+    expect(minutes.value).toBe("28");
+    fireEvent.change(screen.getByLabelText(strings.activities.editor.distance("mi")), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: strings.activities.editor.save }));
+    await waitFor(() => expect(marks).toHaveLength(1));
+    const sent = created as unknown as CreateTypedActivityRequest;
+    expect(sent.sport).toBe("run");
+    expect(sent.movingS).toBe(1710);
+    expect(marks[0]).toEqual({ version: 1, mark: { kind: "activity", activityId: sent.id } });
+    await waitFor(() => expect(readTimerFor(localStorage, memberId)).toBeNull());
   });
 });

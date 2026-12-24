@@ -13,6 +13,7 @@ import {
   ShoesPage,
   ZonesPage,
 } from "./activities/SettingsPages";
+import { forSessionOf } from "./links";
 import { PlanEditorPage, PlanPage } from "./PlanPages";
 import { ProgramPage, ProgramsPage, SessionPage } from "./programs/ProgramPages";
 import { RoutineEditorPage, RoutinePage, RoutinesPage } from "./RoutinePages";
@@ -109,8 +110,16 @@ export const CreditsRoute = CreditsPage;
 // Activities, shoes, zones and the map (T3.24).
 
 export function AddActivityRoute() {
-  const { from, typed } = useSearch({ from: "/training/activities/new" });
-  return <AddActivityPage key={typed ?? "sheet"} from={from ?? "history"} typed={typed === "1"} />;
+  const search = useSearch({ from: "/training/activities/new" });
+  const forSession = forSessionOf(search);
+  return (
+    <AddActivityPage
+      key={search.typed ?? "sheet"}
+      from={search.from ?? "history"}
+      typed={search.typed === "1"}
+      forSession={search.typed === "1" ? forSession : null}
+    />
+  );
 }
 
 export function ReviewRoute() {

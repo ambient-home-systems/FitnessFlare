@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { validateScene } from "./mock/scenes";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { type ForSession, forSessionOf } from "./pages/training/links";
 import { validateTrendsSearch } from "./pages/trends/state";
 
 const rootRoute = createRootRoute({
@@ -233,13 +234,15 @@ const addActivityRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/training/activities/new",
   // Where it was opened from, so closing returns there; `typed` opens the typed activity.
+  // With a program's session (T3.25), the typed one is filled from its timer and does it.
   validateSearch: (
     raw: Record<string, unknown>,
-  ): { from?: (typeof ACTIVITY_FROM)[number]; typed?: "1" } => ({
+  ): { from?: (typeof ACTIVITY_FROM)[number]; typed?: "1" } & Partial<ForSession> => ({
     ...(ACTIVITY_FROM.includes(raw.from as never)
       ? { from: raw.from as (typeof ACTIVITY_FROM)[number] }
       : {}),
     ...(raw.typed === "1" || raw.typed === 1 ? { typed: "1" as const } : {}),
+    ...(forSessionOf(raw) ?? {}),
   }),
   component: onDemand(trainingFile, "AddActivityRoute"),
 });

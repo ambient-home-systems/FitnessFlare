@@ -59,6 +59,38 @@ export function localParts(moment: string, timeZone: string): [LocalDate, string
   return [local.slice(0, 10) as LocalDate, local.slice(11, 16)];
 }
 
+/**
+ * A typed activity's first draft for a run program's session (feature spec
+ * §70.2): a walk for Walking start and a run for the rest, on the day and at
+ * the time the session's timer began, for as long as it ran; the distance is
+ * the member's to add.
+ */
+export function sessionDraft(
+  forSession: { program: string; startedAt: number; seconds: number },
+  timeZone: string,
+): ActivityDraft {
+  const [date, startTime] = localParts(new Date(forSession.startedAt).toISOString(), timeZone);
+  const total = Math.max(0, Math.round(forSession.seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return {
+    sport: forSession.program === "walking_start" ? "walk" : "run",
+    date,
+    startTime,
+    hours: hours > 0 ? String(hours) : "",
+    minutes: String(minutes),
+    seconds: seconds > 0 ? String(seconds) : "",
+    distance: "",
+    name: "",
+    avgHr: "",
+    climb: "",
+    energy: "",
+    shoesId: null,
+    note: "",
+  };
+}
+
 /** An activity's name, or the one it gets with none of its own: "Morning run" (Default). */
 export function nameOf(
   activity: { name: string | null; sport: Sport; startedAt: string },

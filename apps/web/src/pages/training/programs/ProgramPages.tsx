@@ -39,7 +39,6 @@ import {
 import { keys } from "../../../api/queries";
 import { useOnline } from "../../../api/useOnline";
 import { strings } from "../../../strings";
-import type { Target } from "../../../ui/AppLink";
 import { Card } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { useToday } from "../../today/useToday";
@@ -318,7 +317,6 @@ function SessionTimer({
   keepAwake,
   status,
   offline,
-  activityLink,
   onDone,
 }: {
   memberId: string;
@@ -330,7 +328,6 @@ function SessionTimer({
   keepAwake: boolean;
   status: ProgramStatus;
   offline: boolean;
-  activityLink: Target;
   onDone: () => void;
 }) {
   const now = useNow(true);
@@ -344,14 +341,25 @@ function SessionTimer({
   const place = sessionPlace(programOf(programKey), session);
   if (state.finished) {
     const end = timerEndAt(record);
+    const seconds = Math.max(
+      0,
+      (end - record.startedAt - record.leadInMs - record.pausedMs) / 1000,
+    );
+    // "Add it as an activity": a typed run or walk filled from the timer, which does the session.
+    const activity = trainingLinks.sessionActivity({
+      program: programKey,
+      session,
+      startedAt: record.startedAt + record.leadInMs,
+      seconds,
+    });
     return (
       <SessionEndScreen
         programKey={programKey}
         sessionKey={session}
-        seconds={Math.max(0, (end - record.startedAt - record.leadInMs - record.pausedMs) / 1000)}
+        seconds={seconds}
         status={status}
         offline={offline}
-        links={{ activity: activityLink }}
+        links={{ activity }}
         onDone={onDone}
       />
     );
@@ -476,7 +484,6 @@ function SessionContent({
         keepAwake={training.keepAwake}
         status={status}
         offline={!online}
-        activityLink={{ to: "/training/activities/new", search: { from: "training", typed: "1" } }}
         onDone={() =>
           mine ? mark({ kind: "tick", day: today }, () => setRecord(null)) : setRecord(null)
         }
