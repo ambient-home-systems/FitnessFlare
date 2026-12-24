@@ -17,14 +17,13 @@ import { mapTilesUrl } from "../../../api/activities";
  * The map is fitted to the track's area with the same margin as the line
  * drawn over it, so the line lies on its roads; it is not dragged or pinched,
  * which would move it from under the line (a Default for the owner to see).
- * Names are left out until the app serves the fonts they are drawn with.
+ * Names are drawn in Noto Sans, served from the app's own files under
+ * `public/map/fonts/` (Latin ranges only, SIL Open Font License, `OFL.txt`
+ * beside them); a name in another script is left undrawn.
  */
 
 /** The line's margin in `TrackCard`, so the map's area matches it. */
 const MARGIN = 20;
-
-/** Whether the app serves the fonts names need, under `/map/fonts/`. */
-const LABELS = false;
 
 let registered = false;
 function protocol() {
@@ -62,11 +61,11 @@ export default function MapLayer({
         container,
         style: {
           version: 8,
-          ...(LABELS ? { glyphs: `${location.origin}/map/fonts/{fontstack}/{range}.pbf` } : {}),
+          glyphs: `${location.origin}/map/fonts/{fontstack}/{range}.pbf`,
           sources: {
             protomaps: { type: "vector", url, attribution: map.credit },
           },
-          layers: LABELS ? all : all.filter((layer) => layer.type !== "symbol"),
+          layers: all,
         },
         bounds: [
           [bounds[0], bounds[1]],
