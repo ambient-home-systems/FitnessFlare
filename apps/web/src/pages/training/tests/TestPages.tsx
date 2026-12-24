@@ -209,7 +209,7 @@ function TestContent({
     write.then(done).catch(failed);
   };
 
-  const useActivity = (activityId: string) => {
+  const fromActivity = (activityId: string) => {
     if (kind !== "twelve_minute_run" && kind !== "five_km" && kind !== "max_heart_rate") return;
     setStatus("saving");
     createTest(profileId, { id: fresh.current, kind, activityId, note: null })
@@ -255,7 +255,7 @@ function TestContent({
         setSheet("edit");
       }}
       onSave={save}
-      onUseActivity={useActivity}
+      onUseActivity={fromActivity}
       onDelete={remove}
       onClose={close}
     />

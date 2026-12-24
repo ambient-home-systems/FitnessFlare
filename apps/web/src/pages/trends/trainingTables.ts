@@ -105,7 +105,7 @@ export function strengthTable(
         WHOLE.format(d.workouts),
         WHOLE.format(d.workSets),
         lift(d.volumeKg),
-        ...(picked ? [d.best ? lift(d.best.oneRepKg) : NONE] : []),
+        ...(picked ? [d.best?.oneRepKg != null ? lift(d.best.oneRepKg) : NONE] : []),
       ],
     })),
     foot: days.length
