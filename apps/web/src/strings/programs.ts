@@ -4,6 +4,15 @@ import type { ProgramKey, StepKind, Weekday } from "@fitnessflare/schema";
 const sessions = (n: number) => (n === 1 ? "1 session" : `${n} sessions`);
 /** "1 time" or "10 times". */
 const timesWord = (n: number) => (n === 1 ? "Once" : `${n} times`);
+/** "Two" or "Three", for days a week. */
+const countWord = (n: number) => (n === 2 ? "Two" : n === 3 ? "Three" : String(n));
+/** "Week 2" or "Weeks 1 and 2" or "Weeks 1 to 4". */
+const weeksSpan = (from: number, to: number) =>
+  from === to
+    ? `Week ${from}`
+    : to === from + 1
+      ? `Weeks ${from} and ${to}`
+      : `Weeks ${from} to ${to}`;
 
 /**
  * Run programs (feature spec §70 and §71): the three programs' own words, a
@@ -15,9 +24,28 @@ const timesWord = (n: number) => (n === 1 ? "Once" : `${n} times`);
 export const programStrings = {
   title: "Programs",
   back: "Programs",
-  intro: "Running, built up slowly over a few weeks. Three sessions a week, on days you choose.",
+  intro:
+    "Walking and running, built up slowly over a few weeks, on two or three days a week that you choose.",
+  /** Which program fits, at the top of the list (§70.6). */
+  chooseTitle: "Which one fits",
+  choose: [
+    "Not yet walking briskly for 30 minutes: Walking start.",
+    "Walking, but not running yet: First 5K.",
+    "Running for 30 minutes: 5K to 10K, or Steady running.",
+    "Any of them can begin at a later week, if its first weeks would be easy for you.",
+  ],
   /** Each program's own words, by its key (§71). */
   programs: {
+    walking_start: {
+      name: "Walking start",
+      forWhom: "For someone who wants to walk more, before running or instead of it.",
+      begin: "Begin when you can walk for 10 minutes.",
+      length: "About 4 weeks, 12 walks of 10 to 30 minutes.",
+      shape: "Every session is one brisk walk, a little longer every few sessions.",
+      notes: [
+        "It ends at 30 minutes of brisk walking, which is where First 5K begins. It can also be started again, as often as you like.",
+      ],
+    },
     first_5k: {
       name: "First 5K",
       forWhom: "For someone who does not run yet.",
@@ -89,8 +117,9 @@ export const programStrings = {
 
   // The list (§70.1).
   listAll: "Programs",
-  perWeek: (length: string, n: number) => `${length} · ${sessions(n)} a week`,
-  weeksLength: (weeks: number) => `About ${weeks} weeks`,
+  /** The list's line under a program: "About 10 weeks at three days a week". */
+  lengthAtDays: (weeks: number, days: number) =>
+    `About ${weeks} weeks at ${countWord(days).toLowerCase()} days a week`,
   inProgress: "In progress",
   /** Where the member is: "Week 3, session 2 next". */
   whereNext: (week: number, session: number) => `Week ${week}, session ${session} next`,
@@ -109,10 +138,31 @@ export const programStrings = {
   start: "Start",
   startTitle: "Start this program",
   startOn: "Begin on",
-  weekdaysLabel: "Three days a week",
+  weekdaysLabel: (want: number) => `${countWord(want)} days a week`,
   weekdaysHint: "A day between sessions leaves room to recover.",
-  weekdaysCount: (n: number) =>
-    n === 3 ? "Three days chosen." : n < 3 ? `Choose ${3 - n} more.` : "Choose only three.",
+  weekdaysCount: (n: number, want: number) =>
+    n === want
+      ? `${countWord(want)} days chosen.`
+      : n < want
+        ? `Choose ${want - n} more.`
+        : `Choose only ${countWord(want).toLowerCase()}.`,
+  /** Where to begin (§70.6). */
+  beginAt: "Begin at",
+  beginAtHint:
+    "Choose the first week that would not be easy for you. The weeks before it are passed over, not counted.",
+  weekOption: (week: number) => `Week ${week}`,
+  weekOptionFirst: "Week 1, where most begin",
+  /** What a week asks, beside it: its longest run, or walk. */
+  weekAsksRun: (minutes: string) => `Runs of up to ${minutes}`,
+  weekAsksWalk: (minutes: string) => `Walks of up to ${minutes}`,
+  weekAsksDistance: (distance: string) => `Up to ${distance}`,
+  /** How many days a week (§70.6). */
+  daysLabel: "Days a week",
+  daysOption: (n: number) => countWord(n),
+  daysLine: (n: number, weeks: number) =>
+    n === 3
+      ? `A session each day you choose: about ${weeks} weeks.`
+      : `The same sessions, spread out: about ${weeks} weeks.`,
   startConfirm: "Start",
   cancel: "Cancel",
   /** Starting with another in progress (§70.1). */
@@ -125,6 +175,24 @@ export const programStrings = {
   changeWeekdays: "Change days",
   weekdaysChangeHint: "This changes when your next session falls, and nothing before it.",
   saveWeekdays: "Save days",
+  /** Where the member began, when it was not week 1 (§70.6). */
+  beganAt: (week: number) =>
+    `You began at week ${week}. ${weeksSpan(1, week - 1)} ${week === 2 ? "is" : "are"} passed over.`,
+  /** A week just finished (§70.6): what the next asks, and the choice to do it again. */
+  weekDone: (week: number, asks: string) =>
+    `Week ${week} is done. Week ${week + 1}: ${asks.toLowerCase()}.`,
+  weekDoneHint: (week: number) => `If week ${week} felt hard, do it again before going on.`,
+  repeatWeekN: (week: number) => `Repeat week ${week}`,
+  moveWeek: "Move to another week",
+  moveTitle: "Move to another week",
+  moveHint:
+    "Back takes the marks off that week and the weeks after it. Forward passes over the weeks between. Your activities stay.",
+  weekHere: "You are here",
+  moveBack: (week: number, last: number) =>
+    `${weeksSpan(week, last)} begin${week === last ? "s" : ""} again.`,
+  moveForward: (from: number, to: number) =>
+    `${weeksSpan(from, to)} ${from === to ? "is" : "are"} passed over.`,
+  moveConfirm: (week: number) => `Move to week ${week}`,
   /** Days joined: "Monday, Wednesday and Friday". */
   dayList: (days: string[]) =>
     days.length < 2
@@ -157,6 +225,7 @@ export const programStrings = {
   marks: {
     done: "Done",
     skipped: "Skipped",
+    passed: "Passed over",
     next: "Next",
   },
   markLine: {
@@ -180,6 +249,9 @@ export const programStrings = {
   noActivities: "No run, walk or hike is free to use. Add one, or mark the session as done.",
   skip: "Skip",
   skipHint: "Moves on, and leaves this session marked skipped.",
+  /** A session passed over (§70.6). */
+  passedHint:
+    "Before the week you began at, or moved past. To do it, move back to its week from the program's screen.",
   notDone: "Not done",
   notDoneHint: "Takes the mark away. Any activity stays an activity.",
   doneOn: (day: string) => `Done ${day}`,

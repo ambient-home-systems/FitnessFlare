@@ -8,12 +8,12 @@ export const programsMockScreens = {
   programs: {
     name: "Run programs",
     detail:
-      "The list: none in progress, one in progress, earlier programs, offline. New in T3.22, for review.",
+      "The list: none in progress with which one fits, one in progress, earlier programs, offline. Walking start and the guide are new, for review.",
   },
   program: {
     name: "A program",
     detail:
-      "Each program read through, starting with three weekdays, another in progress, on it, changing days, the last session done, stopping. The programs' weeks are yours to read. New in T3.22.",
+      "Each program read through, starting at a week of your choosing on two or three days, another in progress, on it, begun later, a week just done, moving to another week, changing days, the last session done, stopping. The options are new, for review.",
   },
   programSession: {
     name: "A program session",
@@ -52,7 +52,7 @@ export const programsMockScreens = {
 
 export const programsMockScenes = {
   programs: {
-    none: ["None in progress", "Three programs, none started."],
+    none: ["None in progress", "Which one fits, and the four programs, none started."],
     "in-progress": ["In progress", "First 5K first, with week 3's first session next."],
     earlier: [
       "Earlier",
@@ -70,16 +70,42 @@ export const programsMockScenes = {
       "Not started: three different sessions a week, steady parts, and a last session of 10 km.",
     ],
     "read-steady": ["Steady running", "Not started: all easy, weeks 4 and 8 lighter."],
+    "read-walking": [
+      "Walking start",
+      "Not started: four weeks of brisk walks, 10 minutes to 30, leading to First 5K. New, for review.",
+    ],
     start: [
       "Starting",
-      "Start pressed: the day to begin and three weekdays, Monday, Wednesday and Friday chosen.",
+      "Start pressed: the week to begin at (week 1), three days a week, the day to begin and Monday, Wednesday and Friday.",
+    ],
+    "start-later": [
+      "Starting later, two days",
+      "Week 3 chosen and two days a week, Tuesday and Saturday: the length moves to about 12 weeks. New, for review.",
     ],
     switch: ["Another in progress", "Starting 5K to 10K while on First 5K: it asks first."],
     "in-progress": [
       "On it",
       "First 5K, week 3's first session today; weeks 1 and 2 marked, one by an activity, one skipped.",
     ],
-    weekdays: ["Changing days", "Change days pressed: the three days, and what it changes."],
+    weekdays: [
+      "Changing days",
+      "Change days pressed: two or three days a week, which ones, and what it changes.",
+    ],
+    "weekdays-two": ["Changing days, two", "Change days on a program at two days a week."],
+    "began-later": [
+      "Begun at week 4",
+      "First 5K begun at week 4 on Tuesdays and Saturdays: weeks 1 to 3 passed over, not counted. New, for review.",
+    ],
+    "week-done": [
+      "A week just done",
+      "Week 3 finished: what week 4 asks, and Repeat week 3 if it felt hard. New, for review.",
+    ],
+    move: [
+      "Moving to another week",
+      "Move to another week pressed: every week with what it asks, week 3 marked. New, for review.",
+    ],
+    "move-forward": ["Moving forward", "Week 5 chosen: weeks 3 and 4 passed over."],
+    "move-back": ["Moving back", "Week 2 chosen: weeks 2 and 3 begin again."],
     finished: ["Every session done", "One plain line, and the programs that could follow."],
     stop: ["Stopping", "Stop pressed: it asks, and says what stays."],
     conflict: ["Changed elsewhere", "The program changed on another device."],
@@ -94,6 +120,10 @@ export const programsMockScenes = {
     early: ["Early", "Its day is Wednesday: it can be done today."],
     distance: ["By distance", "5K to 10K's last session, 10 km: the stopwatch, not the timer."],
     later: ["A later session", "Week 5's: read only, no buttons."],
+    passed: [
+      "Passed over",
+      "Week 2's, on a program begun at week 4: passed over, and how to go back to it. New, for review.",
+    ],
     "mark-done": ["Mark as done", "The day it was done, today unless changed."],
     "use-activity": ["Use an activity", "The runs and walks that do no session yet."],
     "no-activities": ["No activity free", "No run, walk or hike is free to use."],

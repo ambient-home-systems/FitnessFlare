@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./primitives";
 import {
+  DAYS_A_WEEK,
   type Enrolment,
   expandSteps,
+  firstWeek,
+  moveToWeek,
   nextFallsOn,
   nextSession,
   PROGRAM_KEYS,
@@ -17,6 +20,8 @@ import {
   sessionPlace,
   sessionSeconds,
   sessionTimer,
+  startingAt,
+  weeksToBeginAt,
 } from "./programs";
 import { TimerShape } from "./timers";
 
@@ -35,6 +40,20 @@ describe("the programs, against the feature spec's §71", () => {
     for (const key of PROGRAM_KEYS) {
       for (const week of PROGRAMS[key].weeks) expect(week).toHaveLength(SESSIONS_A_WEEK);
     }
+  });
+
+  it("Walking start: 4 weeks of brisk walks from 10 minutes to 30, then First 5K", () => {
+    expect(lengths("walking_start")).toEqual([
+      [10, 12, 15],
+      [15, 15, 20],
+      [20, 20, 25],
+      [25, 25, 30],
+    ]);
+    for (const week of PROGRAMS.walking_start.weeks) {
+      for (const session of week)
+        expect(expandSteps(session).every((s) => s.kind === "walk")).toBe(true);
+    }
+    expect(PROGRAMS.walking_start.next).toEqual(["first_5k"]);
   });
 
   it("First 5K: 10 weeks, 30 sessions of the lengths and running its table gives", () => {
@@ -161,10 +180,15 @@ describe("sessions", () => {
     );
   });
 
-  it("are on exactly three weekdays, each once", () => {
+  it("are on two or three weekdays, each once", () => {
     expect(ProgramWeekdays.safeParse(["monday", "wednesday", "friday"]).success).toBe(true);
-    expect(ProgramWeekdays.safeParse(["monday", "wednesday"]).success).toBe(false);
+    expect(ProgramWeekdays.safeParse(["monday", "thursday"]).success).toBe(true);
+    expect(ProgramWeekdays.safeParse(["monday"]).success).toBe(false);
+    expect(ProgramWeekdays.safeParse(["monday", "tuesday", "thursday", "saturday"]).success).toBe(
+      false,
+    );
     expect(ProgramWeekdays.safeParse(["monday", "monday", "friday"]).success).toBe(false);
+    expect(DAYS_A_WEEK).toEqual([2, 3]);
   });
 });
 
@@ -253,5 +277,94 @@ describe("repeating a week (Default)", () => {
 
   it("takes nothing at the very start", () => {
     expect(repeatWeek(base)).toEqual({});
+  });
+});
+
+describe("fitting a program to the member (feature spec §70.6, Defaults)", () => {
+  // 1 Dec 2026 is a Tuesday.
+  const base: Enrolment = {
+    program: "first_5k",
+    startsOn: "2026-12-01",
+    weekdays: ["monday", "wednesday", "friday"],
+    done: {},
+  };
+  const tick = (day: string) => ({ kind: "tick" as const, day });
+  const passed = (day: string) => ({ kind: "passed" as const, day });
+
+  it("begins at any week but the last", () => {
+    expect(weeksToBeginAt(PROGRAMS.first_5k)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(weeksToBeginAt(PROGRAMS.walking_start)).toEqual([1, 2, 3]);
+    expect(startingAt(PROGRAMS.first_5k, 1, "2026-12-01")).toEqual({});
+    expect(() => startingAt(PROGRAMS.first_5k, 10, "2026-12-01")).toThrow(RangeError);
+    expect(() => startingAt(PROGRAMS.first_5k, 0, "2026-12-01")).toThrow(RangeError);
+  });
+
+  it("beginning at week 3 passes over weeks 1 and 2, and week 3 falls as a first session does", () => {
+    const done = startingAt(PROGRAMS.first_5k, 3, "2026-12-01");
+    expect(Object.keys(done)).toEqual(["1-1", "1-2", "1-3", "2-1", "2-2", "2-3"]);
+    expect(ProgramDone.parse(done)).toEqual(done);
+    const later = { ...base, done };
+    expect(nextFallsOn(later)).toEqual({ key: "3-1", day: "2026-12-02" });
+    expect(nextFallsOn({ ...later, startsOn: "2026-12-02" })).toEqual({
+      key: "3-1",
+      day: "2026-12-02",
+    });
+    expect(firstWeek(later)).toBe(3);
+    expect(firstWeek(base)).toBe(1);
+    expect(programProgress(later)).toEqual({ marked: 6, done: 0, of: 24 });
+    expect(programProgress({ ...later, done: { ...done, "3-1": tick("2026-12-02") } })).toEqual({
+      marked: 7,
+      done: 1,
+      of: 24,
+    });
+  });
+
+  it("two days a week keeps the sessions and their order, and spreads them out", () => {
+    const two = { ...base, weekdays: ["tuesday", "saturday"] as const };
+    expect(nextFallsOn(two)).toEqual({ key: "1-1", day: "2026-12-01" });
+    expect(nextFallsOn({ ...two, done: { "1-1": tick("2026-12-01") } })).toEqual({
+      key: "1-2",
+      day: "2026-12-05",
+    });
+    expect(
+      nextFallsOn({ ...two, done: { "1-1": tick("2026-12-01"), "1-2": tick("2026-12-05") } }),
+    ).toEqual({ key: "1-3", day: "2026-12-08" });
+  });
+
+  it("moving forward passes over what is not marked and keeps what is", () => {
+    const done = { "1-1": tick("2026-12-02"), "1-2": tick("2026-12-04") };
+    const moved = moveToWeek({ ...base, done }, 3, "2026-12-05");
+    expect(moved).toEqual({
+      "1-1": tick("2026-12-02"),
+      "1-2": tick("2026-12-04"),
+      "1-3": passed("2026-12-05"),
+      "2-1": passed("2026-12-05"),
+      "2-2": passed("2026-12-05"),
+      "2-3": passed("2026-12-05"),
+    });
+    // Saturday: week 3 falls on Monday, the first weekday on or after it.
+    expect(nextFallsOn({ ...base, done: moved })).toEqual({ key: "3-1", day: "2026-12-07" });
+  });
+
+  it("moving back takes the marks of that week and after away", () => {
+    const done = {
+      "1-1": tick("2026-12-02"),
+      "1-2": tick("2026-12-04"),
+      "1-3": tick("2026-12-07"),
+      "2-1": tick("2026-12-09"),
+      "2-2": tick("2026-12-11"),
+    };
+    expect(moveToWeek({ ...base, done }, 2, "2026-12-12")).toEqual({
+      "1-1": tick("2026-12-02"),
+      "1-2": tick("2026-12-04"),
+      "1-3": tick("2026-12-07"),
+    });
+    expect(moveToWeek({ ...base, done }, 1, "2026-12-12")).toEqual({});
+    expect(() => moveToWeek(base, 11, "2026-12-12")).toThrow(RangeError);
+  });
+
+  it("repeating a week never goes back into weeks passed over", () => {
+    const done = startingAt(PROGRAMS.first_5k, 3, "2026-12-01");
+    expect(repeatWeek({ ...base, done })).toEqual(done);
   });
 });

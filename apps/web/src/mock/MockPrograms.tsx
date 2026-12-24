@@ -18,6 +18,7 @@ import {
   type SessionPlace,
   SessionScreen,
   type SessionSheet,
+  type StartDraft,
 } from "../pages/training/programs/ProgramScreens";
 import { TimerRunScreen } from "../pages/training/TimerScreens";
 import { AppShell } from "../shell/AppShell";
@@ -29,6 +30,7 @@ import { NOTHING, TRENDS, useScene } from "./MockCheckIn";
 import { MockControls } from "./MockControls";
 import {
   EARLIER,
+  FIRST_5K_BEGAN_LATER,
   FIRST_5K_DONE_ACTIVITY,
   FIRST_5K_DONE_TICK,
   FIRST_5K_DUE,
@@ -36,6 +38,7 @@ import {
   FIRST_5K_FINISHED,
   FIRST_5K_SKIPPED,
   FIRST_5K_WAITING,
+  FIRST_5K_WEEK_DONE,
   FORECAST,
   FREE_ACTIVITIES,
   TEN_K_LAST,
@@ -92,7 +95,14 @@ export function TrainingFrame({
 const programAt = (key: ProgramKey): Target => ({
   to: PROGRAM,
   search: {
-    scene: key === "5k_to_10k" ? "read-10k" : key === "steady_running" ? "read-steady" : "read",
+    scene:
+      key === "5k_to_10k"
+        ? "read-10k"
+        : key === "steady_running"
+          ? "read-steady"
+          : key === "walking_start"
+            ? "read-walking"
+            : "read",
   },
 });
 
@@ -120,12 +130,33 @@ export function MockPrograms() {
 
 // A program (§70.1, §70.3, §70.4).
 
+/** The start sheet part way: week 3, two days a week, Tuesday and Saturday. */
+const LATER_DRAFT: StartDraft = { week: 3, daysAWeek: 2, weekdays: ["tuesday", "saturday"] };
+
 function programScene(scene: SceneOf<"program">): {
   key: ProgramKey;
   enrolment: EnrolmentView | null;
   sheet: ProgramSheet;
+  draft?: StartDraft;
+  moveTo?: number;
 } {
   switch (scene) {
+    case "read-walking":
+      return { key: "walking_start", enrolment: null, sheet: null };
+    case "start-later":
+      return { key: "first_5k", enrolment: null, sheet: "start", draft: LATER_DRAFT };
+    case "began-later":
+      return { key: "first_5k", enrolment: FIRST_5K_BEGAN_LATER, sheet: null };
+    case "week-done":
+      return { key: "first_5k", enrolment: FIRST_5K_WEEK_DONE, sheet: null };
+    case "move":
+      return { key: "first_5k", enrolment: FIRST_5K_DUE, sheet: "move" };
+    case "move-forward":
+      return { key: "first_5k", enrolment: FIRST_5K_DUE, sheet: "move", moveTo: 5 };
+    case "move-back":
+      return { key: "first_5k", enrolment: FIRST_5K_DUE, sheet: "move", moveTo: 2 };
+    case "weekdays-two":
+      return { key: "first_5k", enrolment: FIRST_5K_BEGAN_LATER, sheet: "weekdays" };
     case "read-10k":
     case "switch":
       return { key: "5k_to_10k", enrolment: null, sheet: scene === "switch" ? "switch" : null };
@@ -170,6 +201,8 @@ export function MockProgram() {
         today={MOCK_TODAY}
         distanceUnit={UNIT}
         sheet={shown.sheet}
+        startDraft={shown.draft}
+        moveTo={shown.moveTo}
         status={scene === "conflict" ? "conflict" : "ready"}
         offline={scene === "offline"}
         links={{ session: sessionAt, program: programAt }}
@@ -180,6 +213,8 @@ export function MockProgram() {
         onAskWeekdays={() => go("weekdays")}
         onSaveWeekdays={() => go("in-progress")}
         onRepeatWeek={NOTHING}
+        onAskMove={() => go("move")}
+        onMove={() => go("in-progress")}
         onClose={() =>
           go(shown.enrolment ? "in-progress" : shown.key === "5k_to_10k" ? "read-10k" : "read")
         }
@@ -284,6 +319,8 @@ function sessionScene(scene: SceneOf<"programSession">): {
       };
     case "later":
       return { ...first(FIRST_5K_DUE, "later"), session: "5-2" };
+    case "passed":
+      return { ...first(FIRST_5K_BEGAN_LATER, "marked"), session: "2-1" };
     case "mark-done":
       return first(FIRST_5K_DUE, "due", "done");
     case "use-activity":

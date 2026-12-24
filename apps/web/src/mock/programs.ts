@@ -1,6 +1,7 @@
 import {
   addDays,
   type Enrolment,
+  firstWeek,
   type LocalDate,
   nextFallsOn,
   type ProgramDone,
@@ -8,6 +9,7 @@ import {
   programOf,
   type SessionKey,
   sessionKeys,
+  startingAt,
   type Weekday,
 } from "@fitnessflare/schema";
 import type {
@@ -59,6 +61,7 @@ function view(enrolment: Enrolment): EnrolmentView {
   }
   return {
     startsOn: enrolment.startsOn,
+    firstWeek: firstWeek(enrolment),
     weekdays: [...enrolment.weekdays],
     marks,
     next: nextFallsOn(enrolment),
@@ -117,6 +120,26 @@ export const FIRST_5K_SKIPPED = view({
   startsOn: d(-21),
   weekdays: MWF,
   done: { ...ON_TRACK, "3-1": skipped(d(0)) },
+});
+
+/** First 5K, week 3 just finished: the next session opens week 4 (§70.6). */
+export const FIRST_5K_WEEK_DONE = view({
+  program: "first_5k",
+  startsOn: d(-21),
+  weekdays: MWF,
+  done: { ...ON_TRACK, "3-1": tick(d(-7)), "3-2": tick(d(-5)), "3-3": ran(d(-2), 3) },
+});
+
+/** First 5K begun at week 4 a week ago, on Tuesdays and Saturdays: weeks 1 to 3 passed over. */
+export const FIRST_5K_BEGAN_LATER = view({
+  program: "first_5k",
+  startsOn: d(-6),
+  weekdays: ["tuesday", "saturday"],
+  done: {
+    ...startingAt(programOf("first_5k"), 4, d(-6)),
+    "4-1": tick(d(-6)),
+    "4-2": ran(d(-2), 1),
+  },
 });
 
 /** Every session of First 5K marked, the last today. */

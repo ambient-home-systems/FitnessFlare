@@ -1,17 +1,19 @@
 import {
+  DAYS_A_WEEK,
   type LocalDate,
   PROGRAM_KEYS,
   type ProgramKey,
   programOf,
-  SESSIONS_A_WEEK,
   type SessionKey,
   sessionKey,
   sessionPlace,
   sortWeekdays,
   WEEKDAYS,
   type Weekday,
+  weeksToBeginAt,
 } from "@fitnessflare/schema";
 import {
+  ArrowUpDown,
   Check,
   ChevronRight,
   CircleDashed,
@@ -26,8 +28,10 @@ import { strings } from "../../../strings";
 import { AppLink, type Target } from "../../../ui/AppLink";
 import { BUTTON_BASE, BUTTON_VARIANTS, Button } from "../../../ui/Button";
 import { Card, Rows, SectionTitle } from "../../../ui/Card";
+import { ChoiceList } from "../../../ui/ChoiceList";
 import { FieldProblem, TextField } from "../../../ui/Field";
 import { Notice } from "../../../ui/Notice";
+import { Segmented } from "../../../ui/Segmented";
 import { Sheet } from "../../../ui/Sheet";
 import {
   itemLine,
@@ -36,6 +40,8 @@ import {
   sameSessions,
   sessionLength,
   sessionLine,
+  weekAsks,
+  weeksAtDays,
 } from "./format";
 
 const p = strings.programs;
@@ -43,7 +49,8 @@ const DAYS = strings.goals.weekdays;
 
 /*
  * Run programs (feature spec §70): the list, a program written out in full,
- * starting with three weekdays, a session with its steps and the ways to
+ * starting at a week of the member's choosing on two or three weekdays
+ * (§70.6), moving to another week, a session with its steps and the ways to
  * mark it, and the end of a session's timer. Given everything as props; the
  * mock feeds them now and T3.25 connects them. A program is general and says
  * so; nothing here says late, missed or behind (§60.4, §70.3).
@@ -53,11 +60,15 @@ const DAYS = strings.goals.weekdays;
 export type SessionMarkView =
   | { kind: "activity"; day: LocalDate; name: string; link: Target }
   | { kind: "tick"; day: LocalDate }
-  | { kind: "skipped"; day: LocalDate };
+  | { kind: "skipped"; day: LocalDate }
+  /** Before the week the member began at, or moved past (§70.6). */
+  | { kind: "passed"; day: LocalDate };
 
 /** A member on a program. */
 export type EnrolmentView = {
   startsOn: LocalDate;
+  /** The week they began at: the first with a session not passed over. */
+  firstWeek: number;
   weekdays: Weekday[];
   marks: Partial<Record<SessionKey, SessionMarkView>>;
   /** The next session and the day it falls on; null once every session is marked. */
@@ -141,6 +152,16 @@ export function ProgramsScreen({
   return (
     <>
       <p className="px-1 text-subhead text-ink-secondary">{p.intro}</p>
+      {current ? null : (
+        <Card>
+          <h2 className="text-body font-bold">{p.chooseTitle}</h2>
+          <ul className="mt-1 flex flex-col gap-1 text-subhead">
+            {p.choose.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {current ? (
         <>
           <SectionTitle>{p.inProgress}</SectionTitle>
@@ -165,7 +186,7 @@ export function ProgramsScreen({
               key={key}
               target={links.program(key)}
               label={programName(key)}
-              detail={`${p.programs[key].forWhom} ${p.perWeek(p.weeksLength(programWeeks(key)), SESSIONS_A_WEEK)}`}
+              detail={`${p.programs[key].forWhom} ${p.lengthAtDays(programWeeks(key), 3)}.`}
             />
           ))}
         </Rows>
@@ -198,18 +219,22 @@ export function ProgramsScreen({
 }
 
 // ---------------------------------------------------------------------------
-// Choosing three weekdays.
+// Choosing two or three weekdays.
+
+type DaysAWeek = (typeof DAYS_A_WEEK)[number];
 
 function WeekdayPicker({
+  want,
   value,
   onChange,
 }: {
+  want: number;
   value: Weekday[];
   onChange: (days: Weekday[]) => void;
 }) {
   return (
     <fieldset>
-      <legend className="text-subhead font-semibold">{p.weekdaysLabel}</legend>
+      <legend className="text-subhead font-semibold">{p.weekdaysLabel(want)}</legend>
       <ul className="mt-2 grid grid-cols-4 gap-2">
         {WEEKDAYS.map((weekday) => {
           const on = value.includes(weekday);
@@ -240,33 +265,99 @@ function WeekdayPicker({
   );
 }
 
-/** "Start this program": the day to begin and three weekdays (§70.1). */
+/** Two or three days a week, and what that makes of the program's length (§70.6). */
+function DaysAWeekPicker({
+  value,
+  onChange,
+  line,
+}: {
+  value: DaysAWeek;
+  onChange: (n: DaysAWeek) => void;
+  line: string;
+}) {
+  return (
+    <div>
+      <p className="text-subhead font-semibold" aria-hidden="true">
+        {p.daysLabel}
+      </p>
+      <div className="mt-2">
+        <Segmented
+          label={p.daysLabel}
+          value={String(value)}
+          options={[...DAYS_A_WEEK]
+            .reverse()
+            .map((n) => ({ value: String(n), label: p.daysOption(n) }))}
+          onChange={(v) => onChange(Number(v) as DaysAWeek)}
+        />
+      </div>
+      <p className="mt-2 text-footnote text-ink-secondary" aria-live="polite">
+        {line}
+      </p>
+    </div>
+  );
+}
+
+/** What the member chose when starting, for the mock to open the sheet part way. */
+export type StartDraft = { week: number; daysAWeek: DaysAWeek; weekdays: Weekday[] };
+
+/**
+ * "Start this program" (§70.1, §70.6): the week to begin at, each with what
+ * it asks; two or three days a week; the day to begin and the weekdays.
+ */
 function StartSheet({
+  programKey,
   today,
-  initialDays,
+  distanceUnit,
+  draft,
   status,
   onStart,
   onClose,
 }: {
+  programKey: ProgramKey;
   today: LocalDate;
-  initialDays: Weekday[];
+  distanceUnit: "mi" | "km";
+  draft: StartDraft;
   status: ProgramStatus;
-  onStart: (startsOn: LocalDate, weekdays: Weekday[]) => void;
+  onStart: (startsOn: LocalDate, weekdays: Weekday[], firstWeek: number) => void;
   onClose: () => void;
 }) {
+  const program = programOf(programKey);
   const [startsOn, setStartsOn] = useState(today);
-  const [days, setDays] = useState<Weekday[]>(initialDays);
+  const [week, setWeek] = useState(draft.week);
+  const [daysAWeek, setDaysAWeek] = useState<DaysAWeek>(draft.daysAWeek);
+  const [days, setDays] = useState<Weekday[]>(draft.weekdays);
   const [tried, setTried] = useState(false);
-  const ok = days.length === SESSIONS_A_WEEK;
+  const ok = days.length === daysAWeek;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (ok) onStart(startsOn, sortWeekdays(days));
+    if (ok) onStart(startsOn, sortWeekdays(days), week);
   };
   return (
     <Sheet open onClose={onClose} title={p.startTitle}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 px-4">
         {status === "failed" ? <Notice problem>{p.failed}</Notice> : null}
+        <div>
+          <p className="text-subhead font-semibold" aria-hidden="true">
+            {p.beginAt}
+          </p>
+          <p className="mt-1 text-footnote text-ink-secondary">{p.beginAtHint}</p>
+          <ChoiceList
+            label={p.beginAt}
+            value={String(week)}
+            options={weeksToBeginAt(program).map((w) => ({
+              value: String(w),
+              label: w === 1 ? p.weekOptionFirst : p.weekOption(w),
+              detail: weekAsks(program.weeks[w - 1] ?? [], distanceUnit),
+            }))}
+            onChange={(v) => setWeek(Number(v))}
+          />
+        </div>
+        <DaysAWeekPicker
+          value={daysAWeek}
+          onChange={setDaysAWeek}
+          line={p.daysLine(daysAWeek, weeksAtDays(programKey, week, daysAWeek))}
+        />
         <TextField
           label={p.startOn}
           type="date"
@@ -274,12 +365,14 @@ function StartSheet({
           min={today}
           onChange={(value) => setStartsOn(value as LocalDate)}
         />
-        <WeekdayPicker value={days} onChange={setDays} />
+        <WeekdayPicker want={daysAWeek} value={days} onChange={setDays} />
         <div aria-live="polite">
           {tried && !ok ? (
-            <FieldProblem>{p.weekdaysCount(days.length)}</FieldProblem>
+            <FieldProblem>{p.weekdaysCount(days.length, daysAWeek)}</FieldProblem>
           ) : (
-            <p className="text-footnote text-ink-secondary">{p.weekdaysCount(days.length)}</p>
+            <p className="text-footnote text-ink-secondary">
+              {p.weekdaysCount(days.length, daysAWeek)}
+            </p>
           )}
         </div>
         <Button type="submit" full busy={status === "saving" ? p.saving : false}>
@@ -293,26 +386,37 @@ function StartSheet({
   );
 }
 
-/** Changing the weekdays of a program in progress. */
+/** Changing the days of a program in progress: two or three, and which (§70.6). */
 function WeekdaysSheet({
+  programKey,
+  fromWeek,
   initial,
   status,
   onSave,
   onClose,
 }: {
+  programKey: ProgramKey;
+  /** The week the member is in, for the length line. */
+  fromWeek: number;
   initial: Weekday[];
   status: ProgramStatus;
   onSave: (weekdays: Weekday[]) => void;
   onClose: () => void;
 }) {
   const [days, setDays] = useState<Weekday[]>(initial);
-  const ok = days.length === SESSIONS_A_WEEK;
+  const [daysAWeek, setDaysAWeek] = useState<DaysAWeek>(initial.length === 2 ? 2 : 3);
+  const ok = days.length === daysAWeek;
   return (
     <Sheet open onClose={onClose} title={p.changeWeekdays}>
       <div className="flex flex-col gap-4 px-4">
-        <WeekdayPicker value={days} onChange={setDays} />
+        <DaysAWeekPicker
+          value={daysAWeek}
+          onChange={setDaysAWeek}
+          line={p.daysLine(daysAWeek, weeksAtDays(programKey, fromWeek, daysAWeek))}
+        />
+        <WeekdayPicker want={daysAWeek} value={days} onChange={setDays} />
         <p className="text-footnote text-ink-secondary" aria-live="polite">
-          {p.weekdaysCount(days.length)} {p.weekdaysChangeHint}
+          {p.weekdaysCount(days.length, daysAWeek)} {p.weekdaysChangeHint}
         </p>
         <Button
           full
@@ -362,15 +466,92 @@ function AskSheet({
   );
 }
 
+/**
+ * "Move to another week" (§70.6): every week with what it asks, the one the
+ * member is in marked, and what moving there does before it is done.
+ */
+function MoveWeekSheet({
+  programKey,
+  current,
+  initial,
+  distanceUnit,
+  status,
+  onMove,
+  onClose,
+}: {
+  programKey: ProgramKey;
+  current: number;
+  initial: number;
+  distanceUnit: "mi" | "km";
+  status: ProgramStatus;
+  onMove: (week: number) => void;
+  onClose: () => void;
+}) {
+  const program = programOf(programKey);
+  const last = program.weeks.length;
+  const [week, setWeek] = useState(initial);
+  const consequence =
+    week < current
+      ? p.moveBack(week, current)
+      : week > current
+        ? p.moveForward(current, week - 1)
+        : null;
+  return (
+    <Sheet open onClose={onClose} title={p.moveTitle}>
+      <div className="flex flex-col gap-4 px-4">
+        {status === "failed" ? <Notice problem>{p.failed}</Notice> : null}
+        <p className="text-footnote text-ink-secondary">{p.moveHint}</p>
+        <ChoiceList
+          label={p.moveTitle}
+          value={String(week)}
+          options={Array.from({ length: last }, (_, i) => i + 1).map((w) => ({
+            value: String(w),
+            label: p.weekOption(w),
+            detail:
+              w === current
+                ? `${p.weekHere} · ${weekAsks(program.weeks[w - 1] ?? [], distanceUnit)}`
+                : weekAsks(program.weeks[w - 1] ?? [], distanceUnit),
+          }))}
+          onChange={(v) => setWeek(Number(v))}
+        />
+        <p className="text-body" aria-live="polite">
+          {consequence}
+        </p>
+        <Button
+          full
+          disabled={week === current}
+          busy={status === "saving" ? p.saving : false}
+          onClick={() => onMove(week)}
+        >
+          {p.moveConfirm(week)}
+        </Button>
+        <Button variant="secondary" full onClick={onClose}>
+          {p.cancel}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // A program (§70.1, §70.3, §70.4).
 
 function markWords(mark: SessionMarkView | undefined): string | undefined {
   if (!mark) return undefined;
-  return mark.kind === "skipped" ? p.marks.skipped : p.marks.done;
+  return mark.kind === "skipped"
+    ? p.marks.skipped
+    : mark.kind === "passed"
+      ? p.marks.passed
+      : p.marks.done;
 }
 
-export type ProgramSheet = "start" | "switch" | "stop" | "weekdays" | null;
+export type ProgramSheet = "start" | "switch" | "stop" | "weekdays" | "move" | null;
+
+const FIRST_DRAFT: StartDraft = {
+  week: 1,
+  daysAWeek: 3,
+  weekdays: ["monday", "wednesday", "friday"],
+};
 
 /**
  * A program opened: what it is and who it is for, where to begin, every week
@@ -386,6 +567,8 @@ export function ProgramScreen({
   today,
   distanceUnit,
   sheet,
+  startDraft = FIRST_DRAFT,
+  moveTo,
   status,
   offline,
   links,
@@ -396,6 +579,8 @@ export function ProgramScreen({
   onAskWeekdays,
   onSaveWeekdays,
   onRepeatWeek,
+  onAskMove,
+  onMove,
   onClose,
 }: {
   programKey: ProgramKey;
@@ -406,25 +591,47 @@ export function ProgramScreen({
   today: LocalDate;
   distanceUnit: "mi" | "km";
   sheet: ProgramSheet;
+  /** What the start sheet opens with: week 1, three days, Monday, Wednesday and Friday unless given. */
+  startDraft?: StartDraft;
+  /** The week the move sheet opens on; the member's own week unless given. */
+  moveTo?: number;
   status: ProgramStatus;
   offline: boolean;
   links: { session: (key: SessionKey) => Target; program: (key: ProgramKey) => Target };
   onAskStart: () => void;
-  onStart: (startsOn: LocalDate, weekdays: Weekday[]) => void;
+  onStart: (startsOn: LocalDate, weekdays: Weekday[], firstWeek: number) => void;
   onAskStop: () => void;
   onStop: () => void;
   onAskWeekdays: () => void;
   onSaveWeekdays: (weekdays: Weekday[]) => void;
   onRepeatWeek: () => void;
+  onAskMove: () => void;
+  onMove: (week: number) => void;
   onClose: () => void;
 }) {
   const program = programOf(programKey);
   const words = p.programs[programKey];
   const marks = enrolment?.marks ?? {};
-  const done = Object.values(marks).filter((m) => m && m.kind !== "skipped").length;
-  const total = program.weeks.reduce((sum, week) => sum + week.length, 0);
+  const markList = Object.values(marks);
+  const done = markList.filter((m) => m && (m.kind === "tick" || m.kind === "activity")).length;
+  const passed = markList.filter((m) => m?.kind === "passed").length;
+  const total = program.weeks.reduce((sum, week) => sum + week.length, 0) - passed;
   const nextPlace = enrolment?.next ? sessionPlace(program, enrolment.next.key) : null;
   const finished = enrolment !== null && enrolment.next === null;
+  const currentWeek = nextPlace?.week ?? program.weeks.length;
+  // A week just finished (§70.6): the next session opens a week, and the week
+  // before it was the member's own, not passed over.
+  const justDone =
+    enrolment !== null &&
+    nextPlace !== null &&
+    nextPlace.session === 1 &&
+    nextPlace.week - 1 >= enrolment.firstWeek &&
+    (program.weeks[nextPlace.week - 2] ?? []).some((_, s) => {
+      const mark = marks[sessionKey(nextPlace.week - 1, s + 1)];
+      return mark !== undefined && mark.kind !== "passed";
+    })
+      ? nextPlace.week - 1
+      : null;
   const nextWhen =
     enrolment?.next === undefined || enrolment.next === null
       ? null
@@ -456,6 +663,28 @@ export function ProgramScreen({
           <p className="mt-1 text-subhead text-ink-secondary">
             {p.weekdaysNow(p.dayList(enrolment.weekdays.map((d) => DAYS[d])))}
           </p>
+          {enrolment.firstWeek > 1 ? (
+            <p className="mt-1 text-subhead text-ink-secondary">{p.beganAt(enrolment.firstWeek)}</p>
+          ) : null}
+          {justDone !== null ? (
+            <div className="mt-3 rounded-sm bg-surface-sunk p-3">
+              <p className="text-body">
+                {p.weekDone(justDone, weekAsks(program.weeks[justDone] ?? [], distanceUnit))}
+              </p>
+              <p className="mt-1 text-subhead text-ink-secondary">{p.weekDoneHint(justDone)}</p>
+              <div className="mt-2">
+                <Button
+                  variant="secondary"
+                  full
+                  onClick={onRepeatWeek}
+                  disabled={offline}
+                  icon={<RotateCcw aria-hidden="true" size={18} />}
+                >
+                  {p.repeatWeekN(justDone)}
+                </Button>
+              </div>
+            </div>
+          ) : null}
           {finished ? (
             <p className="mt-3 text-body font-semibold">{p.finished(words.name)}</p>
           ) : null}
@@ -474,7 +703,7 @@ export function ProgramScreen({
             <Button variant="plain" onClick={onAskWeekdays} disabled={offline}>
               {p.changeWeekdays}
             </Button>
-            {finished ? null : (
+            {finished || justDone !== null ? null : (
               <>
                 <Button
                   variant="plain"
@@ -486,6 +715,16 @@ export function ProgramScreen({
                 </Button>
                 <p className="text-footnote text-ink-secondary">{p.repeatWeekHint}</p>
               </>
+            )}
+            {finished ? null : (
+              <Button
+                variant="plain"
+                onClick={onAskMove}
+                disabled={offline}
+                icon={<ArrowUpDown aria-hidden="true" size={18} />}
+              >
+                {p.moveWeek}
+              </Button>
             )}
           </div>
         </Card>
@@ -579,8 +818,10 @@ export function ProgramScreen({
 
       {sheet === "start" ? (
         <StartSheet
+          programKey={programKey}
           today={today}
-          initialDays={["monday", "wednesday", "friday"]}
+          distanceUnit={distanceUnit}
+          draft={startDraft}
           status={status}
           onStart={onStart}
           onClose={onClose}
@@ -609,9 +850,22 @@ export function ProgramScreen({
       ) : null}
       {sheet === "weekdays" && enrolment ? (
         <WeekdaysSheet
+          programKey={programKey}
+          fromWeek={currentWeek}
           initial={enrolment.weekdays}
           status={status}
           onSave={onSaveWeekdays}
+          onClose={onClose}
+        />
+      ) : null}
+      {sheet === "move" && enrolment ? (
+        <MoveWeekSheet
+          programKey={programKey}
+          current={currentWeek}
+          initial={moveTo ?? currentWeek}
+          distanceUnit={distanceUnit}
+          status={status}
+          onMove={onMove}
           onClose={onClose}
         />
       ) : null}
@@ -728,7 +982,15 @@ export function SessionScreen({
 
       {forecast ? <ForecastCard forecast={forecast} /> : null}
 
-      {mark ? (
+      {mark?.kind === "passed" ? (
+        <Card>
+          <p className="flex items-center gap-2 text-body font-semibold">
+            <SkipForward aria-hidden="true" size={20} className="text-ink-secondary" />
+            {p.marks.passed}
+          </p>
+          <p className="mt-1 text-subhead text-ink-secondary">{p.passedHint}</p>
+        </Card>
+      ) : mark ? (
         <Card>
           <p className="flex items-center gap-2 text-body font-semibold">
             {mark.kind === "skipped" ? (

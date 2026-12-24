@@ -2375,14 +2375,14 @@ States drawn: the list with nothing tried, and with results; each test's screen 
 
 ## 70. Run programs
 
-`/training/programs`. Multi-week programs written for this project (the plan's §9.7), as data in the shared package: three to start with, written out in [§71](#71-the-programs-week-by-week). A member is on one at a time (Decided, the plan).
+`/training/programs`. Multi-week programs written for this project (the plan's §9.7), as data in the shared package: four, written out in [§71](#71-the-programs-week-by-week), each of which a member fits to their own level and week ([§70.6](#706-fitting-a-program-to-you)). A member is on one at a time (Decided, the plan).
 
 ### 70.1 The list and a program
 
-- **The list**: each program's name, one line on who it is for, its length and its sessions a week. The one in progress is first, with where the member is.
+- **The list**: each program's name, one line on who it is for, and its length at three days a week, the gentlest first. The one in progress is first, with where the member is. With none in progress, **"Which one fits"** sits above them in four plain lines: not yet walking briskly for 30 minutes, Walking start; walking but not running yet, First 5K; running for 30 minutes, 5K to 10K or Steady running; and any of them can begin at a later week (Default).
 - **A program opened** (`/training/programs/:key`): what it is and who it is for; where to begin ("You can walk briskly for 30 minutes."); **every week and every session written out**, so the member reads the whole of it before starting; and the paragraph every program carries: "This is a general program, written for no one in particular. It is not advice for your body or for any condition. Go at your own speed, repeat a week whenever you like, and stop if something hurts."
 - **The words for effort**, said once on the screen and used the same way in every session: "Walk" is a brisk walk; "Run" and "Easy" are running at a speed at which you could talk in full sentences; "Steady" is a little quicker, a speed at which you could say a few words at a time. No pace, heart rate or zone is given for any step (Default).
-- **"Start"** asks for the day to begin, today unless changed, and for **three weekdays** (Default: every program here has three sessions a week). One line, not a rule: "A day between sessions leaves room to recover." Any three can be chosen.
+- **"Start"** asks, in one sheet, for **the week to begin at** and **two or three days a week** ([§70.6](#706-fitting-a-program-to-you)), then the day to begin, today unless changed, and **that many weekdays**. One line, not a rule: "A day between sessions leaves room to recover." Any days can be chosen.
 - **With another program in progress**, "Start" asks first: "You are on First 5K, week 3. Stop it and start this one?"
 
 ### 70.2 A session
@@ -2418,13 +2418,41 @@ This project's own rule, in the shared package, so the phone and the server agre
 
 ### 70.5 States
 
-Beyond [§60.1](#601-states): the list with none in progress, and with one; a program opened, read through; starting, with the weekdays; starting with another in progress; a session with repeats, and one by distance; the timer running a session, on a walk step and a run step; the timer's end with both choices; marked done by hand, by an activity, and skipped; not done again; a session waiting from an earlier day; done early; repeating a week; the last session done; stopping; earlier programs; weekdays changed; offline.
+Beyond [§60.1](#601-states): the list with none in progress, with which one fits, and with one; each of the four programs read through; starting, with the week to begin at, the days a week and the weekdays; starting at a later week on two days; starting with another in progress; a session with repeats, and one by distance; the timer running a session, on a walk step and a run step; the timer's end with both choices; marked done by hand, by an activity, and skipped; not done again; a session waiting from an earlier day; done early; repeating a week; a week just done; begun at a later week, with sessions passed over and one opened; moving to another week, back and forward; the last session done; stopping; earlier programs; weekdays changed, to two days; offline.
+
+### 70.6 Fitting a program to you
+
+Added on 24 Dec 2026 at the owner's ask at the design gate (T3.23): "give some options for user flexibility and skill level". Every choice here is a **Default** for the owner to see on the mock screens before it is connected. None of it changes a program's sessions or their order; it changes where a member begins, how fast the sessions come, and lets them move.
+
+- **A gentler program.** Walking start ([§71.0](#710-walking-start)) is added below First 5K for someone not yet walking briskly for 30 minutes, which is where First 5K begins. It leads on to First 5K.
+- **Where to begin.** Starting asks for the week to begin at: every week but the last, each with what it asks in one line, its longest run ("Runs of up to 4 min"), its longest walk in a program of walks, or its distance. Week 1 is chosen unless changed and says "where most begin". The sheet says: "Choose the first week that would not be easy for you. The weeks before it are passed over, not counted." The app does not test the member or suggest a week from their activities.
+- **Passed over.** A session before the week begun at is marked *passed*, on the day the program starts. It is neither done nor skipped: "4 of 21 sessions done" counts only the sessions from the week begun at. Its row says "Passed over", and its screen says how to go back to it. The program's card says "You began at week 4. Weeks 1 to 3 are passed over." The first session after them falls as a program's first does ([§70.3](#703-when-a-session-falls)): on the first weekday on or after the start.
+- **Two or three days a week.** Starting asks "Days a week": three (unless changed) or two. Two keeps every session and its order and spreads them out; the sheet says how long that makes it ("The same sessions, spread out: about 12 weeks"), counted from the week begun at. The weekdays asked for follow the number. "Change days" on the program's screen offers the same two choices, so a member can drop to two in a busy month and go back. Four or more days, and a session added to a week, are not offered: the programs build up by session, and a third session a week is what they are written for.
+- **A week just done.** When the next session opens a week and the week before it was the member's own, the program's card says what the new week asks and offers to do the last one again: "Week 3 is done. Week 4: runs of up to 4 min. If week 3 felt hard, do it again before going on." with "Repeat week 3". It stays until the next session is marked, and asks nothing; going on is doing the next session. Otherwise "Repeat this week" is where it was.
+- **Move to another week.** On the program's screen, under Change days: every week with what it asks, the member's own marked "You are here", and what the move will do, before it is done. Back: "Weeks 2 and 3 begin again" (their marks are taken away, like a longer Repeat this week). Forward: "Weeks 3 and 4 are passed over" (every session before the chosen week not yet marked is passed, on the day of the move). Activities stay activities. The next session then falls on the first weekday on or after that day.
+- **Repeat this week** never goes back into weeks passed over.
+- **Effort is the member's own.** The words for effort ([§70.1](#701-the-list-and-a-program)) are by how a run feels, not by pace, so the same program fits a slow and a quick runner. Walking for a minute is part of every running program, said on its screen.
+
+What this changes in the shared package and the server is in the plan's §9.7, As written (24 Dec 2026). No table changes: the new mark is a kind in `done`, and the days are the `weekdays` list.
 
 ## 71. The programs, week by week
 
 Written fresh for this project on 22 Dec 2026, from nothing but the common practice of building up slowly: run and walk in turns, lengthen the runs a little each week, never add much in one week, and put a lighter week before asking for more. No other program's weeks, numbers or words were used. **The owner reads these at the design gate (T3.23) before they ship**, and any number here is theirs to change. Every session is a Default.
 
-Each program has three sessions a week. Times are minutes. The words for effort are [§70.1](#701-the-list-and-a-program)'s.
+Each program has three sessions a week, which a member may spread over two days a week ([§70.6](#706-fitting-a-program-to-you)). Times are minutes. The words for effort are [§70.1](#701-the-list-and-a-program)'s.
+
+### 71.0 Walking start
+
+Added 24 Dec 2026 ([§70.6](#706-fitting-a-program-to-you)), a Default for the owner to read. **For** someone who wants to walk more, before running or instead of it. **Begin when** you can walk for 10 minutes. **About 4 weeks**, 12 sessions, each one brisk walk.
+
+| Week | Session 1 | Session 2 | Session 3 |
+| --- | --- | --- | --- |
+| 1 | Walk 10 | Walk 12 | Walk 15 |
+| 2 | Walk 15 | Walk 15 | Walk 20 |
+| 3 | Walk 20 | Walk 20 | Walk 25 |
+| 4 | Walk 25 | Walk 25 | Walk 30 |
+
+It ends at 30 minutes of brisk walking, where First 5K begins. **After it**: First 5K. It can be started again, as often as the member likes.
 
 ### 71.1 First 5K
 
@@ -2484,7 +2512,7 @@ The last session is by distance, 10 km, shown in the member's unit ("6.21 mi"). 
 
 ### 71.4 What a program is, as data
 
-For T3.16: a program is a key, a name, its lines of text by key in `strings/`, and its weeks; a week is its sessions; a session is a list of steps, a step one of four kinds (walk, run, easy, steady) by seconds or by metres, with a repeated group held as a group and its count. A session's key is its week and its number, which is what an enrolment's progress names. A test holds that every session of the three programs has the length this section's tables give, and that every session by time fits the Steps timer's caps ([§38.7](#387-size-caps-and-ranges)): the longest, week 1 of First 5K, is 22 steps.
+For T3.16 (and the options of [§70.6](#706-fitting-a-program-to-you), 24 Dec 2026): a program is a key, a name, its lines of text by key in `strings/`, and its weeks; a week is its sessions; a session is a list of steps, a step one of four kinds (walk, run, easy, steady) by seconds or by metres, with a repeated group held as a group and its count. A session's key is its week and its number, which is what an enrolment's progress names. A test holds that every session of the four programs has the length this section's tables give, and that every session by time fits the Steps timer's caps ([§38.7](#387-size-caps-and-ranges)): the longest, week 1 of First 5K, is 22 steps.
 
 ## 72. Training in Trends
 
