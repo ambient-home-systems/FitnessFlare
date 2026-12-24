@@ -1,13 +1,18 @@
 import { z } from "zod";
+import { EnergySource, Sport } from "./activities";
+import { activityEnergy, type EnergyOf, workoutEnergy } from "./activityEnergy";
 import {
   type AdaptiveEstimate,
   type AdaptiveWindow,
   adaptiveEstimate,
   MEASURED_RESTING_DAYS,
 } from "./adaptive";
-import { addDays, ageOn, type LocalDate } from "./dates";
+import { addDays, ageOn, type LocalDate, WEEKDAYS, type Weekday, weekdayOf } from "./dates";
+import { Id } from "./id";
 import { KCAL_PER_GRAM } from "./nutrients";
+import { Timestamp } from "./primitives";
 import type { Sex } from "./profile";
+import { WorkoutKind } from "./training";
 
 /*
  * The day's energy target (implementation plan §7.2, feature spec §11), as
@@ -97,6 +102,35 @@ export const FLOOR_MINIMUM_KCAL = { female: 1200, male: 1500 } as const;
 export const MAX_ENERGY_KCAL = 20_000;
 
 /**
+ * Earning exercise energy back (feature spec §73.2, Phase 3 plan §11.2;
+ * T3.20): none of the day's exercise energy is added to the calculated
+ * target (the default), half of it, or all of it.
+ */
+export const ExerciseShare = z.enum(["none", "half", "all"]);
+export type ExerciseShare = z.infer<typeof ExerciseShare>;
+
+/** The share of the day's exercise energy each choice adds. */
+export const EXERCISE_SHARE: Record<ExerciseShare, number> = { none: 0, half: 0.5, all: 1 };
+
+/** The limits of one weekday's shift, in whole percent (feature spec §73.3). */
+export const WEEKDAY_SHIFT_RANGE = [-25, 25] as const;
+
+/** No shift on any day: the default. */
+export const NO_WEEKDAY_SHIFT: readonly number[] = [0, 0, 0, 0, 0, 0, 0];
+
+/**
+ * Different days of the week (feature spec §73.3): seven whole percentages,
+ * Monday first, each within a quarter either way and summing to zero, so a
+ * week's total is unchanged.
+ */
+export const WeekdayShift = z
+  .array(z.number().int().min(WEEKDAY_SHIFT_RANGE[0]).max(WEEKDAY_SHIFT_RANGE[1]))
+  .length(7)
+  .refine((days) => days.reduce((sum, day) => sum + day, 0) === 0, {
+    message: "The seven days need to add up to 0",
+  });
+
+/**
  * How the Calculated target is worked out, as a member sets it (feature spec
  * §11). Stored whole as JSON in `calculation_settings` (T1.14).
  */
@@ -116,6 +150,10 @@ export const CalculationSettings = z
     expenditure: ExpenditureSource.default("formula"),
     /** Use a measured resting energy in place of the formula's (T2.16, §33.3). */
     measuredResting: z.boolean().default(false),
+    /** Earning exercise energy back (T3.20, §73.2): settings saved before it read as none. */
+    exercise: ExerciseShare.default("none"),
+    /** Different days of the week (T3.20, §73.3), Monday first: saved before it, no shift. */
+    weekdayShift: WeekdayShift.default(() => [...NO_WEEKDAY_SHIFT]),
   })
   .strict();
 export type CalculationSettings = z.infer<typeof CalculationSettings>;
@@ -131,7 +169,131 @@ export const DEFAULT_CALCULATION_SETTINGS: CalculationSettings = {
   floorKcal: FLOOR_MINIMUM_KCAL.female,
   expenditure: "formula",
   measuredResting: false,
+  exercise: "none",
+  weekdayShift: [...NO_WEEKDAY_SHIFT],
 };
+
+/** Whether a shift moves any day. */
+export function shifts(weekdayShift: readonly number[]): boolean {
+  return weekdayShift.some((percent) => percent !== 0);
+}
+
+/**
+ * The helper of feature spec §73.3 ("Higher on these days"): the days named
+ * get `percent`, and the opposite is spread evenly over the others in whole
+ * percent: each takes its share rounded down, and the percents that rounding
+ * leaves go one at a time to the others from Monday on, so the seven sum to
+ * zero. Null when it cannot be done: no day or every day
+ * named, a percentage that is not whole, or a day pushed past its limit.
+ * This project's own design, a Default.
+ */
+export function spreadShift(higher: readonly Weekday[], percent: number): number[] | null {
+  const named = new Set(higher);
+  const others = WEEKDAYS.filter((day) => !named.has(day));
+  if (named.size === 0 || others.length === 0 || !Number.isInteger(percent)) return null;
+  const total = percent * named.size;
+  const each = Math.floor(total / others.length);
+  let extra = total - each * others.length;
+  const out = WEEKDAYS.map((day) => {
+    if (named.has(day)) return percent;
+    const share = extra > 0 ? each + 1 : each;
+    if (extra > 0) extra--;
+    return -share;
+  });
+  return WeekdayShift.safeParse(out).success ? out : null;
+}
+
+/** Whether these settings ask for exercise to be added to the adaptive figure: refused (§73.2). */
+export function exerciseWithAdaptive(settings: CalculationSettings): boolean {
+  return settings.expenditure === "adaptive" && settings.exercise !== "none";
+}
+
+// ---------------------------------------------------------------------------
+// The day's exercise (feature spec §73.1, T3.20): what the target reads of a
+// day's training, as the day view and the calculation settings route send it.
+
+/** An activity of the day, as much of it as its energy needs and the breakdown names. */
+export const ExerciseActivity = z.object({
+  id: Id,
+  /** Null when the app names it from its sport and part of the day. */
+  name: z.string().nullable(),
+  sport: Sport,
+  startedAt: Timestamp,
+  movingS: z.number().nullable(),
+  energyKcal: z.number().nullable(),
+  energySource: EnergySource.nullable(),
+});
+export type ExerciseActivity = z.infer<typeof ExerciseActivity>;
+
+/** A finished workout of the day, not deleted. */
+export const ExerciseWorkout = z.object({
+  id: Id,
+  name: z.string(),
+  kind: WorkoutKind,
+  startedAt: Timestamp,
+  durationS: z.number().nullable(),
+});
+export type ExerciseWorkout = z.infer<typeof ExerciseWorkout>;
+
+/** A day's training, as the energy target reads it. */
+export const DayExercise = z.object({
+  activities: z.array(ExerciseActivity),
+  workouts: z.array(ExerciseWorkout),
+});
+export type DayExercise = z.infer<typeof DayExercise>;
+
+/** No training on the day. */
+export const NO_EXERCISE: DayExercise = { activities: [], workouts: [] };
+
+/**
+ * One activity or workout in the breakdown's list (§73.2), with its energy
+ * and which kind it is: null where there is none (no weight, no time, or a
+ * sport with no estimate and no figure), which counts nothing.
+ */
+export type ExerciseItem = {
+  kind: "activity" | "workout";
+  id: string;
+  name: string | null;
+  of: EnergyOf;
+  startedAt: string;
+  kcal: number | null;
+  source: EnergySource | null;
+};
+
+/**
+ * The day's training as the breakdown lists it, in the order it was done,
+ * with each one's energy from the shared `activityEnergy()` and
+ * `workoutEnergy()` and the member's weight on the day.
+ */
+export function exerciseItems(exercise: DayExercise, weightKg: number | null): ExerciseItem[] {
+  const activities = exercise.activities.map((activity): ExerciseItem => {
+    const energy = activityEnergy(activity, weightKg);
+    return {
+      kind: "activity",
+      id: activity.id,
+      name: activity.name,
+      of: activity.sport,
+      startedAt: activity.startedAt,
+      kcal: energy?.kcal ?? null,
+      source: energy?.source ?? null,
+    };
+  });
+  const workouts = exercise.workouts.map((workout): ExerciseItem => {
+    const kcal = workoutEnergy(workout, weightKg);
+    return {
+      kind: "workout",
+      id: workout.id,
+      name: workout.name,
+      of: workout.kind,
+      startedAt: workout.startedAt,
+      kcal,
+      source: kcal === null ? null : "estimate",
+    };
+  });
+  return [...activities, ...workouts].sort(
+    (a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Resting energy (feature spec §11.1). Each takes kilograms, centimetres and
@@ -237,14 +399,15 @@ export function floorOffered(floor: FloorSetting, under18: boolean): boolean {
 }
 
 /** A setting the under-18 rule can hold (feature spec §11.6, §33). */
-export type HeldSetting = "formula" | "mode" | "floor" | "expenditure" | "measured";
+export type HeldSetting = "formula" | "mode" | "floor" | "expenditure" | "measured" | "shift";
 
 /**
  * What saving these settings would break on a day the member is under 18,
  * for the server to refuse on every save (feature spec §11.6). Empty when
  * they may be saved, and always at 18 or over or with no birth date. Under
  * 18 neither the adaptive estimate nor a measured resting energy is offered
- * (§33.1, §33.3).
+ * (§33.1, §33.3), nor a weekday shift that moves any day, since it lowers
+ * some (§73.3). Earning exercise energy back is offered: it only raises.
  */
 export function settingsNotOffered(
   settings: CalculationSettings,
@@ -259,6 +422,7 @@ export function settingsNotOffered(
   if (!floorOffered(settings.floor, under18)) out.push("floor");
   if (under18 && settings.expenditure === "adaptive") out.push("expenditure");
   if (under18 && settings.measuredResting) out.push("measured");
+  if (under18 && shifts(settings.weekdayShift)) out.push("shift");
   return out;
 }
 
@@ -292,7 +456,22 @@ export type EnergyInput = {
   adaptive?: AdaptiveWindow | null;
   /** The latest measured resting energy on or before the day (T2.16), however old. */
   measuredResting?: { date: LocalDate; kcal: number } | null;
+  /** The day's activities and finished workouts (T3.20). None if left out. */
+  exercise?: DayExercise | null;
+  /**
+   * Whether the day's goal is a preset's from the weekly plan (T3.20): such
+   * a day is neither earned back on nor shifted (§73.2, §73.3).
+   */
+  fromPreset?: boolean;
 };
+
+/**
+ * Why exercise or a shift was not applied to a day's target: the goal's
+ * energy was typed, the goal is a preset's from the weekly plan, the
+ * adaptive figure is chosen (exercise alone), or the member is under 18 on
+ * the day (the shift alone).
+ */
+export type NotApplied = "typed" | "preset" | "adaptive" | "under18";
 
 /**
  * The resting energy a measured reading gave in place of the formula's
@@ -334,6 +513,36 @@ export type Calculation = {
     percent: number;
     /** The change in kilocalories, negative for losing. */
     changeKcal: number;
+    kcal: number;
+  };
+  /**
+   * Earning exercise energy back (T3.20, §73.2): the member's choice, the
+   * day's activities and workouts with their energy, what they come to, and
+   * what was added after the goal mode. Nothing is added when the choice is
+   * none or `notApplied` says why.
+   */
+  exercise: {
+    setting: ExerciseShare;
+    items: ExerciseItem[];
+    /** The day's exercise energy: the items' energy summed. */
+    totalKcal: number;
+    addedKcal: number;
+    notApplied: NotApplied | null;
+    /** The target after the goal mode and exercise. */
+    kcal: number;
+  };
+  /**
+   * The weekday shift (T3.20, §73.3): the day's percentage as set, and what
+   * it moved the target by, a percentage of the target after the goal mode
+   * so that exercise is not shifted and a week's total is unchanged. Zero
+   * when `notApplied` says why.
+   */
+  shift: {
+    weekday: Weekday;
+    percent: number;
+    changeKcal: number;
+    notApplied: NotApplied | null;
+    /** The target after the goal mode, exercise and the shift: what the floor reads. */
     kcal: number;
   };
   floor: {
@@ -496,6 +705,24 @@ function calculate(
   const { percent, changeKcal } = goalChange(mode, input.settings, expenditure);
   const afterGoal = expenditure + changeKcal;
 
+  // Exercise, then the weekday shift, on the calculated target alone (§73.2,
+  // §73.3): not on a typed goal or a preset's day.
+  const kept: NotApplied | null =
+    input.energy?.kind === "typed" ? "typed" : input.fromPreset ? "preset" : null;
+  const items = exerciseItems(input.exercise ?? NO_EXERCISE, weightKg);
+  const totalKcal = items.reduce((sum, item) => sum + (item.kcal ?? 0), 0);
+  const exerciseKept: NotApplied | null =
+    kept ?? (adaptiveOn && input.settings.exercise !== "none" ? "adaptive" : null);
+  const addedKcal = exerciseKept === null ? totalKcal * EXERCISE_SHARE[input.settings.exercise] : 0;
+  const afterExercise = afterGoal + addedKcal;
+
+  const weekday = weekdayOf(input.day);
+  const setPercent = input.settings.weekdayShift[WEEKDAYS.indexOf(weekday)] ?? 0;
+  const shiftKept: NotApplied | null =
+    kept ?? (age !== null && age < 18 && setPercent !== 0 ? "under18" : null);
+  const shiftKcal = shiftKept === null ? (afterGoal * setPercent) / 100 : 0;
+  const afterShift = afterExercise + shiftKcal;
+
   const floor =
     floorSetting === "off"
       ? null
@@ -505,8 +732,8 @@ function calculate(
           ? { kcal: resting, by: "resting" as const }
           : { kcal: minimum, by: "minimum" as const };
   const moved =
-    floor !== null && afterGoal < floor.kcal
-      ? { from: afterGoal, to: floor.kcal, by: floor.by }
+    floor !== null && afterShift < floor.kcal
+      ? { from: afterShift, to: floor.kcal, by: floor.by }
       : null;
 
   return {
@@ -524,8 +751,23 @@ function calculate(
     adaptive,
     expenditure,
     goal: { mode, percent, changeKcal, kcal: afterGoal },
+    exercise: {
+      setting: input.settings.exercise,
+      items,
+      totalKcal,
+      addedKcal,
+      notApplied: exerciseKept,
+      kcal: afterExercise,
+    },
+    shift: {
+      weekday,
+      percent: setPercent,
+      changeKcal: shiftKcal,
+      notApplied: shiftKept,
+      kcal: afterShift,
+    },
     floor: { setting: floorSetting, kcal: floor?.kcal ?? null, moved },
-    calculated: moved?.to ?? afterGoal,
+    calculated: moved?.to ?? afterShift,
   };
 }
 

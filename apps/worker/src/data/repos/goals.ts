@@ -1,6 +1,7 @@
 import {
   ageOn,
   CalculationSettings,
+  exerciseWithAdaptive,
   type Goal,
   type GoalPreset,
   type GoalSource,
@@ -83,7 +84,8 @@ export type GoalRefusal =
   | { refused: "unknown_nutrient"; keys: string[] }
   | { refused: "no_preset" }
   | { refused: "too_many" }
-  | { refused: "not_offered"; fields: HeldSetting[] };
+  | { refused: "not_offered"; fields: HeldSetting[] }
+  | { refused: "exercise_with_adaptive" };
 
 async function checkNutrients(scope: Scope, values: GoalValues): Promise<GoalRefusal | null> {
   const keys = foreignCustomKeys(
@@ -525,6 +527,8 @@ export async function putCalculation(
     birthDate === null ? null : ageOn(birthDate, input.effectiveFrom),
   );
   if (fields.length > 0) return { refused: "not_offered", fields };
+  // Exercise is not added to the adaptive figure, which already holds it (§73.2).
+  if (exerciseWithAdaptive(input.settings)) return { refused: "exercise_with_adaptive" };
   const values = { effectiveFrom: input.effectiveFrom, settings: JSON.stringify(input.settings) };
   if (input.version !== undefined) {
     const [updated] = await scope.write([

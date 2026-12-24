@@ -258,6 +258,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       startsOn: today,
       endsOn: null,
     });
+    // A fitness test result, for the list and a test with results (T3.25).
+    await send("POST", "/fitness-tests", {
+      id: uuidv7(),
+      kind: "push_ups",
+      localDate: today,
+      value: 24,
+      exerciseRef: null,
+      note: null,
+    });
     // A finished workout from the routine, for History and a workout read (T3.14).
     const workoutId = uuidv7();
     const workoutExerciseId = uuidv7();
@@ -370,6 +379,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/training/timers",
       "/training/timers?kind=steps",
       "/training/timers?kind=for_time",
+      // Fitness tests (T3.25): the list, a test with a result and one with none.
+      "/training/tests",
+      "/training/tests/push_ups",
+      "/training/tests/twelve_minute_run",
       "/more/credits",
       "/more/passkeys",
       "/more/authenticator",
@@ -406,6 +419,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/trends/mood",
       "/trends/fasting",
       "/trends/mindfulness",
+      // Training's tables (T3.25).
+      "/trends/training-days",
+      "/trends/strength",
+      "/trends/distance",
+      "/trends/zones",
       // Importing and the export (T2.21), before either is used.
       "/more/import",
       "/more/import/new",

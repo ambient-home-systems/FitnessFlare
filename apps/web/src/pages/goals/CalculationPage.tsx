@@ -16,13 +16,16 @@ import { useRefresh } from "../foods/shared";
 import { breakdownFrom } from "../today/fromDay";
 import { useToday } from "../today/useToday";
 import { type AdaptiveChoice, CalculationScreen } from "./CalculationScreen";
+import type { ExerciseSettings } from "./ExerciseCards";
 import {
   adaptiveOfferOf,
   calculatedKcal,
   calculatedTarget,
   datedRow,
+  exerciseOfferOf,
   missingByFormula,
   withChoice,
+  withExercise,
 } from "./fromServer";
 import { goalsLinks } from "./links";
 import { useGoalsData } from "./useGoalsData";
@@ -38,6 +41,8 @@ function CalculationContent({ me }: { me: MeResponse }) {
   const [trying, setTrying] = useState<CalculationSettings | null>(null);
   // The choice for "Energy you use" and a measured resting energy (§33), as the screen has it.
   const [choice, setChoice] = useState<AdaptiveChoice | undefined>(undefined);
+  // Exercise and the weekday shift (§73, T3.25), as the screen has them.
+  const [exercise, setExercise] = useState<ExerciseSettings | undefined>(undefined);
   const [status, setStatus] = useState<EditorStatus>("ready");
   // Made once, so saving again after a dropped answer makes one version.
   const fresh = useRef(newId());
@@ -47,16 +52,22 @@ function CalculationContent({ me }: { me: MeResponse }) {
   const stored = data.calculation.data?.calculation ?? null;
   const saved = stored?.settings ?? DEFAULT_CALCULATION_SETTINGS;
   // The same function, on the same inputs, as the day view: what shows here is what Today then shows.
-  const energy = calculatedTarget(data.inputs, withChoice(trying ?? saved, choice));
+  const tried = withChoice(withExercise(trying ?? saved, exercise), choice);
+  const energy = calculatedTarget(data.inputs, tried);
   const adaptive = adaptiveOfferOf(data.inputs, saved);
+  const exerciseOffer = exerciseOfferOf(data.inputs, saved, tried);
   const profile = data.inputs.profile;
 
-  const save = (settings: CalculationSettings, chosen?: AdaptiveChoice) => {
+  const save = (
+    settings: CalculationSettings,
+    chosen?: AdaptiveChoice,
+    exerciseChosen?: ExerciseSettings,
+  ) => {
     setStatus("saving");
     putCalculation(profileId, {
       ...datedRow(stored, today, fresh.current),
       effectiveFrom: today,
-      settings: withChoice(settings, chosen),
+      settings: withChoice(withExercise(settings, exerciseChosen), chosen),
     })
       .then(() => {
         void refresh();
@@ -79,12 +90,14 @@ function CalculationContent({ me }: { me: MeResponse }) {
       under18={energy.under18}
       sexGiven={profile?.sex != null}
       standardFloor={energy.standardFloor.kcal}
-      breakdown={breakdownFrom(energy, today)}
+      breakdown={breakdownFrom(energy, today, me.member.timeZone)}
       target={calculatedKcal(energy)}
       units={data.units}
       status={status}
       offline={!online}
       adaptive={adaptive}
+      exercise={exerciseOffer}
+      onExercise={setExercise}
       onChange={(settings, chosen) => {
         setTrying(settings);
         setChoice(chosen);

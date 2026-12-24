@@ -2,14 +2,20 @@ import {
   DEFAULT_SETTINGS,
   type LocalDate,
   type MeResponse,
+  TRAINING_TREND_FILES,
+  TRAINING_TREND_PATHS,
+  TRAINING_TREND_SECTIONS,
+  type TrainingFile,
+  type TrainingTrendSection,
   type TrendSection,
   TrendSection as TrendSectionSchema,
+  trainingTrendFileName,
 } from "@fitnessflare/schema";
 import { useState } from "react";
 import { useCategories } from "../../api/checkIn";
 import { useCustomNutrients } from "../../api/foods";
 import { useSettings } from "../../api/today";
-import { downloadTrend, type TrendAnswer, useTrend } from "../../api/trends";
+import { downloadTrainingTrend, downloadTrend, type TrendAnswer, useTrend } from "../../api/trends";
 import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
@@ -33,8 +39,11 @@ import {
   waterTable,
   weightTable,
 } from "./tables";
+import { distanceTable, strengthTable, trainingDaysTable, zonesTable } from "./trainingTables";
+import type { DistanceRow, StrengthDay, TrainingDay, ZoneDay } from "./trainingTypes";
 import { csvName } from "./trends";
-import type { MeasureRows } from "./types";
+import type { MeasureRows, Rows } from "./types";
+import { useTrainingTrends } from "./useTraining";
 
 const t = strings.trends;
 
@@ -187,6 +196,8 @@ function TableContent({
 
 /** A section's table (T2.20): `/trends/:section`, with the range and pick Trends had. */
 export function TablePage({ section, search }: { section: string; search: TrendsSearch }) {
+  const training = TRAINING_TREND_SECTIONS.find((key) => TRAINING_TREND_PATHS[key] === section);
+  if (training) return <TrainingTablePage section={training} search={search} />;
   const parsed = TrendSectionSchema.safeParse(section);
   if (!parsed.success) return <NotFoundPage />;
   const name = t.sections[parsed.data];
@@ -197,6 +208,114 @@ export function TablePage({ section, search }: { section: string; search: Trends
       back={{ label: t.table.back, target: { to: "/trends", search: tableBack(search) } }}
     >
       {(me) => <TableContent me={me} section={parsed.data} search={search} />}
+    </SignedInFrame>
+  );
+}
+
+// Training's tables (T3.25, feature spec §72): their downloads are training's own files.
+
+function TrainingTableContent({
+  me,
+  section,
+  search,
+}: {
+  me: MeResponse;
+  section: TrainingTrendSection;
+  search: TrendsSearch;
+}) {
+  const profileId = me.member.id;
+  const today = useToday();
+  const online = useOnline();
+  const state = stateOf(profileId, search);
+  const settings = useSettings(profileId);
+  const [downloading, setDownloading] = useState(false);
+  const [problem, setProblem] = useState(false);
+  const dates =
+    search.from && search.to
+      ? { from: search.from as LocalDate, to: search.to as LocalDate }
+      : (datesOf({ ...state, range: state.range === "all" ? "30" : state.range }, today, null) ?? {
+          from: today,
+          to: today,
+        });
+  const memberSettings = settings.data?.settings ?? DEFAULT_SETTINGS;
+  const training = useTrainingTrends({
+    profileId,
+    timeZone: me.member.timeZone,
+    settings: memberSettings,
+    dates,
+    earlier: null,
+    sport: state.sport,
+    exercise: state.exercise,
+    first: true,
+    enabled: online && (settings.isSuccess || settings.isError),
+    only: section,
+  });
+  const ctx: Context = {
+    range: state.range,
+    from: dates.from,
+    to: dates.to,
+    units: checkInUnits(memberSettings),
+    weekStart: memberSettings.weekStart,
+    compare: false,
+  };
+  const view = training.view;
+  const part = view.sections[section];
+  const table: TableModel | "loading" | "failed" =
+    part === "failed" || (!online && part === "loading")
+      ? "failed"
+      : part === "loading"
+        ? "loading"
+        : section === "trainingDays"
+          ? trainingDaysTable((part as Rows<TrainingDay>).days, ctx)
+          : section === "strength"
+            ? strengthTable((part as Rows<StrengthDay>).days, view, ctx)
+            : section === "distance"
+              ? distanceTable((part as Rows<DistanceRow>).days, view, ctx)
+              : zonesTable((part as Rows<ZoneDay>).days, ctx);
+
+  const onDownload = async (key?: string) => {
+    const files = TRAINING_TREND_FILES[section] as readonly TrainingFile[];
+    const file = files.find((f) => f === key) ?? (files[0] as TrainingFile);
+    setDownloading(true);
+    setProblem(false);
+    try {
+      const saved = await downloadTrainingTrend(profileId, section, dates, file);
+      saveFile(saved, trainingTrendFileName(section, file, dates.from, dates.to));
+    } catch {
+      setProblem(true);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <TableScreen
+      table={table}
+      range={t.rangeLine(strings.formatDay(dates.from), strings.formatDay(dates.to))}
+      offline={!online}
+      downloading={downloading}
+      downloadProblem={problem}
+      downloadLine={strings.trainingTrends.table.downloadLine}
+      onDownload={(key) => void onDownload(key)}
+      onRetry={() => training.retry(section)}
+    />
+  );
+}
+
+function TrainingTablePage({
+  section,
+  search,
+}: {
+  section: TrainingTrendSection;
+  search: TrendsSearch;
+}) {
+  return (
+    <SignedInFrame
+      place="trends"
+      title={strings.trainingTrends.sections[section]}
+      back={{ label: t.table.back, target: { to: "/trends", search: tableBack(search) } }}
+    >
+      {(me) => <TrainingTableContent me={me} section={section} search={search} />}
     </SignedInFrame>
   );
 }

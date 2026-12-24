@@ -43,6 +43,14 @@ export const trainingLinks = {
   history: { to: "/training/history" } as Target,
   timers: { to: "/training/timers" } as Target,
   waiting: { to: "/training/waiting" } as Target,
+  /** Fitness tests (T3.25, feature spec §69); a one-rep maximum's for one exercise. */
+  tests: { to: "/training/tests" } as Target,
+  test: (kind: string, exercise?: string): Target =>
+    exercise
+      ? { to: `/training/tests/${encodeURIComponent(kind)}`, search: { exercise } }
+      : { to: `/training/tests/${encodeURIComponent(kind)}` },
+  /** An activity: connected by T3.24. */
+  activity: (id: string): Target => ({ to: `/training/activities/${encodeURIComponent(id)}` }),
   exerciseLibrary: { to: "/more/exercise-library" } as Target,
   credits: { to: "/more/credits" } as Target,
 };

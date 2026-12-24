@@ -4,7 +4,7 @@ import type { Loadable, Rows } from "./types";
 /*
  * What Training's four Trends sections are given (feature spec §72, T3.22):
  * a row a day, or an activity a row for Distance, in stored units. The mock
- * gives them now; T3.19 serves them and T3.25 connects them.
+ * gives them, and since T3.25 the page, from T3.19's routes.
  */
 
 export const TRAINING_SECTIONS = ["trainingDays", "strength", "distance", "zones"] as const;
@@ -26,8 +26,12 @@ export type StrengthDay = {
   volumeKg: number;
   /** Work sets for each muscle the day's exercises mainly work. */
   muscles: Partial<Record<Muscle, number>>;
-  /** The picked exercise's best estimated maximum and heaviest set that day, when it was done. */
-  best: { oneRepKg: number; heaviestKg: number } | null;
+  /**
+   * The picked exercise's best estimated maximum and heaviest set that day,
+   * when it was done: each null where the sets give none (more than 12 reps
+   * gives no estimate; weight added gives neither).
+   */
+  best: { oneRepKg: number | null; heaviestKg: number | null } | null;
 };
 
 /** One activity of the sport picked. */
