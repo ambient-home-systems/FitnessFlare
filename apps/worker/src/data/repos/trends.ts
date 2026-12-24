@@ -60,6 +60,12 @@ import {
 } from "../core/schema";
 import type { Scope } from "../core/scope";
 import { dailyEnergyQuery, dayGoal, type GoalInputs, measuredOf } from "./diary";
+import {
+  type ExerciseActivityRow,
+  type ExerciseWorkoutRow,
+  exerciseByDay,
+  exerciseQueries,
+} from "./exerciseEnergy";
 import type { CalculationRow, GoalRow, PlanRow, PresetRow } from "./goals";
 
 // Trends on the server (T2.8; Phase 2 plan §7.2 and §7.4, feature spec §30).
@@ -136,6 +142,8 @@ function goalReads(scope: Scope, from: string, to: string) {
       lte(measurements.localDate, to),
     ),
     dailyEnergyQuery(scope, lead, to),
+    // The range's training, for earning exercise energy back (T3.20).
+    ...exerciseQueries(scope, from, to),
   ] as const;
 }
 
@@ -168,6 +176,11 @@ function goalsFrom(rows: GoalReadRows): {
 } {
   const [custom, profileRows, weights, weightBefore, calcRows, usualRows, dayRows, planRows] = rows;
   const [, , , , , , , , presetRows, bodyFats, bodyFatBefore, restingRows, energyDays] = rows;
+  const [, , , , , , , , , , , , , activityRows, workoutRows] = rows;
+  const exerciseOn = exerciseByDay(
+    activityRows as ExerciseActivityRow[],
+    workoutRows as ExerciseWorkoutRow[],
+  );
   const own = new Set(custom.map((row) => customNutrientKey(row.id)));
   const sortedProfiles = byDate(
     profileRows,
@@ -235,6 +248,7 @@ function goalsFrom(rows: GoalReadRows): {
         bodyFat: inForce(sortedFat, (r) => r.localDate, day)?.value ?? null,
         measuredResting: measuredOf(inForce(sortedResting, (r) => r.localDate, day)),
         adaptive: windowOn(day),
+        exercise: exerciseOn(day),
       };
       const goal = dayGoal(day, own, inputs);
       known.set(day, goal);
