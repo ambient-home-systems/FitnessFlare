@@ -92,7 +92,7 @@ function toActivity(row: Row, energy: ActivityEnergyView | null): Activity {
  * A finder of the member's weight on a day, for the estimate (feature spec
  * §73.1): the latest on or before it. Two reads, whatever the days.
  */
-async function weightsFor(scope: Scope, days: readonly string[]) {
+export async function weightsFor(scope: Scope, days: readonly string[]) {
   if (days.length === 0) return () => null;
   const sorted = [...days].sort();
   const first = sorted[0] as string;

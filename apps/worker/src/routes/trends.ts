@@ -1,25 +1,39 @@
 import {
   csvRecord,
+  type DistanceTrendResponse,
   type EnergyTrendResponse,
   type FastingTrendResponse,
+  type FormatFile,
   type MindfulnessTrendResponse,
   type MoodTrendResponse,
   type NutrientTrendResponse,
   type SleepTrendResponse,
+  type StrengthTrendResponse,
+  TRAINING_TREND_FILES,
   TREND_FILES,
+  type TrainingDaysTrendResponse,
+  type TrainingFile,
+  type TrainingTrendSection,
+  TrendDistanceQuery,
   TrendMeasurementQuery,
   TrendNutrientQuery,
   TrendRangeQuery,
   type TrendSection,
+  TrendStrengthQuery,
   type TrendsStartResponse,
+  TrendTrainingDaysCsvQuery,
+  trainingTrendFileName,
   transferHeader,
   trendFileName,
   type WaterTrendResponse,
   writeRow,
+  type ZonesTrendResponse,
 } from "@fitnessflare/schema";
 import { Hono } from "hono";
 import type { AppEnv } from "../auth/types";
 import {
+  activityFileRows,
+  distanceTrend,
   energyTrend,
   fastingTrend,
   firstTrendDay,
@@ -30,10 +44,14 @@ import {
   nutrientTrend,
   type Scope,
   sleepTrend,
+  strengthTrend,
   TRANSFER_TABLES,
+  trainingDaysTrend,
   transferRows,
   waterTrend,
   weightTrend,
+  workoutFileRows,
+  zonesTrend,
 } from "../data";
 import { errorBody, queryParams } from "../http";
 import { profileRoute } from "./profiles";
@@ -56,6 +74,28 @@ function download(
 ): Response {
   const file = TREND_FILES[section];
   const rows = transferRows(scope, file, query.from, query.to, query.kind);
+  return csvResponse(file, rows, trendFileName(section, query.from, query.to));
+}
+
+/**
+ * A training section's download (T3.19, feature spec §72): the workouts or
+ * activities of the range, a page at a time, as the others are.
+ */
+function trainingDownload(
+  scope: Scope,
+  section: TrainingTrendSection,
+  file: TrainingFile,
+  query: { from: string; to: string },
+): Response {
+  const rows =
+    file === "workouts"
+      ? workoutFileRows(scope, query.from, query.to)
+      : activityFileRows(scope, query.from, query.to);
+  return csvResponse(file, rows, trainingTrendFileName(section, file, query.from, query.to));
+}
+
+/** A file of this app's own format as a streamed attachment: the header, then a line a row. */
+function csvResponse(file: FormatFile, rows: AsyncGenerator<unknown>, name: string): Response {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -77,7 +117,7 @@ function download(
   return new Response(body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${trendFileName(section, query.from, query.to)}"`,
+      "Content-Disposition": `attachment; filename="${name}"`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },
@@ -180,6 +220,44 @@ export const trendRoutes = new Hono<AppEnv>()
       return c.json(body);
     },
   )
+  // Training's sections (T3.19, feature spec §72).
+  .get(
+    "/training-days",
+    profileRoute("workouts", "read"),
+    queryParams(TrendRangeQuery),
+    async (c) => {
+      const { from, to } = c.req.valid("query");
+      const body: TrainingDaysTrendResponse = {
+        days: await trainingDaysTrend(c.get("scope"), from, to),
+      };
+      return c.json(body);
+    },
+  )
+  .get(
+    "/strength",
+    profileRoute("workouts", "read"),
+    queryParams(TrendStrengthQuery),
+    async (c) => {
+      const { from, to, exercise } = c.req.valid("query");
+      const body: StrengthTrendResponse = await strengthTrend(c.get("scope"), from, to, exercise);
+      return c.json(body);
+    },
+  )
+  .get(
+    "/distance",
+    profileRoute("activities", "read"),
+    queryParams(TrendDistanceQuery),
+    async (c) => {
+      const { from, to, sport } = c.req.valid("query");
+      const body: DistanceTrendResponse = await distanceTrend(c.get("scope"), from, to, sport);
+      return c.json(body);
+    },
+  )
+  .get("/zones", profileRoute("activities", "read"), queryParams(TrendRangeQuery), async (c) => {
+    const { from, to } = c.req.valid("query");
+    const body: ZonesTrendResponse = { days: await zonesTrend(c.get("scope"), from, to) };
+    return c.json(body);
+  })
   // The downloads, one a section (feature spec §30.5).
   .get(
     "/energy/csv",
@@ -231,4 +309,24 @@ export const trendRoutes = new Hono<AppEnv>()
     profileRoute(TRANSFER_TABLES.mindfulness, "read"),
     queryParams(TrendRangeQuery),
     (c) => download(c.get("scope"), "mindfulness", c.req.valid("query")),
+  )
+  // Training's downloads (§72): Training days either file, the workouts unless `?file` says.
+  .get(
+    "/training-days/csv",
+    profileRoute("workouts", "read"),
+    queryParams(TrendTrainingDaysCsvQuery),
+    (c) => {
+      const query = c.req.valid("query");
+      const file = query.file ?? TRAINING_TREND_FILES.trainingDays[0];
+      return trainingDownload(c.get("scope"), "trainingDays", file, query);
+    },
+  )
+  .get("/strength/csv", profileRoute("workouts", "read"), queryParams(TrendRangeQuery), (c) =>
+    trainingDownload(c.get("scope"), "strength", "workouts", c.req.valid("query")),
+  )
+  .get("/distance/csv", profileRoute("activities", "read"), queryParams(TrendRangeQuery), (c) =>
+    trainingDownload(c.get("scope"), "distance", "activities", c.req.valid("query")),
+  )
+  .get("/zones/csv", profileRoute("activities", "read"), queryParams(TrendRangeQuery), (c) =>
+    trainingDownload(c.get("scope"), "zones", "activities", c.req.valid("query")),
   );

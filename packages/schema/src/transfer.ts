@@ -213,7 +213,7 @@ export const TRANSFER_COLUMNS: Record<FormatFile, readonly TransferColumn[]> = {
     column("workout_seconds", "number"),
     column("result", "json"),
     column("note", "text"),
-    column("exercise", "text", true),
+    column("exercise", "text"),
     column("exercise_id", "text"),
     column("superset", "text"),
     column("exercise_note", "text"),
@@ -229,7 +229,7 @@ export const TRANSFER_COLUMNS: Record<FormatFile, readonly TransferColumn[]> = {
     column("date", "date", true),
     column("started_at", "timestamp", true),
     column("sport", "text", true),
-    column("name", "text", true),
+    column("name", "text"),
     column("moving_seconds", "number", true),
     column("elapsed_seconds", "number"),
     column("distance_m", "number"),
@@ -528,6 +528,10 @@ export type FoodRow = z.infer<typeof FoodRow>;
  * named for the day. The workout's own fields (its kind, start, length,
  * result and note) are repeated on each of its rows, as a meal's name is on
  * the diary's. A set with nothing in it is refused.
+ *
+ * A row with no exercise is a workout with no sets, as a timer logged from
+ * Timers is (T3.19): it names its workout, and every column of a set is
+ * empty.
  */
 export const WorkoutSetFileRow = z
   .object({
@@ -538,7 +542,7 @@ export const WorkoutSetFileRow = z
     workoutSeconds: Positive(LIMITS.workoutSeconds).nullable(),
     result: TimedResult.nullable(),
     note: Note.nullable(),
-    exercise: Name,
+    exercise: Name.nullable(),
     /** `catalog:<id>` for a catalog exercise, or a row of `exercises` for the member's own. */
     exerciseId: Reference.nullable(),
     superset: SupersetLetter.nullable(),
@@ -555,21 +559,49 @@ export const WorkoutSetFileRow = z
   .strict()
   .refine(
     (row) =>
-      row.weightKg !== null || row.reps !== null || row.seconds !== null || row.distanceM !== null,
+      row.exercise === null ||
+      row.weightKg !== null ||
+      row.reps !== null ||
+      row.seconds !== null ||
+      row.distanceM !== null,
     { message: "A set needs a weight, reps, a time or a distance", path: ["reps"] },
+  )
+  .refine((row) => row.exercise !== null || row.workout !== null, {
+    message: "A workout with no sets needs its name",
+    path: ["workout"],
+  })
+  .refine(
+    (row) =>
+      row.exercise !== null ||
+      [
+        row.exerciseId,
+        row.superset,
+        row.exerciseNote,
+        row.set,
+        row.setKind,
+        row.weightKg,
+        row.reps,
+        row.seconds,
+        row.distanceM,
+        row.effort,
+      ].every((value) => value === null),
+    { message: "A set needs its exercise", path: ["exercise"] },
   );
 export type WorkoutSetFileRow = z.infer<typeof WorkoutSetFileRow>;
 
 /**
  * An activity's summary (feature spec §74.1). No track comes in this way:
- * an activity imported from it is a typed one.
+ * an activity imported from it is a typed one. An empty name is one the app
+ * names from its sport and the part of the day it started, as it does an
+ * activity saved with none (T3.19). An estimated energy is written as the
+ * figure the member was shown, with `estimate` as its source.
  */
 export const ActivityFileRow = z
   .object({
     date: LocalDate,
     startedAt: Timestamp,
     sport: Sport,
-    name: Name,
+    name: Name.nullable(),
     movingSeconds: z.number().min(LIMITS.activitySeconds.min).max(LIMITS.activitySeconds.max),
     elapsedSeconds: z
       .number()

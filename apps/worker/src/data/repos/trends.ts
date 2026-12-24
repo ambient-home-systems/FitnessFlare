@@ -38,6 +38,7 @@ import {
 import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import {
+  activities,
   calculationSettings,
   customNutrients,
   diaryEntries,
@@ -55,6 +56,7 @@ import {
   waterEntries,
   weeklyGoalPlans,
   weightEntries,
+  workouts,
 } from "../core/schema";
 import type { Scope } from "../core/scope";
 import { dailyEnergyQuery, dayGoal, type GoalInputs, measuredOf } from "./diary";
@@ -264,6 +266,12 @@ export async function firstTrendDay(scope: Scope): Promise<string | null> {
     first(moodEntries, moodEntries.localDate),
     first(fasts, fasts.localDate),
     first(mindfulSessions, mindfulSessions.localDate),
+    // Training (T3.19): a finished workout not deleted, as its sections count them, and an activity.
+    scope
+      .rows(workouts, isNull(workouts.deletedAt), isNotNull(workouts.endedAt))
+      .orderBy(asc(workouts.localDate))
+      .limit(1),
+    first(activities, activities.localDate),
   ]);
   const days = found.flatMap((rows) => rows.map((row) => (row as { localDate: string }).localDate));
   return days.length === 0 ? null : (days.sort()[0] ?? null);

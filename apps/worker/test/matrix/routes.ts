@@ -363,4 +363,12 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/trends/mood/csv", "mood_entries", "read"),
   route("GET", "/trends/fasting/csv", "fasts", "read"),
   route("GET", "/trends/mindfulness/csv", "mindful_sessions", "read"),
+  route("GET", "/trends/training-days", "workouts", "read"),
+  route("GET", "/trends/strength", "workouts", "read"),
+  route("GET", "/trends/distance", "activities", "read"),
+  route("GET", "/trends/zones", "activities", "read"),
+  route("GET", "/trends/training-days/csv", "workouts", "read"),
+  route("GET", "/trends/strength/csv", "workouts", "read"),
+  route("GET", "/trends/distance/csv", "activities", "read"),
+  route("GET", "/trends/zones/csv", "activities", "read"),
 ];
