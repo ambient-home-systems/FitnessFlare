@@ -184,7 +184,14 @@ function TodayContent({ me, date, today }: { me: MeResponse; date: LocalDate; to
           }
         />
       }
-      training={<TodayTraining profileId={profileId} date={date} today={today} />}
+      training={
+        <TodayTraining
+          profileId={profileId}
+          date={date}
+          today={today}
+          timeZone={me.member.timeZone}
+        />
+      }
       links={{
         addFood: (mealId) => ({ to: "/log", search: { date, meal: mealId } }),
         profile: goalsLinks.profile,

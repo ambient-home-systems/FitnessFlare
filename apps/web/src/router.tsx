@@ -227,6 +227,34 @@ const timersRoute = createRoute({
   component: onDemand(trainingFile, "TimersRoute"),
 });
 const waitingRoute = trainingPage("/training/waiting", "WaitingRoute");
+// Activities, shoes, zones and the map (T3.24, feature spec §61).
+const ACTIVITY_FROM = ["today", "training", "log", "history"] as const;
+const addActivityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/activities/new",
+  // Where it was opened from, so closing returns there; `typed` opens the typed activity.
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { from?: (typeof ACTIVITY_FROM)[number]; typed?: "1" } => ({
+    ...(ACTIVITY_FROM.includes(raw.from as never)
+      ? { from: raw.from as (typeof ACTIVITY_FROM)[number] }
+      : {}),
+    ...(raw.typed === "1" || raw.typed === 1 ? { typed: "1" as const } : {}),
+  }),
+  component: onDemand(trainingFile, "AddActivityRoute"),
+});
+const reviewRoute = trainingPage("/training/activities/review/$fileId", "ReviewRoute");
+const activityRoute = trainingPage("/training/activities/$activityId", "ActivityRoute");
+const editActivityRoute = trainingPage(
+  "/training/activities/$activityId/edit",
+  "EditActivityRoute",
+);
+const zonesRoute = trainingPage("/training/settings/zones", "ZonesRoute");
+const shoesRoute = trainingPage("/training/shoes", "ShoesRoute");
+const newShoeRoute = trainingPage("/training/shoes/new", "NewShoeRoute");
+const shoeRoute = trainingPage("/training/shoes/$shoeId", "ShoeRoute");
+const editShoeRoute = trainingPage("/training/shoes/$shoeId/edit", "EditShoeRoute");
+const mapSettingsRoute = trainingPage("/more/map", "MapSettingsRoute");
 const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
 const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
 // Fitness tests (T3.25): the list, and one test; a one-rep maximum's for one exercise.
@@ -1123,6 +1151,16 @@ const routeTree = rootRoute.addChildren([
   historyRoute,
   timersRoute,
   waitingRoute,
+  addActivityRoute,
+  reviewRoute,
+  activityRoute,
+  editActivityRoute,
+  zonesRoute,
+  shoesRoute,
+  newShoeRoute,
+  shoeRoute,
+  editShoeRoute,
+  mapSettingsRoute,
   exerciseSourcesRoute,
   creditsRoute,
   testsRoute,

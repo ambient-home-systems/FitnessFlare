@@ -19,6 +19,7 @@ import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import { foodsLinks } from "../foods/shared";
 import { useToday } from "../today/useToday";
+import { trainingLinks } from "../training/links";
 import { startLink, workoutLink } from "../training/workout/addresses";
 import { AddFoodScreen, type ListName, PROVIDERS } from "./AddFoodScreen";
 import {
@@ -122,6 +123,8 @@ function AddFoodContent({
       training={{
         workout: open ? workoutLink(open.id, "log") : startLink("log"),
         open: open !== undefined,
+        // "Activity" beside it (T3.24, feature spec §61), with food on or off.
+        activity: trainingLinks.addActivity("log"),
       }}
       target={target}
       query={query}

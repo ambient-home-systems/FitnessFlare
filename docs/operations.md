@@ -173,6 +173,16 @@ The daily sweep runs at 10:00 UTC. It deletes idempotency keys older than a day;
 
 **A job that failed** shows its code on the job (`GET /api/v1/profiles/me/jobs/<id>`). `retries_exhausted` means a stage kept failing: the Worker's logs at that time say why. `stuck` means a stage stopped for an hour. `not_queued` means a stage's next message could not be sent. In each case the member starts the job again.
 
+## Map tiles file (T3.24)
+
+An activity's track is drawn over a map only when the bucket holds the install's own tiles file. Nothing in the app writes it: the owner puts it there by hand, and every member reads it through their own profile (`GET /api/v1/profiles/me/map/tiles`). With no file, a track is drawn alone.
+
+1. Make a PMTiles file of the household's region from a Protomaps daily build, with the `pmtiles` command-line tool: `pmtiles extract <a build's address> region.pmtiles --bbox=<west>,<south>,<east>,<north> --maxzoom=15`. A county is tens of megabytes; a state a few hundred. Do not commit the file or its area.
+2. Put it in each install's bucket at the key `map/tiles.pmtiles`: `pnpm exec wrangler r2 object put fitnessflare-blobs/map/tiles.pmtiles --file region.pmtiles --remote` for production (`fitnessflare-staging-blobs` for staging, as `wrangler.jsonc` names them). Wrangler takes a file up to 300 MB; a larger one goes up with an S3 tool against R2's S3 address.
+3. Under **More** > **Map**, check the area and the size, and the credit (by Default "© OpenStreetMap contributors"; OpenStreetMap's license asks for it). The same screen turns the map off for everyone.
+
+A replaced file is read afresh: its tag is in the address the app asks for. Removing the object removes the map.
+
 ## Members, invitations and reset links
 
 There is no email (the plan's Decisions). The owner and admins hand links over themselves, by any means.

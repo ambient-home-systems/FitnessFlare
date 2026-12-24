@@ -1,3 +1,4 @@
+import { MAP_CREDIT_LENGTH } from "@fitnessflare/schema";
 import { Map as MapIcon } from "lucide-react";
 import { useState } from "react";
 import { strings } from "../../../strings";
@@ -99,7 +100,7 @@ export function MapSettingsScreen({
               value={credit}
               onChange={setCredit}
               hint={t.creditHint}
-              maxLength={300}
+              maxLength={MAP_CREDIT_LENGTH}
             />
           </Card>
           <Button

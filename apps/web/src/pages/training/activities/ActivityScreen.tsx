@@ -79,12 +79,19 @@ function ZonesCard({
         <p className="mt-2 text-subhead text-ink-secondary">
           {zones.kind === "notSetUp" ? t.zonesNotSetUp : t.zonesOffer}
         </p>
-        <AppLink
-          link={zones.link}
-          className="mt-1 inline-flex min-h-touch items-center font-semibold"
-        >
-          {t.zonesSetUp}
-        </AppLink>
+        {zones.kind === "offer" ? (
+          // Zones exist now: this activity's are worked out from its file (§67.3).
+          <Button variant="plain" className="px-0" disabled={offline} onClick={onAgain}>
+            {t.zonesAgain}
+          </Button>
+        ) : (
+          <AppLink
+            link={zones.link}
+            className="mt-1 inline-flex min-h-touch items-center font-semibold"
+          >
+            {t.zonesSetUp}
+          </AppLink>
+        )}
       </Card>
     );
   }
