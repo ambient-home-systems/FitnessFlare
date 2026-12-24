@@ -135,6 +135,14 @@ export const keys = {
   map: (profileId: string) => [profileId, "map"] as const,
   mapFile: (profileId: string) => [profileId, "mapFile"] as const,
   mapSettings: (profileId: string) => [profileId, "mapSettings"] as const,
+  /**
+   * Fitness tests (T3.25): each test's latest, one test's results, and the
+   * activities offered for a test. None is kept: results need a connection.
+   */
+  testResults: (profileId: string, kind: string, exerciseRef: string) =>
+    [profileId, "testResults", kind, exerciseRef] as const,
+  testActivities: (profileId: string, kind: string, today: string) =>
+    [profileId, "testActivities", kind, today] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

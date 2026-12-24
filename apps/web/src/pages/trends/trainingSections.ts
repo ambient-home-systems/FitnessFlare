@@ -225,7 +225,9 @@ export function strengthSection(
   const charts = [volumeChart];
 
   const picked = view.exercise?.options.find((o) => o.ref === view.exercise?.picked);
-  const done = rows.days.filter((d) => d.best !== null);
+  // A day's estimate is null past 12 reps, and its heaviest null with weight added (T3.19).
+  const done = rows.days.filter((d) => d.best?.oneRepKg != null);
+  const lifted = rows.days.filter((d) => d.best?.heaviestKg != null);
   if (picked && done.length > 0) {
     const pointGrain = grainFor(ctx.from, ctx.to, true);
     const pointSlots = slotsOf(ctx.from, ctx.to, pointGrain, ctx.weekStart);
@@ -236,7 +238,7 @@ export function strengthSection(
         : Math.max(...inside.map((d) => lift(d.best?.oneRepKg ?? 0)));
     });
     const heaviest = pointSlots.map((slot) => {
-      const inside = rowsIn(done, slot);
+      const inside = rowsIn(lifted, slot);
       return inside.length === 0
         ? null
         : Math.max(...inside.map((d) => lift(d.best?.heaviestKg ?? 0)));

@@ -69,6 +69,12 @@ export const trainingLinks = {
   shoe: (id: string): Target => ({ to: `/training/shoes/${encodeURIComponent(id)}` }),
   editShoe: (id: string): Target => ({ to: `/training/shoes/${encodeURIComponent(id)}/edit` }),
   map: { to: "/more/map" } as Target,
+  /** Fitness tests (T3.25, feature spec §69); a one-rep maximum's for one exercise. */
+  tests: { to: "/training/tests" } as Target,
+  test: (kind: string, exercise?: string): Target =>
+    exercise
+      ? { to: `/training/tests/${encodeURIComponent(kind)}`, search: { exercise } }
+      : { to: `/training/tests/${encodeURIComponent(kind)}` },
   exerciseLibrary: { to: "/more/exercise-library" } as Target,
   credits: { to: "/more/credits" } as Target,
 };

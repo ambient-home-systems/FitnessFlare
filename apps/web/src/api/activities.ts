@@ -8,7 +8,6 @@ import {
   type CreateShoeRequest,
   type CreateTypedActivityRequest,
   JobResponse,
-  LatestTestsResponse,
   type LocalDate,
   MapFileResponse,
   MapSettingsResponse,
@@ -300,13 +299,8 @@ export function deleteShoe(profileId: string, id: string) {
 
 // What zones use (§67.1): the latest tested maximum and resting heart rate.
 
-export function useLatestTests(profileId: string) {
-  return useQuery({
-    queryKey: keys.latestTests(profileId),
-    queryFn: ({ signal }) =>
-      api(`${base(profileId)}/fitness-tests/latest`, { schema: LatestTestsResponse, signal }),
-  });
-}
+/** Each test's latest result, the same query Fitness tests reads (T3.25). */
+export { useLatestTests } from "./fitness";
 
 /** How far back the latest resting heart rate is looked for. */
 const RESTING_DAYS = 365;

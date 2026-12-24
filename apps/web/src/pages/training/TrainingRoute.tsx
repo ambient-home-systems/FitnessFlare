@@ -1,4 +1,5 @@
-import { useParams, useSearch } from "@tanstack/react-router";
+import { TestKind } from "@fitnessflare/schema";
+import { Navigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   ActivityEditorPage,
   ActivityPage,
@@ -23,6 +24,7 @@ import {
   TrainingPlacePage,
   TrainingSettingsPage,
 } from "./TrainingPages";
+import { TestPage, TestsPage } from "./tests/TestPages";
 import { WorkoutPage } from "./workout/WorkoutPage";
 import { StartPage, WaitingPage, WorkoutHistoryPage } from "./workout/WorkoutPages";
 
@@ -143,3 +145,15 @@ export function EditShoeRoute() {
 }
 
 export const MapSettingsRoute = MapSettingsPage;
+
+// Fitness tests (T3.25).
+
+export const TestsRoute = TestsPage;
+
+export function TestRoute() {
+  const { kind } = useParams({ from: "/training/tests/$kind" });
+  const { exercise } = useSearch({ from: "/training/tests/$kind" });
+  const parsed = TestKind.safeParse(kind);
+  if (!parsed.success) return <Navigate to="/training/tests" replace />;
+  return <TestPage key={`${kind}:${exercise ?? ""}`} kind={parsed.data} exercise={exercise} />;
+}

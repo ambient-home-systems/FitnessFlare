@@ -48,7 +48,7 @@ function settingsFor(
     : { ...(current ?? DEFAULT_CALCULATION_SETTINGS), activity };
 }
 
-function FirstRunContent({ profileId }: { profileId: string }) {
+function FirstRunContent({ profileId, timeZone }: { profileId: string; timeZone: string }) {
   const today = useToday();
   const refresh = useRefresh(profileId);
   const profile = useProfile(profileId, today);
@@ -80,7 +80,7 @@ function FirstRunContent({ profileId }: { profileId: string }) {
   const units = (settings.data?.settings ?? DEFAULT_SETTINGS).units;
   const current = profile.data?.profile ?? null;
   const stored = calculation.data?.calculation ?? null;
-  const breakdown = energy ? breakdownFrom(energy, today) : null;
+  const breakdown = energy ? breakdownFrom(energy, today, timeZone) : null;
   const target = energy ? calculatedKcal(energy) : null;
 
   const save = async (values: FirstRunValues) => {
@@ -160,7 +160,11 @@ export function FirstRunPage() {
   return (
     <PlainFrame title={t.title} intro={<p>{t.intro}</p>} offline={online ? undefined : t.offline}>
       {me.data ? (
-        <FirstRunContent key={me.data.member.id} profileId={me.data.member.id} />
+        <FirstRunContent
+          key={me.data.member.id}
+          profileId={me.data.member.id}
+          timeZone={me.data.member.timeZone}
+        />
       ) : (
         <ItemState state={me.isError ? "failed" : "loading"} onRetry={() => void me.refetch()} />
       )}

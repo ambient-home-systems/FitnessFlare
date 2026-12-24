@@ -137,8 +137,9 @@ function PlaceContent({ me }: { me: MeResponse }) {
         exercises: trainingLinks.exercises,
         timers: trainingLinks.timers,
         settings: trainingLinks.settings,
-        // Shoes (T3.24, feature spec §68); Programs and Fitness tests are T3.25's.
+        // Shoes (T3.24, feature spec §68).
         shoes: trainingLinks.shoes,
+        tests: trainingLinks.tests,
       }}
     />
   );
