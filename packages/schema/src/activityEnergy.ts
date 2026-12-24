@@ -13,16 +13,18 @@ import type { WorkoutKind } from "./training";
  * equivalent stands for one kilocalorie a kilogram an hour at rest, and
  * taking that one away leaves what the exercise added, so the energy target,
  * which already counts the day's rest, does not count it twice. A 70 kg
- * member's 30-minute run: (7.0 − 1) × 70 × 0.5 = 210 kcal.
+ * member's 30-minute run: (7.5 − 1) × 70 × 0.5 = 227.5 kcal.
  *
- * The equivalents are from the 2011 Compendium of Physical Activities
- * (Ainsworth BE and others, Med Sci Sports Exerc 2011;43(8):1575–81), one a
- * sport, each with its entry. They were checked on 22 Dec 2026 against the
- * Compendium's 2011 table as its tracking guide lists it beside the 1993,
- * 2000 and 2024 values; the 2024 update (Herrmann and others) changed some
- * of them (jogging 7.5, circuit training 7.5), and the plan names the 2011
- * edition, so these stay until the owner says otherwise. "Other" has no
- * estimate: the member types a figure, or it counts nothing.
+ * The equivalents are from the 2024 Adult Compendium of Physical Activities
+ * (Herrmann SD and others, J Sport Health Sci 2024;13(1):6–12), one a sport,
+ * each with its entry, as the Compendium's own list gives them
+ * (pacompendium.com, checked on 24 Dec 2026). The owner chose the 2024
+ * edition over the 2011 one (Ainsworth BE and others) at the design gate,
+ * T3.23, on 24 Dec 2026. Against 2011, running went from 7.0 to 7.5, walking
+ * from 3.5 to 3.8 (its entry now 2.8 to 3.4 mph), cycling from 01015 at 7.5
+ * to 01014 at 7.0 (01015 is now an easy pace, at 4.3), and circuit training
+ * from 8.0 to 7.5; hiking, swimming and resistance training are unchanged.
+ * "Other" has no estimate: the member types a figure, or it counts nothing.
  */
 
 export type MetEntry = { met: number; code: string; entry: string };
@@ -31,14 +33,14 @@ export type MetEntry = { met: number; code: string; entry: string };
 export type EnergyOf = Sport | WorkoutKind;
 
 export const METS: Record<EnergyOf, MetEntry | null> = {
-  run: { met: 7.0, code: "12020", entry: "jogging, general" },
+  run: { met: 7.5, code: "12020", entry: "jogging, general, self-selected pace" },
   walk: {
-    met: 3.5,
+    met: 3.8,
     code: "17190",
-    entry: "walking, 2.8 to 3.2 mph, level, moderate pace, firm surface",
+    entry: "walking, 2.8 to 3.4 mph, level, moderate pace, firm surface",
   },
   hike: { met: 6.0, code: "17080", entry: "hiking, cross country" },
-  ride: { met: 7.5, code: "01015", entry: "bicycling, general" },
+  ride: { met: 7.0, code: "01014", entry: "bicycling, general" },
   swim: { met: 6.0, code: "18310", entry: "swimming, leisurely, not lap swimming, general" },
   strength: {
     met: 3.5,
@@ -46,7 +48,7 @@ export const METS: Record<EnergyOf, MetEntry | null> = {
     entry: "resistance training, multiple exercises, 8 to 15 repetitions at varied resistance",
   },
   timed: {
-    met: 8.0,
+    met: 7.5,
     code: "02040",
     entry:
       "circuit training, including kettlebells, some aerobic movement with minimal rest, general, vigorous intensity",

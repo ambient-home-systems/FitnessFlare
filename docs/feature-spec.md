@@ -1375,7 +1375,7 @@ The two body fat methods are named from their publications, as the plan cites th
 
 They were written from the Phase 3 plan as approved on 21 Dec 2026, whose sections 4 to 8 fix what the server and the phone hold, from `PRODUCT.md`, `apps/web/DESIGN.md` and sections 1 to 36 above. Where this part and the plan differ on what a server holds, the plan wins and this part is wrong; [§58](#58-what-this-changes-in-the-phase-3-plan) lists what this part adds to the plan.
 
-**Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T3.12. No new decision was asked of the owner for this part: everything it adds is a Default.
+**Decided**, **Default** and words in quotation marks mean what they mean in Phase 1 (the top of this document). The design gate for these Defaults is T3.12. No new decision was asked of the owner for this part: everything it adds is a Default. **The owner passed that gate on 24 Dec 2026** ([the plan's §13](phase-3-plan.md#13-decisions-for-the-owner)): every screen approved as drawn, the programs to gain options for flexibility and skill level, and the 2024 Compendium's equivalents in [§73.1](#731-what-exercise-comes-to).
 
 ### 37.1 Decisions
 
@@ -2517,23 +2517,23 @@ Two new calculation settings ([§11](#11-calculation-settings)), both this proje
 
 - **A day's exercise energy** is the sum of its activities' and its finished workouts' energy.
 - **An activity's energy** is one of three, and the screen always says which: **"From your device"**, the file's own figure, used as it is; **"You typed this"**; or **"Estimated"**.
-- **The estimate**, for an activity with no figure and for every workout: the time in hours, times the member's weight in kilograms, times the activity's metabolic equivalent less one. The "less one" is what resting would have used in that time, at the one kilocalorie a kilogram an hour a metabolic equivalent stands for, so the energy target does not count rest twice. A 70 kg member's 30-minute run: (7.0 − 1) × 70 × 0.5 = 210 kcal.
+- **The estimate**, for an activity with no figure and for every workout: the time in hours, times the member's weight in kilograms, times the activity's metabolic equivalent less one. The "less one" is what resting would have used in that time, at the one kilocalorie a kilogram an hour a metabolic equivalent stands for, so the energy target does not count rest twice. A 70 kg member's 30-minute run: (7.5 − 1) × 70 × 0.5 = 227.5 kcal.
 - **The weight** is the member's latest on or before the day, as the energy target uses. With no weight there is no estimate, and the screen says what it needs.
 - **The time** is an activity's moving time, and a workout's length.
-- **The equivalents**, from the 2011 Compendium of Physical Activities (Ainsworth and others), one a sport (Default):
+- **The equivalents**, from the 2024 Adult Compendium of Physical Activities (Herrmann and others), one a sport (**Decided** 24 Dec 2026: the owner chose the 2024 edition over the 2011 one at the design gate, T3.23):
 
 | What | Equivalent | The Compendium's entry |
 | --- | --- | --- |
-| Run | 7.0 | 12020, jogging, general |
-| Walk | 3.5 | 17190, walking, 2.8 to 3.2 mph, level, moderate pace, firm surface |
+| Run | 7.5 | 12020, jogging, general, self-selected pace |
+| Walk | 3.8 | 17190, walking, 2.8 to 3.4 mph, level, moderate pace, firm surface |
 | Hike | 6.0 | 17080, hiking, cross country |
-| Ride | 7.5 | 01015, bicycling, general |
-| Swim | 6.0 | 18310, swimming, leisurely, not lap swimming |
+| Ride | 7.0 | 01014, bicycling, general |
+| Swim | 6.0 | 18310, swimming, leisurely, not lap swimming, general |
 | A strength workout | 3.5 | 02054, resistance training, multiple exercises |
-| A timed workout | 8.0 | 02040, circuit training, vigorous |
+| A timed workout | 7.5 | 02040, circuit training, vigorous |
 | Other | None | No estimate: the member types a figure, or it counts nothing |
 
-  The first six were checked on 22 Dec 2026 against copies of the Compendium's table, and T3.16 checked all seven the same day against the 2011 column of the Compendium's tracking guide, the timed workout's 8.0 included ([the plan's §9.8](phase-3-plan.md#98-as-built-the-shared-package-t316)). The 2024 update changed some of them (jogging 7.5, circuit training 7.5, bicycling's codes); the 2011 figures stand until the owner chooses otherwise. One figure a sport is plainly rough: a fast run uses more than a slow one. The screen calls it an estimate, and a member who wants better types their device's figure.
+  All seven were read on 24 Dec 2026 from the Compendium's own list of 2024 adult activities and its tracking guide, both on pacompendium.com. Against the 2011 figures this section first gave, running rose from 7.0 to 7.5, walking from 3.5 to 3.8, cycling moved from 01015 at 7.5 to 01014 at 7.0 (01015 is now an easy pace, at 4.3), and the timed workout fell from 8.0 to 7.5; hiking, swimming and strength are unchanged ([the plan's §9.8](phase-3-plan.md#98-as-built-the-shared-package-t316)). One figure a sport is plainly rough: a fast run uses more than a slow one. The screen calls it an estimate, and a member who wants better types their device's figure.
 - **A workout's estimate** is shown as one quiet line in its summary and on its screen ("Estimated energy: 180 kcal"), worked out when read and never stored.
 - No energy is taken off a day and nothing is "burned": the words are "energy used in exercise".
 
