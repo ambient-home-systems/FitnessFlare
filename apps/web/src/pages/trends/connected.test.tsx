@@ -71,6 +71,10 @@ function trends(more: Answers = {}, asked: URL[] = []): Answers {
     [`GET ${P}/trends/mood`]: empty,
     [`GET ${P}/trends/fasting`]: empty,
     [`GET ${P}/trends/mindfulness`]: empty,
+    [`GET ${P}/trends/training-days`]: empty,
+    [`GET ${P}/trends/strength`]: ok({ exercises: [], exercise: null, days: [] }),
+    [`GET ${P}/trends/distance`]: ok({ sports: [], sport: null, rows: [] }),
+    [`GET ${P}/trends/zones`]: empty,
     ...more,
   };
 }
@@ -236,6 +240,105 @@ describe("Goals under More", () => {
     const nav = await screen.findByRole("navigation", { name: strings.shell.mainNavigation });
     expect(within(nav).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe(
       "page",
+    );
+  });
+});
+
+describe("Training in Trends on real data (T3.25)", () => {
+  const x = strings.trainingTrends;
+  const RIDE = "catalog:00000000-0000-7000-8000-000000000001";
+
+  function training(asked: URL[] = []): Answers {
+    return trends({
+      [`GET ${P}/trends/training-days`]: ({ url }) => {
+        asked.push(url);
+        const to = url.searchParams.get("to") as string;
+        return ok({
+          days: [
+            { date: addDays(to as never, -2), workouts: 1, activities: 0, minutes: 50 },
+            { date: to, workouts: 0, activities: 1, minutes: 31 },
+          ],
+        });
+      },
+      [`GET ${P}/trends/distance`]: ({ url }) => {
+        asked.push(url);
+        const to = url.searchParams.get("to") as string;
+        const sport = url.searchParams.get("sport") ?? "run";
+        return ok({
+          sports: ["run", "ride"],
+          sport,
+          rows: [
+            {
+              id: `a-${sport}`,
+              date: to,
+              startedAt: `${to}T12:00:00.000Z`,
+              name: sport === "run" ? null : "Ride to work",
+              metres: 5000,
+              seconds: 1860,
+              avgHr: null,
+            },
+          ],
+        });
+      },
+      [`GET ${P}/trends/strength`]: ({ url }) => {
+        asked.push(url);
+        return ok({ exercises: [{ ref: RIDE, name: "Squat" }], exercise: RIDE, days: [] });
+      },
+    });
+  }
+
+  it("draws the four sections first for a member whose tab is Training, from their routes", async () => {
+    const asked: URL[] = [];
+    stubApi(training(asked));
+    await renderAt("/trends");
+    const days = await section(x.sections.trainingDays);
+    const energy = await section(t.sections.energy);
+    // Training's tab is the default: its sections come before Energy (§72).
+    expect(days.compareDocumentPosition(energy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const range = asked.find((url) => url.pathname.endsWith("/training-days"));
+    expect(range?.search).toBe(`?from=${addDays(TODAY, -29)}&to=${TODAY}`);
+  });
+
+  it("picks a sport and asks for it by name, and its table lists the activity", async () => {
+    const asked: URL[] = [];
+    stubApi(training(asked));
+    await renderAt("/trends");
+    // Distance's card is titled with the sport read.
+    await section(x.sportTitles.run);
+    fireEvent.change(screen.getByLabelText(x.pickSport), { target: { value: "ride" } });
+    await waitFor(() =>
+      expect(asked.some((url) => url.searchParams.get("sport") === "ride")).toBe(true),
+    );
+    fireEvent.click(await section(x.sportTitles.ride));
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Ride to work")).toBeTruthy();
+  });
+
+  it("saves Training days' activities file for the range under its own name", async () => {
+    const saved: string[] = [];
+    stubApi({
+      ...training(),
+      [`GET ${P}/trends/training-days/csv`]: ({ url }) => {
+        saved.push(url.search);
+        return { status: 200, body: "x\n" };
+      },
+    });
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await renderAt("/trends");
+    fireEvent.click(await section(x.sections.trainingDays));
+    const table = await screen.findByRole("table");
+    // Every day of the range is a row, trained or not, with the header.
+    expect(within(table).getAllByRole("row").length).toBeGreaterThanOrEqual(31);
+    fireEvent.click(screen.getByRole("button", { name: x.table.downloadActivities }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(saved[0]).toBe(`?from=${addDays(TODAY, -29)}&to=${TODAY}&file=activities`);
+    const link = click.mock.contexts[0] as HTMLAnchorElement;
+    expect(link.download).toBe(
+      `fitnessflare-training-days-activities-${addDays(TODAY, -29)}-to-${TODAY}.csv`,
     );
   });
 });

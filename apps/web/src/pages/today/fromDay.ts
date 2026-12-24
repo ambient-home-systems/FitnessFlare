@@ -12,7 +12,10 @@ import {
   type WaterContainer as ServerContainer,
   type DiaryEntry as ServerEntry,
   type Settings,
+  type Sport,
 } from "@fitnessflare/schema";
+import { localOf } from "../check-in/format";
+import { defaultName } from "../training/activities/format";
 import { dayAmounts, entryCount } from "./reading";
 import {
   type Breakdown,
@@ -138,7 +141,7 @@ export function goalsOf(goal: DayGoal): NutrientAmounts {
  * the day, the week's preset or the usual goal set it in place of the
  * calculation only when its energy was typed.
  */
-export function breakdownOf(goal: DayGoal, day: LocalDate): Breakdown | null {
+export function breakdownOf(goal: DayGoal, day: LocalDate, timeZone: string): Breakdown | null {
   const typed = goal.values.energy.kind === "typed";
   const source: Breakdown["source"] = !typed
     ? { kind: "calculated" }
@@ -147,7 +150,7 @@ export function breakdownOf(goal: DayGoal, day: LocalDate): Breakdown | null {
       : goal.source.kind === "weekly"
         ? { kind: "weekly", preset: goal.source.name }
         : { kind: "typed" };
-  return breakdownFrom(goal.energy, day, source);
+  return breakdownFrom(goal.energy, day, timeZone, source);
 }
 
 /**
@@ -159,6 +162,8 @@ export function breakdownFrom(
   energy: EnergyTarget,
   /** The day the target is for: the adaptive estimate reads the 28 days before it. */
   day: LocalDate,
+  /** The member's time zone: an activity with no name is named for its part of the day there. */
+  timeZone: string,
   source: Breakdown["source"] = { kind: "calculated" },
 ): Breakdown | null {
   const calculation = energy.calculation;
@@ -182,7 +187,61 @@ export function breakdownFrom(
     calculated: calculation.calculated,
     ...expenditureOf(calculation.adaptive, day),
     ...measuredOf(calculation.resting.measured),
+    ...exerciseOf(calculation, timeZone),
   };
+}
+
+/**
+ * Exercise earned back and the weekday shift (§73.2, §73.3, T3.25): a line
+ * each where it changed the calculation. Where a typed goal or a preset's
+ * day kept them out, the breakdown says so once (`kept`) and draws neither,
+ * since the calculation it compares holds neither.
+ */
+function exerciseOf(
+  calculation: Calculated,
+  timeZone: string,
+): Pick<Breakdown, "exercise" | "shift" | "kept"> {
+  const { exercise, shift } = calculation;
+  const keptOut = (notApplied: string | null) => notApplied === "typed" || notApplied === "preset";
+  const kept =
+    (exercise.setting !== "none" && keptOut(exercise.notApplied)) ||
+    (shift.percent !== 0 && keptOut(shift.notApplied));
+  const out: Pick<Breakdown, "exercise" | "shift" | "kept"> = kept ? { kept: true } : {};
+  if (exercise.setting !== "none" && exercise.notApplied === null) {
+    out.exercise = {
+      choice: exercise.setting,
+      items: exercise.items.flatMap((item) =>
+        item.kcal === null
+          ? []
+          : [
+              {
+                key: item.id,
+                name: item.name ?? unnamedActivity(item.of, item.startedAt, timeZone),
+                kcal: item.kcal,
+                kind:
+                  item.source === "device"
+                    ? "device"
+                    : item.source === "typed"
+                      ? "typed"
+                      : "estimated",
+              } as const,
+            ],
+      ),
+      dayKcal: exercise.totalKcal,
+      addedKcal: exercise.addedKcal,
+    };
+  }
+  if (shift.percent !== 0 && shift.notApplied === null) {
+    out.shift = { weekday: shift.weekday, percent: shift.percent, kcal: shift.kcal };
+  }
+  return out;
+}
+
+/** The name an activity saved with none is shown by: "Morning run". */
+function unnamedActivity(of: string, startedAt: string, timeZone: string): string {
+  const hour = Number(localOf(startedAt, timeZone).slice(11, 13));
+  // Cast: an item with no name is always an activity, whose `of` is its sport.
+  return defaultName(of as Sport, hour);
 }
 
 type Calculated = Extract<EnergyTarget["calculation"], { kind: "calculated" }>;
@@ -319,7 +378,7 @@ export function todayDay(input: {
     shown: settings.shown.filter(
       (key) => known.has(key as NutrientKey) && !macros.has(key),
     ) as NutrientKey[],
-    breakdown: breakdownOf(day.goal, day.date),
+    breakdown: breakdownOf(day.goal, day.date, input.timeZone),
   };
   return { ...shape, coach: coachFor(shape, input.recent) };
 }

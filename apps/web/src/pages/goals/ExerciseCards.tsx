@@ -1,4 +1,4 @@
-import { WEEKDAYS, type Weekday } from "@fitnessflare/schema";
+import { spreadShift as sharedSpread, WEEKDAYS, type Weekday } from "@fitnessflare/schema";
 import { useState } from "react";
 import { strings } from "../../strings";
 import { Button } from "../../ui/Button";
@@ -19,7 +19,7 @@ const LEVELS: ActivityLevel[] = ["sitting", "light", "active", "very", "extreme"
  * Calculation settings' two Phase 3 parts (feature spec §73): "Exercise",
  * earning energy back, and "Different days of the week". Both are this
  * project's own design, both off until chosen. Drawn by CalculationScreen
- * when it is given `exercise`; the mock gives it now, T3.25 connects it.
+ * when it is given `exercise`, as the page does since T3.25.
  */
 
 export type ExerciseChoice = "none" | "half" | "all";
@@ -54,24 +54,23 @@ export const NO_SHIFT: WeekdayShift = {
 };
 
 /**
- * "Higher on these days" (§73.3, Default): the chosen days get the
- * percentage, the others the opposite spread evenly, rounded so the seven
- * sum to zero.
+ * "Higher on these days" (§73.3, Default): the shared `spreadShift()`, as a
+ * weekday each. Null when it cannot be done: no day or every day chosen, or
+ * a day pushed past 25%.
  */
-export function spreadShift(days: Weekday[], by: number): WeekdayShift {
-  const shift = { ...NO_SHIFT };
-  const others = WEEKDAYS.filter((d) => !days.includes(d));
-  if (days.length === 0 || others.length === 0) return shift;
-  for (const d of days) shift[d] = by;
-  const owed = -by * days.length;
-  const base = Math.trunc(owed / others.length);
-  let left = owed - base * others.length;
-  for (const d of others) {
-    const step = left === 0 ? 0 : Math.sign(left);
-    shift[d] = base + step;
-    left -= step;
-  }
-  return shift;
+export function spreadShift(days: Weekday[], by: number): WeekdayShift | null {
+  const spread = sharedSpread(days, by);
+  return spread === null ? null : shiftOfDays(spread);
+}
+
+/** Seven percentages, Monday first, as a weekday each. */
+export function shiftOfDays(days: readonly number[]): WeekdayShift {
+  return Object.fromEntries(WEEKDAYS.map((d, i) => [d, days[i] ?? 0])) as WeekdayShift;
+}
+
+/** A weekday each, as the seven percentages the settings store, Monday first. */
+export function daysOfShift(shift: WeekdayShift): number[] {
+  return WEEKDAYS.map((d) => shift[d]);
 }
 
 export const shiftSum = (shift: WeekdayShift) => WEEKDAYS.reduce((sum, d) => sum + shift[d], 0);
@@ -165,6 +164,7 @@ export function WeekdaysCard({
   const [helperDays, setHelperDays] = useState<Weekday[]>(offer.helper?.days ?? []);
   const [helperBy, setHelperBy] = useState(String(offer.helper?.percent ?? 10));
   const on = value !== null && !under18;
+  const helperSpread = spreadShift(helperDays, Number(helperBy));
   const sum = value ? shiftSum(value) : 0;
   const bad = value ? WEEKDAYS.filter((d) => !inRange(value[d])) : [];
   const set = (shift: WeekdayShift) => {
@@ -259,8 +259,12 @@ export function WeekdaysCard({
               variant="secondary"
               full
               className="mt-2"
-              disabled={helperDays.length === 0 || !inRange(Number(helperBy))}
-              onClick={() => set(spreadShift(helperDays, Number(helperBy)))}
+              disabled={
+                helperDays.length === 0 || !inRange(Number(helperBy)) || helperSpread === null
+              }
+              onClick={() => {
+                if (helperSpread) set(helperSpread);
+              }}
             >
               {x.helperFill}
             </Button>

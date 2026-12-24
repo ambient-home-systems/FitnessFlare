@@ -162,13 +162,15 @@ export type Breakdown = {
   exercise?: ExerciseEnergy;
   /** With Different days of the week on and the day moved (§73.3). */
   shift?: { weekday: Weekday; percent: number; kcal: number };
+  /** Exercise or the shift is on, and the typed goal or the preset's day kept it out (§73.2, T3.25). */
+  kept?: boolean;
 };
 
 /** A day's exercise as the breakdown shows it (§73.1). */
 export type ExerciseEnergy = {
   choice: "half" | "all";
   /** Every activity and finished workout of the day, with the energy of each. */
-  items: { name: string; kcal: number; kind: "device" | "estimated" | "typed" }[];
+  items: { name: string; kcal: number; kind: "device" | "estimated" | "typed"; key?: string }[];
   /** Their sum. */
   dayKcal: number;
   /** What was added to the target: half or all of it. */

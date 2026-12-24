@@ -1,4 +1,4 @@
-import { LocalDate } from "@fitnessflare/schema";
+import { ExerciseRef, LocalDate, Sport } from "@fitnessflare/schema";
 import { RANGES, type TrendRange } from "./types";
 
 /*
@@ -20,6 +20,9 @@ export type TrendsState = {
   nutrient?: string;
   /** The measurement or vital picked, by the key the Check-in histories use. */
   measure?: string;
+  /** Distance's sport and Strength's exercise (T3.25). */
+  sport?: string;
+  exercise?: string;
 };
 
 /** Trends opens on 30 days (§30.1, Default). */
@@ -27,7 +30,10 @@ export const FIRST_STATE: TrendsState = { range: "30", compare: false };
 
 /** What `/trends` and a table's address hold, as strings. */
 export type TrendsSearch = Partial<
-  Record<"range" | "from" | "to" | "compare" | "nutrient" | "measure", string>
+  Record<
+    "range" | "from" | "to" | "compare" | "nutrient" | "measure" | "sport" | "exercise",
+    string
+  >
 >;
 
 /** A value as text. The router reads `?range=7`, typed by hand, as the number 7. */
@@ -46,6 +52,8 @@ export function validateTrendsSearch(raw: Record<string, unknown>): TrendsSearch
   const compare = raw.compare === "1" || raw.compare === 1 || raw.compare === true;
   const nutrient = text(raw.nutrient);
   const measure = text(raw.measure);
+  const sport = text(raw.sport);
+  const exercise = text(raw.exercise);
   return {
     ...(range && (RANGES as readonly string[]).includes(range) ? { range } : {}),
     ...(from.success ? { from: from.data } : {}),
@@ -53,6 +61,8 @@ export function validateTrendsSearch(raw: Record<string, unknown>): TrendsSearch
     ...(compare ? { compare: "1" } : {}),
     ...(nutrient ? { nutrient } : {}),
     ...(measure ? { measure } : {}),
+    ...(sport && Sport.safeParse(sport).success ? { sport } : {}),
+    ...(exercise && ExerciseRef.safeParse(exercise).success ? { exercise } : {}),
   };
 }
 
@@ -66,6 +76,8 @@ export function searchOf(state: TrendsState): Record<string, string> {
     ...(state.compare ? { compare: "1" } : {}),
     ...(state.nutrient ? { nutrient: state.nutrient } : {}),
     ...(state.measure ? { measure: state.measure } : {}),
+    ...(state.sport ? { sport: state.sport } : {}),
+    ...(state.exercise ? { exercise: state.exercise } : {}),
   };
 }
 
@@ -88,6 +100,8 @@ export function stateOf(memberId: string, search: TrendsSearch): TrendsState {
     compare: range ? search.compare === "1" : search.compare === "1" || last.compare,
     nutrient: search.nutrient ?? last.nutrient,
     measure: search.measure ?? last.measure,
+    sport: search.sport ?? last.sport,
+    exercise: search.exercise ?? last.exercise,
   };
 }
 

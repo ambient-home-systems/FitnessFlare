@@ -229,6 +229,17 @@ const timersRoute = createRoute({
 const waitingRoute = trainingPage("/training/waiting", "WaitingRoute");
 const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
 const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
+// Fitness tests (T3.25): the list, and one test; a one-rep maximum's for one exercise.
+const testsRoute = trainingPage("/training/tests", "TestsRoute");
+const testRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/tests/$kind",
+  validateSearch: (raw: Record<string, unknown>): { exercise?: string } =>
+    typeof raw.exercise === "string" && /^(catalog|own):[0-9a-f-]{36}$/.test(raw.exercise)
+      ? { exercise: raw.exercise }
+      : {},
+  component: onDemand(trainingFile, "TestRoute"),
+});
 // Goals (T1.19): the goals, their editor, presets, the weekly plan and calculation settings.
 const goalsFile = () => import("./pages/goals/GoalsRoute");
 const goalsRoute = createRoute({
@@ -1114,6 +1125,8 @@ const routeTree = rootRoute.addChildren([
   waitingRoute,
   exerciseSourcesRoute,
   creditsRoute,
+  testsRoute,
+  testRoute,
   goalsRoute,
   editGoalRoute,
   newPresetRoute,
