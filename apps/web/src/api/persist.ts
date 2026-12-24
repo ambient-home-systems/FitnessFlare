@@ -65,6 +65,8 @@ const KEPT_KINDS = new Set([
   "exercise",
   "workouts",
   "lastSets",
+  // The run program in progress and earlier ones (T3.25, feature spec §70.4).
+  "programs",
 ]);
 
 /** Whether a query's answer is kept on the phone. */

@@ -8,6 +8,8 @@ import {
   workoutSummary,
 } from "@fitnessflare/schema";
 import { useQuery } from "@tanstack/react-query";
+import { useResultActivities } from "../../api/fitness";
+import { usePrograms } from "../../api/programs";
 import { useSignedOut } from "../../api/session";
 import { useSettings } from "../../api/today";
 import {
@@ -19,8 +21,12 @@ import {
 } from "../../api/training";
 import { syncStateOf } from "../../api/workoutSender";
 import { isOpen, useWaitingWorkouts, type WaitingWorkout } from "../../api/workoutStore";
+import { phoneTimeZone } from "../today/useToday";
 import { trainingLinks } from "./links";
-import { TrainingCard, type TrainingDay } from "./workout/TrainingCard";
+import { programName } from "./programs/format";
+import { sessionOnDay } from "./programs/fromServer";
+import { activityName } from "./tests/fromServer";
+import { type SessionRow, TrainingCard, type TrainingDay } from "./workout/TrainingCard";
 import type { SyncState, WorkoutSummary } from "./workout/types";
 import { useStartWorkout, workoutLink as workoutLinkFrom } from "./workout/useStartWorkout";
 
@@ -77,6 +83,14 @@ export function TodayTraining({
   const records = useWaitingWorkouts(profileId);
   const signedOut = useSignedOut();
   const starter = useStartWorkout(profileId, "today");
+  // The run program's session (§62, §70.3): kept on the phone like the rest.
+  const programs = usePrograms(profileId);
+  const enrolment = programs.data?.current ?? null;
+  const onDay = enrolment ? sessionOnDay(enrolment, date, today) : null;
+  const doneBy = useResultActivities(
+    profileId,
+    onDay?.mark?.kind === "activity" ? [onDay.mark.activityId] : [],
+  );
 
   const training = trainingSettingsOf(settings.data?.settings ?? DEFAULT_SETTINGS);
   const plannedId = routineOnDay(plans.data?.plans ?? [], date);
@@ -127,7 +141,26 @@ export function TodayTraining({
     );
 
   // Turned off, the card is drawn only on a day with a workout, or while one is open.
-  if (!training.showOnToday && workouts.length === 0 && !open) return null;
+  if (!training.showOnToday && workouts.length === 0 && !open && !onDay) return null;
+
+  const session: SessionRow | null =
+    enrolment && onDay
+      ? {
+          program: programName(enrolment.program),
+          week: onDay.week,
+          session: onDay.session,
+          minutes: onDay.minutes,
+          done: onDay.mark !== null,
+          doneBy:
+            onDay.mark?.kind === "activity"
+              ? (() => {
+                  const activity = doneBy.get(onDay.mark.activityId);
+                  return activity ? activityName(activity, phoneTimeZone()) : null;
+                })()
+              : null,
+          link: trainingLinks.session(enrolment.program, onDay.key),
+        }
+      : null;
 
   const day: TrainingDay = {
     date,
@@ -138,6 +171,7 @@ export function TodayTraining({
       : null,
     workouts,
     failed: week.isError && !week.data,
+    session,
   };
   return (
     <>

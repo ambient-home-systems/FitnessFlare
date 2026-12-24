@@ -1,7 +1,14 @@
 import { startTimer, stopTimer } from "@fitnessflare/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { STARTING_SHAPES } from "./TimerScreens";
-import { keepLastShape, keepTimer, readLastShapes, readTimer } from "./timerKeep";
+import {
+  keepLastShape,
+  keepTimer,
+  keepTimerFor,
+  readLastShapes,
+  readTimer,
+  readTimerFor,
+} from "./timerKeep";
 
 // The timer kept on the phone (T3.15): under each member's own ID, read back
 // whole, and nothing that does not read as a timer is drawn.
@@ -31,6 +38,26 @@ describe("the running timer", () => {
     expect(readTimer(localStorage, ALEX)).toBeNull();
     localStorage.setItem(`fitnessflare.timer.${ALEX}`, JSON.stringify({ shape: { kind: "x" } }));
     expect(readTimer(localStorage, ALEX)).toBeNull();
+  });
+});
+
+describe("a run program session's timer (T3.25)", () => {
+  it("is kept with its session, and a timer kept another way has none", () => {
+    const record = startTimer(STARTING_SHAPES.steps, 1_000_000);
+    keepTimerFor(localStorage, ALEX, record, { program: "first_5k", session: "3-1" });
+    expect(readTimerFor(localStorage, ALEX)).toEqual({ program: "first_5k", session: "3-1" });
+    expect(readTimerFor(localStorage, ROBIN)).toBeNull();
+    keepTimer(localStorage, ALEX, record);
+    expect(readTimerFor(localStorage, ALEX)).toBeNull();
+  });
+
+  it("goes with its timer", () => {
+    keepTimerFor(localStorage, ALEX, startTimer(STARTING_SHAPES.steps, 5), {
+      program: "first_5k",
+      session: "3-1",
+    });
+    keepTimerFor(localStorage, ALEX, null, { program: "first_5k", session: "3-1" });
+    expect(readTimerFor(localStorage, ALEX)).toBeNull();
   });
 });
 

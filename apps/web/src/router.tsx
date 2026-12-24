@@ -240,6 +240,16 @@ const testRoute = createRoute({
       : {},
   component: onDemand(trainingFile, "TestRoute"),
 });
+// Run programs (T3.25): the list, a program and a session (`?timer=1` starts its timer).
+const programsRoute = trainingPage("/training/programs", "ProgramsRoute");
+const programRoute = trainingPage("/training/programs/$programKey", "ProgramRoute");
+const programSessionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/training/programs/$programKey/session/$session",
+  validateSearch: (raw: Record<string, unknown>): { timer?: "1" } =>
+    raw.timer === "1" || raw.timer === 1 ? { timer: "1" } : {},
+  component: onDemand(trainingFile, "ProgramSessionRoute"),
+});
 // Goals (T1.19): the goals, their editor, presets, the weekly plan and calculation settings.
 const goalsFile = () => import("./pages/goals/GoalsRoute");
 const goalsRoute = createRoute({
@@ -1127,6 +1137,9 @@ const routeTree = rootRoute.addChildren([
   creditsRoute,
   testsRoute,
   testRoute,
+  programsRoute,
+  programRoute,
+  programSessionRoute,
   goalsRoute,
   editGoalRoute,
   newPresetRoute,

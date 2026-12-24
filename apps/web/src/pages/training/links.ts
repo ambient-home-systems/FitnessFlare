@@ -49,6 +49,12 @@ export const trainingLinks = {
     exercise
       ? { to: `/training/tests/${encodeURIComponent(kind)}`, search: { exercise } }
       : { to: `/training/tests/${encodeURIComponent(kind)}` },
+  /** Run programs (T3.25, feature spec §70). */
+  programs: { to: "/training/programs" } as Target,
+  program: (key: string): Target => ({ to: `/training/programs/${encodeURIComponent(key)}` }),
+  session: (key: string, session: string): Target => ({
+    to: `/training/programs/${encodeURIComponent(key)}/session/${encodeURIComponent(session)}`,
+  }),
   /** An activity: connected by T3.24. */
   activity: (id: string): Target => ({ to: `/training/activities/${encodeURIComponent(id)}` }),
   exerciseLibrary: { to: "/more/exercise-library" } as Target,

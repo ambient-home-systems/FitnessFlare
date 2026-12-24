@@ -71,6 +71,35 @@ export const TEST_ACTIVITY_DAYS = 62;
 /** At most this many activities are offered, the latest first. */
 export const TEST_ACTIVITIES_SHOWN = 12;
 
+/**
+ * The member's activities of the last `TEST_ACTIVITY_DAYS` days, each once,
+ * in two requests (one reads at most 31 days). Shared by "Use an activity"
+ * on a test and on a program's session.
+ */
+export async function recentActivities(
+  profileId: string,
+  today: LocalDate,
+  signal?: AbortSignal,
+): Promise<Activity[]> {
+  const middle = addDays(today, -Math.floor(TEST_ACTIVITY_DAYS / 2));
+  const ranges: [LocalDate, LocalDate][] = [
+    [addDays(middle, 1), today],
+    [addDays(today, -TEST_ACTIVITY_DAYS + 1), middle],
+  ];
+  const answers = await Promise.all(
+    ranges.map(([from, to]) =>
+      api(`${base(profileId)}/activities?from=${from}&to=${to}`, {
+        schema: ActivitiesResponse,
+        signal,
+      }),
+    ),
+  );
+  const byId = new Map(
+    answers.flatMap((answer) => answer.activities).map((activity) => [activity.id, activity]),
+  );
+  return [...byId.values()];
+}
+
 /** An activity offered for a test, with the number it gives as the phone works it out. */
 export type TestActivity = { activity: Activity; gives: FromActivity };
 
@@ -92,23 +121,7 @@ export function useTestActivities(
     queryKey: keys.testActivities(profileId, kind, today),
     enabled,
     queryFn: async ({ signal }): Promise<TestActivity[]> => {
-      const middle = addDays(today, -Math.floor(TEST_ACTIVITY_DAYS / 2));
-      const ranges: [LocalDate, LocalDate][] = [
-        [addDays(middle, 1), today],
-        [addDays(today, -TEST_ACTIVITY_DAYS + 1), middle],
-      ];
-      const answers = await Promise.all(
-        ranges.map(([from, to]) =>
-          api(`${base(profileId)}/activities?from=${from}&to=${to}`, {
-            schema: ActivitiesResponse,
-            signal,
-          }),
-        ),
-      );
-      const byId = new Map(
-        answers.flatMap((answer) => answer.activities).map((activity) => [activity.id, activity]),
-      );
-      const fits = [...byId.values()]
+      const fits = (await recentActivities(profileId, today, signal))
         .filter((activity) => kind === "max_heart_rate" || wearsShoes(activity.sport))
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
         .slice(0, TEST_ACTIVITIES_SHOWN);

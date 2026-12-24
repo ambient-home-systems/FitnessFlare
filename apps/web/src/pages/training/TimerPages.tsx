@@ -15,6 +15,7 @@ import {
   timerState,
   trainingSettingsOf,
 } from "@fitnessflare/schema";
+import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "../../api/queries";
 import {
@@ -47,6 +48,7 @@ import {
   keepTimer,
   readLastShapes,
   readTimer,
+  useRunningTimerFor,
   useRunningTimerKind,
 } from "./timerKeep";
 import { useTimerSignals } from "./timerSignals";
@@ -293,7 +295,12 @@ function TimersContent({ memberId, kind }: { memberId: string; kind: RunKind | n
 export function TimersPage({ kind }: { kind?: RunKind }) {
   const me = useMe();
   const kept = useRunningTimerKind(me.data?.member.id);
+  // A run program session's timer is drawn on the session's own screen (T3.25, §70.2).
+  const forSession = useRunningTimerFor(me.data?.member.id);
   const titleKind = kept ?? kind ?? null;
+  if (forSession) {
+    return <Navigate {...trainingLinks.session(forSession.program, forSession.session)} replace />;
+  }
   return (
     <TrainingFrame
       title={titleKind ? kindName(titleKind) : t.title}

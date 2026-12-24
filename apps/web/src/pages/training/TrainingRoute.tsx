@@ -1,6 +1,7 @@
-import { TestKind } from "@fitnessflare/schema";
+import { ProgramKey, programOf, SessionKey, sessionPlace, TestKind } from "@fitnessflare/schema";
 import { Navigate, useParams, useSearch } from "@tanstack/react-router";
 import { PlanEditorPage, PlanPage } from "./PlanPages";
+import { ProgramPage, ProgramsPage, SessionPage } from "./programs/ProgramPages";
 import { RoutineEditorPage, RoutinePage, RoutinesPage } from "./RoutinePages";
 import { CreditsPage, ExerciseSourcesPage } from "./SourcesPages";
 import { TimersPage } from "./TimerPages";
@@ -102,4 +103,38 @@ export function TestRoute() {
   const parsed = TestKind.safeParse(kind);
   if (!parsed.success) return <Navigate to="/training/tests" replace />;
   return <TestPage key={`${kind}:${exercise ?? ""}`} kind={parsed.data} exercise={exercise} />;
+}
+
+// Run programs (T3.25).
+
+export const ProgramsRoute = ProgramsPage;
+
+export function ProgramRoute() {
+  const { programKey } = useParams({ from: "/training/programs/$programKey" });
+  const parsed = ProgramKey.safeParse(programKey);
+  if (!parsed.success) return <Navigate to="/training/programs" replace />;
+  return <ProgramPage key={parsed.data} programKey={parsed.data} />;
+}
+
+export function ProgramSessionRoute() {
+  const { programKey, session } = useParams({
+    from: "/training/programs/$programKey/session/$session",
+  });
+  const { timer } = useSearch({ from: "/training/programs/$programKey/session/$session" });
+  const key = ProgramKey.safeParse(programKey);
+  const sessionKey = SessionKey.safeParse(session);
+  if (!key.success) return <Navigate to="/training/programs" replace />;
+  if (!sessionKey.success || sessionPlace(programOf(key.data), sessionKey.data) === null) {
+    return (
+      <Navigate to="/training/programs/$programKey" params={{ programKey: key.data }} replace />
+    );
+  }
+  return (
+    <SessionPage
+      key={`${key.data} ${sessionKey.data}`}
+      programKey={key.data}
+      session={sessionKey.data}
+      timer={timer === "1"}
+    />
+  );
 }
