@@ -111,6 +111,8 @@ export const ALEX_CALC: CalcSettings = {
   floorKcal: 1700,
   expenditure: "formula",
   measuredResting: false,
+  exercise: "none",
+  weekdayShift: [0, 0, 0, 0, 0, 0, 0],
 };
 
 /** What each formula needs that Alex has not given: only body fat, which arrives in Phase 2. */

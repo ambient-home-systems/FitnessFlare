@@ -6,6 +6,7 @@ import {
   type CreateDiaryEntryRequest,
   type CreateMealTypeRequest,
   type CustomNutrient,
+  type DayExercise,
   type DayGoal,
   DEFAULT_CALCULATION_SETTINGS,
   DEFAULT_MEAL_TYPES,
@@ -46,6 +47,12 @@ import {
   weightEntries,
 } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
+import {
+  type ExerciseActivityRow,
+  type ExerciseWorkoutRow,
+  exerciseByDay,
+  exerciseQueries,
+} from "./exerciseEnergy";
 import { basisOf, type FoodRow, foodRow, measureOfEntry, portionsOf } from "./foods";
 import {
   type CalculationRow,
@@ -648,6 +655,8 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     restingRows,
     windowDays,
     windowWeights,
+    exerciseActivities,
+    exerciseWorkouts,
   ] = await scope.read([
     scope.rows(mealTypes),
     scope
@@ -683,6 +692,7 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
     bodyFatOnQuery(scope, localDate),
     restingEnergyOnQuery(scope, localDate),
     ...adaptiveReads(scope, localDate),
+    ...exerciseQueries(scope, localDate, localDate),
   ]);
   let types = typeRows as MealTypeRow[];
   if (!types.some((row) => row.systemKey !== null) && scope.canWrite("meal_types")) {
@@ -731,6 +741,10 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
           kg: row.weightKg,
         })),
       },
+      exercise: exerciseByDay(
+        exerciseActivities as ExerciseActivityRow[],
+        exerciseWorkouts as ExerciseWorkoutRow[],
+      )(localDate),
     }),
     customNutrients: custom,
   };
@@ -738,14 +752,15 @@ export async function dayView(scope: Scope, localDate: string): Promise<Day> {
 
 /**
  * The adaptive estimate's inputs for a day, read as the day view reads them:
- * the 28 days before it and the latest resting energy reading (T2.16). The
- * calculation settings route sends them, so the phone's live breakdown is
- * the day view's.
+ * the 28 days before it and the latest resting energy reading (T2.16), and
+ * the day's training (T3.20). The calculation settings route sends them, so
+ * the phone's live breakdown is the day view's.
  */
 export async function adaptiveInputsOn(scope: Scope, localDate: string) {
-  const [restingRows, days, weights] = await scope.read([
+  const [restingRows, days, weights, activityRows, workoutRows] = await scope.read([
     restingEnergyOnQuery(scope, localDate),
     ...adaptiveReads(scope, localDate),
+    ...exerciseQueries(scope, localDate, localDate),
   ]);
   return {
     window: {
@@ -756,6 +771,10 @@ export async function adaptiveInputsOn(scope: Scope, localDate: string) {
       })),
     },
     measuredResting: measuredOf((restingRows as { localDate: string; value: number | null }[])[0]),
+    exercise: exerciseByDay(
+      activityRows as ExerciseActivityRow[],
+      workoutRows as ExerciseWorkoutRow[],
+    )(localDate),
   };
 }
 
@@ -776,6 +795,8 @@ export type GoalInputs = {
   measuredResting: { date: string; kcal: number } | null;
   /** The 28 days before the day, for the adaptive estimate (T2.16). */
   adaptive: AdaptiveWindow | null;
+  /** The day's activities and finished workouts, for earning exercise energy back (T3.20). */
+  exercise: DayExercise | null;
 };
 
 /** A resting energy reading as the target reads it, or null. */
@@ -816,6 +837,9 @@ export function dayGoal(localDate: string, own: ReadonlySet<string>, rows: GoalI
     energy: values.energy,
     adaptive: rows.adaptive,
     measuredResting: rows.measuredResting,
+    exercise: rows.exercise,
+    // A preset's day from the weekly plan is neither earned back on nor shifted (§73.2, §73.3).
+    fromPreset: chosen.source.kind === "weekly",
   });
   return { values, source: chosen.source, energy, macros: macroGrams(values, energy.target) };
 }

@@ -5,6 +5,7 @@ import {
   type AdaptiveWindow,
   addDays,
   type CalculationSettings,
+  type DayExercise,
   DEFAULT_CALCULATION_SETTINGS,
   daysBetween,
   type EnergyInput,
@@ -87,6 +88,8 @@ export type TargetInputs = {
   adaptive?: AdaptiveWindow | null;
   /** The latest measured resting energy on or before the day (T2.21). */
   measuredResting?: { date: LocalDate; kcal: number } | null;
+  /** The day's activities and finished workouts, for earning exercise energy back (T3.20). */
+  exercise?: DayExercise | null;
 };
 
 /** The Calculated target for a day, as the day view gives it, for settings the member is trying. */
@@ -110,6 +113,7 @@ function calculatedInput(inputs: TargetInputs): Omit<EnergyInput, "settings"> {
     bodyFatPercent: inputs.bodyFatPercent ?? null,
     adaptive: inputs.adaptive ?? null,
     measuredResting: inputs.measuredResting ?? null,
+    exercise: inputs.exercise ?? null,
   };
 }
 
@@ -164,9 +168,14 @@ export function withChoice(
   settings: CalculationSettings,
   choice: AdaptiveChoice | undefined,
 ): CalculationSettings {
-  return choice
-    ? { ...settings, expenditure: choice.source, measuredResting: choice.measured }
-    : settings;
+  if (!choice) return settings;
+  return {
+    ...settings,
+    expenditure: choice.source,
+    measuredResting: choice.measured,
+    // Exercise is not added to the adaptive figure: choosing it sets exercise back in the same save (§73.2).
+    exercise: choice.source === "adaptive" ? "none" : settings.exercise,
+  };
 }
 
 /** What each formula needs that the member has not given. */

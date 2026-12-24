@@ -116,7 +116,11 @@ function dayOf(date: LocalDate, settings: CalculationSettings = DEFAULT_CALCULAT
 }
 
 /** No food or weight in the 28 days before today, and no measured resting energy. */
-const NO_INPUTS: AdaptiveInputs = { window: { days: [], weights: [] }, measuredResting: null };
+const NO_INPUTS: AdaptiveInputs = {
+  window: { days: [], weights: [] },
+  measuredResting: null,
+  exercise: { activities: [], workouts: [] },
+};
 
 /**
  * Enough for the adaptive estimate: 24 days logged at 2,200 kcal, and a
@@ -132,6 +136,7 @@ const ENOUGH_INPUTS: AdaptiveInputs = {
     })),
   },
   measuredResting: { date: addDays(TODAY, -10), kcal: 1650 },
+  exercise: { activities: [], workouts: [] },
 };
 
 type Answers = Record<string, StubAnswer | ((r: StubRequest) => StubAnswer)>;

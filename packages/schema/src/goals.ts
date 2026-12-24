@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LocalDate, WEEKDAYS, type Weekday } from "./dates";
-import { CalculationSettings, type EnergyTarget } from "./energy";
+import { CalculationSettings, DayExercise, type EnergyTarget } from "./energy";
 import { Id } from "./id";
 import { COLUMN_NUTRIENTS, NutrientKey, type NutrientKey as NutrientKeyType } from "./nutrients";
 import { LIMITS, Name, Timestamp } from "./primitives";
@@ -220,8 +220,10 @@ export type StoredCalculationSettings = z.infer<typeof StoredCalculationSettings
 /**
  * What the adaptive estimate and a measured resting energy read for a day
  * (T2.16): the energy logged and the weights of the 28 days before it, and
- * the latest resting energy reading on or before it. Sent with calculation
- * settings so the phone works out the same breakdown the day view does.
+ * the latest resting energy reading on or before it; and the day's own
+ * activities and finished workouts, for earning exercise energy back
+ * (T3.20). Sent with calculation settings so the phone works out the same
+ * breakdown the day view does.
  */
 export const AdaptiveInputs = z.object({
   window: z.object({
@@ -229,6 +231,7 @@ export const AdaptiveInputs = z.object({
     weights: z.array(z.object({ date: LocalDate, kg: z.number() })),
   }),
   measuredResting: z.object({ date: LocalDate, kcal: z.number() }).nullable(),
+  exercise: DayExercise,
 });
 export type AdaptiveInputs = z.infer<typeof AdaptiveInputs>;
 
