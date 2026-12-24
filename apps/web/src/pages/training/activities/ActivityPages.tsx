@@ -8,10 +8,11 @@ import {
   trainingSettingsOf,
   zonesOn,
 } from "@fitnessflare/schema";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
+  activityQuery,
   createTypedActivity,
   deleteActivity,
   removeActivityFile,
@@ -30,7 +31,7 @@ import {
 } from "../../../api/activities";
 import { conflictOf } from "../../../api/foods";
 import { useProfile } from "../../../api/goals";
-import { keys } from "../../../api/queries";
+import { keys, useMe } from "../../../api/queries";
 import { useSettings } from "../../../api/today";
 import { useOnline } from "../../../api/useOnline";
 import { strings } from "../../../strings";
@@ -50,6 +51,7 @@ import {
   activityUnitsOf,
   draftOfActivity,
   localParts,
+  nameOf,
   openFiles,
   pendingOf,
   reviewViewOf,
@@ -428,9 +430,18 @@ const NO_ACTIONS = (onRetry: () => void) => ({
   onMap: () => undefined,
 });
 
+/** The activity's name for the large title, once the phone has it (§64); History until then. */
+function useActivityTitle(id: string): string {
+  const me = useMe();
+  const memberId = me.data?.member.id ?? "";
+  const activity = useQuery({ ...activityQuery(memberId, id), enabled: memberId !== "" });
+  const found = activity.data?.activity;
+  return found && me.data ? nameOf(found, me.data.member.timeZone) : strings.workout.history.title;
+}
+
 export function ActivityPage({ id }: { id: string }) {
   return (
-    <TrainingFrame title={strings.workout.history.title} back={HISTORY_BACK}>
+    <TrainingFrame title={useActivityTitle(id)} back={HISTORY_BACK}>
       {(me) => <ActivityContent key={`${me.member.id}-${id}`} me={me} id={id} />}
     </TrainingFrame>
   );
