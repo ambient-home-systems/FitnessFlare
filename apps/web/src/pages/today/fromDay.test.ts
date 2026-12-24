@@ -240,16 +240,18 @@ describe("the day view on Today", () => {
 
 describe("the breakdown", () => {
   it("is the calculation when the goal's energy is calculated, whatever set the goal", () => {
-    expect(breakdownOf(goal({ source: { kind: "day" } }), "2026-11-30")?.source).toEqual({
+    expect(breakdownOf(goal({ source: { kind: "day" } }), "2026-11-30", "UTC")?.source).toEqual({
       kind: "calculated",
     });
   });
 
   it("names what set the target when energy was typed", () => {
     const typed = { ...NEW_MEMBER_GOAL, energy: { kind: "typed" as const, kcal: 2000 } };
-    expect(breakdownOf(goal({ values: typed }), "2026-11-30")?.source).toEqual({ kind: "typed" });
+    expect(breakdownOf(goal({ values: typed }), "2026-11-30", "UTC")?.source).toEqual({
+      kind: "typed",
+    });
     expect(
-      breakdownOf(goal({ values: typed, source: { kind: "day" } }), "2026-11-30")?.source,
+      breakdownOf(goal({ values: typed, source: { kind: "day" } }), "2026-11-30", "UTC")?.source,
     ).toEqual({
       kind: "day",
     });
@@ -257,6 +259,7 @@ describe("the breakdown", () => {
       breakdownOf(
         goal({ values: typed, source: { kind: "weekly", presetId: id(5), name: "Training" } }),
         "2026-11-30",
+        "UTC",
       )?.source,
     ).toEqual({ kind: "weekly", preset: "Training" });
   });
@@ -266,6 +269,7 @@ describe("the breakdown", () => {
       breakdownOf(
         goal({ energy: energy({ calculation: { kind: "tooYoung" }, target: null }) }),
         "2026-11-30",
+        "UTC",
       ),
     ).toBeNull();
   });
@@ -296,7 +300,7 @@ describe("the adaptive lines of the breakdown (T2.21)", () => {
     });
 
   it("words a loss as a negative trend, the estimate the mean less it", () => {
-    const b = breakdownFrom(target({ expenditure: "adaptive" }), DAY);
+    const b = breakdownFrom(target({ expenditure: "adaptive" }), DAY, "UTC");
     const e = b?.expenditure;
     if (e?.kind !== "estimate") throw new Error("expected an estimate");
     expect(e.before).toBe(DAY);
@@ -307,7 +311,7 @@ describe("the adaptive lines of the breakdown (T2.21)", () => {
   });
 
   it("leaves both out with the formula and the switch off", () => {
-    const b = breakdownFrom(target({}), DAY);
+    const b = breakdownFrom(target({}), DAY, "UTC");
     expect(b?.expenditure).toBeUndefined();
     expect(b?.measured).toBeUndefined();
   });
@@ -316,14 +320,92 @@ describe("the adaptive lines of the breakdown (T2.21)", () => {
     const used = breakdownFrom(
       target({ measuredResting: true }, { date: "2026-12-01", kcal: 1700 }),
       DAY,
+      "UTC",
     );
     expect(used?.measured).toMatchObject({ kind: "used", kcal: 1700, date: "2026-12-01" });
     const old = breakdownFrom(
       target({ measuredResting: true }, { date: "2026-08-01", kcal: 1700 }),
       DAY,
+      "UTC",
     );
     expect(old?.measured).toEqual({ kind: "ranOut", date: "2026-08-01" });
-    const none = breakdownFrom(target({ measuredResting: true }), DAY);
+    const none = breakdownFrom(target({ measuredResting: true }), DAY, "UTC");
     expect(none?.measured).toEqual({ kind: "none" });
+  });
+});
+
+describe("the exercise and weekday lines of the breakdown (T3.25)", () => {
+  const DAY = "2026-12-14"; // a Monday
+  const target = (
+    settings: Partial<typeof DEFAULT_CALCULATION_SETTINGS>,
+    extra: { typed?: number; fromPreset?: boolean } = {},
+  ) =>
+    energyTarget({
+      day: DAY,
+      birthDate: "1985-04-02",
+      sex: "male",
+      heightCm: 178,
+      weightKg: 80,
+      bodyFatPercent: null,
+      settings: { ...DEFAULT_CALCULATION_SETTINGS, ...settings },
+      energy: extra.typed === undefined ? undefined : { kind: "typed", kcal: extra.typed },
+      fromPreset: extra.fromPreset,
+      exercise: {
+        activities: [
+          {
+            id: id(1),
+            name: null,
+            sport: "run",
+            startedAt: "2026-12-14T12:00:00Z",
+            movingS: 1800,
+            energyKcal: null,
+            energySource: null,
+          },
+          {
+            id: id(2),
+            name: "Ride to work",
+            sport: "ride",
+            startedAt: "2026-12-14T15:00:00Z",
+            movingS: 1800,
+            energyKcal: 300,
+            energySource: "device",
+          },
+        ],
+        workouts: [],
+      },
+    });
+
+  it("lists each item with its kind, names an unnamed one for its part of the day, and adds half", () => {
+    const b = breakdownFrom(target({ exercise: "half" }), DAY, "America/New_York");
+    expect(b?.exercise?.choice).toBe("half");
+    expect(b?.exercise?.items.map((item) => [item.name, item.kind])).toEqual([
+      ["Morning run", "estimated"],
+      ["Ride to work", "device"],
+    ]);
+    const day = b?.exercise?.dayKcal ?? 0;
+    expect(day).toBeGreaterThan(300);
+    expect(b?.exercise?.addedKcal).toBeCloseTo(day / 2, 9);
+    expect(b?.kept).toBeUndefined();
+  });
+
+  it("draws the shift as the day's percentage and the target after it", () => {
+    const b = breakdownFrom(target({ weekdayShift: [-10, 0, 0, 0, 0, 0, 10] }), DAY, "UTC");
+    expect(b?.exercise).toBeUndefined();
+    expect(b?.shift?.weekday).toBe("monday");
+    expect(b?.shift?.percent).toBe(-10);
+    expect(b?.shift?.kcal).toBeCloseTo((b?.goal.kcal ?? 0) * 0.9, 9);
+  });
+
+  it("draws neither on a typed goal or a preset's day, and says they were kept out", () => {
+    for (const extra of [{ typed: 2000 }, { fromPreset: true }]) {
+      const b = breakdownFrom(
+        target({ exercise: "all", weekdayShift: [-10, 0, 0, 0, 0, 0, 10] }, extra),
+        DAY,
+        "UTC",
+      );
+      expect(b?.exercise).toBeUndefined();
+      expect(b?.shift).toBeUndefined();
+      expect(b?.kept).toBe(true);
+    }
   });
 });
