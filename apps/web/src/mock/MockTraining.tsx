@@ -1,3 +1,4 @@
+import { DEFAULT_MAP_CREDIT } from "@fitnessflare/schema";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { MoreScreen } from "../pages/account/MoreScreen";
@@ -687,7 +688,10 @@ export function MockCredits() {
   const { scene } = useScene("credits", CREDITS);
   return (
     <Frame title={t.credits.title} back={MORE_BACK}>
-      <CreditsScreen sources={scene === "none" ? SOURCES_NEVER : SOURCES_BROUGHT} />
+      <CreditsScreen
+        sources={scene === "none" ? SOURCES_NEVER : SOURCES_BROUGHT}
+        mapCredit={scene === "map" ? DEFAULT_MAP_CREDIT : null}
+      />
       <MockControls screen="credits" scene={scene} path={CREDITS} />
     </Frame>
   );

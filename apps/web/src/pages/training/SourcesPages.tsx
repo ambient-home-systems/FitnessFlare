@@ -1,6 +1,7 @@
 import { EXERCISE_SOURCES, type MeResponse, newId } from "@fitnessflare/schema";
 import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useMap } from "../../api/activities";
 import { ApiError } from "../../api/client";
 import {
   retryCatalogImport,
@@ -136,6 +137,7 @@ export function ExerciseSourcesPage() {
 
 function CreditsContent({ me }: { me: MeResponse }) {
   const answer = useCatalogSources(me.member.id);
+  const map = useMap(me.member.id);
   if (!answer.data) {
     return answer.isError ? (
       <ScreenProblem
@@ -147,7 +149,12 @@ function CreditsContent({ me }: { me: MeResponse }) {
       <ListLoading />
     );
   }
-  return <CreditsScreen sources={sourcesOf(answer.data.sources, me.member.timeZone)} />;
+  return (
+    <CreditsScreen
+      sources={sourcesOf(answer.data.sources, me.member.timeZone)}
+      mapCredit={map.data?.map?.credit ?? null}
+    />
+  );
 }
 
 export function CreditsPage() {

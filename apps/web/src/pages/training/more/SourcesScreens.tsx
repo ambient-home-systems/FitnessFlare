@@ -206,7 +206,14 @@ export function SourcesScreen({
  * the library was brought in from, with its license and what it gave, and a
  * line for anything else the app shows under a license that asks to be named.
  */
-export function CreditsScreen({ sources }: { sources: CatalogSource[] }) {
+export function CreditsScreen({
+  sources,
+  mapCredit = null,
+}: {
+  sources: CatalogSource[];
+  /** The map's credit line, when the install shows a map (T3.24, feature spec §66.2). */
+  mapCredit?: string | null;
+}) {
   const brought = sources.filter((source) => source.last !== null);
   return (
     <>
@@ -238,6 +245,11 @@ export function CreditsScreen({ sources }: { sources: CatalogSource[] }) {
       <Card>
         <p className="text-subhead">{c.icons}</p>
       </Card>
+      {mapCredit ? (
+        <Card>
+          <p className="text-subhead">{c.map(mapCredit)}</p>
+        </Card>
+      ) : null}
     </>
   );
 }
