@@ -19,6 +19,11 @@ import type { TimerShape } from "./timers";
  *
  * Every session is a Default, and the owner reads them at the design gate
  * (T3.23) before they ship.
+ *
+ * A member fits a program to themselves (feature spec §70.6, Defaults for the
+ * owner to see): Walking start below First 5K, beginning at a later week
+ * (the weeks before are marked "passed"), two or three days a week, and
+ * moving to another week while on it.
  */
 
 export const STEP_KINDS = ["walk", "run", "easy", "steady"] as const;
@@ -36,7 +41,8 @@ export type ProgramRepeat = { times: number; steps: ProgramStep[] };
 export type SessionItem = ProgramStep | ProgramRepeat;
 export type ProgramSession = SessionItem[];
 
-export const PROGRAM_KEYS = ["first_5k", "5k_to_10k", "steady_running"] as const;
+/** In order of what each asks, the gentlest first, as the list shows them. */
+export const PROGRAM_KEYS = ["walking_start", "first_5k", "5k_to_10k", "steady_running"] as const;
 export const ProgramKey = z.enum(PROGRAM_KEYS);
 export type ProgramKey = z.infer<typeof ProgramKey>;
 
@@ -48,8 +54,15 @@ export type Program = {
   next: ProgramKey[];
 };
 
-/** Sessions a week, in every program here; a member picks this many weekdays (Default). */
+/** Sessions in each of a program's weeks, in every program here. */
 export const SESSIONS_A_WEEK = 3;
+
+/**
+ * How many days a week a member may choose (feature spec §70.6, Default):
+ * three, one a session of a program's week, or two, which spreads the same
+ * sessions over more weeks. The sessions and their order never change.
+ */
+export const DAYS_A_WEEK = [2, 3] as const;
 
 const min = (minutes: number) => Math.round(minutes * 60);
 const walk = (minutes: number): ProgramStep => ({ kind: "walk", seconds: min(minutes) });
@@ -61,6 +74,18 @@ const thrice = (session: ProgramSession): ProgramSession[] => [session, session,
 
 /** First 5K's sessions: a 5-minute walk, the steps, a 5-minute walk; then runs alone (§71.1). */
 const walked = (...items: SessionItem[]): ProgramSession => [walk(5), ...items, walk(5)];
+
+/** Walking start: brisk walks from 10 minutes to 30, the way into First 5K (§71.0). */
+const WALKING_START: Program = {
+  key: "walking_start",
+  weeks: [
+    [[walk(10)], [walk(12)], [walk(15)]],
+    [[walk(15)], [walk(15)], [walk(20)]],
+    [[walk(20)], [walk(20)], [walk(25)]],
+    [[walk(25)], [walk(25)], [walk(30)]],
+  ],
+  next: ["first_5k"],
+};
 
 const FIRST_5K: Program = {
   key: "first_5k",
@@ -114,6 +139,7 @@ const STEADY: Program = {
 };
 
 export const PROGRAMS: Record<ProgramKey, Program> = {
+  walking_start: WALKING_START,
   first_5k: FIRST_5K,
   "5k_to_10k": FIVE_TO_TEN,
   steady_running: STEADY,
@@ -192,11 +218,16 @@ export function sessionTimer(
 // ---------------------------------------------------------------------------
 // A member on a program (plan §5, `program_enrolments`).
 
-/** What a session was marked with, and on which day (feature spec §70.2). */
+/**
+ * What a session was marked with, and on which day (feature spec §70.2).
+ * "passed" is a session before the week the member began at, or moved past
+ * (§70.6): neither done nor skipped, and counted as neither.
+ */
 export const SessionMark = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("activity"), activityId: Id, day: LocalDate }).strict(),
   z.object({ kind: z.literal("tick"), day: LocalDate }).strict(),
   z.object({ kind: z.literal("skipped"), day: LocalDate }).strict(),
+  z.object({ kind: z.literal("passed"), day: LocalDate }).strict(),
 ]);
 export type SessionMark = z.infer<typeof SessionMark>;
 
@@ -204,10 +235,11 @@ export type SessionMark = z.infer<typeof SessionMark>;
 export const ProgramDone = z.record(SessionKey, SessionMark);
 export type ProgramDone = z.infer<typeof ProgramDone>;
 
-/** Exactly three weekdays, each once (feature spec §70.1). */
+/** Two or three weekdays, each once (feature spec §70.1, §70.6). */
 export const ProgramWeekdays = z
   .array(Weekday)
-  .length(SESSIONS_A_WEEK)
+  .min(2)
+  .max(3)
   .refine((days) => new Set(days).size === days.length, "A weekday is there twice");
 export type ProgramWeekdays = z.infer<typeof ProgramWeekdays>;
 
@@ -232,7 +264,7 @@ export function nextWeekday(
   throw new RangeError("No weekday found");
 }
 
-/** The next session: the first, in order, neither done nor skipped; null once every session is. */
+/** The next session: the first, in order, not yet marked in any way; null once every session is. */
 export function nextSession(program: Program, done: ProgramDone): SessionKey | null {
   return sessionKeys(program).find((key) => done[key] === undefined) ?? null;
 }
@@ -241,7 +273,9 @@ export function nextSession(program: Program, done: ProgramDone): SessionKey | n
  * The day the next session falls on (feature spec §70.3): the first session
  * on the first of the member's weekdays on or after the program's start;
  * each later one on the first of them after the day the session before it
- * was done or skipped. Null once every session is.
+ * was done or skipped. A session after ones passed over falls on the first
+ * weekday on or after the day they were passed (or the start, if later), as
+ * a program's first does. Null once every session is.
  */
 export function nextFallsOn(enrolment: Enrolment): { key: SessionKey; day: LocalDate } | null {
   const program = programOf(enrolment.program);
@@ -253,7 +287,12 @@ export function nextFallsOn(enrolment: Enrolment): { key: SessionKey; day: Local
   const day =
     mark === undefined
       ? nextWeekday(enrolment.startsOn, enrolment.weekdays)
-      : nextWeekday(mark.day, enrolment.weekdays, true);
+      : mark.kind === "passed"
+        ? nextWeekday(
+            mark.day > enrolment.startsOn ? mark.day : enrolment.startsOn,
+            enrolment.weekdays,
+          )
+        : nextWeekday(mark.day, enrolment.weekdays, true);
   return { key, day };
 }
 
@@ -267,7 +306,10 @@ export function sessionDue(enrolment: Enrolment, day: LocalDate): SessionKey | n
   return next !== null && next.day <= day ? next.key : null;
 }
 
-/** Sessions done or skipped, and how many the program has. */
+/**
+ * Sessions marked, sessions done (neither skipped nor passed over), and how
+ * many the member has to do: the program's, less those passed over.
+ */
 export function programProgress(enrolment: Enrolment): {
   marked: number;
   done: number;
@@ -275,11 +317,61 @@ export function programProgress(enrolment: Enrolment): {
 } {
   const keys = sessionKeys(programOf(enrolment.program));
   const marks = keys.map((key) => enrolment.done[key]).filter((m) => m !== undefined);
+  const passed = marks.filter((m) => m.kind === "passed").length;
   return {
     marked: marks.length,
-    done: marks.filter((m) => m.kind !== "skipped").length,
-    of: keys.length,
+    done: marks.filter((m) => m.kind === "tick" || m.kind === "activity").length,
+    of: keys.length - passed,
   };
+}
+
+/** The weeks a member may begin at (feature spec §70.6, Default): any but the last. */
+export function weeksToBeginAt(program: Program): number[] {
+  return Array.from({ length: Math.max(program.weeks.length - 1, 1) }, (_, i) => i + 1);
+}
+
+/**
+ * Beginning at a later week (feature spec §70.6, Default): every session of
+ * the weeks before it passed over on the day the program starts. Week 1 is
+ * nothing passed.
+ */
+export function startingAt(program: Program, week: number, day: LocalDate): ProgramDone {
+  if (!weeksToBeginAt(program).includes(week)) throw new RangeError("Not a week to begin at");
+  const done: ProgramDone = {};
+  for (let w = 1; w < week; w += 1) {
+    (program.weeks[w - 1] ?? []).forEach((_, s) => {
+      done[sessionKey(w, s + 1)] = { kind: "passed", day };
+    });
+  }
+  return done;
+}
+
+/** The week a member began at: the first with a session not passed over. */
+export function firstWeek(enrolment: Enrolment): number {
+  const program = programOf(enrolment.program);
+  const key = sessionKeys(program).find((k) => enrolment.done[k]?.kind !== "passed");
+  return key === undefined ? 1 : (sessionPlace(program, key)?.week ?? 1);
+}
+
+/**
+ * Moving to another week while on a program (feature spec §70.6, Default):
+ * the marks of that week and every week after it are taken away, and every
+ * session before it not yet marked is passed over on `day`. Back is a
+ * longer "Repeat this week"; forward is beginning later. Activities stay
+ * activities: only the marks change.
+ */
+export function moveToWeek(enrolment: Enrolment, week: number, day: LocalDate): ProgramDone {
+  const program = programOf(enrolment.program);
+  if (!Number.isInteger(week) || week < 1 || week > program.weeks.length) {
+    throw new RangeError("Not a week of this program");
+  }
+  const done: ProgramDone = {};
+  for (const key of sessionKeys(program)) {
+    const place = sessionPlace(program, key);
+    if (place === null || place.week >= week) continue;
+    done[key] = enrolment.done[key] ?? { kind: "passed", day };
+  }
+  return done;
 }
 
 /**
@@ -292,9 +384,13 @@ export function repeatWeek(enrolment: Enrolment): ProgramDone {
   const program = programOf(enrolment.program);
   const next = nextSession(program, enrolment.done);
   let week = next === null ? program.weeks.length : (sessionPlace(program, next)?.week ?? 1);
+  // A week passed over is not one to go back to.
   const marked = (w: number) =>
-    (program.weeks[w - 1] ?? []).some((_, s) => enrolment.done[sessionKey(w, s + 1)] !== undefined);
-  if (!marked(week) && week > 1) week -= 1;
+    (program.weeks[w - 1] ?? []).some((_, s) => {
+      const mark = enrolment.done[sessionKey(w, s + 1)];
+      return mark !== undefined && mark.kind !== "passed";
+    });
+  if (!marked(week) && week > 1 && marked(week - 1)) week -= 1;
   const done: ProgramDone = {};
   for (const [key, mark] of Object.entries(enrolment.done)) {
     if (sessionPlace(program, key)?.week !== week) done[key] = mark;

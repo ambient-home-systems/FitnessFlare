@@ -67,3 +67,26 @@ export function programName(key: ProgramKey): string {
 export function programWeeks(key: ProgramKey): number {
   return programOf(key).weeks.length;
 }
+
+/**
+ * What a week asks, beside it where a member chooses a week (feature spec
+ * §70.6): its longest run of any kind, or its longest walk in a week of
+ * walks alone, or its distance for a step by distance.
+ */
+export function weekAsks(week: ProgramSession[], unit: "mi" | "km"): string {
+  const steps = week.flatMap((session) => expandSteps(session));
+  const metres = Math.max(0, ...steps.map((step) => step.metres ?? 0));
+  if (metres > 0) return p.weekAsksDistance(distanceAmount(metres, unit));
+  const running = steps.filter((step) => step.kind !== "walk");
+  const longest = Math.max(0, ...(running.length > 0 ? running : steps).map((s) => s.seconds ?? 0));
+  const minutes = p.minutes(minutesText(longest));
+  return running.length > 0 ? p.weekAsksRun(minutes) : p.weekAsksWalk(minutes);
+}
+
+/** About how many weeks the sessions from `fromWeek` take at `days` a week, rounded up. */
+export function weeksAtDays(key: ProgramKey, fromWeek: number, days: number): number {
+  const sessions = programOf(key)
+    .weeks.slice(fromWeek - 1)
+    .reduce((sum, week) => sum + week.length, 0);
+  return Math.ceil(sessions / days);
+}
