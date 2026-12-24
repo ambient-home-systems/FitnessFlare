@@ -110,6 +110,10 @@ export const fitnessTestStrings = {
   tested: (weight: string, day: string) => `Tested: ${weight} on ${day}`,
   testedHint: "A tested maximum is not one of your sets, and does not change the estimate.",
   fromActivityRow: (name: string) => `From ${name}`,
+  /** A result's activity before its name is read. */
+  anActivity: "an activity",
+  /** The picker's name for an exercise no longer in the library. */
+  unknownExercise: "An exercise no longer in the library",
   edit: "Change",
   editTitle: "Change this result",
   delete: "Delete",
