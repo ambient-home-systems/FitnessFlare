@@ -116,7 +116,11 @@ function dayOf(date: LocalDate, settings: CalculationSettings = DEFAULT_CALCULAT
 }
 
 /** No food or weight in the 28 days before today, and no measured resting energy. */
-const NO_INPUTS: AdaptiveInputs = { window: { days: [], weights: [] }, measuredResting: null };
+const NO_INPUTS: AdaptiveInputs = {
+  window: { days: [], weights: [] },
+  measuredResting: null,
+  exercise: { activities: [], workouts: [] },
+};
 
 /**
  * Enough for the adaptive estimate: 24 days logged at 2,200 kcal, and a
@@ -132,6 +136,7 @@ const ENOUGH_INPUTS: AdaptiveInputs = {
     })),
   },
   measuredResting: { date: addDays(TODAY, -10), kcal: 1650 },
+  exercise: { activities: [], workouts: [] },
 };
 
 type Answers = Record<string, StubAnswer | ((r: StubRequest) => StubAnswer)>;
@@ -256,6 +261,74 @@ describe("Energy you use on real data (T2.21)", () => {
     );
     expect(screen.getAllByText(g.calc.adaptiveNeeds(0, 0)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(g.calc.adaptiveUntil).length).toBeGreaterThan(0);
+  });
+});
+
+describe("exercise and the weekday shift on real data (T3.25)", () => {
+  const RUN_INPUTS: AdaptiveInputs = {
+    ...NO_INPUTS,
+    exercise: {
+      activities: [
+        {
+          id: fixtureId(0x7e, 1),
+          name: "Lunch run",
+          sport: "run",
+          startedAt: FIXTURE_TIME,
+          movingS: 1800,
+          energyKcal: null,
+          energySource: null,
+        },
+      ],
+      workouts: [],
+    },
+  };
+
+  it("adds half of today's exercise to the breakdown at once, and saves both parts", async () => {
+    const sent: PutCalculationSettingsRequest[] = [];
+    stubApi(
+      base({
+        [`GET ${P}/calculation-settings`]: ok({ calculation: null, inputs: RUN_INPUTS }),
+        [`PUT ${P}/calculation-settings`]: ({ body }) => {
+          sent.push(body as PutCalculationSettingsRequest);
+          return ok({ calculation: null });
+        },
+      }),
+    );
+    await renderAt("/goals/calculation");
+    const kcal = (settings: CalculationSettings) =>
+      energyAmount(
+        energyTarget({
+          day: TODAY,
+          birthDate: PROFILE.birthDate,
+          sex: PROFILE.sex,
+          heightCm: PROFILE.heightCm,
+          weightKg: WEIGHT.weightKg,
+          bodyFatPercent: null,
+          settings,
+          exercise: RUN_INPUTS.exercise,
+        }).target as number,
+        "kcal",
+      );
+    const half = { ...DEFAULT_CALCULATION_SETTINGS, exercise: "half" as const };
+    expect(kcal(half)).not.toBe(kcal(DEFAULT_CALCULATION_SETTINGS));
+    await screen.findAllByText(kcal(DEFAULT_CALCULATION_SETTINGS));
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${strings.exerciseEnergy.choices.half}`) }),
+    );
+    expect(screen.getAllByText(kcal(half)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Lunch run/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("switch", { name: strings.exerciseEnergy.daysSwitch }));
+    fireEvent.click(screen.getByRole("checkbox", { name: g.weekdays.saturday }));
+    fireEvent.click(screen.getByRole("button", { name: strings.exerciseEnergy.helperFill }));
+
+    fireEvent.click(screen.getByRole("button", { name: g.calc.save }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.settings).toMatchObject({
+      exercise: "half",
+      weekdayShift: [-2, -2, -2, -2, -1, 10, -1],
+    });
   });
 });
 

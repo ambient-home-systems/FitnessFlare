@@ -29,7 +29,7 @@ const f = strings.fitnessTests;
  * Fitness tests (feature spec §69): the list, a test's screen with how it is
  * done, its results over time and as a list, and adding a result typed or
  * from an activity. A result is a number with its date: nothing grades it.
- * Given everything as props; the mock feeds them now and T3.25 connects them.
+ * Given everything as props: the mock feeds them, and `TestPages.tsx` since T3.25.
  */
 
 /** A result as a test's screen shows it: its value in the test's stored unit (`TEST_UNITS`). */
@@ -77,6 +77,21 @@ function readResult(kind: TestKind, text: string, units: TestUnits): number | nu
       return units.lift === "kg" ? n : convert(n, "lb", "kg");
     default:
       return n;
+  }
+}
+
+/** A result as it is typed back into its field: "1.50", "26:40", "225". */
+export function typedText(kind: TestKind, value: number, units: TestUnits): string {
+  const plain = (n: number) => String(roundTo(n, 2));
+  switch (kind) {
+    case "twelve_minute_run":
+      return plain(value / (units.distance === "mi" ? 1609.344 : 1000));
+    case "five_km":
+      return clock(value);
+    case "one_rep_max":
+      return plain(units.lift === "kg" ? value : convert(value, "kg", "lb"));
+    default:
+      return String(value);
   }
 }
 
@@ -431,15 +446,19 @@ export function TestScreen({
       {sheet === "add" ? (
         <ResultSheet
           kind={kind}
-          title={f.addTitle}
-          initial={{ day: today, text: "", note: "" }}
+          title={open ? f.editTitle : f.addTitle}
+          initial={
+            open
+              ? { day: open.day, text: typedText(kind, open.value, units), note: open.note ?? "" }
+              : { day: today, text: "", note: "" }
+          }
           today={today}
           units={units}
           status={status}
           tried={tried}
           onSave={onSave}
           onClose={onClose}
-          onUseActivity={fromActivities ? () => onAsk("activity") : undefined}
+          onUseActivity={fromActivities && !open ? () => onAsk("activity") : undefined}
         />
       ) : null}
       {sheet === "edit" && open ? (

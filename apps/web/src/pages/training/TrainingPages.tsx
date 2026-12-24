@@ -137,6 +137,7 @@ function PlaceContent({ me }: { me: MeResponse }) {
         exercises: trainingLinks.exercises,
         timers: trainingLinks.timers,
         settings: trainingLinks.settings,
+        tests: trainingLinks.tests,
       }}
     />
   );

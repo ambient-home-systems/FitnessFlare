@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   type LocalDate,
   type MeResponse,
+  TRAINING_TREND_PATHS,
   type TrendSection,
 } from "@fitnessflare/schema";
 import { useNavigate } from "@tanstack/react-router";
@@ -12,6 +13,7 @@ import { useSettings } from "../../api/today";
 import { type TrendAsk, useTrend, useTrendsStart } from "../../api/trends";
 import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
+import { useTab } from "../../shell/tab";
 import { strings } from "../../strings";
 import type { Target } from "../../ui/AppLink";
 import { checkInUnits } from "../check-in/fromServer";
@@ -19,6 +21,7 @@ import { useToday } from "../today/useToday";
 import { measureChoiceOf, nutrientOptions, serverKindOf } from "./fromServer";
 import { remember, searchOf, stateOf, type TrendsSearch, type TrendsState } from "./state";
 import { TrendsScreen } from "./TrendsScreen";
+import type { TrainingSectionKey } from "./trainingTypes";
 import { customProblem, rangeBefore, rangeDates } from "./trends";
 import type {
   CustomRange,
@@ -30,6 +33,7 @@ import type {
   TrendSections,
   TrendsView,
 } from "./types";
+import { useTrainingTrends } from "./useTraining";
 
 const t = strings.trends;
 
@@ -69,6 +73,18 @@ export function tableTarget(
       from: dates.from,
       to: dates.to,
     },
+  };
+}
+
+/** Where a training section's table is (T3.25), with the range and picks on screen. */
+export function trainingTableTarget(
+  section: TrainingSectionKey,
+  state: TrendsState,
+  dates: { from: LocalDate; to: LocalDate },
+): Target {
+  return {
+    to: `/trends/${TRAINING_TREND_PATHS[section]}`,
+    search: { ...searchOf(state), from: dates.from, to: dates.to },
   };
 }
 
@@ -192,6 +208,18 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
   const mood = useSection(profileId, "mood", ask, earlier, online);
   const fasting = useSection(profileId, "fasting", ask, earlier, online);
   const mindfulness = useSection(profileId, "mindfulness", ask, earlier, online);
+  const tab = useTab(profileId);
+  const training = useTrainingTrends({
+    profileId,
+    timeZone: me.member.timeZone,
+    settings: memberSettings,
+    dates: ask,
+    earlier,
+    sport: state.sport,
+    exercise: state.exercise,
+    first: tab === "training",
+    enabled: online && settled(settings),
+  });
 
   const plain = {
     energy,
@@ -236,6 +264,9 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
   };
   if (!dates) {
     for (const key of Object.keys(sections) as SectionKey[]) sections[key] = "loading";
+    for (const key of Object.keys(training.view.sections) as TrainingSectionKey[]) {
+      training.view.sections[key] = "loading";
+    }
   }
 
   // The range before, with Compare just turned on, is on its way: until it
@@ -244,7 +275,8 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
     part.earlier?.isPending === true && !part.earlier.isError;
   const changing =
     Object.values(plain).some((part) => part.now.isPlaceholderData || comparing(part)) ||
-    measurements.placeholder;
+    measurements.placeholder ||
+    training.changing;
 
   const shown = dates ?? rangeDates("30", today, null);
   const go = (next: TrendsState) => {
@@ -265,6 +297,7 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
     },
     measure: measurements.measure,
     sections,
+    training: training.view,
   };
 
   const retry = (key: SectionKey) => {
@@ -282,6 +315,7 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
       custom={editing}
       links={{
         table: (section) => tableTarget(section, state, shown),
+        trainingTable: (section) => trainingTableTarget(section, state, shown),
         range: (range: TrendRange) => ({
           to: "/trends",
           search: searchOf({ ...state, range, from: undefined, to: undefined }),
@@ -298,6 +332,9 @@ function TrendsContent({ me, search }: { me: MeResponse; search: TrendsSearch })
       onCompare={(on) => go({ ...state, compare: on })}
       onNutrient={(key) => go({ ...state, nutrient: key })}
       onMeasure={(key) => go({ ...state, measure: key })}
+      onSport={(sport) => go({ ...state, sport })}
+      onExercise={(exercise) => go({ ...state, exercise })}
+      onRetryTraining={training.retry}
       onCustomChange={(from, to) =>
         setEditing({ from, to, problem: from && to ? customProblem(from, to, today) : "order" })
       }

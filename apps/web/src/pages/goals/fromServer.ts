@@ -5,24 +5,36 @@ import {
   type AdaptiveWindow,
   addDays,
   type CalculationSettings,
+  type DayExercise,
   DEFAULT_CALCULATION_SETTINGS,
   daysBetween,
   type EnergyInput,
   type EnergyTarget,
   energyTarget,
+  exerciseItems,
   type Formula,
   type GoalPreset,
   type LocalDate,
   localDateIn,
   MEASURED_RESTING_DAYS,
+  NO_WEEKDAY_SHIFT,
   newId,
   type WeeklyPlan as ServerPlan,
   type Profile as ServerProfile,
   type GoalSource as ServerSource,
+  shifts,
+  startOfWeek,
   WEEKDAYS,
   type WeightEntry,
 } from "@fitnessflare/schema";
 import type { AdaptiveChoice, AdaptiveOffer } from "./CalculationScreen";
+import {
+  daysOfShift,
+  type ExerciseOffer,
+  type ExerciseSettings,
+  shiftOfDays,
+  shiftOk,
+} from "./ExerciseCards";
 import { missingFor } from "./goals";
 import type { GoalSource, Preset, Profile, WeeklyPlan } from "./types";
 
@@ -87,6 +99,8 @@ export type TargetInputs = {
   adaptive?: AdaptiveWindow | null;
   /** The latest measured resting energy on or before the day (T2.21). */
   measuredResting?: { date: LocalDate; kcal: number } | null;
+  /** The day's activities and finished workouts, for earning exercise energy back (T3.20). */
+  exercise?: DayExercise | null;
 };
 
 /** The Calculated target for a day, as the day view gives it, for settings the member is trying. */
@@ -110,6 +124,7 @@ function calculatedInput(inputs: TargetInputs): Omit<EnergyInput, "settings"> {
     bodyFatPercent: inputs.bodyFatPercent ?? null,
     adaptive: inputs.adaptive ?? null,
     measuredResting: inputs.measuredResting ?? null,
+    exercise: inputs.exercise ?? null,
   };
 }
 
@@ -164,9 +179,14 @@ export function withChoice(
   settings: CalculationSettings,
   choice: AdaptiveChoice | undefined,
 ): CalculationSettings {
-  return choice
-    ? { ...settings, expenditure: choice.source, measuredResting: choice.measured }
-    : settings;
+  if (!choice) return settings;
+  return {
+    ...settings,
+    expenditure: choice.source,
+    measuredResting: choice.measured,
+    // Exercise is not added to the adaptive figure: choosing it sets exercise back in the same save (§73.2).
+    exercise: choice.source === "adaptive" ? "none" : settings.exercise,
+  };
 }
 
 /** What each formula needs that the member has not given. */
@@ -204,4 +224,88 @@ export function datedRow(
   return current && current.effectiveFrom === today
     ? { id: current.id, version: current.version }
     : { id: fresh };
+}
+
+// ---------------------------------------------------------------------------
+// Exercise and the weekday shift (feature spec §73, T3.25).
+
+/** The two parts as the screen holds them, from the stored settings. */
+export function exerciseSettingsOf(settings: CalculationSettings): ExerciseSettings {
+  return {
+    exercise: settings.exercise,
+    shift: shifts(settings.weekdayShift) ? shiftOfDays(settings.weekdayShift) : null,
+  };
+}
+
+/**
+ * The settings with the screen's two parts. A shift turned off, or one not
+ * yet saveable while it is typed, is stored as none and left as saved.
+ */
+export function withExercise(
+  settings: CalculationSettings,
+  exercise: ExerciseSettings | undefined,
+): CalculationSettings {
+  if (!exercise) return settings;
+  const weekdayShift =
+    exercise.shift === null
+      ? [...NO_WEEKDAY_SHIFT]
+      : shiftOk(exercise.shift)
+        ? daysOfShift(exercise.shift)
+        : settings.weekdayShift;
+  return { ...settings, exercise: exercise.exercise, weekdayShift };
+}
+
+/**
+ * What the two parts are given: the saved choice, today's exercise energy
+ * (or that nothing is logged, or that there is no weight to estimate it
+ * from), and where the safety floor holds a lowered day this week.
+ */
+export function exerciseOfferOf(
+  inputs: TargetInputs,
+  saved: CalculationSettings,
+  trying: CalculationSettings,
+): ExerciseOffer {
+  const items = exerciseItems(
+    inputs.exercise ?? { activities: [], workouts: [] },
+    inputs.weight?.weightKg ?? null,
+  );
+  const counted = items.filter((item) => item.kcal !== null);
+  const today: ExerciseOffer["today"] =
+    items.length === 0
+      ? "nothing"
+      : counted.length === 0 && inputs.weight === null
+        ? "noWeight"
+        : { kcal: counted.reduce((sum, item) => sum + (item.kcal ?? 0), 0) };
+  return { initial: exerciseSettingsOf(saved), today, floor: floorThisWeek(inputs, trying) };
+}
+
+/**
+ * Where the safety floor holds a day the shift lowers, in the week that
+ * holds the day (Monday first), and how much more the week comes to than
+ * without the shift (§73.3). Each day is worked out with the day's own
+ * inputs and no exercise, so only the shift differs. Null where the floor
+ * holds no lowered day.
+ */
+export function floorThisWeek(
+  inputs: TargetInputs,
+  settings: CalculationSettings,
+): ExerciseOffer["floor"] {
+  if (!shifts(settings.weekdayShift)) return null;
+  const monday = startOfWeek(inputs.day, "monday");
+  const plain = { ...settings, weekdayShift: [...NO_WEEKDAY_SHIFT] };
+  let held: ExerciseOffer["floor"] = null;
+  let more = 0;
+  WEEKDAYS.forEach((weekday, i) => {
+    const day = addDays(monday, i);
+    const base = { ...calculatedInput(inputs), day, exercise: null };
+    const moved = energyTarget({ ...base, settings }).calculation;
+    const unmoved = energyTarget({ ...base, settings: plain }).calculation;
+    if (moved.kind !== "calculated" || unmoved.kind !== "calculated") return;
+    more += moved.calculated - unmoved.calculated;
+    if (held === null && moved.shift.changeKcal < 0 && moved.floor.moved !== null) {
+      held = { weekday, moreKcal: 0 };
+    }
+  });
+  if (held === null || more < 0.5) return null;
+  return { weekday: (held as { weekday: (typeof WEEKDAYS)[number] }).weekday, moreKcal: more };
 }

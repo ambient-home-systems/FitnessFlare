@@ -113,6 +113,17 @@ export const keys = {
   catalogImports: (profileId: string) => [profileId, "catalogImports"] as const,
   /** The last workouts and bests of a set of exercises, by their references in order. */
   lastSets: (profileId: string, refs: string) => [profileId, "lastSets", refs] as const,
+  /*
+   * Fitness tests (T3.25): each test's latest, one test's results, and the
+   * activities offered for a test. None is kept: results need a connection.
+   */
+  latestTests: (profileId: string) => [profileId, "latestTests"] as const,
+  testResults: (profileId: string, kind: string, exerciseRef: string) =>
+    [profileId, "testResults", kind, exerciseRef] as const,
+  testActivities: (profileId: string, kind: string, today: string) =>
+    [profileId, "testActivities", kind, today] as const,
+  /** One activity whole (as T3.24 keys it): here, the name of the one a result came from. */
+  activity: (profileId: string, id: string) => [profileId, "activity", id] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

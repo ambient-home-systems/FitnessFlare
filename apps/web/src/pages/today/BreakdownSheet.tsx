@@ -145,7 +145,7 @@ export function BreakdownLines({
           </li>
         </ol>
       ) : null}
-      {sourceWords && (breakdown.exercise || breakdown.shift) ? (
+      {sourceWords && (breakdown.exercise || breakdown.shift || breakdown.kept) ? (
         <p className="px-4 pt-1 text-footnote text-ink-secondary">{x.typedLine}</p>
       ) : null}
       {sourceWords ? (
@@ -231,7 +231,7 @@ export function BreakdownLines({
               open={openExercise}
             >
               {breakdown.exercise.items.map((item) => (
-                <span key={item.name} className="block">
+                <span key={item.key ?? item.name} className="block">
                   {x.item(item.name, kcal(item.kcal), x.kinds[item.kind])}
                 </span>
               ))}

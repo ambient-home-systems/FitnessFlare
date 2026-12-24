@@ -90,7 +90,7 @@ function offerFor(scene: SceneOf<"exerciseEnergy">): ExerciseOffer {
       return { initial: { exercise: "none", shift: { ...NO_SHIFT } }, today, floor: null };
     case "weekdays-helper":
       return {
-        initial: { exercise: "none", shift: spreadShift(["saturday", "sunday"], 10) },
+        initial: { exercise: "none", shift: spreadShift(["saturday", "sunday"], 10) ?? NO_SHIFT },
         today,
         floor: null,
         helper: { days: ["saturday", "sunday"], percent: 10 },
