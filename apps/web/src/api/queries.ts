@@ -114,16 +114,35 @@ export const keys = {
   /** The last workouts and bests of a set of exercises, by their references in order. */
   lastSets: (profileId: string, refs: string) => [profileId, "lastSets", refs] as const,
   /*
+   * Activities, shoes and zones (T3.24, the plan's §9): the phone keeps the
+   * last seven days of activity summaries, an activity opened (its summary,
+   * splits and laps, never its track), and shoes. A track, a file waiting for
+   * review and the map are never kept.
+   */
+  activities: (profileId: string, from: string, to: string) =>
+    [profileId, "activities", from, to] as const,
+  activity: (profileId: string, id: string) => [profileId, "activity", id] as const,
+  activityTrack: (profileId: string, id: string) => [profileId, "activityTrack", id] as const,
+  activityFiles: (profileId: string) => [profileId, "activityFiles"] as const,
+  activityFile: (profileId: string, id: string) => [profileId, "activityFile", id] as const,
+  activityFileTrack: (profileId: string, id: string) =>
+    [profileId, "activityFileTrack", id] as const,
+  shoes: (profileId: string) => [profileId, "shoes"] as const,
+  shoeActivities: (profileId: string, id: string) => [profileId, "shoeActivities", id] as const,
+  latestTests: (profileId: string) => [profileId, "latestTests"] as const,
+  restingHeartRate: (profileId: string, to: string) => [profileId, "restingHeartRate", to] as const,
+  /** The install's map, as members use it; and the file and settings, for Map under More. None is kept. */
+  map: (profileId: string) => [profileId, "map"] as const,
+  mapFile: (profileId: string) => [profileId, "mapFile"] as const,
+  mapSettings: (profileId: string) => [profileId, "mapSettings"] as const,
+  /**
    * Fitness tests (T3.25): each test's latest, one test's results, and the
    * activities offered for a test. None is kept: results need a connection.
    */
-  latestTests: (profileId: string) => [profileId, "latestTests"] as const,
   testResults: (profileId: string, kind: string, exerciseRef: string) =>
     [profileId, "testResults", kind, exerciseRef] as const,
   testActivities: (profileId: string, kind: string, today: string) =>
     [profileId, "testActivities", kind, today] as const,
-  /** One activity whole (as T3.24 keys it): here, the name of the one a result came from. */
-  activity: (profileId: string, id: string) => [profileId, "activity", id] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

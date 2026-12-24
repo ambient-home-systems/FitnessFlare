@@ -33,6 +33,7 @@ import { importMappingRoutes, importRoutes } from "./routes/imports";
 import { installRoutes } from "./routes/install";
 import { invitationLookupRoutes } from "./routes/invitations";
 import { jobRoutes } from "./routes/jobs";
+import { mapRoutes } from "./routes/map";
 import { meRoutes } from "./routes/me";
 import { mealFavouriteRoutes, mealRoutes } from "./routes/meals";
 import { checkInRoutes, measurementCategoryRoutes, measurementRoutes } from "./routes/measurements";
@@ -138,6 +139,7 @@ export function createApp() {
     .route("/profiles/:profileId/exercise-history", exerciseHistoryRoutes)
     .route("/profiles/:profileId/catalog", catalogRoutes)
     .route("/profiles/:profileId/activities", activityRoutes)
+    .route("/profiles/:profileId/map", mapRoutes)
     .route("/profiles/:profileId/activity-files", activityFileRoutes)
     .route("/profiles/:profileId/shoes", shoeRoutes)
     .route("/profiles/:profileId/fitness-tests", fitnessTestRoutes)

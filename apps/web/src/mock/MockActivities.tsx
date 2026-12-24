@@ -259,6 +259,7 @@ export function MockActivityHistory() {
         activities={scene === "no-activities" ? [] : HISTORY_ACTIVITIES}
         toReview={scene === "to-review" ? TO_REVIEW : []}
         expired={scene === "expired"}
+        onAddActivity={NOTHING}
         firstFilter={
           scene === "workouts"
             ? "workouts"

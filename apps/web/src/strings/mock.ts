@@ -1833,6 +1833,10 @@ export const mockStrings = {
     credits: {
       two: ["Two sources", "Both brought in, with their licenses."],
       none: ["None", "Nothing brought in yet."],
+      map: [
+        "With a map",
+        "The install shows a map: its credit line under Also in the app. New in T3.24.",
+      ],
     },
     foodAndTraining: {
       training: ["Training", "A member who has not chosen: Training beside Today."],

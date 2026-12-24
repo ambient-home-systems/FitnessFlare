@@ -22,6 +22,7 @@ export * from "./gpx";
 export * from "./id";
 export * from "./imports";
 export * from "./jobs";
+export * from "./map";
 export * from "./meal";
 export * from "./measurements";
 export * from "./members";

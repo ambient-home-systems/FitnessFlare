@@ -101,6 +101,8 @@ export function MorePage() {
                       providers: { to: "/more/providers" },
                       // Bringing in the exercise catalog (T3.13, feature spec §55.1).
                       exerciseLibrary: { to: "/more/exercise-library" },
+                      // The install's map file (T3.24, feature spec §66.2).
+                      map: { to: "/more/map" },
                     }),
                 // Every member (§55.2).
                 credits: { to: "/more/credits" },

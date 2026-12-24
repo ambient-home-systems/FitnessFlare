@@ -331,6 +331,8 @@ export const activityStrings = {
     row: "Heart-rate zones",
     rowSet: (max: number) => `5 zones, from a maximum of ${max}`,
     rowOwn: "5 zones of your own",
+    rowAge: "5 zones, from the estimate for your age",
+    rowTested: "5 zones, from your tested maximum",
     rowNotSet: "Not set up",
     method: "How they are worked out",
     methods: {
@@ -453,6 +455,12 @@ export const activityStrings = {
     size: "Size",
     area: "Area",
     outline: (area: string) => `The area the map covers: ${area}.`,
+    /** The area in words, from its edges in degrees: "51.28° N to 51.69° N, 0.51° W to 0.33° E". */
+    areaOf: ([west, south, east, north]: readonly [number, number, number, number]) => {
+      const lat = (v: number) => `${Math.abs(v).toFixed(2)}° ${v < 0 ? "S" : "N"}`;
+      const lon = (v: number) => `${Math.abs(v).toFixed(2)}° ${v < 0 ? "W" : "E"}`;
+      return `${lat(south)} to ${lat(north)}, ${lon(west)} to ${lon(east)}`;
+    },
     credit: "Credit line",
     creditHint: "Shown on every map and on Credits, as the map's data asks.",
     show: "Show the map on activities",
@@ -462,5 +470,6 @@ export const activityStrings = {
     saving: "Saving…",
     failed: "This did not save. Check the connection and try again.",
     needsConnection: "Changing this needs a connection.",
+    loadFailed: { title: "Map did not load", body: "Check the connection and try again." },
   },
 } as const;

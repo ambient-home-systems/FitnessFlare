@@ -583,5 +583,8 @@ export const trainingStrings = {
     none: "No exercise library has been brought in yet, so nothing is credited here.",
     else: "Also in the app",
     icons: "Icons from Lucide, under the ISC license.",
+    /** The map under a track (T3.24, §66.2): the credit its data asks for, as the owner set it. */
+    map: (credit: string) =>
+      `The map: ${credit}. Drawn with MapLibre and Protomaps, its names in Noto Sans (SIL Open Font License).`,
   },
 } as const;
