@@ -8,6 +8,7 @@ import {
   MarkSessionRequest,
   type ProgramEnrolment,
   type ProgramInProgressBody,
+  MoveWeekRequest,
   RepeatWeekRequest,
   resultFromActivity,
   SessionParam,
@@ -39,6 +40,7 @@ import {
   listFitnessTests,
   markSession,
   type ProgramRefusal,
+  moveProgramWeek,
   repeatProgramWeek,
   type Scope,
   startProgram,
@@ -75,6 +77,7 @@ const PROGRAM_REFUSALS: Record<
   ended: { status: 409, message: "This program was stopped" },
   no_session: { status: 404, message: "Not found" },
   not_next: { status: 409, message: "The sessions before this one come first" },
+  no_week: { status: 422, message: "This program has no such week to go to" },
   no_activity: { status: 422, message: "That activity is not one of yours" },
   activity_sport: { status: 422, message: "Only a run, a walk or a hike can do a session" },
   activity_used: { status: 409, message: "That activity already does another session" },
@@ -272,6 +275,18 @@ export const programRoutes = new Hono<AppEnv>()
       if (!validId(c)) return notFound(c);
       const { version } = c.req.valid("json");
       return changed(c, await repeatProgramWeek(c.get("scope"), c.req.param("id"), version));
+    },
+  )
+  .post(
+    "/:id/move-week",
+    profileRoute("program_enrolments", "write"),
+    jsonBody(MoveWeekRequest),
+    async (c) => {
+      if (!validId(c)) return notFound(c);
+      return changed(
+        c,
+        await moveProgramWeek(c.get("scope"), c.req.param("id"), c.req.valid("json")),
+      );
     },
   )
   .put(

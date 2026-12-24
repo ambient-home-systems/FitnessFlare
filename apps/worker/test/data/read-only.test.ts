@@ -137,6 +137,7 @@ const WRITERS = [
   "markSession",
   "unmarkSession",
   "repeatProgramWeek",
+  "moveProgramWeek",
   "sessionsOfActivity",
   "removeEnrolment",
 ] as const;

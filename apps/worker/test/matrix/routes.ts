@@ -242,6 +242,7 @@ export const ROUTES: readonly RouteRow[] = [
   route("PUT", "/program-enrolments/:id", "program_enrolments", "write"),
   route("POST", "/program-enrolments/:id/stop", "program_enrolments", "write"),
   route("POST", "/program-enrolments/:id/repeat-week", "program_enrolments", "write"),
+  route("POST", "/program-enrolments/:id/move-week", "program_enrolments", "write"),
   route("PUT", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
   route("DELETE", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
   // T3.5: the exercise catalog, read by every member and written by no route;

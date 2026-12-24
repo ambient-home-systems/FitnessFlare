@@ -357,6 +357,7 @@ export {
   markSession,
   type ProgramRefusal,
   removeEnrolment,
+  moveProgramWeek,
   repeatProgramWeek,
   sessionsOfActivity,
   startProgram,
