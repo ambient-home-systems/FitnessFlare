@@ -44,7 +44,7 @@ const route = (
 const adminRoute = (
   method: string,
   path: string,
-  table: ProfileTable,
+  table: ProfileTable | CatalogTable,
   access: "read" | "write",
 ): RouteRow => ({ method, path: `${p}${path}`, kind: "profile", table, access, admin: true });
 
