@@ -57,6 +57,10 @@ const REFUSALS = {
   no_preset: [422, "That preset is not one of yours"],
   too_many: [422, "You have the most presets there can be"],
   not_offered: [422, "Some choices open at 18"],
+  exercise_with_adaptive: [
+    422,
+    "Exercise is not added to a target worked out from what you eat and weigh",
+  ],
 } as const;
 
 function refuse(c: Context<AppEnv>, refusal: GoalRefusal) {

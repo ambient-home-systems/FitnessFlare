@@ -56,6 +56,7 @@ export function useGoalsData(profileId: string, date: LocalDate) {
     bodyFatPercent: bodyFatOn(checkIn.data),
     adaptive: calculation.data?.inputs.window ?? null,
     measuredResting: calculation.data?.inputs.measuredResting ?? null,
+    exercise: calculation.data?.inputs.exercise ?? null,
   };
   return {
     state,
