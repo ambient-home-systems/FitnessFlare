@@ -62,6 +62,12 @@ const MAX_BOUND_PARAMETERS = 100;
 /** How long an idempotency key's answer is kept (§3.1). */
 const IDEMPOTENCY_KEY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * The install's map tiles file (T3.24): the one object outside a profile's
+ * and the catalog's keys that a scope reads. Nobody's; nothing writes it.
+ */
+export const MAP_TILES_KEY = "map/tiles.pmtiles";
+
 /** Keys a caller can never pass to `insert()` or `update()`: owners, and what the helpers set. */
 type ManagedKeys =
   | "memberId"
@@ -331,6 +337,23 @@ export class Scope {
   async catalogObject(imageId: string): Promise<R2ObjectBody | null> {
     if (!Id.safeParse(imageId).success) return null;
     return await this.#bucket.get(`catalog_exercise_images/${imageId}`);
+  }
+
+  /**
+   * The install's map tiles file (T3.24, feature spec §66.2), or a byte range
+   * of it, as R2 gives it; null when the install has none. The owner's named
+   * exception of 24 Dec 2026: one fixed key, `MAP_TILES_KEY`, nobody's and
+   * the same for every member, holding no member's data. Read only; nothing
+   * in the app writes it (the owner puts it in the bucket by the steps in
+   * `docs/operations.md`).
+   */
+  async mapTiles(range?: R2Range | Headers): Promise<R2ObjectBody | null> {
+    return await this.#bucket.get(MAP_TILES_KEY, range ? { range } : undefined);
+  }
+
+  /** The map tiles file's size and tag, without its bytes; null when there is none. */
+  async mapTilesHead(): Promise<R2Object | null> {
+    return await this.#bucket.head(MAP_TILES_KEY);
   }
 
   /**

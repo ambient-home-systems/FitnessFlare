@@ -1,4 +1,4 @@
-import { SAVED_MAPPINGS_MAX, SavedMapping } from "@fitnessflare/schema";
+import { DEFAULT_MAP_CREDIT, SAVED_MAPPINGS_MAX, SavedMapping } from "@fitnessflare/schema";
 import { eq } from "drizzle-orm";
 import { installSettings } from "./schema";
 import { type AdminScope, type SystemScope, systemOrm } from "./system";
@@ -204,4 +204,42 @@ export async function saveSavedMapping(scope: AdminScope, mapping: SavedMapping)
 export async function deleteSavedMapping(scope: AdminScope, id: string): Promise<void> {
   const db = systemOrm(scope, "write");
   await db.delete(installSettings).where(eq(installSettings.key, `${MAPPING_PREFIX}${id}`));
+}
+
+// ---------------------------------------------------------------------------
+// The map under a track (T3.24, feature spec §66.2): "Show the map on
+// activities" and the credit line, set by the owner or an admin. The file
+// itself is not here: it is the bucket's, read through a scope's `mapTiles()`.
+
+const MAP_ON = "map_on";
+const MAP_CREDIT = "map_credit";
+
+/** The map's settings: on unless turned off, and the credit the data asks for. */
+export async function readMapSettings(
+  scope: SystemScope | AdminScope,
+): Promise<{ on: boolean; credit: string }> {
+  const stored = await rows(scope);
+  return {
+    on: stored.get(MAP_ON)?.value !== "false",
+    credit: stored.get(MAP_CREDIT)?.value ?? DEFAULT_MAP_CREDIT,
+  };
+}
+
+/** Saves the switch and the credit, in one batch. A read-only credential is refused. */
+export async function saveMapSettings(
+  scope: AdminScope,
+  change: { on: boolean; credit: string },
+): Promise<void> {
+  const db = systemOrm(scope, "write");
+  const now = new Date().toISOString();
+  const by = scope.actorMemberId;
+  const set = (key: string, value: string) =>
+    db
+      .insert(installSettings)
+      .values({ key, value, updatedByMemberId: by, updatedAt: now })
+      .onConflictDoUpdate({
+        target: installSettings.key,
+        set: { value, updatedByMemberId: by, updatedAt: now },
+      });
+  await db.batch([set(MAP_ON, String(change.on)), set(MAP_CREDIT, change.credit)]);
 }
