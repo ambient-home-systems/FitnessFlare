@@ -470,9 +470,9 @@ describe("a typed activity (feature spec §65)", () => {
       splits: null,
     });
     expect(made.endedAt).toBe(`${addDays(TODAY, -1)}T13:00:00.000Z`);
-    // An hour's walk at 70 kg: (3.5 less 1) times 70, worked out when read.
+    // An hour's walk at 70 kg: (3.8 less 1) times 70, the 2024 Compendium's walk, worked out when read.
     expect(made.energy?.source).toBe("estimate");
-    expect(made.energy?.kcal).toBeCloseTo(175, 6);
+    expect(made.energy?.kcal).toBeCloseTo(196, 6);
 
     const changed = await ok(
       as("admin", "PUT", `/activities/${id}`, {
