@@ -8,6 +8,8 @@ import {
   workoutSummary,
 } from "@fitnessflare/schema";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { activitiesQuery, recentActivitiesQuery, useActivityFiles } from "../../api/activities";
 import { useResultActivities } from "../../api/fitness";
 import { usePrograms } from "../../api/programs";
 import { useSignedOut } from "../../api/session";
@@ -19,9 +21,10 @@ import {
   useTrainingPlans,
   workoutsQuery,
 } from "../../api/training";
+import { useOnline } from "../../api/useOnline";
 import { syncStateOf } from "../../api/workoutSender";
 import { isOpen, useWaitingWorkouts, type WaitingWorkout } from "../../api/workoutStore";
-import { phoneTimeZone } from "../today/useToday";
+import { openFiles, summaryOf } from "./activities/fromServer";
 import { trainingLinks } from "./links";
 import { programName } from "./programs/format";
 import { sessionOnDay } from "./programs/fromServer";
@@ -66,10 +69,13 @@ export function TodayTraining({
   profileId,
   date,
   today,
+  timeZone,
 }: {
   profileId: string;
   date: LocalDate;
   today: LocalDate;
+  /** The member's zone, for an activity's name when it has none (T3.24). */
+  timeZone: string;
 }) {
   const settings = useSettings(profileId);
   const plans = useTrainingPlans(profileId);
@@ -82,6 +88,13 @@ export function TodayTraining({
   );
   const records = useWaitingWorkouts(profileId);
   const signedOut = useSignedOut();
+  // Activities (T3.24, feature spec §62): the day's, and on today the files to review.
+  const online = useOnline();
+  const navigate = useNavigate();
+  const activitiesAnswer = useQuery(
+    kept ? recentActivitiesQuery(profileId, today) : activitiesQuery(profileId, date, date),
+  );
+  const files = useActivityFiles(profileId, online && date === today);
   const starter = useStartWorkout(profileId, "today");
   // The run program's session (§62, §70.3): kept on the phone like the rest.
   const programs = usePrograms(profileId);
@@ -140,9 +153,6 @@ export function TodayTraining({
       (w) => w.routineId === plannedId && w.endedAt !== null,
     );
 
-  // Turned off, the card is drawn only on a day with a workout, or while one is open.
-  if (!training.showOnToday && workouts.length === 0 && !open && !onDay) return null;
-
   const session: SessionRow | null =
     enrolment && onDay
       ? {
@@ -155,12 +165,32 @@ export function TodayTraining({
             onDay.mark?.kind === "activity"
               ? (() => {
                   const activity = doneBy.get(onDay.mark.activityId);
-                  return activity ? activityName(activity, phoneTimeZone()) : null;
+                  return activity ? activityName(activity, timeZone) : null;
                 })()
               : null,
           link: trainingLinks.session(enrolment.program, onDay.key),
         }
       : null;
+
+  const activities = (activitiesAnswer.data?.activities ?? [])
+    .filter((activity) => activity.localDate === date)
+    .sort((x, y) => (x.startedAt < y.startedAt ? -1 : 1))
+    .map((activity) => summaryOf(activity, timeZone, trainingLinks.activity(activity.id)));
+  const toReview = date === today ? openFiles(files.data?.files) : [];
+  const ready = toReview.filter((file) => file.status === "review");
+
+  // Turned off, the card is drawn only on a day with a workout, an activity or a file to review,
+  // or while one is open.
+  if (
+    !training.showOnToday &&
+    workouts.length === 0 &&
+    !open &&
+    activities.length === 0 &&
+    toReview.length === 0 &&
+    !onDay
+  ) {
+    return null;
+  }
 
   const day: TrainingDay = {
     date,
@@ -170,6 +200,19 @@ export function TodayTraining({
       ? { name: open.workout.name, startedAt: open.workout.startedAt, link: workoutLink(open.id) }
       : null,
     workouts,
+    activities,
+    toReview:
+      toReview.length > 0
+        ? {
+            count: toReview.length,
+            reading: ready.length === 0,
+            // One ready opens its review; otherwise the list, in the add sheet.
+            link:
+              ready.length === 1 && toReview.length === 1
+                ? trainingLinks.review((ready[0] as (typeof ready)[number]).id)
+                : trainingLinks.addActivity("today"),
+          }
+        : null,
     failed: week.isError && !week.data,
     session,
   };
@@ -184,6 +227,12 @@ export function TodayTraining({
         }
         onAdd={() => starter.addOn(date)}
         onRetry={() => void week.refetch()}
+        distanceUnit={settings.data?.settings.units.distance ?? "mi"}
+        onAddActivity={() => {
+          const target = trainingLinks.addActivity("today");
+          void navigate({ to: target.to, search: target.search } as never);
+        }}
+        activityOffline={!online}
       />
       {starter.sheet}
     </>

@@ -145,6 +145,7 @@ const WRITERS = [
 /** Writers that take a system or admin scope, which hold their own checks. */
 const SYSTEM_WRITERS = new Set([
   "saveProviderSettings",
+  "saveMapSettings",
   "createInvitation",
   "deleteOpenInvitation",
   "recordPasswordReset",

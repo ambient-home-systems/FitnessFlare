@@ -2,10 +2,12 @@ import {
   CreateInvitationRequest,
   type CreateInvitationResponse,
   type InvitationsResponse,
+  type MapSettingsResponse,
   type MemberResponse,
   type MemberRole,
   type MembersResponse,
   type ProviderSettingsResponse,
+  PutMapSettingsRequest,
   PutProviderSettingsRequest,
   RenameSavedMappingRequest,
   type ResetLinkResponse,
@@ -29,7 +31,9 @@ import {
   listOpenInvitations,
   listSavedMappings,
   providerSettingsSummary,
+  readMapSettings,
   recordPasswordReset,
+  saveMapSettings,
   saveProviderSettings,
   saveSavedMapping,
   unenrolledUserId,
@@ -151,6 +155,17 @@ export const adminRoutes = new Hono<AppEnv>()
     if (!secret) return c.json(errorBody("auth_not_configured", "Sign-in is not set up"), 503);
     await saveProviderSettings(admin(c), secret, c.req.valid("json"));
     const body: ProviderSettingsResponse = await providerSettingsSummary(admin(c), secret);
+    return c.json(body);
+  })
+  // The map under a track (T3.24, feature spec §66.2): "Show the map on
+  // activities" and the credit line. The file itself is read at /profiles/:id/map/file.
+  .get("/map", async (c) => {
+    const body: MapSettingsResponse = await readMapSettings(admin(c));
+    return c.json(body);
+  })
+  .put("/map", jsonBody(PutMapSettingsRequest), async (c) => {
+    await saveMapSettings(admin(c), c.req.valid("json"));
+    const body: MapSettingsResponse = await readMapSettings(admin(c));
     return c.json(body);
   })
   .get("/invitations", async (c) => {

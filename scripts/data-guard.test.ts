@@ -176,6 +176,8 @@ export async function everyWaterEntry(database: Database, memberId: string) {
         "apps/worker/src/routes/install.ts",
         // After T1.9: the food providers' key and contact, set in the app; no member's data.
         "apps/worker/src/routes/providers.ts",
+        // T3.24: whether the map is on and its credit, for any member's activity; no member's data.
+        "apps/worker/src/routes/map.ts",
         // T2.14: the install's saved mappings, for any member's mapping screen; no member's data.
         "apps/worker/src/routes/imports.ts",
         // T2.3: whether a job's member is active; the sweep's walk of members.

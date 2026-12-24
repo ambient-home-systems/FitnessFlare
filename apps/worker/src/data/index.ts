@@ -34,7 +34,9 @@ export {
   listSavedMappings,
   type ProviderSettingsSummary,
   providerSettingsSummary,
+  readMapSettings,
   readProviderSettings,
+  saveMapSettings,
   saveProviderSettings,
   saveSavedMapping,
 } from "./core/install-settings";
@@ -262,6 +264,7 @@ export {
   STALE_REVIEW_MS,
   STUCK_JOB_MS,
 } from "./repos/jobs";
+export { type MapFileFound, mapFile, mapTiles } from "./repos/map";
 export {
   createMeal,
   deleteFood,

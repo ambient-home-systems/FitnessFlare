@@ -82,6 +82,8 @@ export const RULES = [
       "apps/worker/src/routes/install.ts",
       // Reads the food providers' key and contact, set by the owner or an admin; no member's data.
       "apps/worker/src/routes/providers.ts",
+      // The map's switch and credit, set by the owner or an admin, read by any member (T3.24).
+      "apps/worker/src/routes/map.ts",
       // The install's saved import mappings, read by any member (T2.14).
       "apps/worker/src/routes/imports.ts",
       // Jobs (T2.3): whether a job's member is still active, before their profile is opened.

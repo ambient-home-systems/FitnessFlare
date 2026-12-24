@@ -44,7 +44,7 @@ const route = (
 const adminRoute = (
   method: string,
   path: string,
-  table: ProfileTable,
+  table: ProfileTable | CatalogTable,
   access: "read" | "write",
 ): RouteRow => ({ method, path: `${p}${path}`, kind: "profile", table, access, admin: true });
 
@@ -82,6 +82,9 @@ export const ROUTES: readonly RouteRow[] = [
   },
   { method: "GET", path: "/api/v1/admin/providers", kind: "admin" },
   { method: "PUT", path: "/api/v1/admin/providers", kind: "admin" },
+  // T3.24: the map's switch and credit line.
+  { method: "GET", path: "/api/v1/admin/map", kind: "admin" },
+  { method: "PUT", path: "/api/v1/admin/map", kind: "admin" },
   { method: "GET", path: "/api/v1/admin/invitations", kind: "admin" },
   // T2.14: the install's saved import mappings, header pairs and answers; no profile data.
   { method: "GET", path: "/api/v1/import-mappings", kind: "signedIn" },
@@ -251,6 +254,11 @@ export const ROUTES: readonly RouteRow[] = [
   route("GET", "/catalog/exercises/:id", "catalog_exercises", "read"),
   route("GET", "/catalog/images/:imageId", "catalog_exercises", "read"),
   route("GET", "/catalog/sources", "catalog_exercises", "read"),
+  // T3.24: the install's map tiles file, nobody's (the owner's named
+  // exception), read by every member on the catalog kind's read right.
+  route("GET", "/map", "catalog_exercise_images", "read"),
+  route("GET", "/map/tiles", "catalog_exercise_images", "read"),
+  adminRoute("GET", "/map/file", "catalog_exercise_images", "read"),
   adminRoute("GET", "/catalog/imports", "jobs", "read"),
   adminRoute("POST", "/catalog/imports", "jobs", "write"),
   adminRoute("GET", "/catalog/imports/:id", "jobs", "read"),

@@ -12,6 +12,7 @@ import {
 } from "../../src/auth/middleware";
 import { appBindings } from "../../src/data";
 import { POLICY } from "../../src/data/core/policy";
+import { MAP_TILES_KEY } from "../../src/data/core/scope";
 import { noStore } from "../../src/http";
 import { openProfileScope, type ProfileGuard, profileGuardOf } from "../../src/routes/profiles";
 import { setProviderDeps } from "../../src/routes/providers";
@@ -182,6 +183,8 @@ async function fill(row: RouteRow, profileId: string): Promise<string> {
   }
   // A catalog picture, stored, with its object (T3.5).
   const imageId = row.path.includes(":imageId") ? await insertCatalogImage() : "";
+  // The install's map tiles file (T3.24): nobody's, at its one key, so a caller let in reaches bytes.
+  if (row.path.endsWith("/map/tiles")) await env.BLOBS.put(MAP_TILES_KEY, new Uint8Array(256));
   // A favourite names a food the owner can see: one of their own.
   const foodId = row.path.includes(":foodId") ? await CASES.foods.seed(profileId) : "";
   // A starred meal likewise names one of the owner's own meals.

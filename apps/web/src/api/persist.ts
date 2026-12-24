@@ -67,6 +67,12 @@ const KEPT_KINDS = new Set([
   "lastSets",
   // The run program in progress and earlier ones (T3.25, feature spec §70.4).
   "programs",
+  // Activities (T3.24, the plan's §9): seven days of summaries, an activity
+  // opened, and shoes. Never a track (`activityTrack`), a file waiting for
+  // review or the map.
+  "activities",
+  "activity",
+  "shoes",
 ]);
 
 /** Whether a query's answer is kept on the phone. */
@@ -256,8 +262,9 @@ export function dropOldCopy(storage: Storage | null): void {
  * 9 (T3.16): Training's settings hold heart-rate zones.
  * 10 (T3.20): a day's energy target holds exercise and the weekday shift; calculation
  *   settings hold both choices, and their answer the day's training.
+ * 11 (T3.24): the copy holds seven days of activities, an activity opened, and shoes.
  */
-export const CACHE_VERSION = "10";
+export const CACHE_VERSION = "11";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

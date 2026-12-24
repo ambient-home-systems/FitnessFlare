@@ -8,6 +8,7 @@ import {
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { activitiesQuery, useActivityFiles, useRecentActivities } from "../../../api/activities";
 import { useSignedOut } from "../../../api/session";
 import { workoutsQuery } from "../../../api/training";
 import { useOnline } from "../../../api/useOnline";
@@ -22,6 +23,9 @@ import { strings } from "../../../strings";
 import { Card } from "../../../ui/Card";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useToday } from "../../today/useToday";
+import { openFiles, pendingOf, summaryOf } from "../activities/fromServer";
+import { useLocalFiles } from "../activities/uploads";
+import { trainingLinks } from "../links";
 import { PLACE_BACK, TrainingFrame } from "../TrainingPages";
 import { useTrainingData } from "../useTrainingData";
 import { draftOfWorkout, summaryRowOf } from "./fromStore";
@@ -105,12 +109,21 @@ function HistoryContent({ me }: { me: MeResponse }) {
   const older = useQueries({
     queries: windows.map((range) => workoutsQuery(profileId, range.from, range.to)),
   });
+  // Activities beside them (T3.24, feature spec §62): the same seven days, then the same months.
+  const recentActivities = useRecentActivities(profileId, today);
+  const olderActivities = useQueries({
+    queries: windows.map((range) => activitiesQuery(profileId, range.from, range.to)),
+  });
+  const files = useActivityFiles(profileId, online);
+  const localFiles = useLocalFiles(profileId);
+  const navigate = useNavigate();
 
   const emptyRun = (() => {
     let run = 0;
     for (let index = older.length - 1; index >= 0; index--) {
       const answer = older[index]?.data;
-      if (!answer || answer.workouts.length > 0) break;
+      const others = olderActivities[index]?.data;
+      if (!answer || answer.workouts.length > 0 || (others?.activities.length ?? 0) > 0) break;
       run++;
     }
     return run;
@@ -146,6 +159,21 @@ function HistoryContent({ me }: { me: MeResponse }) {
       ? "failed"
       : historyRows(records, server, signedOut);
 
+  const seenActivities = new Set<string>();
+  const activityRows = [
+    ...(recentActivities.data?.activities ?? []),
+    ...olderActivities.flatMap((query) => query.data?.activities ?? []),
+  ]
+    .filter((activity) => {
+      if (seenActivities.has(activity.id)) return false;
+      seenActivities.add(activity.id);
+      return true;
+    })
+    .sort((x, y) => (x.startedAt < y.startedAt ? 1 : -1))
+    .map((activity) =>
+      summaryOf(activity, me.member.timeZone, trainingLinks.activity(activity.id)),
+    );
+
   return (
     <>
       <WorkoutHistoryScreen
@@ -154,6 +182,20 @@ function HistoryContent({ me }: { me: MeResponse }) {
         units={{ weight: data.units.lift, distance: data.units.distance }}
         onAdd={() => starter.addOn(today)}
         onRetry={() => void data.workouts.refetch()}
+        activities={activityRows}
+        toReview={[
+          ...localFiles,
+          ...openFiles(files.data?.files).map((file) =>
+            pendingOf(file, { review: trainingLinks.review, activity: trainingLinks.activity }),
+          ),
+        ]}
+        expired={(files.data?.files ?? []).some((file) => file.expired)}
+        onAddActivity={() =>
+          void navigate({
+            to: trainingLinks.addActivity("history").to,
+            search: trainingLinks.addActivity("history").search,
+          } as never)
+        }
       />
       <div ref={sentinel} aria-hidden="true" className="h-px" />
       {starter.sheet}
