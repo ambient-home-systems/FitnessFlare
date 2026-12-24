@@ -137,6 +137,8 @@ function PlaceContent({ me }: { me: MeResponse }) {
         exercises: trainingLinks.exercises,
         timers: trainingLinks.timers,
         settings: trainingLinks.settings,
+        // Shoes (T3.24, feature spec §68); Programs and Fitness tests are T3.25's.
+        shoes: trainingLinks.shoes,
       }}
     />
   );
@@ -505,6 +507,14 @@ export function ExerciseEditorPage(mode: ExerciseEditorMode) {
 
 // Training settings (§54).
 
+/** The zones row's line (§67): the maximum they come from, own zones, or not set up. */
+function zonesLine(zones: TrainingSettings["zones"]): string {
+  const z = strings.activities.zones;
+  if (zones.method === "own") return zones.own ? z.rowOwn : z.rowNotSet;
+  if (zones.maxFrom === "typed" && zones.maxTyped) return z.rowSet(zones.maxTyped);
+  return zones.maxFrom === "age" ? z.rowAge : z.rowTested;
+}
+
 function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsView }) {
   const profileId = me.member.id;
   const online = useOnline();
@@ -540,7 +550,13 @@ function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsV
       // Whether this phone plays the tone and keeps the screen awake is checked on an iPhone with T3.14 and T3.15.
       cannot={[]}
       offer={offer}
-      links={{ plates: trainingLinks.plates }}
+      links={{
+        plates: trainingLinks.plates,
+        // Heart-rate zones (T3.24, feature spec §67), with what is set.
+        zones: training
+          ? { target: trainingLinks.zones, line: zonesLine(training.zones) }
+          : undefined,
+      }}
       onChange={(key, patch) => {
         if (
           key === "weightUnit" &&

@@ -1,4 +1,17 @@
 import { useParams, useSearch } from "@tanstack/react-router";
+import {
+  ActivityEditorPage,
+  ActivityPage,
+  AddActivityPage,
+  ReviewPage,
+} from "./activities/ActivityPages";
+import {
+  MapSettingsPage,
+  ShoeEditorPage,
+  ShoePage,
+  ShoesPage,
+  ZonesPage,
+} from "./activities/SettingsPages";
 import { PlanEditorPage, PlanPage } from "./PlanPages";
 import { RoutineEditorPage, RoutinePage, RoutinesPage } from "./RoutinePages";
 import { CreditsPage, ExerciseSourcesPage } from "./SourcesPages";
@@ -89,3 +102,44 @@ export const WaitingRoute = WaitingPage;
 
 export const ExerciseSourcesRoute = ExerciseSourcesPage;
 export const CreditsRoute = CreditsPage;
+
+// Activities, shoes, zones and the map (T3.24).
+
+export function AddActivityRoute() {
+  const { from, typed } = useSearch({ from: "/training/activities/new" });
+  return <AddActivityPage key={typed ?? "sheet"} from={from ?? "history"} typed={typed === "1"} />;
+}
+
+export function ReviewRoute() {
+  const { fileId } = useParams({ from: "/training/activities/review/$fileId" });
+  return <ReviewPage key={fileId} fileId={fileId} />;
+}
+
+export function ActivityRoute() {
+  const { activityId } = useParams({ from: "/training/activities/$activityId" });
+  return <ActivityPage key={activityId} id={activityId} />;
+}
+
+export function EditActivityRoute() {
+  const { activityId } = useParams({ from: "/training/activities/$activityId/edit" });
+  return <ActivityEditorPage key={activityId} id={activityId} />;
+}
+
+export const ZonesRoute = ZonesPage;
+export const ShoesRoute = ShoesPage;
+
+export function NewShoeRoute() {
+  return <ShoeEditorPage id={null} />;
+}
+
+export function ShoeRoute() {
+  const { shoeId } = useParams({ from: "/training/shoes/$shoeId" });
+  return <ShoePage key={shoeId} id={shoeId} />;
+}
+
+export function EditShoeRoute() {
+  const { shoeId } = useParams({ from: "/training/shoes/$shoeId/edit" });
+  return <ShoeEditorPage key={shoeId} id={shoeId} />;
+}
+
+export const MapSettingsRoute = MapSettingsPage;

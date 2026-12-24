@@ -1,5 +1,9 @@
 import type { Target } from "../../ui/AppLink";
 
+/** Where adding an activity was opened from: closing it goes back there. */
+export const ACTIVITY_FROM = ["today", "training", "log", "history"] as const;
+export type ActivityFrom = (typeof ACTIVITY_FROM)[number];
+
 /**
  * Training's addresses (feature spec §39). The workout, history, timers and
  * waiting screens are connected by T3.14 and T3.15; until then they lead to
@@ -43,6 +47,28 @@ export const trainingLinks = {
   history: { to: "/training/history" } as Target,
   timers: { to: "/training/timers" } as Target,
   waiting: { to: "/training/waiting" } as Target,
+  /** Activities, shoes and zones (T3.24, feature spec §61). */
+  addActivity: (from: ActivityFrom): Target => ({
+    to: "/training/activities/new",
+    search: { from },
+  }),
+  typedActivity: (from: ActivityFrom): Target => ({
+    to: "/training/activities/new",
+    search: { from, typed: "1" },
+  }),
+  review: (fileId: string): Target => ({
+    to: `/training/activities/review/${encodeURIComponent(fileId)}`,
+  }),
+  activity: (id: string): Target => ({ to: `/training/activities/${encodeURIComponent(id)}` }),
+  editActivity: (id: string): Target => ({
+    to: `/training/activities/${encodeURIComponent(id)}/edit`,
+  }),
+  zones: { to: "/training/settings/zones" } as Target,
+  shoes: { to: "/training/shoes" } as Target,
+  newShoe: { to: "/training/shoes/new" } as Target,
+  shoe: (id: string): Target => ({ to: `/training/shoes/${encodeURIComponent(id)}` }),
+  editShoe: (id: string): Target => ({ to: `/training/shoes/${encodeURIComponent(id)}/edit` }),
+  map: { to: "/more/map" } as Target,
   exerciseLibrary: { to: "/more/exercise-library" } as Target,
   credits: { to: "/more/credits" } as Target,
 };

@@ -65,6 +65,12 @@ const KEPT_KINDS = new Set([
   "exercise",
   "workouts",
   "lastSets",
+  // Activities (T3.24, the plan's §9): seven days of summaries, an activity
+  // opened, and shoes. Never a track (`activityTrack`), a file waiting for
+  // review or the map.
+  "activities",
+  "activity",
+  "shoes",
 ]);
 
 /** Whether a query's answer is kept on the phone. */
@@ -252,8 +258,9 @@ export function dropOldCopy(storage: Storage | null): void {
  * 7 (T3.8): the copy moves to IndexedDB, and holds Training's answers.
  * 8 (T3.12): the settings hold the tab bar's second place, Training or Foods, and Track food.
  * 9 (T3.16): Training's settings hold heart-rate zones.
+ * 10 (T3.24): the copy holds seven days of activities, an activity opened, and shoes.
  */
-export const CACHE_VERSION = "9";
+export const CACHE_VERSION = "10";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

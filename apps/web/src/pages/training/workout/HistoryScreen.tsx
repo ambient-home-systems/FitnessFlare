@@ -64,6 +64,7 @@ export function WorkoutHistoryScreen({
   toReview = [],
   expired = false,
   firstFilter = "all",
+  onAddActivity,
 }: {
   workouts: WorkoutSummary[] | "failed";
   older: OlderState;
@@ -78,6 +79,8 @@ export function WorkoutHistoryScreen({
   expired?: boolean;
   /** The choice the list opens on, for the mock harness. */
   firstFilter?: HistoryFilter;
+  /** "Add an activity" beside "Add a past workout" (T3.24, feature spec §62): drawn only when given. */
+  onAddActivity?: () => void;
 }) {
   const [filter, setFilter] = useState<HistoryFilter>(firstFilter);
   if (workouts === "failed") {
@@ -93,6 +96,16 @@ export function WorkoutHistoryScreen({
       <Button variant="secondary" full icon={<Plus aria-hidden="true" size={20} />} onClick={onAdd}>
         {t.add}
       </Button>
+      {onAddActivity ? (
+        <Button
+          variant="secondary"
+          full
+          icon={<Plus aria-hidden="true" size={20} />}
+          onClick={onAddActivity}
+        >
+          {a.today.addActivity}
+        </Button>
+      ) : null}
       {activities ? (
         <Segmented
           label={a.history.filter}
