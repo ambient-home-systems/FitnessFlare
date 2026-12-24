@@ -248,7 +248,11 @@ export type RepeatWeekRequest = z.infer<typeof RepeatWeekRequest>;
  * spec §70.6), at the version read, on a day: the shared `moveToWeek()`'s marks.
  */
 export const MoveWeekRequest = z
-  .object({ version: z.number().int().positive(), week: z.number().int().positive(), day: LocalDate })
+  .object({
+    version: z.number().int().positive(),
+    week: z.number().int().positive(),
+    day: LocalDate,
+  })
   .strict();
 export type MoveWeekRequest = z.infer<typeof MoveWeekRequest>;
 
