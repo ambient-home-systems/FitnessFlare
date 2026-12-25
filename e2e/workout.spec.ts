@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { acceptInvitation, blocking, invite, newAddress, uuidv7 } from "./helpers";
+import { acceptInvitation, blocking, invite, newAddress, savedCopy, uuidv7 } from "./helpers";
 
 // A workout on real data (T3.14): a routine is started on the phone, a set is
 // logged and reaches the server, the connection is cut and the app closed part
@@ -14,6 +14,13 @@ test("a workout from a routine is logged start to finish, part of it offline", a
   browserName,
   clientAddress,
 }) => {
+  // Every write the phone sends for the workout, so the last can be sent again by hand.
+  const sent: string[] = [];
+  context.on("request", (request) => {
+    if (request.method() === "PUT" && /\/workouts\/[^/]+$/.test(new URL(request.url()).pathname)) {
+      sent.push(request.postData() ?? "");
+    }
+  });
   const ari = {
     name: "Ari",
     email: newAddress("ari", browserName),
@@ -145,6 +152,17 @@ test("a workout from a routine is logged start to finish, part of it offline", a
     return found ? { done: found.setsDone, ended: found.endedAt !== null } : null;
   };
   await expect.poll(check, { timeout: 45_000 }).toEqual({ done: 3, ended: true });
+
+  // The gate's part 4 (plan §12): the same write sent again by hand changes nothing.
+  const last = sent.at(-1);
+  expect(last, "the phone sent the workout").toBeTruthy();
+  const replay = await again.request.fetch(`/api/v1/profiles/me/workouts/${workoutId}`, {
+    method: "PUT",
+    headers: { Origin: baseURL ?? "", "Content-Type": "application/json" },
+    data: last,
+  });
+  expect(replay.status(), await replay.text()).toBe(200);
+  expect(await check()).toEqual({ done: 3, ended: true });
 });
 
 // A routine made after the phone saved its copy of the routines (T3.29): the
@@ -165,22 +183,7 @@ test("a routine made after the phone saved its routines starts from its address"
   };
   await acceptInvitation(page, await invite(baseURL ?? "", ren.email, clientAddress), ren);
   // Today has read the routines (none) and saves its copy within a second.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<boolean>((done) => {
-            const open = indexedDB.open("fitnessflare");
-            open.onsuccess = () => {
-              const read = open.result.transaction("cache").objectStore("cache").getAll();
-              read.onsuccess = () => done(JSON.stringify(read.result).includes('\\"routines\\"'));
-              read.onerror = () => done(false);
-            };
-            open.onerror = () => done(false);
-          }),
-      ),
-    )
-    .toBe(true);
+  await expect.poll(async () => (await savedCopy(page)).includes('"routines"')).toBe(true);
   const routineId = uuidv7();
   const made = await page.request.fetch("/api/v1/profiles/me/routines", {
     method: "POST",

@@ -8,6 +8,8 @@ import {
   type CreateExerciseRequest,
   type CreatePlanRequest,
   type CreateRoutineRequest,
+  ExerciseHistoryResponse,
+  ExerciseRecordsResponse,
   ExerciseResponse,
   ExerciseSettingsListResponse,
   ExerciseSettingsResponse,
@@ -134,6 +136,30 @@ export function lastSetsQuery(profileId: string, refs: readonly string[]) {
     queryFn: ({ signal }) =>
       api(`${base(profileId)}/exercise-history?refs=${encodeURIComponent(list)}`, {
         schema: LastSetsResponse,
+        signal,
+      }),
+  });
+}
+
+/** An exercise's records, worked out by the server when read (§47). */
+export function useExerciseRecords(profileId: string, ref: string) {
+  return useQuery({
+    queryKey: keys.exerciseRecords(profileId, ref),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/exercise-history/${encodeURIComponent(ref)}/records`, {
+        schema: ExerciseRecordsResponse,
+        signal,
+      }),
+  });
+}
+
+/** An exercise's latest workouts, its first page (§41.2). */
+export function useExerciseHistory(profileId: string, ref: string) {
+  return useQuery({
+    queryKey: keys.exerciseHistory(profileId, ref),
+    queryFn: ({ signal }) =>
+      api(`${base(profileId)}/exercise-history/${encodeURIComponent(ref)}`, {
+        schema: ExerciseHistoryResponse,
         signal,
       }),
   });

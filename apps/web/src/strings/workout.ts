@@ -237,8 +237,9 @@ export const workoutStrings = {
     since: (time: string) => `${time} ago`,
     less: "−30 s",
     more: "+30 s",
-    lessSpoken: "30 seconds less",
-    moreSpoken: "30 seconds more",
+    /** Each begins with what the button shows, so a spoken name matches the label (WCAG 2.5.3). */
+    lessSpoken: "−30 s, 30 seconds less",
+    moreSpoken: "+30 s, 30 seconds more",
     skip: "Skip",
     dismiss: "Dismiss",
     silent: "Timers are silent",
