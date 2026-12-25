@@ -161,7 +161,8 @@ export function storageCacheStore(storage: Storage): CacheStore {
  * Keeps the copy in `store`, at most once a second (`wait`, in
  * milliseconds), and decides at the moment of writing: while a request has
  * found the session ended it removes the copy instead, so a session that
- * ended never leaves its data behind to be opened again. When the phone's
+ * ended never leaves its data behind to be opened again. Removing does not
+ * wait: with nothing to keep (signed out, or no member), the copy goes at once. When the phone's
  * storage is full, the oldest answers are left out until the rest fits.
  * `flush()` writes what is waiting at once: the page calls it when it is
  * hidden or closed, so the last second's answers are not lost.
@@ -210,7 +211,11 @@ export function createPersister(
   return {
     persistClient: (client) => {
       latest = client;
-      if (wait <= 0) return write();
+      // Nothing of this would be kept, so the copy only has to go: signing out
+      // has cleared the cache, or a request found the session ended. That is
+      // not left to wait its second (T3.30): a write to IndexedDB begun as the
+      // page closes can be lost, and the copy would stay for the next person.
+      if (wait <= 0 || isSignedOut() || ownOnly(client) === null) return write();
       if (!waiting) {
         waiting = true;
         setTimeout(write, wait);
