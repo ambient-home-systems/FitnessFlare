@@ -156,6 +156,30 @@ describe("what is kept on the phone", () => {
     expect(storage.getItem(STORAGE_KEY)).toContain("2026-12-01");
   });
 
+  it("removes the copy at once when the member signs out, without waiting its second (T3.30)", async () => {
+    const storage = memoryStorage();
+    const persister = createPersister(storageCacheStore(storage), 60_000);
+    const options = persistOptions(persister, CACHE_VERSION);
+    const client = filled();
+    await persistQueryClientSave({ queryClient: client, ...options });
+    await persister.flush();
+    expect(storage.getItem(STORAGE_KEY)).toContain("2026-12-01");
+
+    // Signing out clears the cache: nothing is left to keep, and no /me.
+    client.clear();
+    await persistQueryClientSave({ queryClient: client, ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+
+    // A session a request found ended, with the answers still in memory: at once too.
+    const ended = filled();
+    await persistQueryClientSave({ queryClient: ended, ...options });
+    await persister.flush();
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
+    markSignedOut();
+    await persistQueryClientSave({ queryClient: ended, ...options });
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
   it("drops a copy older than a week, or saved in another shape", async () => {
     const storage = memoryStorage();
     const persister = createPersister(storageCacheStore(storage), 0);

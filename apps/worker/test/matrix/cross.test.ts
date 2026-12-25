@@ -1165,6 +1165,22 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.exercise,
     request: (id) => as("otherMember", "GET", `/exercise-history?refs=own:${id}`),
   },
+  // T3.30: a set of the caller's own workout put under the owner's exercise
+  // in a workout, which the write does not send. Refused as a set under an
+  // exercise nobody has, and nothing is written.
+  {
+    name: "a set of one's own under another member's exercise in a workout",
+    ref: () => own.workoutExercise,
+    request: (id) => {
+      const body = ownersWorkout(1);
+      const workoutId = newId();
+      return as("otherMember", "PUT", `/workouts/${workoutId}`, {
+        workout: { ...body.workout, id: workoutId, name: "Mine" },
+        exercises: [],
+        sets: [{ ...(body.sets[0] as object), id: newId(), workoutExerciseId: id }],
+      });
+    },
+  },
   // T3.19: Strength in Trends, picking another member's exercise.
   {
     name: "Strength in Trends for an exercise",
