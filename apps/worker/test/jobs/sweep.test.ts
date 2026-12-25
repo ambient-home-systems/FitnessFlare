@@ -74,6 +74,48 @@ async function job(memberId: string, status: string, updatedAt: string): Promise
   return id;
 }
 
+/**
+ * An activity file's job (T3.17) holding a file as sent and, once read, the
+ * track's two copies, each an asset made at `filesAt`.
+ */
+async function activityJob(
+  memberId: string,
+  status: string,
+  updatedAt: string,
+  filesAt: string,
+): Promise<{ job: string; files: string[] }> {
+  const at = { at: filesAt, status: "stored" as const, object: true };
+  const file = await asset(memberId, { ...at, kind: "activity_file" });
+  const track = await asset(memberId, { ...at, kind: "track" });
+  const display = await asset(memberId, { ...at, kind: "track_display" });
+  const id = newId();
+  const input = { assetId: file, fileName: "run.fit", sha256: "0".repeat(64) };
+  const work = {
+    cursor: null,
+    steps: 1,
+    data: { worked: { trackAssetId: track, displayAssetId: display } },
+  };
+  await env.DB.prepare(
+    `INSERT INTO jobs (id, member_id, kind, status, stage, input, work, attempts, version, created_at, updated_at)
+     VALUES (?, ?, 'import_activity', ?, 'read', ?, ?, 1, 1, ?, ?)`,
+  )
+    .bind(id, memberId, status, JSON.stringify(input), JSON.stringify(work), updatedAt, updatedAt)
+    .run();
+  return { job: id, files: [file, track, display] };
+}
+
+/** An activity of a member's holding a track. */
+async function activityHolding(memberId: string, trackAssetId: string): Promise<void> {
+  const at = hoursAgo(24 * 30);
+  await env.DB.prepare(
+    `INSERT INTO activities (id, member_id, local_date, started_at, ended_at, sport, source, track_asset_id,
+       moving_s, elapsed_s, energy_source, created_at, updated_at)
+     VALUES (?, ?, '2026-11-10', ?, ?, 'run', 'file', ?, 600, 600, 'estimate', ?, ?)`,
+  )
+    .bind(newId(), memberId, at, at, trackAssetId, at, at)
+    .run();
+}
+
 const row = (id: string) => env.DB.prepare("SELECT id FROM assets WHERE id = ?").bind(id).first();
 const object = async (memberId: string, id: string) =>
   (await env.BLOBS.head(`assets/${memberId}/${id}`)) !== null;
@@ -83,6 +125,7 @@ async function seedFor(memberId: string) {
   return {
     stalePending: await asset(memberId, { at: hoursAgo(25), object: true }),
     freshPending: await asset(memberId, { at: hoursAgo(2) }),
+    // A track an activity holds (T3.17).
     stored: await asset(memberId, {
       at: hoursAgo(24 * 30),
       status: "stored",
@@ -108,7 +151,34 @@ async function seedFor(memberId: string) {
     busyJob: await job(memberId, "running", hoursAgo(0.5)),
     waitingJob: await job(memberId, "review", hoursAgo(48)),
     staleReview: await job(memberId, "review", hoursAgo(24 * 8)),
+    // Activity files (T3.28): a review left eight days, one left two, a file
+    // that failed two days ago and one that failed eight, a track no
+    // activity or job holds, and a file sent an hour ago and not yet read.
+    expiredReview: await activityJob(memberId, "review", hoursAgo(24 * 8), hoursAgo(24 * 8)),
+    waitingReview: await activityJob(memberId, "review", hoursAgo(48), hoursAgo(72)),
+    failedLately: await activityJob(memberId, "failed", hoursAgo(48), hoursAgo(24 * 5)),
+    failedLongAgo: await activityJob(memberId, "failed", hoursAgo(24 * 8), hoursAgo(24 * 10)),
+    looseTrack: await asset(memberId, {
+      at: hoursAgo(48),
+      status: "stored",
+      kind: "track",
+      object: true,
+    }),
+    justSent: await asset(memberId, {
+      at: hoursAgo(1),
+      status: "stored",
+      kind: "activity_file",
+      object: true,
+    }),
   };
+}
+
+/** Each of the files given, row and object, gone or there. */
+async function expectFiles(memberId: string, ids: string[], there: boolean) {
+  for (const id of ids) {
+    expect((await row(id)) !== null).toBe(there);
+    expect(await object(memberId, id)).toBe(there);
+  }
 }
 
 type Seeded = Awaited<ReturnType<typeof seedFor>>;
@@ -126,6 +196,13 @@ async function expectSwept(memberId: string, scope: Scope, seeded: Seeded) {
     error: { code: "stuck" },
   });
   expect(await getJob(scope, seeded.staleReview)).toMatchObject({ status: "cancelled" });
+  expect(await getJob(scope, seeded.expiredReview.job)).toMatchObject({
+    status: "cancelled",
+    error: { code: "review_expired" },
+  });
+  await expectFiles(memberId, seeded.expiredReview.files, false);
+  await expectFiles(memberId, seeded.failedLongAgo.files, false);
+  await expectFiles(memberId, [seeded.looseTrack], false);
   await expectKept(memberId, scope, seeded);
 }
 
@@ -137,6 +214,10 @@ async function expectUntouched(memberId: string, scope: Scope, seeded: Seeded) {
   expect(await object(memberId, seeded.stray)).toBe(true);
   expect(await getJob(scope, seeded.stuckJob)).toMatchObject({ status: "running" });
   expect(await getJob(scope, seeded.staleReview)).toMatchObject({ status: "review" });
+  expect(await getJob(scope, seeded.expiredReview.job)).toMatchObject({ status: "review" });
+  await expectFiles(memberId, seeded.expiredReview.files, true);
+  await expectFiles(memberId, seeded.failedLongAgo.files, true);
+  await expectFiles(memberId, [seeded.looseTrack], true);
   await expectKept(memberId, scope, seeded);
 }
 
@@ -148,12 +229,18 @@ async function expectKept(memberId: string, scope: Scope, seeded: Seeded) {
   expect(await object(memberId, seeded.newExport)).toBe(true);
   expect(await getJob(scope, seeded.busyJob)).toMatchObject({ status: "running" });
   expect(await getJob(scope, seeded.waitingJob)).toMatchObject({ status: "review" });
+  expect(await getJob(scope, seeded.waitingReview.job)).toMatchObject({ status: "review" });
+  await expectFiles(memberId, seeded.waitingReview.files, true);
+  await expectFiles(memberId, seeded.failedLately.files, true);
+  await expectFiles(memberId, [seeded.justSent], true);
 }
 
 describe("the daily sweep (T2.3)", () => {
   it("touches one member only inside that member's own scope", async () => {
     const mine = await seedFor(cast.owner.id);
     const theirs = await seedFor(cast.otherMember.id);
+    await activityHolding(cast.owner.id, mine.stored);
+    await activityHolding(cast.otherMember.id, theirs.stored);
 
     const swept = await sweepMember(owner, NOW);
 
@@ -162,8 +249,9 @@ describe("the daily sweep (T2.3)", () => {
       temporary: 1,
       strayObjects: 1,
       stuckJobs: 1,
-      staleReviews: 1,
+      staleReviews: 2,
       unplacedPhotos: 1,
+      activityFiles: 7,
     });
     await expectSwept(cast.owner.id, owner, mine);
     // Nothing of the other member's moved: the owner's scope cannot reach it.
@@ -176,6 +264,8 @@ describe("the daily sweep (T2.3)", () => {
   it("sweeps each of two members, each in their own scope, with the old idempotency keys", async () => {
     const mine = await seedFor(cast.owner.id);
     const theirs = await seedFor(cast.otherMember.id);
+    await activityHolding(cast.owner.id, mine.stored);
+    await activityHolding(cast.otherMember.id, theirs.stored);
     await env.DB.batch(
       [
         ["old", hoursAgo(25)],
@@ -212,6 +302,30 @@ describe("the daily sweep (T2.3)", () => {
 
     expect(await object(gone, left)).toBe(false);
     expect(await object(cast.owner.id, kept)).toBe(true);
+  });
+
+  it("removes the catalog's pictures that no row names, and keeps those one does (T3.28)", async () => {
+    const at = hoursAgo(24);
+    const exercise = newId();
+    const named = newId();
+    const stray = newId();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO catalog_exercises (id, source, source_id, name, category, equipment, records, license, seen_at, created_at, updated_at)
+         VALUES (?, 'wger', ?, 'Invented press', 'strength', 'barbell', 'weight_reps', 'CC0-1.0', ?, ?, ?)`,
+      ).bind(exercise, exercise, at, at, at),
+      env.DB.prepare(
+        `INSERT INTO catalog_exercise_images (id, exercise_id, source, source_id, license, source_url, seen_at, created_at, updated_at)
+         VALUES (?, ?, 'wger', ?, 'CC0-1.0', 'https://example.com/a.png', ?, ?, ?)`,
+      ).bind(named, exercise, named, at, at, at),
+    ]);
+    await env.BLOBS.put(`catalog_exercise_images/${named}`, CONTENT);
+    await env.BLOBS.put(`catalog_exercise_images/${stray}`, CONTENT);
+
+    await runSweep(database, NOW);
+
+    expect(await env.BLOBS.head(`catalog_exercise_images/${named}`)).not.toBeNull();
+    expect(await env.BLOBS.head(`catalog_exercise_images/${stray}`)).toBeNull();
   });
 
   it("leaves a disabled member's profile alone: it is not opened", async () => {

@@ -5,7 +5,9 @@ import {
   failStuckJobs,
   forgetOldIdempotencyKeys,
   removeObjectsOfFormerMembers,
+  removeStrayCatalogPictures,
   type Scope,
+  sweepActivityFiles,
   sweepAssets,
   sweepUnplacedPhotos,
   systemScope,
@@ -25,6 +27,7 @@ export type MemberSweep = {
   stuckJobs: number;
   staleReviews: number;
   unplacedPhotos: number;
+  activityFiles: number;
 };
 
 /** One member's part of the sweep, entirely inside their own scope. */
@@ -34,13 +37,15 @@ export async function sweepMember(scope: Scope, now: Date): Promise<MemberSweep>
   const staleReviews = await cancelStaleReviews(scope, now);
   // After the assets: a pending photo older than a day has gone already.
   const unplacedPhotos = await sweepUnplacedPhotos(scope, now);
-  return { ...assets, stuckJobs, staleReviews, unplacedPhotos };
+  // After the reviews: a review cancelled just now lets its files go today (T3.28).
+  const activityFiles = await sweepActivityFiles(scope, now);
+  return { ...assets, stuckJobs, staleReviews, unplacedPhotos, activityFiles };
 }
 
 /**
  * The whole sweep: idempotency keys older than a day, then each active
  * member's own rows and objects, then the objects of members who no longer
- * exist. A member whose sweep fails is logged and the next one is swept.
+ * exist, then the catalog's pictures that no row names (T3.28). A member whose sweep fails is logged and the next one is swept.
  */
 export async function runSweep(database: Database, now: Date): Promise<void> {
   const system = systemScope(database, "The daily sweep (Phase 2 plan §4.3)");
@@ -57,6 +62,9 @@ export async function runSweep(database: Database, now: Date): Promise<void> {
   }
 
   const formerObjects = await removeObjectsOfFormerMembers(system, "assets");
+  const strayPictures = await removeStrayCatalogPictures(system);
   // Counts only: nothing that names a member or what they keep.
-  console.log(`sweep: done; ${failed} member(s) failed; ${formerObjects} former object(s) removed`);
+  console.log(
+    `sweep: done; ${failed} member(s) failed; ${formerObjects} former object(s) removed; ${strayPictures} stray catalog picture(s) removed`,
+  );
 }
