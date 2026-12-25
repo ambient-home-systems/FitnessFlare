@@ -20,18 +20,19 @@ import {
   type ZoneSeconds,
   zonesOn,
 } from "@fitnessflare/schema";
-import { and, asc, desc, eq, gte, inArray, lt, lte, or } from "drizzle-orm";
+import { type AnyColumn, and, asc, desc, eq, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { RowMoved } from "../core/errors";
 import {
   activities,
   assets,
   fitnessTests,
+  jobs,
   measurements,
   shoes,
   weightEntries,
 } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
-import { getAssetContent } from "./assets";
+import { getAssetContent, STALE_PENDING_MS, TEMPORARY_ASSET_MS } from "./assets";
 import { aheadRefusal, birthDateOn } from "./checkin";
 import { testedMaxOn } from "./fitnessTests";
 import { closeReview } from "./jobs";
@@ -689,3 +690,77 @@ export async function removeActivityFiles(scope: Scope, ids: readonly string[]):
     await scope.removeObject(assets, id);
   }
 }
+
+/** IDs as one bound parameter, expanded with json_each: a list may be long. */
+const idsIn = (column: AnyColumn, ids: readonly string[]) =>
+  sql`${column} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`;
+
+/** The files a file's job was given or made: the file as sent, and the track's two copies. */
+function filesOfJob(row: { input: string; work: string }): string[] {
+  const input = JSON.parse(row.input) as { assetId?: unknown } | null;
+  const work = JSON.parse(row.work) as {
+    data?: { worked?: { trackAssetId?: unknown; displayAssetId?: unknown } } | null;
+  } | null;
+  const worked = work?.data?.worked;
+  return [input?.assetId, worked?.trackAssetId, worked?.displayAssetId].filter(
+    (id): id is string => typeof id === "string",
+  );
+}
+
+/**
+ * The daily sweep of one member's activity files (T3.28, feature spec
+ * §63.3), entirely through their own scope: an activity file, track or
+ * display copy older than a day that no activity holds and no file still
+ * at work holds is removed, row and object. A file is still at work while
+ * it is being read or waits for review, and for seven days after it
+ * failed, so that "Try again" has it. A review left seven days is cancelled
+ * first by `cancelStaleReviews()`, which lets its files go here. The day's
+ * grace covers a file sent and not yet given to `POST /activity-files`.
+ * Answers how many files went.
+ */
+export async function sweepActivityFiles(scope: Scope, now: Date): Promise<number> {
+  scope.mustWrite(assets);
+  const sentBefore = new Date(now.getTime() - STALE_PENDING_MS).toISOString();
+  const failedSince = new Date(now.getTime() - TEMPORARY_ASSET_MS).toISOString();
+  const [candidates, working] = await scope.read([
+    scope
+      .rows(assets, inArray(assets.kind, ACTIVITY_ASSET_KINDS), lte(assets.createdAt, sentBefore))
+      .orderBy(asc(assets.id)),
+    scope.rows(
+      jobs,
+      eq(jobs.kind, "import_activity"),
+      or(
+        inArray(jobs.status, ["queued", "running", "review"]),
+        and(eq(jobs.status, "failed"), gte(jobs.updatedAt, failedSince)),
+      ),
+    ),
+  ]);
+  if (candidates.length === 0) return 0;
+  const held = new Set(working.flatMap(filesOfJob));
+  const loose = candidates.map((row) => row.id).filter((id) => !held.has(id));
+
+  let removed = 0;
+  // A page at a time, so the activities read stay few.
+  for (let at = 0; at < loose.length; at += SWEEP_PAGE) {
+    const page = loose.slice(at, at + SWEEP_PAGE);
+    const holders = await scope.rows(
+      activities,
+      or(
+        idsIn(activities.fileAssetId, page),
+        idsIn(activities.trackAssetId, page),
+        idsIn(activities.displayAssetId, page),
+      ),
+    );
+    const kept = new Set(holders.flatMap(assetIdsOf));
+    for (const id of page) {
+      if (kept.has(id)) continue;
+      await scope.write([scope.remove(assets, id, inArray(assets.kind, ACTIVITY_ASSET_KINDS))]);
+      await scope.removeObject(assets, id);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+/** Files looked at in one read of the activities that may hold them. */
+const SWEEP_PAGE = 200;
