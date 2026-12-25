@@ -336,6 +336,7 @@ describe("the import's result and undo (§31.5, §31.6)", () => {
     skippedRange: 0,
     bad: 12,
     foodsMade: 0,
+    exercisesMade: 0,
     first: "2026-07-01",
     last: "2026-11-15",
   };
@@ -439,10 +440,10 @@ describe("the export (§32)", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: e.make }));
-    expect(onMake).toHaveBeenLastCalledWith(false);
+    expect(onMake).toHaveBeenLastCalledWith(false, false);
     fireEvent.click(screen.getByRole("switch", { name: e.photos }));
     fireEvent.click(screen.getByRole("button", { name: e.make }));
-    expect(onMake).toHaveBeenLastCalledWith(true);
+    expect(onMake).toHaveBeenLastCalledWith(true, false);
   });
 
   it("asks before replacing a ready export, and says when it is removed", async () => {

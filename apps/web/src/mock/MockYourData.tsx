@@ -1,6 +1,7 @@
 import { addDays } from "@fitnessflare/schema";
 import { sam } from "@fitnessflare/schema/fixtures";
 import type { ReactNode } from "react";
+import { ExerciseNamesScreen } from "../pages/data/ExerciseNamesScreen";
 import { ExportScreen } from "../pages/data/ExportScreen";
 import {
   ChooseFileScreen,
@@ -9,7 +10,7 @@ import {
   MappingScreen,
   ReviewScreen,
 } from "../pages/data/ImportScreens";
-import type { ChooseState, ExportState, ImportJob } from "../pages/data/types";
+import type { ChooseState, ExerciseNames, ExportState, ImportJob } from "../pages/data/types";
 import { AppShell } from "../shell/AppShell";
 import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
@@ -18,16 +19,21 @@ import { MORE_BACK, NOTHING, TRENDS, useScene } from "./MockCheckIn";
 import { MockControls } from "./MockControls";
 import { MOCK_TODAY } from "./today";
 import {
+  ACTIVITY_REVIEW,
   CHOSEN_FILE,
   DATE_MAPPING,
   DIARY_REVIEW,
   EMPTY_FILE,
+  EXERCISE_NAMES,
   EXPORT_MADE_AT,
   FASTS_REVIEW,
   IMPORTS,
   LARGE_FILE,
   MEALS_MAPPING,
   MISSING_MAPPING,
+  NAMES_ALL_FOUND,
+  NAMES_ANSWERED,
+  NAMES_REST,
   OPEN_IMPORT,
   OWN_FILE,
   PHOTO_COUNT,
@@ -36,8 +42,12 @@ import {
   SAVED_MAPPINGS,
   SHEET_FILE,
   TOTALS_MAPPING,
+  TRACK_COUNT,
   WEIGHT_MAPPING,
   WEIGHT_REVIEW,
+  WORKOUT_FILE,
+  WORKOUT_MAPPING,
+  WORKOUT_REVIEW,
 } from "./yourData";
 
 /*
@@ -293,6 +303,7 @@ export function MockImportJob() {
     skippedRange: 0,
     bad: 12,
     foodsMade: 214,
+    exercisesMade: 0,
     first: "2026-07-01",
     last: "2026-11-15",
   };
@@ -312,6 +323,7 @@ export function MockImportJob() {
         skippedExisting: 0,
         bad: 0,
         foodsMade: 0,
+        exercisesMade: 0,
         first: "2026-11-27",
         last: "2026-11-27",
       };
@@ -385,23 +397,27 @@ export function MockExport() {
   const current: ExportState =
     scene === "making"
       ? { state: "making", withPhotos: false }
-      : scene === "ready" ||
-          scene === "replace-asking" ||
-          scene === "delete-asking" ||
-          scene === "read-only"
-        ? ready
-        : scene === "last-day"
-          ? { ...ready, madeAt: "2026-11-24T15:12:00Z", removesOn: addDays(MOCK_TODAY, 1) }
-          : scene === "failed"
-            ? { state: "failed", failure: "tooLarge", withPhotos: true }
-            : scene === "removed"
-              ? { state: "none", removedOn: addDays(MOCK_TODAY, -2) }
-              : { state: "none", removedOn: null };
+      : scene === "tracks-making"
+        ? { state: "making", withPhotos: true, withTracks: true }
+        : scene === "ready" ||
+            scene === "replace-asking" ||
+            scene === "delete-asking" ||
+            scene === "read-only"
+          ? ready
+          : scene === "last-day"
+            ? { ...ready, madeAt: "2026-11-24T15:12:00Z", removesOn: addDays(MOCK_TODAY, 1) }
+            : scene === "failed"
+              ? { state: "failed", failure: "tooLarge", withPhotos: true }
+              : scene === "removed"
+                ? { state: "none", removedOn: addDays(MOCK_TODAY, -2) }
+                : { state: "none", removedOn: null };
   return (
     <Screen scene={scene} title={strings.exports.title} offline={scene === "offline"}>
       <ExportScreen
         current={current}
         photoCount={PHOTO_COUNT}
+        trackCount={TRACK_COUNT}
+        initialTracks={scene === "tracks"}
         today={MOCK_TODAY}
         timeZone={ZONE}
         initialPhotos={scene === "photos" || scene === "failed"}
@@ -429,6 +445,128 @@ export function MockExport() {
         onRetry={() => go("none")}
       />
       <MockControls screen="export" scene={scene} path={path} />
+    </Screen>
+  );
+}
+
+/**
+ * Training's files in the importer (T3.26, feature spec §74): a workout file
+ * from choosing it to undo, with its exercise names step, and an activities
+ * file's review.
+ */
+export function MockImportTraining() {
+  const path = "/mock/import/training";
+  const { scene, go } = useScene("importTraining", path);
+  const names: ExerciseNames | null =
+    scene === "names-found"
+      ? NAMES_ALL_FOUND
+      : scene === "names-asking"
+        ? EXERCISE_NAMES
+        : scene === "names-answered"
+          ? NAMES_ANSWERED
+          : scene === "names-rest"
+            ? NAMES_REST
+            : null;
+  const done: ImportJob = {
+    state: "done",
+    stopped: false,
+    written: 345,
+    skippedExisting: 15,
+    skippedRange: 0,
+    bad: 30,
+    foodsMade: 0,
+    exercisesMade: 3,
+    first: "2026-10-06",
+    last: "2026-11-27",
+  };
+  let title: string = t.title;
+  let body: ReactNode;
+  if (scene === "choose") {
+    title = t.choose.title;
+    body = (
+      <ChooseFileScreen
+        initialKind="workouts"
+        detected={null}
+        file={WORKOUT_FILE}
+        state={{ step: "choosing" }}
+        under18={false}
+        training
+        offline={false}
+        onChoose={NOTHING}
+        onRead={() => go("mapping")}
+      />
+    );
+  } else if (scene === "mapping") {
+    title = t.mapping.title;
+    body = (
+      <MappingScreen
+        mapping={WORKOUT_MAPPING}
+        canSave={false}
+        status="ready"
+        savedName={null}
+        savingMapping={false}
+        offline={false}
+        onUseSaved={NOTHING}
+        onRenameSaved={NOTHING}
+        onDeleteSaved={NOTHING}
+        onSaveMapping={NOTHING}
+        onContinue={() => go("names-asking")}
+        onCancel={NOTHING}
+      />
+    );
+  } else if (names) {
+    title = t.names.title;
+    body = (
+      <ExerciseNamesScreen
+        names={names}
+        status="ready"
+        offline={false}
+        onContinue={() => go("review")}
+        onCancel={NOTHING}
+      />
+    );
+  } else if (scene === "review" || scene === "activities") {
+    title = t.review.title;
+    body = (
+      <ReviewScreen
+        review={scene === "review" ? WORKOUT_REVIEW : ACTIVITY_REVIEW}
+        status="ready"
+        offline={false}
+        onImport={() => go("done")}
+        onCancel={NOTHING}
+        onDownloadBad={NOTHING}
+      />
+    );
+  } else {
+    title = t.job.title;
+    body = (
+      <ImportJobScreen
+        fileName={WORKOUT_FILE.name}
+        kind="workouts"
+        job={
+          scene === "undone"
+            ? { state: "undone", removed: 330, kept: 15, fileKeptUntil: KEPT }
+            : done
+        }
+        asking={scene === "undo-asking"}
+        busy={false}
+        offline={false}
+        links={{
+          day: (): Target => ({ to: "/mock/training/history" }),
+          imports: { to: IMPORTS_PATH },
+        }}
+        onStop={NOTHING}
+        onAsk={(asking) => go(asking ? "undo-asking" : "done")}
+        onUndo={() => go("undone")}
+        onRetry={NOTHING}
+        onAgain={NOTHING}
+      />
+    );
+  }
+  return (
+    <Screen scene={scene} title={title} back={IMPORT_BACK}>
+      {body}
+      <MockControls screen="importTraining" scene={scene} path={path} />
     </Screen>
   );
 }

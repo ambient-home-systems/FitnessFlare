@@ -1,9 +1,19 @@
 import { z } from "zod";
+import { sportFromWord } from "./activities";
 import { CsvReader } from "./csv";
 import { LocalDate } from "./dates";
 import { Id } from "./id";
 import { BUILT_IN_MEASUREMENT_KINDS, measurementKind } from "./measurements";
 import { LIMITS, Name, Timestamp } from "./primitives";
+import {
+  ExerciseRef,
+  SET_RECORDS,
+  SetKind,
+  type SetKind as SetKindType,
+  SetRecords,
+  type SetRecords as SetRecordsType,
+  setProblem,
+} from "./training";
 import {
   type HeaderMatch,
   matchHeader,
@@ -192,6 +202,89 @@ const GENERIC_WORDS: Record<TransferFile, Record<string, string>> = {
     note: "note",
     notes: "note",
   },
+  workouts: {
+    date: "date",
+    day: "date",
+    workout: "workout",
+    "workout name": "workout",
+    routine: "workout",
+    start: "started_at",
+    "start time": "started_at",
+    started: "started_at",
+    "workout duration": "workout_seconds",
+    exercise: "exercise",
+    "exercise name": "exercise",
+    movement: "exercise",
+    superset: "superset",
+    "exercise note": "exercise_note",
+    "exercise notes": "exercise_note",
+    set: "set",
+    "set number": "set",
+    "set order": "set",
+    "set type": "set_kind",
+    "set kind": "set_kind",
+    weight: "weight_kg",
+    load: "weight_kg",
+    reps: "reps",
+    repetitions: "reps",
+    duration: "seconds",
+    time: "seconds",
+    seconds: "seconds",
+    distance: "distance_m",
+    effort: "effort",
+    rpe: "effort",
+    note: "note",
+    notes: "note",
+  },
+  activities: {
+    date: "date",
+    day: "date",
+    start: "started_at",
+    "start time": "started_at",
+    started: "started_at",
+    sport: "sport",
+    activity: "sport",
+    "activity type": "sport",
+    type: "sport",
+    name: "name",
+    title: "name",
+    duration: "moving_seconds",
+    "moving time": "moving_seconds",
+    time: "moving_seconds",
+    "elapsed time": "elapsed_seconds",
+    distance: "distance_m",
+    ascent: "ascent_m",
+    climb: "ascent_m",
+    "elevation gain": "ascent_m",
+    descent: "descent_m",
+    "elevation loss": "descent_m",
+    "average heart rate": "avg_hr",
+    "avg heart rate": "avg_hr",
+    "avg hr": "avg_hr",
+    "max heart rate": "max_hr",
+    "max hr": "max_hr",
+    cadence: "avg_cadence",
+    power: "avg_power",
+    calories: "energy_kcal",
+    kcal: "energy_kcal",
+    energy: "energy_kcal",
+    shoes: "shoes",
+    gear: "shoes",
+    note: "note",
+    notes: "note",
+  },
+  exercises: {
+    name: "name",
+    exercise: "name",
+    category: "category",
+    equipment: "equipment",
+    records: "records",
+    "primary muscles": "primary_muscles",
+    muscles: "primary_muscles",
+    "secondary muscles": "secondary_muscles",
+    instructions: "instructions",
+    description: "instructions",
+  },
 };
 
 /** This app's column for a header, matched by name alone, or null. */
@@ -232,6 +325,8 @@ export const UNIT_FIELDS: Partial<Record<TransferFile, Record<string, readonly U
   foods: { energy_kcal: ["kcal", "kj"] },
   weight: { weight_kg: ["kg", "lb", "st"] },
   water: { amount_ml: ["ml", "l", "floz", "cup"] },
+  workouts: { weight_kg: ["kg", "lb"], distance_m: ["m", "km", "mi"] },
+  activities: { distance_m: ["m", "km", "mi"], energy_kcal: ["kcal", "kj"] },
 };
 
 /** A meal name in a diary file mapped to one of the member's meal types, or to a new one. */
@@ -252,6 +347,11 @@ export const ImportAnswers = z
     units: z.record(z.string(), z.string()),
     /** A meal name as the file has it, trimmed, to a meal type. */
     mealTypes: z.record(z.string(), MealTypeChoice),
+    /**
+     * A workout file's word for a set's kind, trimmed, to one of this app's
+     * (feature spec §74.2). A word this app knows by itself needs none.
+     */
+    setKinds: z.record(z.string(), SetKind).default({}),
   })
   .strict();
 export type ImportAnswers = z.infer<typeof ImportAnswers>;
@@ -268,8 +368,15 @@ export function neededFields(kind: TransferFile, totalsOnly = false): string[] {
   if (kind === "foods") {
     return required.filter((name) => !["id", "basis_amount", "basis_unit"].includes(name));
   }
+  // A workout file needs its exercise's name besides its date (§74.2), and an
+  // exercises file is numbered when it has no ID, as a foods file is.
+  if (kind === "workouts") return [...required, "exercise"];
+  if (kind === "exercises") return required.filter((name) => name !== "id");
   return required;
 }
+
+/** A workout file needs at least one of these mapped besides its date and exercise (§74.2). */
+export const WORKOUT_SET_FIELDS = ["weight_kg", "reps", "seconds", "distance_m"] as const;
 
 /** Why the answers do not fit the file, or null when they do. */
 export function answersProblem(
@@ -285,6 +392,9 @@ export function answersProblem(
   const totalsOnly = kind === "diary" && !chosen.includes("food");
   const missing = neededFields(kind, totalsOnly).filter((name) => !chosen.includes(name));
   if (missing.length > 0) return `Needs ${missing.join(", ")}`;
+  if (kind === "workouts" && !WORKOUT_SET_FIELDS.some((name) => chosen.includes(name))) {
+    return `Needs one of ${WORKOUT_SET_FIELDS.join(", ")}`;
+  }
   for (const [field, unit] of Object.entries(answers.units)) {
     const choices = UNIT_FIELDS[kind]?.[field];
     if (!choices || !(choices as readonly string[]).includes(unit))
@@ -442,6 +552,10 @@ export const MealNameView = z.object({
 });
 export type MealNameView = z.infer<typeof MealNameView>;
 
+/** A workout file's word for a set's kind that this app does not know by itself (§74.2). */
+export const SetKindNameView = z.object({ name: z.string(), rows: z.number().int() });
+export type SetKindNameView = z.infer<typeof SetKindNameView>;
+
 /** What the mapping screen is given, less what the phone words itself (§31.3). */
 export const MappingView = z.object({
   columns: z.array(
@@ -455,6 +569,8 @@ export const MappingView = z.object({
   needs: z.array(z.string()),
   questions: z.array(MappingQuestionView),
   mealNames: z.array(MealNameView),
+  /** A workout file's words for a set's kind that need an answer. */
+  setKindNames: z.array(SetKindNameView),
   totalsOnly: z.boolean(),
   /** The file is wholly in this app's format: review follows without mapping. */
   ownFormat: z.boolean(),
@@ -513,12 +629,20 @@ export function mappingView(
             mealType: mealTypes.find((type) => sameName(type.name, name))?.id ?? null,
           }))
           .filter((meal) => meal.mealType === null);
+  const kindIndex = fields.indexOf("set_kind");
+  const setKindNames: SetKindNameView[] =
+    kind !== "workouts" || kindIndex < 0
+      ? []
+      : (scan.columns[kindIndex]?.distinct ?? [])
+          .filter(([name]) => setKindOfWord(name) === null)
+          .map(([name, rows]) => ({ name, rows }));
   const header = scan.columns.map((c) => c.header);
   return {
     columns,
     needs: neededFields(kind, totalsOnly),
     questions,
     mealNames,
+    setKindNames,
     totalsOnly,
     ownFormat: isOwnHeader(kind, header),
   };
@@ -535,7 +659,7 @@ export function ownFormatAnswers(
   mealTypes: readonly { id: string; name: string }[],
 ): ImportAnswers | null {
   const view = mappingView(kind, scan, mealTypes);
-  if (!view.ownFormat || view.mealNames.length > 0) return null;
+  if (!view.ownFormat || view.mealNames.length > 0 || view.setKindNames.length > 0) return null;
   const mealAt = view.columns.findIndex((c) => c.field === "meal");
   const names = mealAt < 0 ? [] : (scan.columns[mealAt]?.distinct ?? null);
   // More meal names than a scan keeps: each row's is matched by name as it is read.
@@ -549,8 +673,148 @@ export function ownFormatAnswers(
     decimal: "point",
     units: {},
     mealTypes: Object.fromEntries(known),
+    setKinds: {},
   };
 }
+
+// ---------------------------------------------------------------------------
+// A workout file's sets (feature spec §74.2).
+
+/** Words for a set's kind this app knows by itself, as `normalHeader()` leaves them. */
+const SET_KIND_WORDS: Record<string, SetKindType> = {
+  work: "work",
+  working: "work",
+  "work set": "work",
+  normal: "work",
+  regular: "work",
+  warmup: "warmup",
+  "warm up": "warmup",
+  "warm up set": "warmup",
+  warming: "warmup",
+  drop: "drop",
+  dropset: "drop",
+  "drop set": "drop",
+};
+
+/** The kind of set a word names by itself (this app's own names among them), or null. */
+export function setKindOfWord(word: string): SetKindType | null {
+  return SET_KIND_WORDS[normalHeader(word)] ?? null;
+}
+
+/**
+ * The shape of a set's numbers, as a short key: which of weight, reps, time
+ * and distance it holds, and where its weight lies (`n` below 0, `a` up to
+ * the most a weight may add, `h` above). Each different name in a workout
+ * file keeps how many rows of each shape it has, so whether its rows fit an
+ * exercise can be told before they are read again.
+ */
+export function setShapeOf(set: {
+  weightKg: number | null;
+  reps: number | null;
+  seconds: number | null;
+  distanceM: number | null;
+}): string {
+  const w = set.weightKg;
+  const weight = w === null ? "" : w < 0 ? "n" : w <= LIMITS.addedKg ? "a" : "h";
+  return `${weight}${set.reps !== null ? "r" : ""}${set.seconds !== null ? "t" : ""}${set.distanceM !== null ? "d" : ""}`;
+}
+
+/** Whether a set of this shape fits what an exercise's sets record, as `setProblem()` holds a done set. */
+export function shapeFits(shape: string, records: SetRecordsType): boolean {
+  const weightKg = shape.includes("n")
+    ? -1
+    : shape.includes("a")
+      ? 1
+      : shape.includes("h")
+        ? LIMITS.addedKg + 1
+        : null;
+  return (
+    setProblem(
+      {
+        weightKg,
+        reps: shape.includes("r") ? 1 : null,
+        durationS: shape.includes("t") ? 1 : null,
+        distanceM: shape.includes("d") ? 1 : null,
+        done: true,
+      },
+      records,
+    ) === null
+  );
+}
+
+/** How many of a name's rows would not fit what an exercise's sets record. */
+export function rowsNotFitting(shapes: Record<string, number>, records: SetRecordsType): number {
+  let n = 0;
+  for (const [shape, rows] of Object.entries(shapes)) if (!shapeFits(shape, records)) n += rows;
+  return n;
+}
+
+/**
+ * What an exercise made from a name records (§74.2, "Make my own"): the
+ * kind that leaves the fewest of its rows out, the first in this app's
+ * order where two leave out as few.
+ */
+export function recordsOfShapes(shapes: Record<string, number>): SetRecordsType {
+  let best: SetRecordsType = SET_RECORDS[0];
+  let fewest = Number.POSITIVE_INFINITY;
+  for (const records of SET_RECORDS) {
+    const left = rowsNotFitting(shapes, records);
+    if (left < fewest) {
+      best = records;
+      fewest = left;
+    }
+  }
+  return best;
+}
+
+/** An exercise's name as it is matched to the library: capitals, accents and runs of space ignored. */
+export function exerciseNameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+/** At most this many different exercise names in one workout file. */
+export const IMPORT_EXERCISE_NAMES = 500;
+
+/** An exercise a name is matched to: its reference, its name and what its sets record. */
+export const ExerciseMatch = z.object({
+  ref: ExerciseRef,
+  name: z.string(),
+  records: SetRecords,
+});
+export type ExerciseMatch = z.infer<typeof ExerciseMatch>;
+
+/**
+ * One different exercise name in a workout file (§74.2): how many rows name
+ * it, the shapes of their sets, what an exercise made from it would record,
+ * and the exercise the library holds by that name, if any.
+ */
+export const ExerciseNameView = z.object({
+  name: z.string(),
+  rows: z.number().int(),
+  shapes: z.record(z.string(), z.number().int()),
+  records: SetRecords,
+  match: ExerciseMatch.nullable(),
+});
+export type ExerciseNameView = z.infer<typeof ExerciseNameView>;
+
+/** What the member answers for a name: an exercise, "Make my own", or "Leave these rows out". */
+export const ExerciseChoice = z.union([
+  z.object({ ref: ExerciseRef }).strict(),
+  z.literal("own"),
+  z.literal("skip"),
+]);
+export type ExerciseChoice = z.infer<typeof ExerciseChoice>;
+
+/** `POST /imports/:id/exercises`: an answer for every name of the file. */
+export const ExerciseNamesRequest = z
+  .object({ names: z.record(z.string(), ExerciseChoice) })
+  .strict();
+export type ExerciseNamesRequest = z.infer<typeof ExerciseNamesRequest>;
 
 // ---------------------------------------------------------------------------
 // Reading a mapped row.
@@ -564,13 +828,20 @@ export type BadReason =
   | { why: "notNumber"; field: string }
   | { why: "under18" }
   /** A body fat estimate, on a day the profile has no adult's birth date (feature spec §22.3). */
-  | { why: "estimate" };
+  | { why: "estimate" }
+  /** A set that does not fit what its exercise's sets record (feature spec §74.2). */
+  | { why: "records" }
+  /** A set of a workout past a workout's 40 exercises or 400 sets, refused whole (§74.2). */
+  | { why: "workout" }
+  /** A row whose exercise name the member chose to leave out (§74.2). */
+  | { why: "leftOut" };
 
 export const BadReasonSchema: z.ZodType<BadReason> = z.union([
   z.object({ why: z.literal("date") }),
   z.object({ why: z.enum(["range", "missing", "tooLong", "notNumber"]), field: z.string() }),
   z.object({ why: z.literal("under18") }),
   z.object({ why: z.literal("estimate") }),
+  z.object({ why: z.enum(["records", "workout", "leftOut"]) }),
 ]) as z.ZodType<BadReason>;
 
 /** A reason in plain words, for the file of rows that could not be imported. */
@@ -582,6 +853,12 @@ export function badReasonText(reason: BadReason): string {
       return "Fasting is not offered under 18";
     case "estimate":
       return "A body fat estimate needs an adult's birth date in the profile";
+    case "records":
+      return "The set does not fit what its exercise records";
+    case "workout":
+      return "The workout has more than 40 exercises or 400 sets";
+    case "leftOut":
+      return "Left out: its exercise was not matched";
     case "range":
       return `${reason.field}: check this number`;
     case "missing":
@@ -842,6 +1119,11 @@ export function planImport(
     add("amount", AMOUNT_ONE);
     add("unit", UNIT_SERVING);
   }
+  if (kind === "exercises") add("id", ROW_NUMBER);
+  // An activity's energy with nothing to say where it came from was typed (§74.1).
+  if (kind === "activities" && header.includes("energy_kcal")) {
+    add("energy_source", SOURCE_TYPED);
+  }
   if (kind === "foods") {
     add("id", ROW_NUMBER);
     add("basis_amount", AMOUNT_ONE);
@@ -860,11 +1142,31 @@ const UNIT_SERVING = -2;
 const UNIT_COUNT = -3;
 const ROW_NUMBER = -4;
 const UNIT_SERVINGS = -5;
+const SOURCE_TYPED = -6;
+
+/** Columns of a number of seconds, which a file may write as `1:02:03` or `12:30`. */
+const SECONDS_COLUMNS = new Set([
+  "seconds",
+  "workout_seconds",
+  "moving_seconds",
+  "elapsed_seconds",
+]);
+
+/** A clock's length (`h:mm:ss` or `m:ss`) as seconds, or null when the text is not one. */
+export function readClockSeconds(text: string): number | null {
+  const parts = /^(?:(\d+):)?(\d{1,2}):(\d{2}(?:\.\d+)?)$/.exec(text.trim());
+  if (!parts) return null;
+  const [hours, minutes, seconds] = [Number(parts[1] ?? 0), Number(parts[2]), Number(parts[3])];
+  if (minutes > 59 && parts[1] !== undefined) return null;
+  if (seconds >= 60) return null;
+  return hours * 3600 + minutes * 60 + seconds;
+}
 
 const STORED_FIELD_UNIT: Record<string, Unit> = {
   energy_kcal: "kcal",
   weight_kg: "kg",
   amount_ml: "ml",
+  distance_m: "m",
 };
 
 export type ImportedRow<F extends TransferFile> =
@@ -894,6 +1196,7 @@ export function readImported<F extends TransferFile>(
     else if (source === UNIT_SERVINGS) cells.push("servings");
     else if (source === UNIT_COUNT) cells.push("count");
     else if (source === ROW_NUMBER) cells.push(String(line));
+    else if (source === SOURCE_TYPED) cells.push("typed");
     else {
       const raw = record[source] ?? "";
       if (raw.trim() === "") {
@@ -920,7 +1223,8 @@ export function readImported<F extends TransferFile>(
           break;
         }
         case "number": {
-          const text = readNumberCell(raw, answers.decimal);
+          const clock = SECONDS_COLUMNS.has(column.name) ? readClockSeconds(raw) : null;
+          const text = clock !== null ? String(clock) : readNumberCell(raw, answers.decimal);
           const unit = answers.units[column.name] as Unit | undefined;
           const stored = STORED_FIELD_UNIT[column.name];
           if (unit && stored && unit !== stored && Number.isFinite(Number(text)) && text !== "") {
@@ -929,11 +1233,27 @@ export function readImported<F extends TransferFile>(
           break;
         }
         default:
-          cells.push(
-            column.name === "kind" && plan.kind === "measurements" ? measurementKindCell(raw) : raw,
-          );
+          if (column.name === "set_kind" && plan.kind === "workouts") {
+            const kind = answers.setKinds[raw.trim()] ?? setKindOfWord(raw);
+            if (kind === null) return { ok: false, reason: { why: "range", field: "set_kind" } };
+            cells.push(kind);
+          } else if (column.name === "sport" && plan.kind === "activities") {
+            cells.push(sportFromWord(raw));
+          } else {
+            cells.push(
+              column.name === "kind" && plan.kind === "measurements"
+                ? measurementKindCell(raw)
+                : raw,
+            );
+          }
       }
     }
+  }
+  if (plan.kind === "activities") {
+    // A source filled in for a typed energy goes only with an energy.
+    const source = plan.from.indexOf(SOURCE_TYPED);
+    const energy = plan.match.columns.findIndex((c) => c?.name === "energy_kcal");
+    if (source >= 0 && energy >= 0 && (cells[energy] ?? "") === "") cells[source] = "";
   }
   if (plan.kind === "measurements") {
     const fixed = storedReadingCells(plan.match, cells);
@@ -1077,6 +1397,8 @@ export const ImportJobView = z.discriminatedUnion("state", [
     skippedRange: z.number().int(),
     bad: z.number().int(),
     foodsMade: z.number().int(),
+    /** Exercises a workout file made the member's own (§74.2). */
+    exercisesMade: z.number().int(),
     first: LocalDate.nullable(),
     last: LocalDate.nullable(),
   }),
@@ -1109,6 +1431,8 @@ export const ImportDetail = z.object({
   fileId: Id,
   /** While it waits for its mapping. */
   mapping: MappingView.extend({ mealTypeRoom: z.number().int() }).nullable(),
+  /** While a workout file waits for its exercise names to be answered (§74.2). */
+  exerciseNames: z.array(ExerciseNameView).nullable(),
   /** While it waits for review. */
   review: ReviewView.nullable(),
   /** Once review is past, or it ended. */

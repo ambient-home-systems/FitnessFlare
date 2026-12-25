@@ -791,6 +791,13 @@ const mockImportJobRoute = createRoute({
   validateSearch: validateScene("importJob"),
   component: onDemand(() => import("./mock/MockYourData"), "MockImportJob"),
 });
+
+const mockImportTrainingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/import/training",
+  validateSearch: validateScene("importTraining"),
+  component: onDemand(() => import("./mock/MockYourData"), "MockImportTraining"),
+});
 const mockExportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/export",
@@ -1261,6 +1268,7 @@ const routeTree = rootRoute.addChildren([
   mockImportMappingRoute,
   mockImportReviewRoute,
   mockImportJobRoute,
+  mockImportTrainingRoute,
   mockExportRoute,
   mockTrainingRoute,
   mockExercisesRoute,

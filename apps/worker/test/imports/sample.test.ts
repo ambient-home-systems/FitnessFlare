@@ -16,9 +16,18 @@ describe("the sample history", () => {
       jobId: newId(),
       jobTime: Date.parse("2026-12-16T18:00:00Z"),
       now: new Date("2026-12-16T18:00:00Z"),
-      context: { mealTypes, categories: [], birthDateOn: () => "1988-04-02" },
+      context: {
+        mealTypes,
+        categories: [],
+        birthDateOn: () => "1988-04-02",
+        shoeOf: () => null,
+        ownExercises: 0,
+      },
       mealTypeOf: (name) => mealTypes.find((type) => type.name === name)?.id ?? null,
       categoryOf: () => null,
+      timeZone: "America/Los_Angeles",
+      exerciseOf: () => null,
+      exerciseRoom: () => true,
     };
     for (const file of SAMPLE_FILES) {
       const rows = history[file];

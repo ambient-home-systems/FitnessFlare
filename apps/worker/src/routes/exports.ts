@@ -20,6 +20,7 @@ import {
   photoCount,
   removeExportAssets,
   type Scope,
+  trackCount,
 } from "../data";
 import { errorBody, jsonBody, notFound } from "../http";
 import type { ExportData, ExportInput, ExportResult } from "../jobs/export";
@@ -51,9 +52,11 @@ function assetIdsOf(run: JobRun): string[] {
 async function viewOf(scope: Scope, run: JobRun): Promise<ExportView> {
   const { job } = run;
   const withPhotos = (run.input as ExportInput | null)?.photos === true;
+  const withTracks = (run.input as ExportInput | null)?.tracks === true;
   const base = {
     id: job.id,
     withPhotos,
+    withTracks,
     bytes: null,
     madeAt: null,
     removesAt: null,
@@ -99,6 +102,7 @@ export const exportRoutes = new Hono<AppEnv>()
     const body: ExportResponse = {
       export: latest === undefined ? null : await viewOf(scope, latest),
       photos: await photoCount(scope),
+      tracks: await trackCount(scope),
     };
     return c.json(body);
   })
@@ -118,7 +122,11 @@ export const exportRoutes = new Hono<AppEnv>()
       await removeExportAssets(scope, assetIdsOf(run));
       await deleteJob(scope, run.job.id);
     }
-    const input: ExportInput = { photos: request.photos };
+    const input: ExportInput = {
+      photos: request.photos,
+      tracks: request.tracks,
+      timeZone: c.get("actor").member.timeZone,
+    };
     const made = await createJob(scope, { id: request.id, kind: "export", stage: "write", input });
     if ("idTaken" in made) return conflict(c, "id_taken", "This ID is taken");
     if ("created" in made) await queueJob(c.env, scope, made.created);

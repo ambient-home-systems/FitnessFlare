@@ -506,6 +506,7 @@ describe("reading a file", () => {
       decimal: "comma",
       units: { weight_kg: "lb" },
       mealTypes: {},
+      setKinds: {},
     });
     expect(review.import.status, JSON.stringify(review.import)).toBe("review");
     expect(review.review?.counts).toEqual([{ label: "weight", rows }]);
@@ -751,6 +752,7 @@ describe("undoing a diary import", () => {
       decimal: null,
       units: { energy_kcal: "kcal" },
       mealTypes: {},
+      setKinds: {},
     });
     expect(review.review).toMatchObject({ distinctFoods: 3, bad: { count: 0 } });
     const done = await start(who, waiting.import.id, { makeFoods: true });

@@ -25,7 +25,7 @@ export function toExportState(view: ExportView | null, timeZone: string): Export
   if (view === null) return { state: "none", removedOn: null };
   switch (view.status) {
     case "making":
-      return { state: "making", withPhotos: view.withPhotos };
+      return { state: "making", withPhotos: view.withPhotos, withTracks: view.withTracks };
     case "failed":
       return {
         state: "failed",
@@ -47,6 +47,7 @@ export function toExportState(view: ExportView | null, timeZone: string): Export
         madeAt: view.madeAt,
         removesOn: dayOf(view.removesAt, timeZone),
         withPhotos: view.withPhotos,
+        withTracks: view.withTracks,
       };
   }
 }
