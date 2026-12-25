@@ -5,7 +5,9 @@ import {
   type MeResponse,
   newId,
   type ResolvedZones,
+  type Sport,
   trainingSettingsOf,
+  wearsShoes,
   zonesOn,
 } from "@fitnessflare/schema";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +45,7 @@ import { Skeleton } from "../../../ui/Skeleton";
 import { useLeaveGuard } from "../../foods/useLeaveGuard";
 import { useToday } from "../../today/useToday";
 import { type ActivityFrom, type ForSession, trainingLinks } from "../links";
+import { reviewSession } from "../programs/fromServer";
 import { TrainingFrame } from "../TrainingPages";
 import { keepTimerFor, readTimerFor } from "../timerKeep";
 import { useTrainingRefresh } from "../useTrainingData";
@@ -199,6 +202,8 @@ function ReviewContent({ me, fileId }: { me: MeResponse; fileId: string }) {
   const file = useActivityFile(profileId, fileId);
   const files = useActivityFiles(profileId, online);
   const shoes = useShoes(profileId);
+  const programs = usePrograms(profileId);
+  const queryClient = useQueryClient();
   const review = file.data?.file.review ?? null;
   const track = useActivityFileTrack(profileId, fileId, review?.hasPlaces === true);
   const [status, setStatus] = useState<"ready" | "saving" | "failed">("ready");
@@ -233,7 +238,37 @@ function ReviewContent({ me, fileId }: { me: MeResponse; fileId: string }) {
     // Still being read, or failed: the add sheet says which.
     return <AddContent me={me} from="history" />;
   }
-  const view: ReviewView = reviewViewOf(found.fileName, review, track.data ?? null, timeZone);
+  const read = reviewViewOf(found.fileName, review, track.data ?? null, timeZone);
+  // The program session it may do (§63.3), offered for a run, walk or hike alone.
+  const enrolment = programs.data?.current ?? null;
+  const offered = enrolment ? reviewSession(enrolment, read.date) : null;
+  const view: ReviewView = {
+    ...read,
+    session: offered
+      ? {
+          label: strings.programs.sessionTitle(offered.week, offered.session),
+          ticked: offered.ticked,
+        }
+      : null,
+  };
+
+  // Ticked, the saved activity does the session, at the program's version read; a mark that
+  // fails leaves the activity saved, and the session's "Use an activity" still offers it.
+  const doSession = async (activityId: string, sport: Sport) => {
+    if (!enrolment || !offered || !wearsShoes(sport)) return;
+    try {
+      const answer = await markSession(profileId, enrolment.id, offered.key, {
+        version: enrolment.version,
+        mark: { kind: "activity", activityId },
+      });
+      queryClient.setQueryData(keys.programs(profileId), {
+        ...programs.data,
+        current: answer.enrolment,
+      });
+    } catch {
+      void queryClient.invalidateQueries({ queryKey: keys.programs(profileId) });
+    }
+  };
 
   const afterSave = (activityId: string) => {
     void refresh();
@@ -257,7 +292,10 @@ function ReviewContent({ me, fileId }: { me: MeResponse; fileId: string }) {
       onSave={(draft: ReviewDraft) => {
         setStatus("saving");
         saveActivityFile(profileId, fileId, saveRequestOf(draft, timeZone))
-          .then(({ activity }) => afterSave(activity.id))
+          .then(async ({ activity }) => {
+            if (draft.sessionTicked) await doSession(activity.id, activity.sport);
+            afterSave(activity.id);
+          })
           .catch(() => setStatus("failed"));
       }}
       onSaveAll={() => {

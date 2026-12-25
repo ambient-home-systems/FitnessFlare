@@ -4,7 +4,9 @@ import {
   buildTrack,
   type CreateTypedActivityRequest,
   DEFAULT_SETTINGS,
+  type MarkSessionRequest,
   METRES_PER_MILE,
+  type ProgramEnrolment,
   type ResolvedZones,
   type SaveActivityFileRequest,
   type Shoe,
@@ -19,6 +21,7 @@ import { keys } from "../../../api/queries";
 import { markSignedIn } from "../../../api/session";
 import { strings } from "../../../strings";
 import { renderAt, type StubAnswer, type StubRequest, stubApi } from "../../../test-utils";
+import { reviewSession } from "../programs/fromServer";
 import { draftOfActivity, nameOf, typedRequestOf, zonesStateOf } from "./fromServer";
 import { mapStateFor, trackBounds } from "./mapState";
 import { refusalOf, resetLocalFiles } from "./uploads";
@@ -41,6 +44,7 @@ const built = (() => {
 const WALK_ID = "01930000-0000-7000-8000-00000000a001";
 const SHOE_ID = "01930000-0000-7000-8000-00000000b001";
 const FILE_ID = "01930000-0000-7000-8000-00000000c001";
+const ENROLMENT_ID = "01930000-0000-7000-8000-00000000d001";
 
 const walk: Activity = {
   id: WALK_ID,
@@ -173,42 +177,45 @@ describe("a typed activity", () => {
   });
 });
 
+// A walk read from a file, waiting for review.
+const reviewFile: ActivityFile = {
+  id: FILE_ID,
+  fileName: "Invented_Walk.gpx",
+  createdAt: FIXTURE_TIME,
+  status: "review",
+  failure: null,
+  expired: false,
+  activityId: null,
+  review: {
+    sport: "walk",
+    name: null,
+    localDate: "2026-11-02",
+    startedAt: RUN_START,
+    endedAt: RUN_START,
+    distanceM: built.summary.distanceM,
+    movingS: built.summary.movingS,
+    elapsedS: built.summary.elapsedS,
+    ascentM: null,
+    descentM: null,
+    avgHr: null,
+    maxHr: null,
+    avgCadence: null,
+    avgPower: null,
+    deviceKcal: null,
+    hasPlaces: true,
+    laps: 0,
+    dropped: 0,
+    cleared: 0,
+    thinnedFrom: null,
+    several: false,
+    shoeId: SHOE_ID,
+  },
+};
+
 describe("review", () => {
   it("saves a file with what the member chose", async () => {
     let sent: SaveActivityFileRequest | null = null;
-    const file: ActivityFile = {
-      id: FILE_ID,
-      fileName: "Invented_Walk.gpx",
-      createdAt: FIXTURE_TIME,
-      status: "review",
-      failure: null,
-      expired: false,
-      activityId: null,
-      review: {
-        sport: "walk",
-        name: null,
-        localDate: "2026-11-02",
-        startedAt: RUN_START,
-        endedAt: RUN_START,
-        distanceM: built.summary.distanceM,
-        movingS: built.summary.movingS,
-        elapsedS: built.summary.elapsedS,
-        ascentM: null,
-        descentM: null,
-        avgHr: null,
-        maxHr: null,
-        avgCadence: null,
-        avgPower: null,
-        deviceKcal: null,
-        hasPlaces: true,
-        laps: 0,
-        dropped: 0,
-        cleared: 0,
-        thinnedFrom: null,
-        several: false,
-        shoeId: SHOE_ID,
-      },
-    };
+    const file = reviewFile;
     stubApi(
       base({
         [`GET ${P}/activity-files/${FILE_ID}`]: ok({ file }),
@@ -230,6 +237,71 @@ describe("review", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/training/activities/${WALK_ID}`),
     );
+  });
+});
+
+describe("a program session at review (§63.3)", () => {
+  it("is ticked from its day, and the saved walk does it", async () => {
+    const enrolment: ProgramEnrolment = {
+      id: ENROLMENT_ID,
+      program: "walking_start",
+      startsOn: "2026-10-26",
+      weekdays: ["monday", "wednesday", "friday"],
+      done: {},
+      endedOn: null,
+      version: 4,
+      createdAt: FIXTURE_TIME,
+      updatedAt: FIXTURE_TIME,
+    };
+    const marks: MarkSessionRequest[] = [];
+    stubApi(
+      base({
+        [`GET ${P}/program-enrolments`]: ok({ current: enrolment, earlier: [] }),
+        [`GET ${P}/activity-files/${FILE_ID}`]: ok({ file: reviewFile }),
+        [`GET ${P}/activity-files`]: ok({ files: [reviewFile] }),
+        [`GET ${P}/activity-files/${FILE_ID}/track`]: ok(JSON.parse(trackJson(built.display))),
+        [`POST ${P}/activity-files/${FILE_ID}/save`]: ok({ activity: walk }),
+        [`PUT ${P}/program-enrolments/${ENROLMENT_ID}/sessions/1-1`]: ({ body }) => {
+          marks.push(body as MarkSessionRequest);
+          return ok({
+            enrolment: {
+              ...enrolment,
+              version: 5,
+              done: { "1-1": { kind: "activity", activityId: WALK_ID, day: "2026-11-02" } },
+            },
+          });
+        },
+        [`GET ${P}/activities/${WALK_ID}`]: ok({ activity: walk }),
+      }),
+    );
+    await renderAt(`/training/activities/review/${FILE_ID}`);
+    const tick = (await screen.findByLabelText(
+      a.review.session(strings.programs.sessionTitle(1, 1)),
+    )) as HTMLInputElement;
+    expect(tick.checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: a.review.save }));
+    await waitFor(() => expect(marks).toHaveLength(1));
+    expect(marks[0]).toEqual({ version: 4, mark: { kind: "activity", activityId: WALK_ID } });
+  });
+
+  it("offers a session ticked by hand that day, else the next, ticked from its day", () => {
+    const row: ProgramEnrolment = {
+      id: ENROLMENT_ID,
+      program: "first_5k",
+      startsOn: "2026-12-07",
+      weekdays: ["monday", "wednesday", "friday"],
+      done: { "1-1": { kind: "tick", day: "2026-12-07" } },
+      endedOn: null,
+      version: 1,
+      createdAt: FIXTURE_TIME,
+      updatedAt: FIXTURE_TIME,
+    };
+    // The tick on its day is replaced by the activity.
+    expect(reviewSession(row, "2026-12-07")).toMatchObject({ key: "1-1", ticked: true });
+    // 1-2 falls on Wednesday 9 December.
+    expect(reviewSession(row, "2026-12-08")).toMatchObject({ key: "1-2", ticked: false });
+    expect(reviewSession(row, "2026-12-09")).toMatchObject({ key: "1-2", ticked: true });
+    expect(reviewSession({ ...row, endedOn: "2026-12-10" }, "2026-12-09")).toBeNull();
   });
 });
 
