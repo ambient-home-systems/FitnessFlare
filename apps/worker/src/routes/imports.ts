@@ -4,6 +4,10 @@ import {
   badReasonText,
   CreateImportRequest,
   csvRecord,
+  type ExerciseMatch,
+  ExerciseNamesRequest,
+  type ExerciseNameView,
+  exerciseRef,
   type FileScan,
   guardText,
   Id,
@@ -27,7 +31,9 @@ import { type Context, Hono } from "hono";
 import type { AppEnv } from "../auth/types";
 import {
   cancelJob,
+  choosable,
   createJob,
+  exerciseLibrary,
   importedCounts,
   importFileAsset,
   type JobRun,
@@ -35,6 +41,7 @@ import {
   listMealTypes,
   listSavedMappings,
   loadJobRun,
+  type NewExercise,
   readWorkFile,
   removeImportFiles,
   resumeJob,
@@ -54,7 +61,7 @@ import type {
   UndoInput,
   UndoResult,
 } from "../jobs/imports";
-import { NEW_IMPORT_DATA } from "../jobs/imports";
+import { NEW_IMPORT_DATA, stageAfterMapping } from "../jobs/imports";
 import { queueJob } from "../jobs/queue";
 import { profileRoute } from "./profiles";
 
@@ -85,7 +92,8 @@ function statusOf(run: JobRun, undo: JobRun | undefined): ImportSummary["status"
     case "running":
       return job.stage === "write" || job.stage === "finish" ? "importing" : "reading";
     case "review":
-      return job.stage === "scan" ? "mapping" : "review";
+      // A workout file's exercise names are answered as part of its mapping (T3.26).
+      return job.stage === "scan" || job.stage === "names" ? "mapping" : "review";
     case "done":
       return "done";
     case "failed":
@@ -165,7 +173,7 @@ async function jobView(
   switch (run.job.status) {
     case "done": {
       const result = run.job.result as ImportResult;
-      return { state: "done", stopped: false, ...result };
+      return { state: "done", stopped: false, ...result, exercisesMade: result.exercisesMade ?? 0 };
     }
     case "failed": {
       const counts = await importedCounts(scope, input.kind, run.job.id);
@@ -186,7 +194,8 @@ async function jobView(
         skippedExisting: data.skippedExisting,
         skippedRange: data.skippedRange,
         bad: data.bad,
-        foodsMade: counts.foods,
+        foodsMade: input.kind === "diary" ? counts.foods : 0,
+        exercisesMade: input.kind === "workouts" ? counts.foods : 0,
         first: data.first,
         last: data.last,
       };
@@ -209,8 +218,11 @@ async function detailOf(
   const input = run.input as ImportInput;
   const data = dataOf(run);
   let mapping: ImportDetail["mapping"] = null;
+  let exerciseNames: ExerciseNameView[] | null = null;
   let review: ReviewView | null = null;
-  if (summary.status === "mapping" && data.scanId !== null) {
+  if (summary.status === "mapping" && run.job.stage === "names" && data.namesId !== null) {
+    exerciseNames = (await readWorkFile(scope, data.namesId)) as ExerciseNameView[] | null;
+  } else if (summary.status === "mapping" && data.scanId !== null) {
     const scan = (await readWorkFile(scope, data.scanId)) as FileScan | null;
     if (scan !== null) {
       const types = await listMealTypes(scope);
@@ -242,6 +254,7 @@ async function detailOf(
     import: summary,
     fileId: input.fileId,
     mapping,
+    exerciseNames,
     review,
     job: await jobView(scope, run, undo, summary.status),
   };
@@ -350,13 +363,82 @@ export const importRoutes = new Hono<AppEnv>()
       );
     }
     const job = await carryOn(c, run, {
-      stage: "read",
+      stage: stageAfterMapping(input.kind),
       cursor: null,
       data: { ...data, answers, newMealTypes },
     });
     if (job === null) return conflict(c, "version_conflict", "This import changed; read it again");
     return detailAfter(c, run.job.id);
   })
+  // A workout file's exercise names answered (feature spec §74.2): every
+  // name has an exercise the member may name, "Make my own" or "Leave these
+  // rows out". Exercises to be made are given their IDs here.
+  .post(
+    "/:id/exercises",
+    profileRoute("jobs", "write"),
+    jsonBody(ExerciseNamesRequest),
+    async (c) => {
+      const scope = c.get("scope");
+      const found = await importRun(scope, c.req.param("id"));
+      if (found === null) return notFound(c);
+      const { run } = found;
+      if (run.job.status !== "review" || run.job.stage !== "names") {
+        return conflict(c, "not_naming", "This import is not waiting for its exercise names");
+      }
+      const data = dataOf(run);
+      const views =
+        data.namesId === null
+          ? null
+          : ((await readWorkFile(scope, data.namesId)) as ExerciseNameView[] | null);
+      if (views === null) return conflict(c, "file_gone", "The file is no longer kept");
+      const answers = c.req.valid("json").names;
+      const unknown = Object.keys(answers).filter((name) => !views.some((v) => v.name === name));
+      if (unknown.length > 0 || views.some((view) => answers[view.name] === undefined)) {
+        return c.json(errorBody("invalid_names", "Each of the file's names needs an answer"), 422);
+      }
+      const library = await exerciseLibrary(scope);
+      const choices: Record<string, ExerciseMatch | "skip"> = {};
+      const newExercises: NewExercise[] = [];
+      for (const view of views) {
+        const answer = answers[view.name];
+        if (answer === "skip") choices[view.name] = "skip";
+        else if (answer === "own") {
+          const made: NewExercise = {
+            id: newId(),
+            name: view.name.slice(0, LIMITS.nameLength),
+            records: view.records,
+          };
+          newExercises.push(made);
+          choices[view.name] = {
+            ref: exerciseRef("own", made.id),
+            name: made.name,
+            records: made.records,
+          };
+        } else if (answer !== undefined) {
+          const match = choosable(library, answer.ref);
+          if (match === null) {
+            return c.json(errorBody("invalid_names", "An exercise is not one you can choose"), 422);
+          }
+          choices[view.name] = match;
+        }
+      }
+      if (library.ownCount + newExercises.length > LIMITS.ownExercises) {
+        return c.json(
+          errorBody("too_many_exercises", "That is more exercises than a member makes"),
+          422,
+        );
+      }
+      const job = await carryOn(c, run, {
+        stage: "read",
+        cursor: null,
+        data: { ...data, exerciseChoices: choices, newExercises },
+      });
+      if (job === null) {
+        return conflict(c, "version_conflict", "This import changed; read it again");
+      }
+      return detailAfter(c, run.job.id);
+    },
+  )
   // Review accepted (§31.4): writing starts.
   .post("/:id/start", profileRoute("jobs", "write"), jsonBody(StartImportRequest), async (c) => {
     const scope = c.get("scope");
@@ -388,6 +470,7 @@ export const importRoutes = new Hono<AppEnv>()
       await removeImportFiles(scope, [
         (after.input as ImportInput).fileId,
         ...(data.scanId ? [data.scanId] : []),
+        ...(data.namesId ? [data.namesId] : []),
         ...data.parts.map((p) => p.id),
         ...(data.reviewId ? [data.reviewId] : []),
       ]);

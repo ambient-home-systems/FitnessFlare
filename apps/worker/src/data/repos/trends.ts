@@ -67,6 +67,7 @@ import {
   exerciseQueries,
 } from "./exerciseEnergy";
 import type { CalculationRow, GoalRow, PlanRow, PresetRow } from "./goals";
+import { activityFileRows, workoutFileRows } from "./trainingTrends";
 
 // Trends on the server (T2.8; Phase 2 plan §7.2 and §7.4, feature spec §30).
 // A section is a range in and a row a day out, each the member's own. Sums
@@ -967,7 +968,10 @@ export function transferRows<F extends TransferFile>(
   /** A whole export: a diary row names its food when the member made it. */
   linkFoods = false,
 ): AsyncGenerator<TransferRow<F>> {
-  const rows: Record<Exclude<TransferFile, "foods">, () => AsyncGenerator<unknown>> = {
+  const rows: Record<
+    Exclude<TransferFile, "foods" | "exercises">,
+    () => AsyncGenerator<unknown>
+  > = {
     diary: () => diaryRows(scope, from, to, linkFoods),
     water: () => waterRows(scope, from, to),
     weight: () => weightRows(scope, from, to),
@@ -976,10 +980,17 @@ export function transferRows<F extends TransferFile>(
     mood: () => moodRows(scope, from, to),
     fasts: () => fastRows(scope, from, to),
     mindfulness: () => mindfulnessRows(scope, from, to),
+    // A whole export names a member's own exercise beside the exercises file (T3.26).
+    workouts: () => workoutFileRows(scope, from, to, linkFoods),
+    activities: () => activityFileRows(scope, from, to),
   };
-  if (file === "foods") throw new Error("Foods are not dated: the export writes them (T2.17)");
+  if (file === "foods" || file === "exercises") {
+    throw new Error("Foods and exercises are not dated: the export writes them (T2.17, T3.26)");
+  }
   // Cast: each reader gives its own file's rows.
-  return rows[file as Exclude<TransferFile, "foods">]() as AsyncGenerator<TransferRow<F>>;
+  return rows[file as Exclude<TransferFile, "foods" | "exercises">]() as AsyncGenerator<
+    TransferRow<F>
+  >;
 }
 
 /** The table each file is read from, for its route's guard. */

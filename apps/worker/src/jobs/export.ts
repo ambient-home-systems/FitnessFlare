@@ -4,24 +4,33 @@ import {
   EXPORT_FILES,
   type ExportFileName,
   exportPhotoName,
+  exportTrackName,
   newId,
   type TransferFile,
+  trackFromJson,
+  trackTitle,
   transferHeader,
+  writeGpx,
   writeRow,
 } from "@fitnessflare/schema";
 import {
   type ExportPhoto,
+  type ExportTrack,
   exportAssetWrite,
   exportObject,
   exportPhotoPage,
   exportSettings,
+  exportTrackPage,
   type ObjectWriter,
+  ownExerciseRows,
   ownFoodRows,
   ownMeals,
   photoContent,
   removeExportAssets,
   type Scope,
   startExportObject,
+  TRACK_PAGE,
+  trackContent,
   transferRows,
 } from "../data";
 import { Deflater, type EntrySums, ZipTooLarge, ZipWriter } from "../zip";
@@ -37,8 +46,11 @@ import { type JobHandler, PermanentJobError, stage } from "./runner";
 // kind `export`; `finish` lets the files go. Nothing is held whole: rows are
 // read a page at a time and each object holds at most one part.
 
-/** What an export is made with. */
-export type ExportInput = { photos: boolean };
+/**
+ * What an export is made with: whether photos and tracks go in (T3.26), and
+ * the member's time zone then, for the title of a track the app names.
+ */
+export type ExportInput = { photos: boolean; tracks?: boolean; timeZone?: string };
 
 /** One of the zip's files, made and kept. */
 export type ExportPart = EntrySums & { name: ExportFileName; assetId: string };
@@ -50,12 +62,19 @@ export type ExportData = {
   zipId: string | null;
   bytes: number;
   photos: number;
+  tracks?: number;
 };
 
 /** What a finished export holds, in its job's `result`. */
-export type ExportResult = { zipId: string; bytes: number; photos: number; files: number };
+export type ExportResult = {
+  zipId: string;
+  bytes: number;
+  photos: number;
+  tracks?: number;
+  files: number;
+};
 
-const NEW_DATA: ExportData = { parts: [], zipId: null, bytes: 0, photos: 0 };
+const NEW_DATA: ExportData = { parts: [], zipId: null, bytes: 0, photos: 0, tracks: 0 };
 
 /** Every day a diary could hold: the files are read whole. */
 const FIRST_DAY = "0001-01-01";
@@ -109,8 +128,62 @@ async function writeFile(scope: Scope, name: ExportFileName, out: TextOut): Prom
   const rows =
     file === "foods"
       ? ownFoodRows(scope)
-      : transferRows(scope, file, FIRST_DAY, LAST_DAY, undefined, true);
+      : file === "exercises"
+        ? ownExerciseRows(scope)
+        : transferRows(scope, file, FIRST_DAY, LAST_DAY, undefined, true);
   for await (const row of rows) await out.add(csvRecord(writeRow(file, row as never)));
+}
+
+/** The hour of a moment on a clock in a time zone, 0 to 23. */
+function localHour(moment: string, timeZone: string): number {
+  const hour = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(moment));
+  return Number(hour) % 24;
+}
+
+/**
+ * "Include tracks" (feature spec §74.3): a GPX file an activity with a
+ * track, named by its day and name, written by this app from the stored
+ * track, one at a time. A track gone since, or one that cannot be read, is
+ * left out. Answers how many were written.
+ */
+async function addTracks(scope: Scope, zip: ZipWriter, input: ExportInput): Promise<number> {
+  const timeZone = input.timeZone ?? "UTC";
+  const taken = new Set<string>();
+  let written = 0;
+  let after: ExportTrack | null = null;
+  for (;;) {
+    const page: ExportTrack[] = await exportTrackPage(scope, after);
+    for (const activity of page) {
+      const body = await trackContent(scope, activity.trackAssetId);
+      if (body === null) continue;
+      let gpx: string;
+      try {
+        const text = await new Response(body.pipeThrough(new DecompressionStream("gzip"))).text();
+        const title = trackTitle(
+          activity.name,
+          activity.sport,
+          localHour(activity.startedAt, timeZone),
+        );
+        gpx = writeGpx(trackFromJson(text), { name: title, sport: activity.sport });
+      } catch {
+        continue;
+      }
+      const name = exportTrackName(
+        activity.localDate,
+        trackTitle(activity.name, activity.sport, localHour(activity.startedAt, timeZone)),
+        taken,
+      );
+      await zip.addStored(name, new Blob([encoder.encode(gpx)]).stream());
+      written++;
+    }
+    if (page.length < TRACK_PAGE) break;
+    after = page[page.length - 1] ?? null;
+  }
+  return written;
 }
 
 /** Runs `work` on an object being written, letting its parts go if it fails. */
@@ -147,7 +220,7 @@ async function write(scope: Scope, data: ExportData, cursor: string | null) {
 async function pack(scope: Scope, input: ExportInput, data: ExportData, made: Date) {
   const id = newId();
   const writer = await startExportObject(scope, id);
-  const { stored, photos } = await writing(writer, async () => {
+  const { stored, photos, tracks } = await writing(writer, async () => {
     const zip = new ZipWriter((bytes) => writer.write(bytes), made);
     try {
       for (const part of data.parts) {
@@ -179,8 +252,9 @@ async function pack(scope: Scope, input: ExportInput, data: ExportData, made: Da
           after = page[page.length - 1] ?? null;
         }
       }
+      const tracks = input.tracks === true ? await addTracks(scope, zip, input) : 0;
       await zip.finish();
-      return { stored: await writer.close(), photos };
+      return { stored: await writer.close(), photos, tracks };
     } catch (error) {
       if (error instanceof ZipTooLarge) {
         throw new PermanentJobError(
@@ -192,7 +266,7 @@ async function pack(scope: Scope, input: ExportInput, data: ExportData, made: Da
     }
   });
   return stage.next("finish", {
-    data: { ...data, zipId: id, bytes: stored.bytes, photos } satisfies ExportData,
+    data: { ...data, zipId: id, bytes: stored.bytes, photos, tracks } satisfies ExportData,
     writes: [exportAssetWrite(scope, id, "export", stored)],
   });
 }
@@ -208,7 +282,8 @@ async function finish(scope: Scope, data: ExportData) {
     zipId: data.zipId,
     bytes: data.bytes,
     photos: data.photos,
-    files: data.parts.length + data.photos,
+    tracks: data.tracks ?? 0,
+    files: data.parts.length + data.photos + (data.tracks ?? 0),
   };
   return stage.done(result);
 }

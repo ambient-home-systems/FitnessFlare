@@ -19,6 +19,7 @@ import {
   renameMapping,
   retryImport,
   saveMapping,
+  sendExerciseNames,
   sendImportFile,
   sendMapping,
   startFromFile,
@@ -31,6 +32,7 @@ import {
 import { useMealTypes } from "../../api/log";
 import { keys, useMe } from "../../api/queries";
 import { useSettings } from "../../api/today";
+import { useCatalog, useExercises } from "../../api/training";
 import { useOnline } from "../../api/useOnline";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
@@ -39,10 +41,13 @@ import { ScreenProblem } from "../../ui/ScreenProblem";
 import { under18On } from "../check-in/fromServer";
 import { ListLoading } from "../check-in/ListParts";
 import { useToday } from "../today/useToday";
+import { ExerciseNamesScreen } from "./ExerciseNamesScreen";
 import {
   type Applied,
   applySaved,
   toAnswers,
+  toExerciseNames,
+  toExerciseNamesRequest,
   toJob,
   toMapping,
   toReview,
@@ -55,6 +60,7 @@ import {
   JobAtWork,
   MappingScreen,
   NeedsConnection,
+  offeredKinds,
   ReviewScreen,
   shownQuestions,
 } from "./ImportScreens";
@@ -129,13 +135,21 @@ function refusalOf(file: File): ChooseState | null {
   return null;
 }
 
+/**
+ * Workouts, activities and exercises in the importer (T3.26, feature spec
+ * §74), drawn at `/mock/import/training` and approved by the owner on
+ * 25 Dec 2026.
+ */
+export const TRAINING_IMPORT_READY = true;
+
 /** What a file holds when its first row is this app's own header, read from its start. */
 async function detectKind(file: File): Promise<TransferFile | null> {
   try {
     const start = await file.slice(0, 64 * 1024).text();
     const firstLine = start.replace(/^﻿/, "").split(/\r?\n/, 1)[0] ?? "";
     const header = readCsv(firstLine)[0];
-    return header ? ownKindOf(header) : null;
+    const kind = header ? ownKindOf(header) : null;
+    return kind && offeredKinds(TRAINING_IMPORT_READY).includes(kind) ? kind : null;
   } catch {
     return null;
   }
@@ -200,6 +214,7 @@ function ImportFileContent({ me }: { me: MeResponse }) {
       file={chosen}
       state={state}
       under18={under18On(profile.data?.profile ?? null, today)}
+      training={TRAINING_IMPORT_READY}
       offline={!online}
       onChoose={choose}
       onRead={(kind) => void read(kind)}
@@ -214,7 +229,7 @@ function ImportFileContent({ me }: { me: MeResponse }) {
 function titleOf(detail: ImportDetail | undefined): string {
   switch (detail?.import.status) {
     case "mapping":
-      return t.mapping.title;
+      return detail.exerciseNames ? t.names.title : t.mapping.title;
     case "review":
       return t.review.title;
     case "reading":
@@ -268,6 +283,9 @@ function ImportContent({ me, id }: { me: MeResponse; id: string }) {
         />
       );
     case "mapping":
+      if (data.exerciseNames) {
+        return <NamesStep me={me} detail={data} views={data.exerciseNames} />;
+      }
       return data.mapping ? (
         <MappingStep me={me} detail={data} view={data.mapping} />
       ) : (
@@ -406,6 +424,60 @@ function MappingStep({
         const asked = shownQuestions(mapping.questions, mapping.columns, choice.columns);
         void step.run(() => sendMapping(profileId, id, toAnswers(choice, asked)));
       }}
+      onCancel={() =>
+        void step
+          .run(() => cancelImport(profileId, id))
+          .then((done) => {
+            if (done) void step.navigate({ to: IMPORTS.to as "/" });
+          })
+      }
+    />
+  );
+}
+
+/** A workout file's exercise names (T3.26, feature spec §74.2), each answered before its rows are read. */
+function NamesStep({
+  me,
+  detail,
+  views,
+}: {
+  me: MeResponse;
+  detail: ImportDetail;
+  views: NonNullable<ImportDetail["exerciseNames"]>;
+}) {
+  const profileId = me.member.id;
+  const id = detail.import.id;
+  const online = useOnline();
+  const exercises = useExercises(profileId);
+  const catalog = useCatalog(profileId);
+  const step = useStep(profileId);
+  if (exercises.data === undefined || catalog.data === undefined) {
+    return exercises.isError || catalog.isError ? (
+      <ScreenProblem
+        title={t.openFailed.title}
+        body={t.openFailed.body}
+        onRetry={() => {
+          void exercises.refetch();
+          void catalog.refetch();
+        }}
+      />
+    ) : (
+      <ListLoading words={strings.common.loading} />
+    );
+  }
+  return (
+    <ExerciseNamesScreen
+      names={toExerciseNames({
+        fileName: detail.import.fileName,
+        views,
+        exercises: exercises.data.exercises,
+        catalog: catalog.data.exercises,
+      })}
+      status={step.busy ? "continuing" : step.failed ? "failed" : "ready"}
+      offline={!online}
+      onContinue={(answers) =>
+        void step.run(() => sendExerciseNames(profileId, id, toExerciseNamesRequest(answers)))
+      }
       onCancel={() =>
         void step
           .run(() => cancelImport(profileId, id))

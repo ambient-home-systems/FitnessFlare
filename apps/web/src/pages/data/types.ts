@@ -1,4 +1,4 @@
-import type { LocalDate, Timestamp, TransferFile } from "@fitnessflare/schema";
+import type { LocalDate, SetKind, SetRecords, Timestamp, TransferFile } from "@fitnessflare/schema";
 
 /*
  * What Your data's screens are given (T2.12, feature spec §31 and §32).
@@ -90,6 +90,49 @@ export type MealName = {
   mealType: string | "new" | null;
 };
 
+/** A word for a kind of set in a workout file, mapped like a meal name (§74.2). */
+export type SetKindName = {
+  name: string;
+  rows: number;
+  /** The kind chosen, or null before it is answered. */
+  setKind: SetKind | null;
+};
+
+/** An exercise in the library a name can be matched to: what the chooser lists. */
+export type ExerciseOption = {
+  ref: string;
+  name: string;
+  records: SetRecords;
+  /** The member's own, the household's or the catalog's. */
+  source: "own" | "household" | "catalog";
+};
+
+/** What the member answers for a name: an exercise, "Make my own", "Leave these rows out", or nothing yet. */
+export type ExerciseAnswer = { ref: string } | "own" | "skip" | null;
+
+/** One different exercise name in a workout file (§74.2). */
+export type ExerciseName = {
+  name: string;
+  rows: number;
+  /** What an exercise made from it would record. */
+  records: SetRecords;
+  /** The exercise matched by its name, whatever the capitals or accents. */
+  match: { ref: string; name: string } | null;
+  /** How many of its rows would not fit each kind of exercise, so a choice can say so. */
+  notFitting: Partial<Record<SetRecords, number>>;
+  answer: ExerciseAnswer;
+};
+
+/** The exercise names step (§74.2), as the page gives it. */
+export type ExerciseNames = {
+  fileName: string;
+  names: ExerciseName[];
+  /** The library to choose from, own first. */
+  library: ExerciseOption[];
+  /** How many more exercises the member can make. */
+  ownRoom: number;
+};
+
 /** A mapping saved in the install, by the owner or an admin (§31.3). It holds no value from a file. */
 export type SavedMapping = { id: string; name: string; kind: TransferFile };
 
@@ -109,6 +152,8 @@ export type Mapping = {
   mealTypeRoom: number;
   /** A diary with a total for each meal and no foods. */
   totalsOnly: boolean;
+  /** A workout file: words for a kind of set that are not this app's own (§74.2). */
+  setKindNames: SetKindName[];
   saved: SavedMapping[];
   /** The saved mapping in use, and the headers it names that this file lacks. */
   applied: { id: string; name: string; missing: string[] } | null;
@@ -123,7 +168,13 @@ export type BadReason =
   | { why: "notNumber"; field: string }
   | { why: "under18" }
   /** A body fat estimate on a day the profile has no adult's birth date (§22.3). */
-  | { why: "estimate" };
+  | { why: "estimate" }
+  /** A set that does not fit what its exercise records (§74.2). */
+  | { why: "records" }
+  /** A set of a workout past 40 exercises or 400 sets, refused whole (§74.2). */
+  | { why: "workout" }
+  /** A row whose exercise name the member left out (§74.2). */
+  | { why: "leftOut" };
 
 /** Review (§31.4), as the page gives it. */
 export type Review = {
@@ -131,6 +182,8 @@ export type Review = {
   kind: TransferFile;
   /** Rows of each kind that will be written. A measurements file can hold several. */
   counts: { label: string; rows: number }[];
+  /** A workout file: the workouts its sets make, counted apart from the rows (§74.2). */
+  workouts: number | null;
   /** The days the rows span, before any range. */
   first: LocalDate | null;
   last: LocalDate | null;
@@ -177,6 +230,8 @@ export type ImportJob =
       skippedRange: number;
       bad: number;
       foodsMade: number;
+      /** Exercises a workout file made the member's own (§74.2). */
+      exercisesMade: number;
       first: LocalDate | null;
       last: LocalDate | null;
     }
@@ -197,12 +252,13 @@ export type ExportFailure = "tooLarge" | "stuck" | "server";
 /** The member's export (§32): one at a time. */
 export type ExportState =
   | { state: "none"; removedOn: LocalDate | null }
-  | { state: "making"; withPhotos: boolean }
+  | { state: "making"; withPhotos: boolean; withTracks?: boolean }
   | {
       state: "ready";
       bytes: number;
       madeAt: Timestamp;
       removesOn: LocalDate;
       withPhotos: boolean;
+      withTracks?: boolean;
     }
-  | { state: "failed"; failure: ExportFailure; withPhotos: boolean };
+  | { state: "failed"; failure: ExportFailure; withPhotos: boolean; withTracks?: boolean };

@@ -27,8 +27,11 @@ export type SampleOptions = {
   seed?: number;
 };
 
-/** Every file but `foods`: a diary row carries its food, and the importer makes it. */
-export type SampleFile = Exclude<TransferFile, "foods">;
+/**
+ * Every file but `foods`, whose diary rows carry their food for the importer
+ * to make, and training's, which the sample history does not write.
+ */
+export type SampleFile = Exclude<TransferFile, "foods" | "workouts" | "activities" | "exercises">;
 export type SampleHistory = { [F in SampleFile]: TransferRow<F>[] };
 
 export const SAMPLE_FILES: readonly SampleFile[] = [

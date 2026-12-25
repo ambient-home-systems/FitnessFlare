@@ -308,23 +308,30 @@ const COUNTED = sql`${workoutSets.deletedAt} IS NULL AND ${workoutSets.doneAt} I
  * tables, each held to the profile by `own()`.
  */
 function workOutSummaries(scope: Scope, workoutId: string) {
-  return scope.derive(
-    workouts,
-    eq(workouts.id, workoutId),
-    [workoutSets, workoutExercises],
-    (own) => {
-      const from = sql`FROM ${workoutSets} JOIN ${workoutExercises}
+  return summariesWhere(scope, eq(workouts.id, workoutId));
+}
+
+/**
+ * The summaries of several workouts worked out again, for an import's
+ * stage (T3.26), which writes the sets of many workouts in one batch.
+ */
+export function workoutSummaryWrites(scope: Scope, workoutIds: readonly string[]) {
+  return summariesWhere(scope, inList(workouts.id as unknown as SQL, workoutIds));
+}
+
+function summariesWhere(scope: Scope, where: SQL) {
+  return scope.derive(workouts, where, [workoutSets, workoutExercises], (own) => {
+    const from = sql`FROM ${workoutSets} JOIN ${workoutExercises}
       ON ${workoutExercises.id} = ${workoutSets.workoutExerciseId} AND ${own(workoutExercises)}
       WHERE ${own(workoutSets)} AND ${workoutSets.workoutId} = ${workouts.id} AND ${COUNTED}`;
-      return {
-        setsDone: sql`(SELECT count(*) ${from})`,
-        volumeKg: sql`(SELECT COALESCE(SUM(CASE
+    return {
+      setsDone: sql`(SELECT count(*) ${from})`,
+      volumeKg: sql`(SELECT COALESCE(SUM(CASE
           WHEN ${workoutExercises.records} IN ('weight_reps', 'weighted_reps')
             AND ${workoutSets.weightKg} IS NOT NULL AND ${workoutSets.reps} IS NOT NULL
           THEN MAX(0, ${workoutSets.weightKg}) * ${workoutSets.reps} ELSE 0 END), 0) ${from})`,
-      };
-    },
-  );
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -63,9 +63,11 @@ function Ask({
 export function ExportScreen({
   current,
   photoCount,
+  trackCount,
   today,
   timeZone,
   initialPhotos = false,
+  initialTracks = false,
   asking,
   busy,
   loading,
@@ -81,10 +83,17 @@ export function ExportScreen({
 }: {
   current: ExportState;
   photoCount: number;
+  /**
+   * Activities with a track (T3.26, feature spec §74.3): "Include tracks"
+   * is drawn only when this is given, which the page does once the owner
+   * has approved it.
+   */
+  trackCount?: number;
   /** The phone's today, for "removed tomorrow". */
   today: LocalDate;
   timeZone: string;
   initialPhotos?: boolean;
+  initialTracks?: boolean;
   asking: "replace" | "delete" | null;
   /** A press is being sent. */
   busy: boolean;
@@ -98,11 +107,12 @@ export function ExportScreen({
   /** Where "Download" leads: the export's own route, which needs a full sign-in. */
   downloadHref: string;
   onAsk: (asking: "replace" | "delete" | null) => void;
-  onMake: (withPhotos: boolean) => void;
+  onMake: (withPhotos: boolean, withTracks: boolean) => void;
   onDelete: () => void;
   onRetry: () => void;
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
+  const [tracks, setTracks] = useState(initialTracks);
   const intro = <p className="px-1 text-subhead text-ink-secondary">{t.intro}</p>;
   if (offline) {
     return (
@@ -135,6 +145,17 @@ export function ExportScreen({
           hint={t.photosHint(photoCount)}
         />
       </div>
+      {trackCount !== undefined ? (
+        <div className="mt-3">
+          <Switch
+            label={t.tracks}
+            checked={tracks}
+            onChange={setTracks}
+            disabled={trackCount === 0 || current.state === "making"}
+            hint={t.tracksHint(trackCount)}
+          />
+        </div>
+      ) : null}
     </Card>
   );
   const make = (
@@ -142,7 +163,7 @@ export function ExportScreen({
       full
       disabled={readOnly}
       busy={busy && asking === null ? t.starting : false}
-      onClick={() => onMake(photos)}
+      onClick={() => onMake(photos, tracks)}
     >
       {t.make}
     </Button>
@@ -176,7 +197,15 @@ export function ExportScreen({
           {intro}
           <JobAtWork
             title={t.making}
-            line={current.withPhotos ? t.makingWithPhotos : undefined}
+            line={
+              current.withPhotos && current.withTracks
+                ? t.makingWithBoth
+                : current.withPhotos
+                  ? t.makingWithPhotos
+                  : current.withTracks
+                    ? t.makingWithTracks
+                    : undefined
+            }
             share={null}
             hint={t.makingHint}
           />
@@ -201,7 +230,7 @@ export function ExportScreen({
             full
             disabled={readOnly}
             busy={busy ? t.starting : false}
-            onClick={() => onMake(photos)}
+            onClick={() => onMake(photos, tracks)}
           >
             {t.retry}
           </Button>
@@ -222,6 +251,9 @@ export function ExportScreen({
             </p>
             {current.withPhotos ? (
               <p className="text-subhead text-ink-secondary">{t.makingWithPhotos}</p>
+            ) : null}
+            {current.withTracks ? (
+              <p className="text-subhead text-ink-secondary">{t.makingWithTracks}</p>
             ) : null}
             <p className={`mt-1 text-subhead ${lastDay ? "font-semibold" : ""}`}>
               {lastDay ? t.removesTomorrow : t.removes(strings.today.longDay(current.removesOn))}
@@ -275,7 +307,7 @@ export function ExportScreen({
                 danger={false}
                 busy={busy}
                 onCancel={() => onAsk(null)}
-                onConfirm={() => onMake(photos)}
+                onConfirm={() => onMake(photos, tracks)}
               />
             </Card>
           ) : (

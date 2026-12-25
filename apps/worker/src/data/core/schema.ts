@@ -924,6 +924,8 @@ export const exercises = sqliteTable(
     secondaryMuscles: text("secondary_muscles").notNull().default("[]"),
     instructions: text("instructions").notNull().default(""),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    /** The workout import that made it (T3.26), with no foreign key; null for one made in the app. */
+    importJobId: text("import_job_id"),
     version: integer("version").notNull().default(1),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
@@ -931,6 +933,7 @@ export const exercises = sqliteTable(
   (table) => [
     index("exercises_member_idx").on(table.memberId),
     index("exercises_visibility_idx").on(table.visibility),
+    index("exercises_member_import_idx").on(table.memberId, table.importJobId),
   ],
 );
 
@@ -1293,6 +1296,7 @@ export const activities = sqliteTable(
     uniqueIndex("activities_member_file_unique").on(table.memberId, table.fileSha256),
     index("activities_member_date_idx").on(table.memberId, table.localDate),
     index("activities_member_shoe_idx").on(table.memberId, table.shoeId),
+    index("activities_member_import_idx").on(table.memberId, table.importJobId),
   ],
 );
 

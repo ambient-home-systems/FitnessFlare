@@ -1,26 +1,39 @@
 import {
   type BuiltInMeasurementKind,
+  type CatalogExerciseSummary,
   type DateOrder,
+  type ExerciseNameView,
   type ImportAnswers,
   type ImportDetail,
   type ImportJobView,
+  LIMITS,
   type LocalDate,
   type MappingView,
   normalHeader,
+  type OwnExercise,
   readDateCell,
+  rowsNotFitting,
   type SavedMapping,
+  SET_RECORDS,
+  type SetKind,
   type Settings,
   TRANSFER_COLUMNS,
   type TransferFile,
   type TransferRow,
+  UNIT_FIELDS,
 } from "@fitnessflare/schema";
 import { strings } from "../../strings";
 import { duration, measurementValue, minutesBetween, timeIn, vitalValue } from "../check-in/format";
 import { VITALS, type Vital } from "../check-in/types";
 import { weightText } from "../today/BreakdownSheet";
 import { energyAmount, waterNumber } from "../today/format";
+import { distanceText } from "../training/activities/format";
+import { clock, distanceAmount, liftAmount } from "../training/format";
 import { fieldLabel, type MappingChoice } from "./ImportScreens";
 import type {
+  ExerciseAnswer,
+  ExerciseNames,
+  ExerciseOption,
   ImportFailure,
   ImportJob,
   Mapping,
@@ -162,6 +175,7 @@ export function toMapping(input: {
     mealTypes: input.mealTypes,
     mealTypeRoom: view.mealTypeRoom,
     totalsOnly: view.totalsOnly,
+    setKindNames: view.setKindNames.map((word) => ({ ...word, setKind: null })),
     saved: input.saved
       .filter((s) => s.kind === kind)
       .map((s) => ({ id: s.id, name: s.name, kind: s.kind })),
@@ -169,13 +183,8 @@ export function toMapping(input: {
   };
 }
 
-/** The units a column's numbers may be in, as the shared package lists them (`UNIT_FIELDS`). */
-const UNIT_CHOICES: Partial<Record<TransferFile, Record<string, readonly string[]>>> = {
-  diary: { energy_kcal: ["kcal", "kj"] },
-  foods: { energy_kcal: ["kcal", "kj"] },
-  weight: { weight_kg: ["kg", "lb", "st"] },
-  water: { amount_ml: ["ml", "l", "floz", "cup"] },
-};
+/** The units a column's numbers may be in, as the shared package lists them. */
+const UNIT_CHOICES: Partial<Record<TransferFile, Record<string, readonly string[]>>> = UNIT_FIELDS;
 
 /**
  * The member's choices as the request: a unit only for a question that is
@@ -199,6 +208,11 @@ export function toAnswers(choice: MappingChoice, asked: readonly MappingQuestion
     mealTypes: Object.fromEntries(
       choice.mealNames.flatMap((meal) =>
         meal.mealType === null ? [] : [[meal.name.trim(), meal.mealType]],
+      ),
+    ),
+    setKinds: Object.fromEntries(
+      choice.setKindNames.flatMap((word): [string, SetKind][] =>
+        word.setKind === null ? [] : [[word.name.trim(), word.setKind]],
       ),
     ),
   };
@@ -237,6 +251,7 @@ const amount = strings.today.amount;
 
 /** A count's label: what the file holds, or for measurements the kind. */
 function countLabel(kind: TransferFile, label: string): string {
+  if (kind === "workouts" && label === "sets") return t.review.sets;
   if (kind !== "measurements") return t.kinds[kind];
   if (label === "custom") return t.review.customKinds;
   if ((VITALS as readonly string[]).includes(label)) return strings.checkIn.vitals[label as Vital];
@@ -350,6 +365,34 @@ function sampleRow(
           : amount(String(r.basisAmount), r.basisUnit);
       return [r.name, r.brand ?? "", basis, energyAmount(r.nutrients.energy ?? 0, units.energy)];
     }
+    case "workouts": {
+      const r = row as TransferRow<"workouts">;
+      const numbers = [
+        r.weightKg === null ? null : liftAmount(r.weightKg, units.weight === "kg" ? "kg" : "lb"),
+        r.reps === null ? null : String(r.reps),
+        r.seconds === null ? null : clock(r.seconds),
+        r.distanceM === null ? null : distanceAmount(r.distanceM, units.distance),
+      ].filter((x): x is string => x !== null);
+      return [
+        cell(r.date),
+        r.exercise ?? "",
+        r.set === null ? "" : String(r.set),
+        numbers.join(" × "),
+      ];
+    }
+    case "activities": {
+      const r = row as TransferRow<"activities">;
+      return [
+        cell(r.date),
+        strings.activities.sports[r.sport],
+        clock(r.movingSeconds),
+        r.distanceM === null ? "" : distanceText(r.distanceM, units.distance),
+      ];
+    }
+    case "exercises": {
+      const r = row as TransferRow<"exercises">;
+      return [r.name, strings.training.categories[r.category], strings.training.records[r.records]];
+    }
   }
 }
 
@@ -375,6 +418,12 @@ function sampleColumns(kind: TransferFile): string[] {
       return [f("date"), f("time"), f("minutes"), f("kind")];
     case "foods":
       return [f("name"), f("brand"), t.review.per, strings.nutrients.energy];
+    case "workouts":
+      return [f("date"), f("exercise"), t.review.workoutSample.set, f("records")];
+    case "activities":
+      return [f("date"), f("sport"), f("moving_seconds"), f("distance_m")];
+    case "exercises":
+      return [f("name"), f("category"), f("records")];
   }
 }
 
@@ -394,10 +443,14 @@ export function toReview(
       return [];
     }
   });
+  const workouts =
+    kind === "workouts" ? (review.counts.find((c) => c.label === "workouts")?.rows ?? 0) : null;
+  const counts = review.counts.filter((c) => kind !== "workouts" || c.label !== "workouts");
   return {
     fileName: detail.import.fileName,
     kind,
-    counts: review.counts.map((c) => ({ label: countLabel(kind, c.label), rows: c.rows })),
+    counts: counts.map((c) => ({ label: countLabel(kind, c.label), rows: c.rows })),
+    workouts,
     first: review.first,
     last: review.last,
     days: review.days,
@@ -435,4 +488,56 @@ export function failureOf(code: string): ImportFailure {
 
 export function toJob(view: ImportJobView): ImportJob {
   return view.state === "failed" ? { ...view, failure: failureOf(view.failure) } : view;
+}
+
+// ---------------------------------------------------------------------------
+// Exercise names (T3.26, feature spec §74.2).
+
+/**
+ * A workout file's names as their screen is given them: each found by name
+ * answered with what it was found as, the rest not answered, and the library
+ * to choose from, the member's own first, then the household's, then the
+ * catalog's not retired, as the server matches them.
+ */
+export function toExerciseNames(input: {
+  fileName: string;
+  views: readonly ExerciseNameView[];
+  exercises: readonly OwnExercise[];
+  catalog: readonly CatalogExerciseSummary[];
+}): ExerciseNames {
+  const live = input.exercises.filter((e) => !e.archived);
+  const library: ExerciseOption[] = [
+    ...live
+      .filter((e) => e.mine)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "own" as const })),
+    ...live
+      .filter((e) => !e.mine)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "household" as const })),
+    ...input.catalog
+      .filter((e) => !e.retired)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "catalog" as const })),
+  ];
+  const made = input.exercises.filter((e) => e.mine).length;
+  return {
+    fileName: input.fileName,
+    names: input.views.map((view) => ({
+      name: view.name,
+      rows: view.rows,
+      records: view.records,
+      match: view.match ? { ref: view.match.ref, name: view.match.name } : null,
+      notFitting: Object.fromEntries(
+        SET_RECORDS.map((records) => [records, rowsNotFitting(view.shapes, records)]),
+      ),
+      answer: view.match ? { ref: view.match.ref } : null,
+    })),
+    library,
+    ownRoom: Math.max(0, LIMITS.ownExercises - made),
+  };
+}
+
+/** The answers as the request sends them. */
+export function toExerciseNamesRequest(answers: Record<string, NonNullable<ExerciseAnswer>>): {
+  names: Record<string, { ref: string } | "own" | "skip">;
+} {
+  return { names: { ...answers } };
 }
