@@ -166,7 +166,10 @@ export async function blocking(page: Page) {
     .map((violation) => ({
       rule: violation.id,
       impact: violation.impact,
-      nodes: violation.nodes.map((node) => node.target.join(" ")),
+      // Where each is, what it is and why, so a failure in CI can be read from its log alone.
+      nodes: violation.nodes.map((node) =>
+        [node.target.join(" "), node.html.slice(0, 240), node.failureSummary ?? ""].join(" | "),
+      ),
     }));
 }
 
