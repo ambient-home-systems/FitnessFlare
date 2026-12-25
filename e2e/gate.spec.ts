@@ -56,6 +56,11 @@ async function useMetric(page: Page, baseURL: string | undefined) {
 async function bothThemes(page: Page, what: string): Promise<void> {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
+    // The theme follows the device through a listener, and its colours then ease across:
+    // wait for the theme to change before waiting out the easing (as household.spec does).
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+      .toBe(colorScheme);
     await page.waitForFunction(() => document.getAnimations().length === 0);
     expect(await blocking(page), `${what}, ${colorScheme}`).toEqual([]);
   }
