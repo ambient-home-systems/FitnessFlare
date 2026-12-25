@@ -6,6 +6,8 @@
 const rows = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "row" : "rows"}`;
 const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 const count = (n: number) => n.toLocaleString("en-US");
+const sets = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "set" : "sets"}`;
+const workouts = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "workout" : "workouts"}`;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
@@ -54,6 +56,9 @@ export const importStrings = {
     fasts: "Fasts",
     mindfulness: "Mindfulness",
     foods: "Foods",
+    workouts: "Workouts",
+    activities: "Activities",
+    exercises: "Your exercises",
   },
   under18: "Fasting opens when you turn 18.",
 
@@ -68,6 +73,9 @@ export const importStrings = {
     cup: "Cups",
     kcal: "Kilocalories",
     kj: "Kilojoules",
+    m: "Metres",
+    km: "Kilometres",
+    mi: "Miles",
   } as Record<string, string>,
   openFailed: {
     title: "This import did not load",
@@ -129,6 +137,10 @@ export const importStrings = {
       "Each meal name in the file that is not one of yours: choose one of yours, or make it a new meal type.",
     mealName: (name: string, n: number) => `"${name}", ${rows(n)}`,
     newMealType: "New meal type",
+    setKinds: "Kinds of set",
+    setKindsIntro:
+      "Each word the file uses for a kind of set that is not one of these: say which it is.",
+    setKindName: (name: string, n: number) => `"${name}", ${rows(n)}`,
     mealTypeRoom: (n: number) =>
       n === 0
         ? "You have 12 meal types, the most there can be."
@@ -186,6 +198,9 @@ export const importStrings = {
       notNumber: (field: string) => `${field} is not a number`,
       under18: "a fast on a day you were under 18",
       estimate: "a body fat estimate needs your birth date, as an adult, in your profile",
+      records: "the set does not fit what its exercise records",
+      workout: "its workout has more than 40 exercises or 400 sets",
+      leftOut: "you left its exercise out",
     },
     downloadBad: "Download these rows",
     downloadBadHint: "A CSV of them, with the reason added to each.",
@@ -201,6 +216,9 @@ export const importStrings = {
       fasts: "a fast",
       mindfulness: "a mindfulness session",
       foods: "foods",
+      workouts: "a workout",
+      activities: "an activity",
+      exercises: "exercises",
     },
     addToExisting: "Add to those days as well",
     addToExistingOn:
@@ -226,6 +244,17 @@ export const importStrings = {
     per: "Nutrients for",
     import: "Import",
     importCount: (n: number) => `Import ${rows(n)}`,
+    importSets: (n: number) => `Import ${sets(n)}`,
+    workoutsLine: (w: number, s: number) => `${workouts(w)}, ${sets(s)}`,
+    sets: "Sets",
+    workoutsFile:
+      "Each workout comes in finished, with every set done. A workout with no column for it is one a day, named for the day.",
+    activitiesFile: "Each row comes in as a typed activity. No track comes in this way.",
+    exercisesFile: "Each row makes an exercise, private to you.",
+    workoutSample: {
+      exercise: "Exercise",
+      set: "Set",
+    },
     starting: "Starting…",
     cancel: "Cancel import",
     cancelHint: "Ends the import and removes the file. Nothing has been written.",
@@ -251,6 +280,8 @@ export const importStrings = {
     skippedRange: (n: number) => `${rows(n)} skipped: outside the days you chose.`,
     couldNot: (n: number) => `${rows(n)} could not be imported.`,
     foodsMade: (n: number) => `${count(n)} ${n === 1 ? "food" : "foods"} made, private to you.`,
+    exercisesMade: (n: number) =>
+      `${count(n)} ${n === 1 ? "exercise" : "exercises"} made, private to you.`,
     daysWritten: "Days written",
     firstDay: (day: string) => `First: ${day}`,
     lastDay: (day: string) => `Last: ${day}`,
@@ -277,6 +308,9 @@ export const importStrings = {
       `Remove the ${rows(n)} this import added? Rows you have changed since are kept.`,
     undoFoods:
       "Foods it made are removed too. Entries logged from them since are kept, as they are.",
+    undoExercises:
+      "Exercises it made are removed too, unless a workout, a routine or your settings use them.",
+    undoWorkouts: "A workout you have changed since is kept whole, with its sets.",
     undoConfirm: "Undo import",
     keep: "Keep it",
     undoing: "Undoing",
@@ -288,6 +322,46 @@ export const importStrings = {
     againHint: (day: string) => `From the same file, while it is kept (until ${day}).`,
     cancelled: "Cancelled",
     cancelledLine: "Nothing was written.",
+  },
+
+  /** The exercise names step of a workout file (§74.2). */
+  names: {
+    title: "Exercise names",
+    back: "Import",
+    intro: (file: string) =>
+      `${file}: each exercise the file names, matched to one here. Nothing is guessed: a name that is not found is yours to answer.`,
+    matched: (n: number) => `${count(n)} ${n === 1 ? "name was" : "names were"} found by name.`,
+    toAnswer: (n: number) => `${count(n)} to answer`,
+    allMatched: "Every name has an answer. Check them, then continue.",
+    rows: (n: number) => rows(n),
+    foundAs: (name: string) => `Found: ${name}`,
+    choose: "Choose an exercise",
+    chooseAnother: "Choose another",
+    chosen: (name: string) => `Matched to ${name}`,
+    makeOwn: "Make my own",
+    madeOwn: (records: string) =>
+      `Made yours, private to you. Its sets record ${records.toLowerCase()}.`,
+    leaveOut: "Leave these rows out",
+    leftOut: "These rows are left out.",
+    change: "Change",
+    mismatch: (n: number, records: string) =>
+      `${rows(n)} do not fit: this exercise records ${records.toLowerCase()}. Those rows cannot be imported.`,
+    allTheRest: (n: number) => `Make my own for all the rest (${count(n)})`,
+    room: (n: number) =>
+      n === 0
+        ? "You have as many exercises of your own as there can be."
+        : `Room for ${count(n)} more ${n === 1 ? "exercise" : "exercises"} of your own.`,
+    noRoom: "There is no room for another exercise of your own.",
+    sheetTitle: (name: string) => `Match "${name}"`,
+    search: "Search exercises",
+    sources: { own: "Yours", household: "Household", catalog: "Library" },
+    nothingFound: "No exercise by that name. Make it your own instead.",
+    cancelSheet: "Cancel",
+    continue: "Continue",
+    continuing: "Reading the rows…",
+    answerFirst: (n: number) => `Answer ${count(n)} more ${n === 1 ? "name" : "names"} first.`,
+    cancel: "Cancel import",
+    failed: "Your answers could not be sent. They are still here; try again.",
   },
 } as const;
 
@@ -307,6 +381,13 @@ export const exportStrings = {
     n === 0
       ? "You have no progress photos."
       : `${count(n)} ${n === 1 ? "photo" : "photos"}. They make the file much larger.`,
+  tracks: "Include tracks",
+  tracksHint: (n: number) =>
+    n === 0
+      ? "You have no activities with a track."
+      : `${count(n)} ${n === 1 ? "track" : "tracks"}, one GPX file each. A track shows where you were. Leave this off unless you want them.`,
+  makingWithTracks: "With tracks",
+  makingWithBoth: "With progress photos and tracks",
   make: "Make export",
   making: "Making your export",
   makingHint: "You can leave this screen. The file is here when you come back.",
@@ -391,6 +472,37 @@ export const fieldNames: Record<string, string> = {
   basis_label: "Its name",
   basis_plural: "Its plural",
   portions: "Portions",
+  workout: "Workout",
+  workout_kind: "Kind of workout",
+  workout_seconds: "Workout length",
+  result: "Timer result",
+  exercise: "Exercise",
+  exercise_id: "Exercise ID",
+  superset: "Superset",
+  exercise_note: "Exercise note",
+  set: "Set number",
+  set_kind: "Kind of set",
+  reps: "Reps",
+  seconds: "Time",
+  distance_m: "Distance",
+  effort: "Effort",
+  sport: "Sport",
+  moving_seconds: "Moving time",
+  elapsed_seconds: "Elapsed time",
+  ascent_m: "Climb",
+  descent_m: "Descent",
+  avg_hr: "Average heart rate",
+  max_hr: "Highest heart rate",
+  avg_cadence: "Average cadence",
+  avg_power: "Average power",
+  energy_kcal: "Energy",
+  energy_source: "Energy from",
+  shoes: "Shoes",
+  records: "Records",
+  equipment: "Equipment",
+  primary_muscles: "Main muscles",
+  secondary_muscles: "Other muscles",
+  instructions: "Instructions",
 };
 
 /** A file's size as a person reads it: "820 KB", "4.2 MB". */

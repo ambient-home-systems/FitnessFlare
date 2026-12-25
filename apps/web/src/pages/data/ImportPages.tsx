@@ -55,6 +55,7 @@ import {
   JobAtWork,
   MappingScreen,
   NeedsConnection,
+  offeredKinds,
   ReviewScreen,
   shownQuestions,
 } from "./ImportScreens";
@@ -129,13 +130,21 @@ function refusalOf(file: File): ChooseState | null {
   return null;
 }
 
+/**
+ * Workouts, activities and exercises in the importer (T3.26, feature spec
+ * §74): built on the server, and drawn at `/mock/import/training`; offered
+ * here once the owner has approved those screens.
+ */
+export const TRAINING_IMPORT_READY = false;
+
 /** What a file holds when its first row is this app's own header, read from its start. */
 async function detectKind(file: File): Promise<TransferFile | null> {
   try {
     const start = await file.slice(0, 64 * 1024).text();
     const firstLine = start.replace(/^﻿/, "").split(/\r?\n/, 1)[0] ?? "";
     const header = readCsv(firstLine)[0];
-    return header ? ownKindOf(header) : null;
+    const kind = header ? ownKindOf(header) : null;
+    return kind && offeredKinds(TRAINING_IMPORT_READY).includes(kind) ? kind : null;
   } catch {
     return null;
   }
@@ -200,6 +209,7 @@ function ImportFileContent({ me }: { me: MeResponse }) {
       file={chosen}
       state={state}
       under18={under18On(profile.data?.profile ?? null, today)}
+      training={TRAINING_IMPORT_READY}
       offline={!online}
       onChoose={choose}
       onRead={(kind) => void read(kind)}

@@ -94,6 +94,8 @@ const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "shoes", target: { to: "/mock/training/shoes" } },
   { key: "shoe", target: { to: "/mock/training/shoes/pair" } },
   { key: "mapSettings", target: { to: "/mock/more/map" } },
+  // T3.26: training's files in the importer (tracks in the export are scenes of Export).
+  { key: "importTraining", target: { to: "/mock/import/training" } },
 ];
 
 const PHASE_2: { key: keyof typeof t.screens; target: Target }[] = [

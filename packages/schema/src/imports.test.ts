@@ -1,18 +1,25 @@
 import { describe, expect, it } from "vitest";
+import { exportTrackName, trackTitle } from "./exports";
 import {
   answersProblem,
   autoField,
   delimiterOf,
+  exerciseNameKey,
   type ImportAnswers,
   mappingView,
   ownFormatAnswers,
   planImport,
+  readClockSeconds,
   readDateCell,
   readImported,
   readMomentCell,
   readNumberCell,
   readTimeCell,
+  recordsOfShapes,
   scanText,
+  setKindOfWord,
+  setShapeOf,
+  shapeFits,
 } from "./imports";
 import { transferHeader } from "./transfer";
 
@@ -173,5 +180,111 @@ describe("a row through a mapping", () => {
         nutrients: { energy: 640 },
       },
     });
+  });
+});
+
+// T3.26: training's files (feature spec §74).
+
+describe("a workout file", () => {
+  it("reads a set in pounds and kilometres, a kind of set by the member's word, and a clock's time", () => {
+    const mapping = answers({
+      columns: ["date", "exercise", "set_kind", "weight_kg", "reps", "seconds", "distance_m"],
+      units: { weight_kg: "lb", distance_m: "km" },
+      setKinds: { Top: "work" },
+    });
+    expect(answersProblem("workouts", 7, mapping)).toBeNull();
+    const plan = planImport("workouts", mapping, "UTC") as ReturnType<typeof planImport> & {
+      kind: "workouts";
+    };
+    const row = readImported(plan, ["2026-10-06", "Sled push", "Top", "90", "", "1:05", "0.02"], 2);
+    expect(row.ok).toBe(true);
+    if (!row.ok) return;
+    expect(row.row.setKind).toBe("work");
+    expect(row.row.weightKg).toBeCloseTo(90 * 0.45359237, 9);
+    expect(row.row.seconds).toBe(65);
+    expect(row.row.distanceM).toBeCloseTo(20, 9);
+    // A word that is neither the member's nor one this app knows is out of range.
+    expect(
+      readImported(plan, ["2026-10-06", "Sled push", "Heavy", "90", "", "", ""], 3),
+    ).toMatchObject({ ok: false, reason: { why: "range", field: "set_kind" } });
+    expect(
+      readImported(plan, ["2026-10-06", "Sled push", "warm-up", "45", "5", "", ""], 4),
+    ).toMatchObject({ ok: true, row: { setKind: "warmup" } });
+  });
+
+  it("needs an exercise and one of weight, reps, time or distance", () => {
+    expect(
+      answersProblem("workouts", 2, answers({ columns: ["date", "exercise"] })),
+    ).not.toBeNull();
+    expect(
+      answersProblem("workouts", 3, answers({ columns: ["date", "exercise", "reps"] })),
+    ).toBeNull();
+  });
+
+  it("names a set's shape, and what an exercise made from a name records", () => {
+    expect(setShapeOf({ weightKg: 600, reps: 5, seconds: null, distanceM: null })).toBe("hr");
+    expect(setShapeOf({ weightKg: -10, reps: 8, seconds: null, distanceM: null })).toBe("nr");
+    expect(setShapeOf({ weightKg: null, reps: null, seconds: 60, distanceM: null })).toBe("t");
+    expect(shapeFits("hr", "weight_reps")).toBe(true);
+    expect(shapeFits("hr", "time")).toBe(false);
+    expect(shapeFits("nr", "weighted_reps")).toBe(true);
+    expect(recordsOfShapes({ hr: 10, r: 2 })).toBe("weight_reps");
+    expect(recordsOfShapes({ t: 6 })).toBe("time");
+    expect(recordsOfShapes({ td: 3 })).toBe("distance_time");
+  });
+
+  it("matches a name whatever its capitals, accents or spaces, and reads a kind of set's words", () => {
+    expect(exerciseNameKey("  Développé   Couché ")).toBe(exerciseNameKey("developpe couche"));
+    expect(exerciseNameKey("Bench Press")).not.toBe(exerciseNameKey("Bench presses"));
+    expect(setKindOfWord("Warm up")).toBe("warmup");
+    expect(setKindOfWord("Drop set")).toBe("drop");
+    expect(setKindOfWord("Top")).toBeNull();
+  });
+
+  it("reads a clock's length", () => {
+    expect(readClockSeconds("1:02:03")).toBe(3723);
+    expect(readClockSeconds("45:10")).toBe(2710);
+    expect(readClockSeconds("1:75:00")).toBeNull();
+    expect(readClockSeconds("90")).toBeNull();
+  });
+});
+
+describe("an activities file", () => {
+  it("reads a sport from its word, and a typed energy as typed", () => {
+    const mapping = answers({
+      columns: ["date", "started_at", "sport", "moving_seconds", "distance_m", "energy_kcal"],
+      units: { distance_m: "mi", energy_kcal: "kcal" },
+    });
+    const plan = planImport("activities", mapping, "UTC") as ReturnType<typeof planImport> & {
+      kind: "activities";
+    };
+    const row = readImported(
+      plan,
+      ["2026-10-06", "2026-10-06 07:30", "Running", "31:12", "3.1", "320"],
+      2,
+    );
+    expect(row.ok).toBe(true);
+    if (!row.ok) return;
+    expect(row.row.sport).toBe("run");
+    expect(row.row.movingSeconds).toBe(1872);
+    expect(row.row.distanceM).toBeCloseTo(3.1 * 1609.344, 6);
+    expect(row.row.energyKcal).toBe(320);
+    expect(row.row.energySource).toBe("typed");
+  });
+});
+
+describe("tracks in the export", () => {
+  it("names each track by day and name, once, and titles one the app names", () => {
+    const taken = new Set<string>();
+    expect(exportTrackName("2026-10-06", "Lakeside loop", taken)).toBe(
+      "tracks/2026-10-06-lakeside-loop.gpx",
+    );
+    expect(exportTrackName("2026-10-06", "Lakeside loop", taken)).toBe(
+      "tracks/2026-10-06-lakeside-loop-2.gpx",
+    );
+    expect(exportTrackName("2026-10-06", "!!!", taken)).toBe("tracks/2026-10-06-activity.gpx");
+    expect(trackTitle(null, "run", 7)).toBe("Morning run");
+    expect(trackTitle("", "other", 22)).toBe("Night activity");
+    expect(trackTitle("Lakeside loop", "run", 7)).toBe("Lakeside loop");
   });
 });

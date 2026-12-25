@@ -58,6 +58,7 @@ function detail(
     import: summary(status),
     fileId: FILE_ID,
     mapping: null,
+    exerciseNames: null,
     review: null,
     job: null,
     ...fields,
@@ -78,6 +79,7 @@ const MAPPING: NonNullable<ImportDetail["mapping"]> = {
   needs: ["date", "weight_kg"],
   questions: [],
   mealNames: [],
+  setKindNames: [],
   totalsOnly: false,
   ownFormat: false,
   mealTypeRoom: 8,
@@ -242,6 +244,7 @@ describe("mapping", () => {
       decimal: null,
       units: { weight_kg: "lb" },
       mealTypes: {},
+      setKinds: {},
     });
   });
 
@@ -341,6 +344,7 @@ describe("the job", () => {
               skippedRange: 0,
               bad: 1,
               foodsMade: 0,
+              exercisesMade: 0,
               first: "2026-11-01",
               last: "2026-11-15",
             },
@@ -415,6 +419,7 @@ describe("mapping's rules on the phone", () => {
       columns: ["date", "weight_kg"],
       answers: { "unit:weight_kg": "lb", dateOrder: "dmy" },
       mealNames: [],
+      setKindNames: [],
     };
     const asked = shownQuestions([unit], [{ header: "When" }, { header: "Scale" }], choice.columns);
     const mapping = toSavedMapping({

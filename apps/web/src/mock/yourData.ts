@@ -1,6 +1,6 @@
 import { addDays, type LocalDate, type TransferFile } from "@fitnessflare/schema";
 import { fieldsOf } from "../pages/data/fromServer";
-import type { ImportSummary, Mapping, Review } from "../pages/data/types";
+import type { ExerciseNames, ImportSummary, Mapping, Review } from "../pages/data/types";
 import type { Breakdown } from "../pages/today/types";
 import { strings } from "../strings";
 import { MEAL_TYPES } from "./goals";
@@ -99,6 +99,7 @@ const WEIGHT_UNITS = [
 const base = {
   questions: [],
   mealNames: [],
+  setKindNames: [],
   mealTypes: MEAL_TYPES.map((m) => ({ id: m.id, name: m.name })),
   mealTypeRoom: 12 - MEAL_TYPES.length,
   totalsOnly: false,
@@ -282,6 +283,7 @@ export const WEIGHT_REVIEW: Review = {
   },
   bad: { count: 0, first: [] },
   existingDays: 0,
+  workouts: null,
   distinctFoods: null,
   rowsByDay: Array.from({ length: 46 }, (_, i) => [addDays("2026-01-04", i * 7), 1]),
   keptUntil: day(7),
@@ -320,6 +322,7 @@ export const DIARY_REVIEW: Review = {
     ],
   },
   existingDays: 0,
+  workouts: null,
   distinctFoods: 214,
   rowsByDay: rowsByDay("2026-07-01", 138, 30),
   keptUntil: day(7),
@@ -342,6 +345,7 @@ export const FASTS_REVIEW: Review = {
     ],
   },
   existingDays: 0,
+  workouts: null,
   distinctFoods: null,
   rowsByDay: [],
   keptUntil: day(7),
@@ -491,3 +495,251 @@ export const PAST_BREAKDOWN: Breakdown = withGoal(
   },
   PAST_USED,
 );
+
+// ---------------------------------------------------------------------------
+// Training's files (T3.26, feature spec §74). The headers are made up, in the
+// words a training log of one's own would use; the exercise names are plain
+// names, matched against an invented library.
+
+export const WORKOUT_FILE = { name: "lifting-log.csv", bytes: 212_000 };
+export const TRACK_COUNT = 18;
+
+const WORKOUT_UNITS = {
+  weight: [
+    { value: "kg", label: "Kilograms" },
+    { value: "lb", label: "Pounds" },
+  ],
+  distance: [
+    { value: "m", label: "Metres" },
+    { value: "km", label: "Kilometres" },
+    { value: "mi", label: "Miles" },
+  ],
+};
+
+/** A workout file from a log of one's own: the weight's and the distance's units asked, and two words for a kind of set. */
+export const WORKOUT_MAPPING: Mapping = {
+  ...base,
+  fileName: WORKOUT_FILE.name,
+  kind: "workouts",
+  fields: fieldsOf("workouts"),
+  needs: need("workouts", ["date", "exercise"]),
+  columns: [
+    {
+      header: "Day",
+      samples: ["2026-10-06", "2026-10-06", "2026-10-06"],
+      field: "date",
+      matched: true,
+    },
+    { header: "Session", samples: ["Push", "Push", "Push"], field: "workout", matched: true },
+    {
+      header: "Lift",
+      samples: ["barbell bench press", "barbell bench press", "Lat pulldown"],
+      field: "exercise",
+      matched: true,
+    },
+    { header: "Load", samples: ["135", "185", "120"], field: "weight_kg", matched: false },
+    { header: "Reps", samples: ["10", "5", "12"], field: "reps", matched: true },
+    { header: "Carry distance", samples: ["", "", ""], field: "distance_m", matched: false },
+    { header: "Type", samples: ["Warm", "Top", "Top"], field: "set_kind", matched: false },
+  ],
+  questions: [
+    {
+      kind: "unit",
+      field: "weight_kg",
+      label: label("workouts", "weight_kg"),
+      header: "Load",
+      choices: WORKOUT_UNITS.weight,
+      answer: null,
+    },
+    {
+      kind: "unit",
+      field: "distance_m",
+      label: label("workouts", "distance_m"),
+      header: "Carry distance",
+      choices: WORKOUT_UNITS.distance,
+      answer: null,
+    },
+  ],
+  setKindNames: [
+    { name: "Top", rows: 288, setKind: null },
+    { name: "Backoff", rows: 96, setKind: null },
+  ],
+};
+
+const catalog = (n: number) => `catalog:mock-${n}`;
+const own = (n: number) => id(300 + n);
+
+/** The library a name is matched to: the member's own first, then the catalog's. */
+const LIBRARY: ExerciseNames["library"] = [
+  { ref: own(1), name: "Back squat, high bar", records: "weight_reps", source: "own" },
+  { ref: catalog(1), name: "Barbell bench press", records: "weight_reps", source: "catalog" },
+  { ref: catalog(2), name: "Barbell back squat", records: "weight_reps", source: "catalog" },
+  { ref: catalog(3), name: "Romanian deadlift", records: "weight_reps", source: "catalog" },
+  { ref: catalog(4), name: "Lat pulldown", records: "weight_reps", source: "catalog" },
+  {
+    ref: catalog(5),
+    name: "Cable lat pulldown, wide grip",
+    records: "weight_reps",
+    source: "catalog",
+  },
+  { ref: catalog(6), name: "Plank", records: "time", source: "catalog" },
+  { ref: catalog(7), name: "Farmer's walk", records: "distance_time", source: "catalog" },
+  { ref: catalog(8), name: "Overhead press", records: "weight_reps", source: "catalog" },
+  { ref: catalog(9), name: "Pull-up", records: "weighted_reps", source: "catalog" },
+  { ref: catalog(10), name: "Dumbbell row", records: "weight_reps", source: "catalog" },
+];
+
+/** Every name of the file, with nothing answered past what was found by name. */
+const NAMES: ExerciseNames["names"] = [
+  {
+    name: "barbell bench press",
+    rows: 96,
+    records: "weight_reps",
+    match: { ref: catalog(1), name: "Barbell bench press" },
+    notFitting: { reps: 96, time: 96, distance_time: 96 },
+    answer: { ref: catalog(1) },
+  },
+  {
+    name: "Romanian Deadlift",
+    rows: 64,
+    records: "weight_reps",
+    match: { ref: catalog(3), name: "Romanian deadlift" },
+    notFitting: { reps: 64, time: 64, distance_time: 64 },
+    answer: { ref: catalog(3) },
+  },
+  {
+    name: "Overhead press",
+    rows: 72,
+    records: "weight_reps",
+    match: { ref: catalog(8), name: "Overhead press" },
+    notFitting: { reps: 72, time: 72, distance_time: 72 },
+    answer: { ref: catalog(8) },
+  },
+  {
+    name: "Squat (high bar)",
+    rows: 80,
+    records: "weight_reps",
+    match: null,
+    notFitting: { reps: 80, time: 80, distance_time: 80 },
+    answer: null,
+  },
+  {
+    name: "Lat pull down",
+    rows: 48,
+    records: "weight_reps",
+    match: null,
+    notFitting: { reps: 48, time: 48, distance_time: 48 },
+    answer: null,
+  },
+  {
+    name: "Weighted plank",
+    rows: 24,
+    records: "weight_reps",
+    match: null,
+    notFitting: { reps: 24, time: 24, distance_time: 24 },
+    answer: null,
+  },
+];
+
+/** The exercise names step, three found by name and three to answer. */
+export const EXERCISE_NAMES: ExerciseNames = {
+  fileName: WORKOUT_FILE.name,
+  names: NAMES,
+  library: LIBRARY,
+  ownRoom: 482,
+};
+
+/** Every name found by name. */
+export const NAMES_ALL_FOUND: ExerciseNames = {
+  ...EXERCISE_NAMES,
+  names: NAMES.filter((n) => n.match !== null),
+};
+
+/** One chosen from the library, one made own, one left out, and one chosen that its rows do not fit. */
+export const NAMES_ANSWERED: ExerciseNames = {
+  ...EXERCISE_NAMES,
+  names: NAMES.map((n) =>
+    n.name === "Squat (high bar)"
+      ? { ...n, answer: { ref: own(1) } }
+      : n.name === "Lat pull down"
+        ? { ...n, answer: "own" as const }
+        : n.name === "Weighted plank"
+          ? { ...n, answer: { ref: catalog(6) } }
+          : n,
+  ),
+};
+
+/** Leaving rows out, and "Make my own for all the rest" pressed. */
+export const NAMES_REST: ExerciseNames = {
+  ...EXERCISE_NAMES,
+  names: NAMES.map((n) =>
+    n.name === "Weighted plank"
+      ? { ...n, answer: "skip" as const }
+      : n.match === null
+        ? { ...n, answer: "own" as const }
+        : n,
+  ),
+};
+
+export const WORKOUT_REVIEW: Review = {
+  fileName: WORKOUT_FILE.name,
+  kind: "workouts",
+  counts: [{ label: strings.imports.review.sets, rows: 360 }],
+  workouts: 24,
+  first: "2026-10-06",
+  last: "2026-11-27",
+  days: 24,
+  sample: {
+    columns: ["Date", "Exercise", "Set", "Records"],
+    rows: [
+      ["6 Oct 2026", "barbell bench press", "1", "135 lb × 10"],
+      ["6 Oct 2026", "barbell bench press", "2", "185 lb × 5"],
+      ["6 Oct 2026", "barbell bench press", "3", "185 lb × 5"],
+      ["6 Oct 2026", "Overhead press", "1", "95 lb × 8"],
+      ["6 Oct 2026", "Overhead press", "2", "95 lb × 8"],
+      ["6 Oct 2026", "Lat pull down", "1", "120 lb × 12"],
+      ["8 Oct 2026", "Squat (high bar)", "1", "135 lb × 8"],
+      ["8 Oct 2026", "Squat (high bar)", "2", "225 lb × 5"],
+      ["8 Oct 2026", "Romanian Deadlift", "1", "185 lb × 8"],
+      ["8 Oct 2026", "Romanian Deadlift", "2", "185 lb × 8"],
+    ],
+  },
+  bad: {
+    count: 30,
+    first: [
+      { line: 41, reason: { why: "leftOut" } },
+      { line: 42, reason: { why: "leftOut" } },
+      { line: 118, reason: { why: "records" } },
+      { line: 230, reason: { why: "workout" } },
+      { line: 301, reason: { why: "missing", field: "exercise" } },
+    ],
+  },
+  existingDays: 2,
+  distinctFoods: null,
+  rowsByDay: Array.from({ length: 24 }, (_, i) => [addDays("2026-10-06", i * 2 + (i % 2)), 15]),
+  keptUntil: day(7),
+};
+
+export const ACTIVITY_REVIEW: Review = {
+  fileName: "runs-2026.csv",
+  kind: "activities",
+  counts: [{ label: strings.imports.kinds.activities, rows: 62 }],
+  workouts: null,
+  first: "2026-03-02",
+  last: "2026-11-26",
+  days: 62,
+  sample: {
+    columns: ["Date", "Sport", "Moving time", "Distance"],
+    rows: [
+      ["2 Mar 2026", "Run", "31:12", "3.42 mi"],
+      ["5 Mar 2026", "Run", "28:40", "3.10 mi"],
+      ["8 Mar 2026", "Walk", "52:03", "2.60 mi"],
+      ["12 Mar 2026", "Run", "33:55", "3.71 mi"],
+    ],
+  },
+  bad: { count: 0, first: [] },
+  existingDays: 0,
+  distinctFoods: null,
+  rowsByDay: Array.from({ length: 62 }, (_, i) => [addDays("2026-03-02", i * 4), 1]),
+  keptUntil: day(7),
+};

@@ -278,6 +278,11 @@ export const mockStrings = {
       name: "Import: progress and result",
       detail: "Writing, Stop, done, failed, and undo with its own progress. New in T2.12.",
     },
+    importTraining: {
+      name: "Import: workouts and activities",
+      detail:
+        "A workout file step by step: its units and kinds of set, its exercise names matched or answered, review, done and undo; an activities file's review. New in T3.26, for review.",
+    },
     export: {
       name: "Export, under More",
       detail:
@@ -1632,6 +1637,48 @@ export const mockStrings = {
       "press-failed": ["Not sent", "Make export pressed with the connection dropping: it says so."],
       loading: ["Loading", "While the export's state arrives."],
       offline: ["Offline", "One card says the export needs a connection."],
+      tracks: [
+        "Tracks ticked",
+        "Include tracks turned on, with how many and the line on where you were. New in T3.26.",
+      ],
+      "tracks-making": [
+        "Making, with tracks",
+        "The job at work, with photos and tracks. New in T3.26.",
+      ],
+    },
+    importTraining: {
+      choose: [
+        "Choosing Workouts",
+        "Workouts, Activities and Your exercises offered under what the file holds.",
+      ],
+      mapping: [
+        "Mapping",
+        "A workout file's columns, the weight's and the distance's units asked, and two words for a kind of set.",
+      ],
+      "names-found": ["Names: all found", "Every exercise name found by name; Continue."],
+      "names-asking": [
+        "Names: three to answer",
+        "Three found by name, three to answer, and Make my own for all the rest.",
+      ],
+      "names-answered": [
+        "Names: answered",
+        "One chosen from the library, one made own, and one chosen that its rows do not fit, which it says.",
+      ],
+      "names-rest": [
+        "Names: all the rest",
+        "One left out, and the others made own with Make my own for all the rest.",
+      ],
+      review: [
+        "Review",
+        "24 workouts and 360 sets, two days that already have a workout, and rows that cannot be imported.",
+      ],
+      activities: ["Activities review", "62 activities, brought in as typed ones."],
+      done: ["Done", "Sets written, a day skipped, and three exercises made yours."],
+      "undo-asking": [
+        "Undo asks",
+        "A changed workout is kept whole; the exercises it made go unless something uses them.",
+      ],
+      undone: ["Undone, one kept", "Sets removed, and a workout kept because Alex changed it."],
     },
     adaptive: {
       formula: [

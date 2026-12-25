@@ -152,7 +152,12 @@ async function name(who: MemberActorName, id: string, names: Record<string, unkn
   return await detail(who, id);
 }
 
-const ALL_DAYS: StartImportRequest = { addToExisting: false, from: null, to: null, makeFoods: false };
+const ALL_DAYS: StartImportRequest = {
+  addToExisting: false,
+  from: null,
+  to: null,
+  makeFoods: false,
+};
 
 async function start(
   who: MemberActorName,
@@ -251,7 +256,9 @@ function comparable(files: Map<string, string>, name: "workouts" | "exercises" |
   const named = rows.map((row, i) =>
     i === 0 || refAt < 0
       ? row
-      : row.map((cell, j) => (j === refAt && cell.startsWith("own:") ? `own ${nameOf.get(cell)}` : cell)),
+      : row.map((cell, j) =>
+          j === refAt && cell.startsWith("own:") ? `own ${nameOf.get(cell)}` : cell,
+        ),
   );
   // The exercises file is in the order of its IDs, which each member's are made in.
   return name === "exercises" ? [named[0], ...named.slice(1).sort()] : named;
@@ -295,7 +302,14 @@ async function logWorkout(
   who: MemberActorName,
   day: string,
   name: string,
-  exercises: { ref: string; name: string; records: string; superset?: string; note?: string; sets: SetSpec[] }[],
+  exercises: {
+    ref: string;
+    name: string;
+    records: string;
+    superset?: string;
+    note?: string;
+    sets: SetSpec[];
+  }[],
   over: Partial<PutWorkoutRequest["workout"]> = {},
 ): Promise<string> {
   const id = newId();
@@ -367,7 +381,7 @@ describe("a full invented profile exported and imported into an empty one", () =
       equipment: "bodyweight",
     });
     const plank = await makeExercise(who, {
-      name: "Plank, \"long\"",
+      name: 'Plank, "long"',
       records: "time",
       equipment: "bodyweight",
     });
@@ -404,7 +418,7 @@ describe("a full invented profile exported and imported into an empty one", () =
         },
         {
           ref: `own:${plank}`,
-          name: "Plank, \"long\"",
+          name: 'Plank, "long"',
           records: "time",
           sets: [{ durationS: 75 }],
         },
@@ -468,7 +482,11 @@ describe("a full invented profile exported and imported into an empty one", () =
     );
     // A workout's own exercise is named by the reference the exercises file gives it.
     const workouts = readCsv(owner.get("workouts.csv") ?? "");
-    const ids = new Set(readCsv(owner.get("exercises.csv") ?? "").slice(1).map((r) => r[0]));
+    const ids = new Set(
+      readCsv(owner.get("exercises.csv") ?? "")
+        .slice(1)
+        .map((r) => r[0]),
+    );
     const refAt = (workouts[0] ?? []).indexOf("exercise_id");
     for (const row of workouts.slice(1)) {
       if (row[refAt] !== "") expect(ids.has(row[refAt] as string)).toBe(true);
@@ -596,7 +614,10 @@ describe("a workout file from elsewhere", () => {
     ]);
     // Left out by the member, and a set with reps for a timed exercise.
     expect(review.review?.bad.count).toBe(2);
-    expect(review.review?.bad.first.map((b) => b.reason.why).sort()).toEqual(["leftOut", "records"]);
+    expect(review.review?.bad.first.map((b) => b.reason.why).sort()).toEqual([
+      "leftOut",
+      "records",
+    ]);
 
     const done = await start("otherMember", review.import.id);
     expect(done.job?.state).toBe("done");
@@ -706,16 +727,20 @@ describe("a workout file from elsewhere", () => {
     )
       .bind(cast.otherMember.id, begun.import.id)
       .first<{ id: string }>();
-    const stored = (await (await ok(as("otherMember", "GET", `/workouts/${workout?.id}`), 200)).json()) as {
+    const stored = (await (
+      await ok(as("otherMember", "GET", `/workouts/${workout?.id}`), 200)
+    ).json()) as {
       workout: PutWorkoutRequest["workout"];
       exercises: PutWorkoutRequest["exercises"];
       sets: PutWorkoutRequest["sets"];
     };
     const set = stored.sets[0] as PutWorkoutRequest["sets"][number];
-    const { setsDone: _s, volumeKg: _v, durationS: _d, ...row } = stored.workout as Record<
-      string,
-      unknown
-    >;
+    const {
+      setsDone: _s,
+      volumeKg: _v,
+      durationS: _d,
+      ...row
+    } = stored.workout as Record<string, unknown>;
     await ok(
       as("otherMember", "PUT", `/workouts/${workout?.id}`, {
         workout: row,
@@ -832,10 +857,16 @@ describe("tracks in the export", () => {
     const run = inventedRun(300, `${addDays(DAY, -5)}T06:00:00.000Z`);
     const assetId = await upload("installOwner", gpxOf(run, "Track run"), "activity_file");
     const fileId = newId();
-    await ok(as("installOwner", "POST", "/activity-files", { id: fileId, assetId, fileName: "run" }));
+    await ok(
+      as("installOwner", "POST", "/activity-files", { id: fileId, assetId, fileName: "run" }),
+    );
     await drain();
-    const read = (await (await ok(as("installOwner", "GET", `/activity-files/${fileId}`), 200)).json()) as {
-      file: { review: { sport: string; localDate: string; startedAt: string; shoeId: string | null } };
+    const read = (await (
+      await ok(as("installOwner", "GET", `/activity-files/${fileId}`), 200)
+    ).json()) as {
+      file: {
+        review: { sport: string; localDate: string; startedAt: string; shoeId: string | null };
+      };
     };
     const review = read.file.review;
     await ok(
@@ -848,7 +879,9 @@ describe("tracks in the export", () => {
         note: null,
       }),
     );
-    const counts = ExportResponse.parse(await (await ok(as("installOwner", "GET", "/exports"), 200)).json());
+    const counts = ExportResponse.parse(
+      await (await ok(as("installOwner", "GET", "/exports"), 200)).json(),
+    );
     expect(counts.tracks).toBe(1);
 
     const without = await exported("installOwner", false);
