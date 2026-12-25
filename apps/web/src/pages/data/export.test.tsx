@@ -28,6 +28,7 @@ function view(status: ExportView["status"], fields: Partial<ExportView> = {}): E
     id: ID,
     status,
     withPhotos: false,
+    withTracks: false,
     bytes: ready ? 2_600_000 : null,
     madeAt: ready ? FIXTURE_TIME : null,
     removesAt: ready ? "2026-12-08T15:12:00Z" : null,
@@ -42,6 +43,7 @@ describe("the export's answers", () => {
     expect(toExportState(view("making", { withPhotos: true }), "UTC")).toEqual({
       state: "making",
       withPhotos: true,
+      withTracks: false,
     });
     expect(toExportState(view("ready"), "UTC")).toEqual({
       state: "ready",
@@ -49,6 +51,7 @@ describe("the export's answers", () => {
       madeAt: FIXTURE_TIME,
       removesOn: "2026-12-08",
       withPhotos: false,
+      withTracks: false,
     });
     // Late on the 7th in New York is still the 7th there.
     expect(
@@ -67,7 +70,7 @@ describe("the export", () => {
     let answer: ExportView | null = null;
     const calls = stubApi({
       "GET /me": ok(alexMe),
-      [`GET ${P}/exports`]: () => ok({ export: answer, photos: 3 }),
+      [`GET ${P}/exports`]: () => ok({ export: answer, photos: 3, tracks: 0 }),
       [`POST ${P}/exports`]: ({ body }) => {
         made = body;
         answer = view("making", { id: (body as { id: string }).id });
@@ -101,7 +104,7 @@ describe("the export", () => {
     const sent: string[] = [];
     stubApi({
       "GET /me": ok(alexMe),
-      [`GET ${P}/exports`]: () => ok({ export: answer, photos: 0 }),
+      [`GET ${P}/exports`]: () => ok({ export: answer, photos: 0, tracks: 0 }),
       [`DELETE ${P}/exports/${ID}`]: () => {
         sent.push("delete");
         answer = null;
@@ -136,6 +139,7 @@ describe("the export", () => {
       [`GET ${P}/exports`]: ok({
         export: view("failed", { failure: "too_large", withPhotos: true }),
         photos: 2,
+        tracks: 0,
       }),
       [`POST ${P}/exports`]: {
         status: 403,
@@ -151,7 +155,7 @@ describe("the export", () => {
   it("says when a press did not go through", async () => {
     stubApi({
       "GET /me": ok(alexMe),
-      [`GET ${P}/exports`]: ok({ export: null, photos: 0 }),
+      [`GET ${P}/exports`]: ok({ export: null, photos: 0, tracks: 0 }),
       [`POST ${P}/exports`]: {
         status: 500,
         body: { error: { code: "server", message: "Something went wrong" } },
@@ -160,5 +164,22 @@ describe("the export", () => {
     await renderAt("/more/export");
     fireEvent.click(await screen.findByRole("button", { name: t.make }));
     expect(await screen.findByText(t.pressFailed)).toBeTruthy();
+  });
+
+  it("sends tracks only when ticked (T3.26)", async () => {
+    let made: unknown = null;
+    stubApi({
+      "GET /me": ok(alexMe),
+      [`GET ${P}/exports`]: ok({ export: null, photos: 0, tracks: 4 }),
+      [`POST ${P}/exports`]: ({ body }) => {
+        made = body;
+        return { status: 201, body: view("making", { id: (body as { id: string }).id }) };
+      },
+    });
+    await renderAt("/more/export");
+    expect(await screen.findByText(t.tracksHint(4))).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: t.tracks }));
+    fireEvent.click(screen.getByRole("button", { name: t.make }));
+    await waitFor(() => expect(made).toMatchObject({ photos: false, tracks: true }));
   });
 });

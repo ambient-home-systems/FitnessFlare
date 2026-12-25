@@ -827,6 +827,11 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
       }),
   },
   {
+    name: "answer an import's exercise names",
+    ref: () => own.importJob,
+    request: (id) => as("otherMember", "POST", `/imports/${id}/exercises`, { names: {} }),
+  },
+  {
     name: "start an import",
     ref: () => own.importJob,
     request: (id) =>

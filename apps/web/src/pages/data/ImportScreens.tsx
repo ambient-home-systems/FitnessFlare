@@ -1,6 +1,8 @@
 import {
   type LocalDate,
   normalHeader,
+  SET_KINDS,
+  TRAINING_FILES,
   TRANSFER_COLUMNS,
   TRANSFER_FILES,
   type TransferFile,
@@ -39,6 +41,7 @@ import type {
   MealName,
   Review,
   ReviewChoices,
+  SetKindName,
 } from "./types";
 
 /*
@@ -222,6 +225,13 @@ export function ImportsScreen({
 // ---------------------------------------------------------------------------
 // Choosing a file (§31.2).
 
+/** The kinds of file offered: training's three (§74) only when they are. */
+export function offeredKinds(training: boolean): TransferFile[] {
+  return TRANSFER_FILES.filter(
+    (k) => training || !(TRAINING_FILES as readonly string[]).includes(k),
+  );
+}
+
 /**
  * What the file holds and the file itself, then "Read file". A file in this
  * app's own format fills in what it holds. Fasts are listed and not offered
@@ -233,6 +243,7 @@ export function ChooseFileScreen({
   file,
   state,
   under18,
+  training = false,
   offline,
   onChoose,
   onRead,
@@ -243,6 +254,8 @@ export function ChooseFileScreen({
   file: ChosenFile | null;
   state: ChooseState;
   under18: boolean;
+  /** Workouts, activities and exercises are offered (§74); off until their screens are approved. */
+  training?: boolean;
   offline: boolean;
   onChoose: (file: File) => void;
   onRead: (kind: TransferFile) => void;
@@ -319,7 +332,7 @@ export function ChooseFileScreen({
             setKind(next);
             setUnchosen(false);
           }}
-          options={TRANSFER_FILES.map((k) => ({
+          options={offeredKinds(training).map((k) => ({
             value: k,
             label: t.kinds[k],
             disabled: k === "fasts" && under18 ? t.under18 : undefined,
@@ -374,6 +387,8 @@ export type MappingChoice = {
   columns: (string | null)[];
   answers: Answers;
   mealNames: MealName[];
+  /** A workout file: each word for a kind of set, answered (§74.2). */
+  setKindNames: SetKindName[];
 };
 
 /** A saved mapping being renamed or deleted, asked in its row. */
@@ -466,6 +481,7 @@ export function MappingScreen({
     Object.fromEntries(mapping.questions.map((q) => [questionKey(q), q.answer])),
   );
   const [meals, setMeals] = useState(mapping.mealNames);
+  const [setKinds, setSetKinds] = useState(mapping.setKindNames);
   const [name, setName] = useState("");
   const [tried, setTried] = useState(false);
   const [edit, setEdit] = useState<SavedEdit | null>(null);
@@ -474,7 +490,9 @@ export function MappingScreen({
   const questions = shownQuestions(mapping.questions, mapping.columns, fields);
   const missingNeeds = mapping.needs.filter((need) => !fields.includes(need.name));
   const unanswered =
-    questions.some((q) => !answers[questionKey(q)]) || meals.some((meal) => meal.mealType === null);
+    questions.some((q) => !answers[questionKey(q)]) ||
+    meals.some((meal) => meal.mealType === null) ||
+    setKinds.some((word) => word.setKind === null);
   const newTypes = meals.filter((meal) => meal.mealType === "new").length;
   const roomLeft = mapping.mealTypeRoom - newTypes;
   const fieldOptions = [
@@ -486,7 +504,7 @@ export function MappingScreen({
     event.preventDefault();
     setTried(true);
     if (missingNeeds.length > 0 || unanswered) return;
-    onContinue({ columns: fields, answers, mealNames: meals });
+    onContinue({ columns: fields, answers, mealNames: meals, setKindNames: setKinds });
   };
 
   return (
@@ -695,6 +713,37 @@ export function MappingScreen({
         </>
       ) : null}
 
+      {setKinds.length > 0 ? (
+        <>
+          <SectionTitle>{m.setKinds}</SectionTitle>
+          <Card>
+            <p className="text-footnote text-ink-secondary">{m.setKindsIntro}</p>
+            <div className="mt-3 flex flex-col gap-4">
+              {setKinds.map((word, index) => (
+                <Select
+                  key={word.name}
+                  label={m.setKindName(word.name, word.rows)}
+                  value={word.setKind ?? ""}
+                  onChange={(value) =>
+                    setSetKinds((now) =>
+                      now.map((x, i) =>
+                        i === index
+                          ? { ...x, setKind: (value || null) as SetKindName["setKind"] }
+                          : x,
+                      ),
+                    )
+                  }
+                  options={[
+                    { value: "", label: m.choose },
+                    ...SET_KINDS.map((k) => ({ value: k, label: strings.training.setKinds[k] })),
+                  ]}
+                />
+              ))}
+            </div>
+          </Card>
+        </>
+      ) : null}
+
       {canSave ? (
         <Card>
           <h2 className="text-body font-bold">{m.saveForHousehold}</h2>
@@ -707,7 +756,12 @@ export function MappingScreen({
             disabled={name.trim() === ""}
             busy={savingMapping ? m.savingMapping : false}
             onClick={() =>
-              onSaveMapping(name.trim(), { columns: fields, answers, mealNames: meals })
+              onSaveMapping(name.trim(), {
+                columns: fields,
+                answers,
+                mealNames: meals,
+                setKindNames: setKinds,
+              })
             }
           >
             {m.save}
@@ -762,6 +816,12 @@ export function badWords(reason: BadReason): string {
       return r.under18;
     case "estimate":
       return r.estimate;
+    case "records":
+      return r.records;
+    case "workout":
+      return r.workout;
+    case "leftOut":
+      return r.leftOut;
     case "range":
       return r.range(name(reason.field));
     case "missing":
@@ -821,6 +881,7 @@ export function ReviewScreen({
   const rangeBad = fromDay !== null && toDay !== null && fromDay > toDay;
   const ranged = fromDay !== null || toDay !== null;
   const total = review.counts.reduce((sum, c) => sum + c.rows, 0);
+  const isWorkouts = review.workouts !== null;
   const inRange = ranged ? rowsInRange(review.rowsByDay, fromDay, toDay) : total;
   const shownBad = review.bad.first.slice(0, 5);
 
@@ -841,9 +902,11 @@ export function ReviewScreen({
           <p className="mt-1 text-subhead">{r.nothing}</p>
         ) : (
           <ul className="mt-1 flex flex-col gap-1 text-subhead">
-            {review.counts.map((c) => (
-              <li key={c.label}>{r.countLine(c.label, c.rows)}</li>
-            ))}
+            {review.workouts !== null ? (
+              <li>{r.workoutsLine(review.workouts, total)}</li>
+            ) : (
+              review.counts.map((c) => <li key={c.label}>{r.countLine(c.label, c.rows)}</li>)
+            )}
             {review.first && review.last ? (
               <li className="text-ink-secondary">
                 {r.span(
@@ -965,6 +1028,15 @@ export function ReviewScreen({
       {review.kind === "foods" && total > 0 ? (
         <p className="px-1 text-footnote text-ink-secondary">{r.foodsFile}</p>
       ) : null}
+      {review.kind === "workouts" && total > 0 ? (
+        <p className="px-1 text-footnote text-ink-secondary">{r.workoutsFile}</p>
+      ) : null}
+      {review.kind === "activities" && total > 0 ? (
+        <p className="px-1 text-footnote text-ink-secondary">{r.activitiesFile}</p>
+      ) : null}
+      {review.kind === "exercises" && total > 0 ? (
+        <p className="px-1 text-footnote text-ink-secondary">{r.exercisesFile}</p>
+      ) : null}
 
       <p className="px-1 text-footnote text-ink-secondary">
         {r.keptUntil(strings.today.longDay(review.keptUntil))}
@@ -975,7 +1047,7 @@ export function ReviewScreen({
         disabled={total === 0 || rangeBad || inRange === 0}
         busy={status === "starting" ? r.starting : false}
       >
-        {inRange > 0 ? r.importCount(inRange) : r.import}
+        {inRange > 0 ? (isWorkouts ? r.importSets(inRange) : r.importCount(inRange)) : r.import}
       </Button>
       <Button variant="plain" full onClick={onCancel}>
         {r.cancel}
@@ -1005,12 +1077,18 @@ function DayLink({ link, words }: { link: Target; words: string }) {
 function UndoAsk({
   written,
   foods,
+  exercises = false,
+  workouts = false,
   busy,
   onAsk,
   onUndo,
 }: {
   written: number;
   foods: boolean;
+  /** The import made exercises of the member's own. */
+  exercises?: boolean;
+  /** A workout file: a changed workout is kept whole. */
+  workouts?: boolean;
   busy: boolean;
   onAsk: (asking: boolean) => void;
   onUndo: () => void;
@@ -1023,6 +1101,8 @@ function UndoAsk({
       </h2>
       <p className="text-subhead">{j.undoBody(written)}</p>
       {foods ? <p className="text-subhead">{j.undoFoods}</p> : null}
+      {workouts ? <p className="text-subhead">{j.undoWorkouts}</p> : null}
+      {exercises ? <p className="text-subhead">{j.undoExercises}</p> : null}
       <div className="grid grid-cols-2 gap-3">
         <Button variant="secondary" onClick={() => onAsk(false)}>
           {j.keep}
@@ -1119,6 +1199,7 @@ export function ImportJobScreen({
               {job.skippedRange > 0 ? <li>{j.skippedRange(job.skippedRange)}</li> : null}
               {job.bad > 0 ? <li>{j.couldNot(job.bad)}</li> : null}
               {job.foodsMade > 0 ? <li>{j.foodsMade(job.foodsMade)}</li> : null}
+              {job.exercisesMade > 0 ? <li>{j.exercisesMade(job.exercisesMade)}</li> : null}
             </ul>
           </Card>
           {job.first && job.last ? (
@@ -1158,6 +1239,8 @@ export function ImportJobScreen({
                 <UndoAsk
                   written={job.written}
                   foods={job.foodsMade > 0}
+                  exercises={job.exercisesMade > 0}
+                  workouts={kind === "workouts"}
                   busy={busy}
                   onAsk={onAsk}
                   onUndo={onUndo}

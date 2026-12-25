@@ -1,10 +1,13 @@
 import {
+  type ActivityFileRow,
   type BadReason,
   basisFactor,
   checkSleep,
   couldBeDayOf,
   type DiaryRow,
   type EntrySnapshot,
+  type ExerciseFileRow,
+  type ExerciseMatch,
   type FastRow,
   type FoodBasis,
   type FoodRow as FoodFileRow,
@@ -28,12 +31,15 @@ import {
   VOLUME_UNITS,
   type WaterRow,
   type WeightRow,
+  type WorkoutSetFileRow,
 } from "@fitnessflare/schema";
 import { and, asc, count, eq, gt, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import {
+  activities,
   assets,
   diaryEntries,
+  exercises,
   fasts,
   favorites,
   foods,
@@ -43,12 +49,24 @@ import {
   mindfulSessions,
   moodEntries,
   profiles,
+  shoes,
   sleepSessions,
   waterEntries,
   weightEntries,
+  workouts,
 } from "../core/schema";
 import type { Scope, Write } from "../core/scope";
 import { listMealTypes } from "./diary";
+import {
+  type NewExercise,
+  newExerciseWrites,
+  prepareActivityRow,
+  prepareExerciseRow,
+  prepareWorkoutRow,
+  trainingImportedCounts,
+  undoTrainingWrites,
+  workoutImportWrites,
+} from "./trainingImports";
 
 // Importing a CSV file (T2.14, Phase 2 plan §8): what the import job needs
 // of the database and the bucket, always through the member's own scope.
@@ -69,7 +87,16 @@ export const IMPORT_TABLES = {
   fasts,
   mindfulness: mindfulSessions,
   foods,
+  // A workout file is written to a workout's three tables (`workoutImportWrites()`).
+  workouts,
+  activities,
+  exercises,
 } as const satisfies Record<TransferFile, SQLiteTable>;
+
+/** Training's files, whose rows `trainingImports.ts` prepares, writes, counts and undoes. */
+type TrainingKind = "workouts" | "activities" | "exercises";
+const isTraining = (kind: TransferFile): kind is TrainingKind =>
+  kind === "workouts" || kind === "activities" || kind === "exercises";
 
 // ---------------------------------------------------------------------------
 // The files.
@@ -162,15 +189,24 @@ export type ImportContext = {
   }[];
   /** The birth date in force on a day, from the member's dated profile. */
   readonly birthDateOn: (day: string) => string | null;
+  /** The member's pair of shoes by name, retired ones too (an activities file, T3.26). */
+  readonly shoeOf: (name: string) => string | null;
+  /** How many exercises the member has made, archived ones counted (an exercises file, T3.26). */
+  readonly ownExercises: number;
 };
 
 export async function importContext(scope: Scope): Promise<ImportContext> {
   // A member who has never opened their diary is given the usual meal types
   // here, as the mapping screen would give them, so a file's meal names find them.
   const types = await listMealTypes(scope);
-  const [categories, profileRows] = await scope.read([
+  const [categories, profileRows, pairs, ownExercises] = await scope.read([
     scope.rows(measurementCategories),
     scope.rows(profiles).orderBy(asc(profiles.effectiveFrom), asc(profiles.updatedAt)),
+    scope.rows(shoes).orderBy(asc(shoes.createdAt), asc(shoes.id)),
+    // scope.query(): a count, which `rows()` would answer with every row. Held to the profile by `own()`.
+    scope.query([exercises], (db, own) =>
+      db.select({ n: count() }).from(exercises).where(own(exercises)),
+    ),
   ]);
   return {
     mealTypes: types.map((t) => ({ id: t.id, name: t.name })),
@@ -188,6 +224,11 @@ export async function importContext(scope: Scope): Promise<ImportContext> {
       }
       return birth;
     },
+    shoeOf: (name) => {
+      const key = name.trim().toLowerCase();
+      return pairs.find((pair) => pair.name.trim().toLowerCase() === key)?.id ?? null;
+    },
+    ownExercises: ownExercises[0]?.n ?? 0,
   };
 }
 
@@ -226,6 +267,12 @@ export type PrepareTools = {
     unit: string,
     valueType: "number" | "text",
   ) => { id: string; perDay: string } | null;
+  /** The member's time zone when the import was made (a workout file, T3.26). */
+  readonly timeZone: string;
+  /** A workout file's name answered: an exercise, "skip", or null with no answer (T3.26). */
+  readonly exerciseOf: (name: string) => ExerciseMatch | "skip" | null;
+  /** Whether one more exercise may be made from an exercises file, counting it if so (T3.26). */
+  readonly exerciseRoom: () => boolean;
 };
 
 /**
@@ -564,6 +611,15 @@ export async function prepareRow<F extends TransferFile>(
         },
       });
     }
+    case "workouts":
+      return await prepareWorkoutRow(row as WorkoutSetFileRow, line, tools);
+    case "activities":
+      return prepareActivityRow(row as ActivityFileRow, line, {
+        now,
+        shoeOf: context.shoeOf,
+      });
+    case "exercises":
+      return prepareExerciseRow(row as ExerciseFileRow, line, tools.exerciseRoom());
   }
   throw new Error(`Not a kind of file: ${kind}`);
 }
@@ -582,6 +638,8 @@ function dayColumns(kind: TransferFile): {
   day: SQLiteColumn;
   job: SQLiteColumn;
   kind?: SQLiteColumn;
+  /** Rows that count as there: a deleted workout does not. */
+  live?: SQL;
 } {
   switch (kind) {
     case "diary":
@@ -611,6 +669,18 @@ function dayColumns(kind: TransferFile): {
       };
     case "foods":
       return { table: foods, day: foods.createdAt, job: foods.importJobId };
+    case "workouts":
+      // "Days that already have something" is by workout (feature spec §74.2).
+      return {
+        table: workouts,
+        day: workouts.localDate,
+        job: workouts.importJobId,
+        live: isNull(workouts.deletedAt) as SQL,
+      };
+    case "activities":
+      return { table: activities, day: activities.localDate, job: activities.importJobId };
+    case "exercises":
+      return { table: exercises, day: exercises.createdAt, job: exercises.importJobId };
   }
 }
 
@@ -625,7 +695,7 @@ export async function existingKeys(
   days: readonly string[],
   jobId: string,
 ): Promise<Set<string>> {
-  if (kind === "foods" || days.length === 0) return new Set();
+  if (kind === "foods" || kind === "exercises" || days.length === 0) return new Set();
   const c = dayColumns(kind);
   // scope.query(): a DISTINCT over the days asked, which `rows()` would
   // answer with every row of them. Held to the profile by `own()`.
@@ -638,6 +708,7 @@ export async function existingKeys(
           own(c.table),
           sql`${c.day} IN (SELECT value FROM json_each(${JSON.stringify([...new Set(days)])}))`,
           or(isNull(c.job), ne(c.job, jobId)),
+          c.live,
         ),
       ),
   );
@@ -652,8 +723,10 @@ export async function importSetupWrites(
   scope: Scope,
   newTypes: readonly NewMealType[],
   newCategories: readonly NewCategory[],
+  made: { jobId: string; exercises: readonly NewExercise[] } = { jobId: "", exercises: [] },
 ): Promise<Write[]> {
-  if (newTypes.length === 0 && newCategories.length === 0) return [];
+  const exerciseWrites = await newExerciseWrites(scope, made.jobId, made.exercises);
+  if (newTypes.length === 0 && newCategories.length === 0) return exerciseWrites;
   const [types, categories] = await scope.read([
     scope.rows(mealTypes),
     scope.rows(measurementCategories),
@@ -689,7 +762,7 @@ export async function importSetupWrites(
       }),
     );
   }
-  return writes;
+  return [...exerciseWrites, ...writes];
 }
 
 /**
@@ -708,6 +781,12 @@ export function importRowWrites(
 ): { rowWrites: Write<{ id: string }[]>[]; foodWrites: Write<{ id: string }[]>[] } {
   const table = IMPORT_TABLES[kind];
   scope.mustWrite(table);
+  if (kind === "workouts") {
+    return {
+      rowWrites: workoutImportWrites(scope, jobId, rows) as Write<{ id: string }[]>[],
+      foodWrites: [],
+    };
+  }
   const foodsFor =
     kind === "diary" && options.makeFoods
       ? [...new Map(rows.flatMap((r) => (r.food ? [[r.food.id, r.food] as const] : []))).values()]
@@ -748,6 +827,7 @@ export async function importedCounts(
   kind: TransferFile,
   importId: string,
 ): Promise<{ rows: number; foods: number; edited: number }> {
+  if (isTraining(kind)) return await trainingImportedCounts(scope, kind, importId);
   const counts = { rows: 0, foods: 0, edited: 0 };
   for (const file of tablesOf(kind)) {
     const c = dayColumns(file);
@@ -791,6 +871,10 @@ export async function undoImportWrites(
   importId: string,
   afterFood: string | null,
 ): Promise<{ writes: Write<{ id: string }[]>[]; rows: number; afterFood: string | null }> {
+  if (isTraining(kind)) {
+    const page = await undoTrainingWrites(scope, kind, importId, afterFood);
+    return { ...page, writes: page.writes as Write<{ id: string }[]>[] };
+  }
   for (const file of tablesOf(kind)) {
     const c = dayColumns(file);
     const table = IMPORT_TABLES[file];

@@ -3,7 +3,11 @@ import {
   CsvError,
   CsvReader,
   delimiterOf,
+  type ExerciseMatch,
+  type ExerciseNameView,
+  exerciseNameKey,
   type FileScan,
+  IMPORT_EXERCISE_NAMES,
   type ImportAnswers,
   ImportScanner,
   type Job,
@@ -12,11 +16,15 @@ import {
   ownFormatAnswers,
   planImport,
   readImported,
+  recordsOfShapes,
   type StartImportRequest,
+  setShapeOf,
   type TransferFile,
   type TransferRow,
+  type WorkoutSetFileRow,
 } from "@fitnessflare/schema";
 import {
+  exerciseLibrary,
   existingKeys,
   importContext,
   importedCounts,
@@ -26,6 +34,7 @@ import {
   importSetupWrites,
   mealTypeByName,
   type NewCategory,
+  type NewExercise,
   type NewMealType,
   type PreparedRow,
   prepareRow,
@@ -96,6 +105,16 @@ export type ReviewFile = {
 /** What the import's stages gather, in its job's `work`. */
 export type ImportData = {
   scanId: string | null;
+  /** A workout file's different exercise names, as `names` found them (T3.26), kept as a working file. */
+  namesId: string | null;
+  /** The exercise each of a workout file's names was answered with, or "skip" (feature spec §74.2). */
+  exerciseChoices: Record<string, ExerciseMatch | "skip"> | null;
+  /** Exercises the import makes the member's own, given their IDs with the answers. */
+  newExercises: NewExercise[];
+  /** Rows of an exercises file read so far that will make an exercise. */
+  exercisesRead: number;
+  /** Workouts of a workout file past a workout's caps, left out whole (§74.2). */
+  refusedWorkouts: string[];
   /** The file's header, how many columns it has. */
   columns: number;
   answers: ImportAnswers | null;
@@ -120,6 +139,11 @@ export type ImportData = {
 
 export const NEW_IMPORT_DATA: ImportData = {
   scanId: null,
+  namesId: null,
+  exerciseChoices: null,
+  newExercises: [],
+  exercisesRead: 0,
+  refusedWorkouts: [],
   columns: 0,
   answers: null,
   newMealTypes: [],
@@ -157,6 +181,7 @@ export type ImportResult = {
   skippedRange: number;
   bad: number;
   foodsMade: number;
+  exercisesMade: number;
   first: string | null;
   last: string | null;
 };
@@ -167,6 +192,8 @@ export const IMPORT_FAILURES = {
   unreadable: "unreadable",
   tooManyRows: "too_many_rows",
   empty: "empty",
+  /** A workout file with more different exercise names than one import answers (T3.26). */
+  tooManyNames: "too_many_names",
 } as const;
 
 const gone = () =>
@@ -199,29 +226,24 @@ function utf8Length(text: string): number {
 // scan
 
 /**
- * Reads the whole file once, as a stream, and keeps what the member needs
- * to map it: the header, each column's first values and its different
- * values up to a few, and what its dates and numbers say. Text that is not
- * UTF-8 is refused, never guessed at.
+ * Reads the whole file once, as a stream, a record at a time, the header
+ * first. Text that is not UTF-8 is refused, never guessed at. Answers the
+ * delimiter the first line used.
  */
-async function scan(scope: Scope, input: ImportInput, data: ImportData) {
-  const file = await importFileStream(scope, input.fileId);
+async function eachRecord(
+  scope: Scope,
+  fileId: string,
+  onRecord: (record: string[], delimiter: string) => void,
+): Promise<string> {
+  const file = await importFileStream(scope, fileId);
   if (file === null) throw gone();
   const decoder = new TextDecoderStream("utf-8", { fatal: true, ignoreBOM: false });
   const chunks = file.body.pipeThrough(decoder).getReader();
-  let scanner: ImportScanner | null = null;
   let reader: CsvReader | null = null;
+  let delimiter = ",";
   let pending = "";
   const feed = (records: string[][]) => {
-    for (const record of records) {
-      (scanner as ImportScanner).add(record);
-      if ((scanner as ImportScanner).rowCount > LIMITS.importRows) {
-        throw new PermanentJobError(
-          IMPORT_FAILURES.tooManyRows,
-          `A file can have at most ${LIMITS.importRows} rows.`,
-        );
-      }
-    }
+    for (const record of records) onRecord(record, delimiter);
   };
   try {
     for (;;) {
@@ -230,10 +252,9 @@ async function scan(scope: Scope, input: ImportInput, data: ImportData) {
       if (reader === null) {
         // The delimiter is read from the first line, once it has arrived.
         pending += value;
-        const text = pending.replace(/^﻿/, "");
+        const text = pending.replace(/^\uFEFF/, "");
         if (!/[\r\n]/.test(text) && pending.length < 64 * 1024) continue;
-        const delimiter = delimiterOf(text.split(/\r\n|\r|\n/, 1)[0] ?? "");
-        scanner = new ImportScanner(delimiter);
+        delimiter = delimiterOf(text.split(/\r\n|\r|\n/, 1)[0] ?? "");
         reader = new CsvReader({ delimiter });
         feed(reader.push(pending));
         pending = "";
@@ -242,8 +263,7 @@ async function scan(scope: Scope, input: ImportInput, data: ImportData) {
       }
     }
     if (reader === null) {
-      const delimiter = delimiterOf(pending.replace(/^﻿/, "").split(/\r\n|\r|\n/, 1)[0] ?? "");
-      scanner = new ImportScanner(delimiter);
+      delimiter = delimiterOf(pending.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/, 1)[0] ?? "");
       reader = new CsvReader({ delimiter });
       feed(reader.push(pending));
     }
@@ -256,6 +276,27 @@ async function scan(scope: Scope, input: ImportInput, data: ImportData) {
     if (error instanceof TypeError) throw unreadable("The file is not text in UTF-8.");
     throw error;
   }
+  return delimiter;
+}
+
+/**
+ * Reads the whole file once, as a stream, and keeps what the member needs
+ * to map it: the header, each column's first values and its different
+ * values up to a few, and what its dates and numbers say.
+ */
+async function scan(scope: Scope, input: ImportInput, data: ImportData) {
+  let scanner: ImportScanner | null = null;
+  const delimiter = await eachRecord(scope, input.fileId, (record, found) => {
+    scanner ??= new ImportScanner(found);
+    scanner.add(record);
+    if (scanner.rowCount > LIMITS.importRows) {
+      throw new PermanentJobError(
+        IMPORT_FAILURES.tooManyRows,
+        `A file can have at most ${LIMITS.importRows} rows.`,
+      );
+    }
+  });
+  scanner ??= new ImportScanner(delimiter);
   const found = (scanner as ImportScanner).done();
   if (found.columns.length === 0 || found.rows === 0) {
     throw new PermanentJobError(IMPORT_FAILURES.empty, "The file has no rows.");
@@ -267,10 +308,87 @@ async function scan(scope: Scope, input: ImportInput, data: ImportData) {
   const answers = ownFormatAnswers(input.kind, found, context.mealTypes);
   if (answers !== null) {
     // A file in this app's format goes to review without mapping (feature spec §31.3).
-    return stage.next("read", { data: { ...next, answers }, writes: [saved] });
+    return stage.next(stageAfterMapping(input.kind), {
+      data: { ...next, answers },
+      writes: [saved],
+    });
   }
   // Waits for the member's mapping. The scan's file is written with the job's row.
   return stage.review({ step: "mapping" }, next, [saved]);
+}
+
+/** The stage a mapped file goes on to: a workout file's names first (T3.26), any other's rows. */
+export function stageAfterMapping(kind: TransferFile): "names" | "read" {
+  return kind === "workouts" ? "names" : "read";
+}
+
+// ---------------------------------------------------------------------------
+// names (a workout file, T3.26)
+
+/** What `names` gathers of one name as it reads. */
+type NameFound = { rows: number; shapes: Record<string, number>; ref: string | null };
+
+/**
+ * Reads a workout file once more, through the member's mapping, and gathers
+ * each different exercise name: how many rows name it, the shapes of their
+ * sets, and the catalog exercise its rows name by reference, if any. Each is
+ * matched to the library by its reference, or by its name whatever the
+ * capitals or accents, the member's own exercise before a catalog one
+ * (feature spec §74.2). With every name matched it goes on to read the rows;
+ * otherwise it waits for the member to answer the rest, never guessing.
+ */
+async function names(scope: Scope, input: ImportInput, data: ImportData) {
+  const answers = data.answers;
+  if (answers === null) throw new Error("A workout file's names read before it was mapped");
+  const plan = planImport("workouts", answers, input.timeZone);
+  const found = new Map<string, NameFound>();
+  let line = 0;
+  await eachRecord(scope, input.fileId, (record) => {
+    line++;
+    if (line === 1) return;
+    const read = readImported(plan, record, line);
+    if (!read.ok) return;
+    const row = read.row as WorkoutSetFileRow;
+    if (row.exercise === null) return;
+    let name = found.get(row.exercise);
+    if (name === undefined) {
+      if (found.size >= IMPORT_EXERCISE_NAMES) {
+        throw new PermanentJobError(
+          IMPORT_FAILURES.tooManyNames,
+          `A workout file can name at most ${IMPORT_EXERCISE_NAMES} different exercises.`,
+        );
+      }
+      name = { rows: 0, shapes: {}, ref: null };
+      found.set(row.exercise, name);
+    }
+    name.rows++;
+    const shape = setShapeOf(row);
+    name.shapes[shape] = (name.shapes[shape] ?? 0) + 1;
+    if (name.ref === null && row.exerciseId?.startsWith("catalog:")) name.ref = row.exerciseId;
+  });
+  const library = await exerciseLibrary(scope);
+  const views: ExerciseNameView[] = [...found.entries()]
+    .map(([name, n]) => ({
+      name,
+      rows: n.rows,
+      shapes: n.shapes,
+      records: recordsOfShapes(n.shapes),
+      match:
+        (n.ref === null ? undefined : library.byRef.get(n.ref)) ??
+        library.byName.get(exerciseNameKey(name)) ??
+        null,
+    }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const namesId = newId();
+  const saved = await putWorkFile(scope, namesId, views);
+  const next: ImportData = { ...data, namesId };
+  if (views.every((view) => view.match !== null)) {
+    const choices = Object.fromEntries(
+      views.map((view) => [view.name, view.match as ExerciseMatch]),
+    );
+    return stage.next("read", { data: { ...next, exerciseChoices: choices }, writes: [saved] });
+  }
+  return stage.review({ step: "exercises" }, next, [saved]);
 }
 
 // ---------------------------------------------------------------------------
@@ -339,11 +457,19 @@ async function read(
   const now = new Date();
   const newCategories = [...data.newCategories];
   const categoryCount = () => context.categories.length + newCategories.length;
+  let exercisesRead = data.exercisesRead;
   const tools = {
     jobId: job.id,
     jobTime: Date.parse(job.createdAt),
     now,
     context,
+    timeZone: input.timeZone,
+    exerciseOf: (name: string) => data.exerciseChoices?.[name] ?? null,
+    exerciseRoom: () => {
+      if (context.ownExercises + exercisesRead >= LIMITS.ownExercises) return false;
+      exercisesRead++;
+      return true;
+    },
     mealTypeOf: (name: string) => {
       const answer = answers.mealTypes[name.trim()];
       if (answer === "new") {
@@ -399,6 +525,7 @@ async function read(
   const next: ImportData = {
     ...data,
     newCategories,
+    exercisesRead,
     parts: [...data.parts, { id: partId, rows: part.rows.length, bad: part.bad.length }],
     records: records_,
     sampled: data.sampled + part.sample.length,
@@ -453,6 +580,7 @@ function labelOf(kind: TransferFile, row: PreparedRow): string {
  * counts go in the job; the sample and each day's rows in a working file.
  */
 async function match(job: Job, scope: Scope, input: ImportInput, data: ImportData) {
+  if (input.kind === "workouts") return await matchWorkouts(job, scope, data);
   const counts = new Map<string, number>();
   const byDay = new Map<string, number>();
   const keys = new Set<string>();
@@ -491,6 +619,81 @@ async function match(job: Job, scope: Scope, input: ImportInput, data: ImportDat
   return stage.review(result, { ...data, reviewId, total }, [saved]);
 }
 
+/** A workout file's row, as its working file keeps it: which workout, exercise and set. */
+type WorkoutRowIds = { workout: { id: string }; exercise: { id: string } | null; set: unknown };
+
+/**
+ * `match` for a workout file (feature spec §74.2): review counts workouts,
+ * sets and days; a workout past 40 exercises or 400 sets is left out whole,
+ * its rows counted among those that cannot be imported; and "days that
+ * already have something" is by workout.
+ */
+async function matchWorkouts(job: Job, scope: Scope, data: ImportData) {
+  const found = new Map<
+    string,
+    { day: string; rows: number; sets: number; exercises: Set<string> }
+  >();
+  const sample: unknown[] = [];
+  const bad: ReviewFile["bad"] = [];
+  const firstLine = new Map<string, number>();
+  for (const { id } of data.parts) {
+    const part = await partOf(scope, id);
+    for (const row of part.rows) {
+      const ids = row.values as unknown as WorkoutRowIds;
+      let workout = found.get(ids.workout.id);
+      if (workout === undefined) {
+        workout = { day: row.day, rows: 0, sets: 0, exercises: new Set() };
+        found.set(ids.workout.id, workout);
+        firstLine.set(ids.workout.id, row.line);
+      }
+      workout.rows++;
+      if (ids.set !== null) workout.sets++;
+      if (ids.exercise !== null) workout.exercises.add(ids.exercise.id);
+    }
+    for (const row of part.sample) if (sample.length < SAMPLE_ROWS) sample.push(row);
+    for (const row of part.bad)
+      if (bad.length < BAD_SHOWN) bad.push({ line: row.line, reason: row.reason });
+  }
+  const refusedWorkouts: string[] = [];
+  let refusedRows = 0;
+  let sets = 0;
+  const byDay = new Map<string, number>();
+  for (const [id, workout] of found) {
+    if (workout.sets > LIMITS.workoutSets || workout.exercises.size > LIMITS.workoutExercises) {
+      refusedWorkouts.push(id);
+      refusedRows += workout.rows;
+      if (bad.length < BAD_SHOWN)
+        bad.push({ line: firstLine.get(id) ?? 0, reason: { why: "workout" } });
+      continue;
+    }
+    sets += workout.sets;
+    byDay.set(workout.day, (byDay.get(workout.day) ?? 0) + workout.rows);
+  }
+  const existing = await existingOf(scope, "workouts", byDay.keys(), job.id);
+  const days = [...byDay.keys()].sort();
+  const total = [...byDay.values()].reduce((sum, n) => sum + n, 0);
+  const review: ReviewFile = { sample, rowsByDay: days.map((d) => [d, byDay.get(d) ?? 0]), bad };
+  const reviewId = newId();
+  const saved = await putWorkFile(scope, reviewId, review);
+  const result: ReviewResult = {
+    counts: [
+      { label: "workouts", rows: found.size - refusedWorkouts.length },
+      { label: "sets", rows: sets },
+    ],
+    first: days[0] ?? null,
+    last: days.at(-1) ?? null,
+    days: days.length,
+    bad: data.bad + refusedRows,
+    existingDays: existing.size,
+    distinctFoods: null,
+  };
+  return stage.review(
+    result,
+    { ...data, reviewId, total, refusedWorkouts, bad: data.bad + refusedRows },
+    [saved],
+  );
+}
+
 // ---------------------------------------------------------------------------
 // write
 
@@ -520,12 +723,24 @@ async function write(
   const at = writeCursor(cursor);
   const writes: Write[] = [];
   if (at.part === 0 && at.row === 0) {
-    writes.push(...(await importSetupWrites(scope, data.newMealTypes, data.newCategories)));
+    writes.push(
+      ...(await importSetupWrites(scope, data.newMealTypes, data.newCategories, {
+        jobId: job.id,
+        exercises: data.newExercises,
+      })),
+    );
   }
   const entry = data.parts[at.part];
   if (entry === undefined) return stage.next("finish", { data, writes });
   const part = await partOf(scope, entry.id);
-  const slice = part.rows.slice(at.row, at.row + WRITE_ROWS);
+  const refused = new Set(data.refusedWorkouts);
+  // A workout past its caps is left out whole, and counted among the bad rows at review.
+  const slice = part.rows
+    .slice(at.row, at.row + WRITE_ROWS)
+    .filter(
+      (row) =>
+        refused.size === 0 || !refused.has((row.values as unknown as WorkoutRowIds).workout?.id),
+    );
   const inRange = slice.filter(
     (row) =>
       row.day === "" ||
@@ -582,7 +797,8 @@ async function finish(job: Job, scope: Scope, input: ImportInput, data: ImportDa
     skippedExisting: data.skippedExisting + Math.max(0, data.attempted - counts.rows),
     skippedRange: data.skippedRange,
     bad: data.bad,
-    foodsMade: counts.foods,
+    foodsMade: input.kind === "diary" ? counts.foods : 0,
+    exercisesMade: input.kind === "workouts" ? counts.foods : 0,
     first: data.first,
     last: data.last,
   };
@@ -597,6 +813,8 @@ export const importCsv: JobHandler = async (job, context): Promise<StageAnswer> 
   switch (job.stage) {
     case "scan":
       return await scan(scope, input, data);
+    case "names":
+      return await names(scope, input, data);
     case "read": {
       const file = await importFileAsset(scope, input.fileId);
       if (file === null) throw gone();

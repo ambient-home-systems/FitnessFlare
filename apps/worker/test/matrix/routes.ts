@@ -306,6 +306,7 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/imports", "jobs", "write"),
   route("GET", "/imports/:id", "jobs", "read"),
   route("POST", "/imports/:id/mapping", "jobs", "write"),
+  route("POST", "/imports/:id/exercises", "jobs", "write"),
   route("POST", "/imports/:id/start", "jobs", "write"),
   route("POST", "/imports/:id/cancel", "jobs", "write"),
   route("POST", "/imports/:id/retry", "jobs", "write"),
