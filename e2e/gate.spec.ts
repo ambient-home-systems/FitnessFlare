@@ -52,6 +52,16 @@ async function useMetric(page: Page, baseURL: string | undefined) {
   });
 }
 
+/** Asks axe in both themes, the screen as it is: these screens are new in Phase 3 (T3.29). */
+async function bothThemes(page: Page, what: string): Promise<void> {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    expect(await blocking(page), `${what}, ${colorScheme}`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 test("gate part 1: a planned strength workout, logged with a superset, a warm-up and the rest timer", async ({
   page,
   baseURL,
@@ -257,16 +267,39 @@ test("gate part 1: a planned strength workout, logged with a superset, a warm-up
   await page.getByRole("checkbox", { name: "Gate barbell row" }).check();
   await page.getByRole("button", { name: "Make superset" }).click();
   await expect(page.getByRole("region", { name: "Superset A" })).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().length === 0);
-  expect(await blocking(page), "the workout with a superset").toEqual([]);
+  await bothThemes(page, "the workout with a superset");
+
+  // The workout's sheets, read by axe in passing: the card's menu, plates, a set's menu.
+  const sheet = async (open: () => Promise<void>, what: string) => {
+    await open();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await bothThemes(page, what);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await sheet(
+    () => page.getByRole("button", { name: "Gate barbell row: more" }).click(),
+    "an exercise's menu",
+  );
+  await sheet(async () => {
+    await page.getByRole("button", { name: "Gate barbell row: more" }).click();
+    await page.getByRole("button", { name: "Plates", exact: true }).click();
+  }, "the plates sheet");
+  await sheet(
+    () => row.getByRole("button", { name: "Set 1: kind or remove" }).click(),
+    "a set's menu",
+  );
+  await sheet(
+    () => page.getByRole("button", { name: "Workout menu" }).click(),
+    "the workout's menu",
+  );
 
   // Round 1: the bench's set, then the row's; the rest starts after the round.
   await logIn(bench, /^Log Set 1/);
   await expect(page.getByText("Rest left")).toHaveCount(0);
   await logIn(row, /^Log Set 1/);
   await expect(page.getByText("Rest left")).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().length === 0);
-  expect(await blocking(page), "the rest band").toEqual([]);
+  await bothThemes(page, "the rest band");
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(page.getByText("Rest left")).toHaveCount(0);
 
@@ -276,6 +309,8 @@ test("gate part 1: a planned strength workout, logged with a superset, a warm-up
 
   // Finished, with the two warm-ups not done left out.
   await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await bothThemes(page, "finishing with sets left");
   await page.getByRole("button", { name: "Finish without them" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Workout finished" })).toBeVisible();
   // By hand (§47: warm-ups count in neither): four sets, and a volume of
@@ -284,8 +319,7 @@ test("gate part 1: a planned strength workout, logged with a superset, a warm-up
   await expect(page.getByText("Volume", { exact: true }).locator("..")).toContainText("1,960 kg");
   // Records against three days ago (55 kg × 8 and 45 kg × 10): both heaviest weights.
   await expect(page.getByText(/Heaviest weight/).first()).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().length === 0);
-  expect(await blocking(page), "the summary").toEqual([]);
+  await bothThemes(page, "the summary");
   await page.getByRole("button", { name: "Done", exact: true }).click();
 
   // Sent with no press: the server holds it finished, with the same numbers.
@@ -318,8 +352,7 @@ test("gate part 1: a planned strength workout, logged with a superset, a warm-up
   await expect(records).toContainText("76 kg");
   await expect(records).toContainText("960 kg");
   await expect(page.getByRole("heading", { level: 2, name: "Your history" })).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().length === 0);
-  expect(await blocking(page), "an exercise's records and history").toEqual([]);
+  await bothThemes(page, "an exercise's records and history");
 
   // Trends' Strength section has the week: two workouts, eight work sets,
   // 1,960 + (2 × 55 × 8 + 2 × 45 × 10 = 1,780) = 3,740 kg.
@@ -406,8 +439,7 @@ test("gate part 2: an imported run shows its distance, time, heart rate, track, 
   await expect(page.getByRole("heading", { name: "Splits" })).toBeVisible();
   await expect(page.getByText("5:00").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Time in zones" })).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().length === 0);
-  expect(await blocking(page), "the run").toEqual([]);
+  await bothThemes(page, "the run");
 
   // Trends' Distance section has it, for running.
   await page.goto("/trends/distance?range=7");
