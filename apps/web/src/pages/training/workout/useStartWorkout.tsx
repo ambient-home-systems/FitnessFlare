@@ -222,6 +222,17 @@ export function useStartWorkout(
   return {
     /** Whether the member's routines have been read, from the server or the phone. */
     ready: data.routines.data !== undefined || data.routines.isError,
+    /** Whether this routine is among the routines read so far. */
+    hasRoutine: (id: string) => routines.some((each) => each.id === id),
+    /**
+     * Whether the routines have been asked of the server since this page
+     * opened, or cannot be: the copy read back from the phone may be older
+     * than a routine made since (on another phone, or a moment before the
+     * copy was saved), so a routine missing from it is not yet gone.
+     */
+    routinesFresh: data.routines.isFetchedAfterMount || data.routines.isError || !online,
+    /** Asks the server for the routines again. */
+    readRoutines: () => void data.routines.refetch(),
     /** Opens the start sheet (§42). */
     openSheet: () => {
       setBlock(null);
