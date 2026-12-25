@@ -169,3 +169,34 @@ export function sessionOnDay(
     mark: mark && (mark.kind === "tick" || mark.kind === "activity") ? mark : null,
   };
 }
+
+/**
+ * The program session a file's run, walk or hike is offered for at review
+ * (feature spec §63.3): one ticked by hand on the activity's day, which the
+ * activity then replaces (§70.2), else the next session. It starts ticked
+ * when it was ticked that day or the day is on or after the one the next
+ * session falls on (Default); the app does not check the run against the
+ * session's steps.
+ */
+export function reviewSession(
+  row: ProgramEnrolment,
+  date: LocalDate,
+): { key: SessionKey; week: number; session: number; ticked: boolean } | null {
+  if (row.endedOn !== null) return null;
+  const program = programOf(row.program);
+  const tickedOn = sessionKeys(program).filter((key) => {
+    const mark = row.done[key];
+    return mark?.kind === "tick" && mark.day === date;
+  });
+  const byHand = tickedOn.at(-1) ?? null;
+  const next = byHand === null ? nextFallsOn(enrolmentOf(row)) : null;
+  const key = byHand ?? next?.key ?? null;
+  const place = key === null ? null : sessionPlace(program, key);
+  if (key === null || place === null) return null;
+  return {
+    key,
+    week: place.week,
+    session: place.session,
+    ticked: byHand !== null || (next !== null && date >= next.day),
+  };
+}
