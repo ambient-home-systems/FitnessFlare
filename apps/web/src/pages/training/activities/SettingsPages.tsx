@@ -28,6 +28,7 @@ import { keys } from "../../../api/queries";
 import { putSettings } from "../../../api/settings";
 import { useSettings } from "../../../api/today";
 import { useOnline } from "../../../api/useOnline";
+import { putWeatherSettings, useWeatherSettings } from "../../../api/weather";
 import { SignedInFrame } from "../../../shell/SignedInFrame";
 import { strings } from "../../../strings";
 import type { Target } from "../../../ui/AppLink";
@@ -36,6 +37,7 @@ import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useLeaveGuard } from "../../foods/useLeaveGuard";
 import { AdminOnly } from "../../household/AdminOnly";
+import { WeatherSettingsScreen } from "../../household/WeatherSettingsScreen";
 import { useToday } from "../../today/useToday";
 import { trainingLinks } from "../links";
 import { PLACE_BACK, TrainingFrame } from "../TrainingPages";
@@ -410,6 +412,62 @@ export function MapSettingsPage() {
       {(me) => (
         <AdminOnly me={me}>
           <MapContent key={me.member.id} me={me} />
+        </AdminOnly>
+      )}
+    </SignedInFrame>
+  );
+}
+
+// Weather, under More (§75.2), for the owner and admins.
+
+function WeatherContent({ me }: { me: MeResponse }) {
+  const profileId = me.member.id;
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const settings = useWeatherSettings(profileId);
+  const [status, setStatus] = useState<"ready" | "saving" | "saved" | "failed">("ready");
+  if (settings.data === undefined) {
+    return settings.isError ? (
+      <ScreenProblem
+        title={strings.weather.loadFailed.title}
+        body={strings.weather.loadFailed.body}
+        onRetry={() => void settings.refetch()}
+      />
+    ) : (
+      <Loading />
+    );
+  }
+  return (
+    <WeatherSettingsScreen
+      on={settings.data.on}
+      status={status}
+      offline={!online}
+      onChange={(on) => {
+        setStatus("saving");
+        putWeatherSettings(on)
+          .then((saved) => {
+            queryClient.setQueryData(keys.weatherSettings(profileId), saved);
+            // The member's own switch and a forecast follow the install's.
+            void queryClient.invalidateQueries({ queryKey: keys.weather(profileId) });
+            void queryClient.invalidateQueries({ queryKey: keys.forecast(profileId) });
+            setStatus("saved");
+          })
+          .catch(() => setStatus("failed"));
+      }}
+    />
+  );
+}
+
+export function WeatherSettingsPage() {
+  return (
+    <SignedInFrame
+      place="more"
+      title={strings.weather.title}
+      back={{ label: strings.more.title, target: { to: "/more" } }}
+    >
+      {(me) => (
+        <AdminOnly me={me}>
+          <WeatherContent key={me.member.id} me={me} />
         </AdminOnly>
       )}
     </SignedInFrame>

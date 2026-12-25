@@ -312,7 +312,7 @@ export const activityMockScenes = {
 
 /** Words only the activity mocks need. */
 export const activityMockNotes = {
-  weather: "Partly cloudy, 38°F, wind 9 mph from the northwest",
+  weather: "38 °F · breezy, 9 mph · partly cloudy",
   mapStandIn:
     "A plain fill stands in for the map here. On the phone the map is drawn from the install's own file (T3.24).",
   session: "Week 3, session 2",

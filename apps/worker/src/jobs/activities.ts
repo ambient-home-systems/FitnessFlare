@@ -7,9 +7,11 @@ import {
   lapsOf,
   localDateIn,
   newId,
+  roundPlace,
   type Track,
   trackFromJson,
   trackJson,
+  type WeatherPlace,
   wearsShoes,
   zoneSeconds,
 } from "@fitnessflare/schema";
@@ -104,6 +106,17 @@ function builtOk(built: ReturnType<typeof buildTrack>) {
 const hasPlaces = (track: Track) =>
   track.lat?.some((v, i) => v !== null && track.lon?.[i] != null) ?? false;
 
+/**
+ * The track's first place, rounded to about a kilometre before it is kept
+ * (T3.27, plan §10.2): what the weather is asked for when the review is
+ * saved with weather on. Null for a track with no places.
+ */
+export function startPlaceOf(track: Track): WeatherPlace | null {
+  const i = track.lat?.findIndex((v, j) => v !== null && track.lon?.[j] != null) ?? -1;
+  if (i < 0) return null;
+  return roundPlace(track.lat?.[i] as number, track.lon?.[i] as number);
+}
+
 /** The member's local date now: the day "today's zones" are a member's. */
 const today = (timeZone: string): LocalDate => localDateIn(timeZone, new Date());
 
@@ -167,6 +180,7 @@ export const importActivity: JobHandler = async (job, { scope, input }) => {
     laps,
     splits: summary.distanceM === null ? null : built.splits,
     zoneSeconds: await zonesOfTrack(scope, track, today(file.timeZone)),
+    start: startPlaceOf(track),
   };
   const review: ActivityReview = {
     sport: read.sport,

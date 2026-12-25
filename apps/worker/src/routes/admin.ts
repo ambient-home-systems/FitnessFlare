@@ -9,11 +9,13 @@ import {
   type ProviderSettingsResponse,
   PutMapSettingsRequest,
   PutProviderSettingsRequest,
+  PutWeatherSettingsRequest,
   RenameSavedMappingRequest,
   type ResetLinkResponse,
   SavedMapping,
   type SavedMappingsResponse,
   UpdateMemberRequest,
+  type WeatherSettingsResponse,
 } from "@fitnessflare/schema";
 import { type Context, Hono } from "hono";
 import { authFor, RESET_LINK_SECONDS } from "../auth";
@@ -32,10 +34,12 @@ import {
   listSavedMappings,
   providerSettingsSummary,
   readMapSettings,
+  readWeatherOn,
   recordPasswordReset,
   saveMapSettings,
   saveProviderSettings,
   saveSavedMapping,
+  saveWeatherOn,
   unenrolledUserId,
   updateMember,
 } from "../data";
@@ -166,6 +170,16 @@ export const adminRoutes = new Hono<AppEnv>()
   .put("/map", jsonBody(PutMapSettingsRequest), async (c) => {
     await saveMapSettings(admin(c), c.req.valid("json"));
     const body: MapSettingsResponse = await readMapSettings(admin(c));
+    return c.json(body);
+  })
+  // Weather (T3.27, feature spec §75.2): "Show weather on activities", off unless turned on.
+  .get("/weather", async (c) => {
+    const body: WeatherSettingsResponse = { on: await readWeatherOn(admin(c)) };
+    return c.json(body);
+  })
+  .put("/weather", jsonBody(PutWeatherSettingsRequest), async (c) => {
+    await saveWeatherOn(admin(c), c.req.valid("json").on);
+    const body: WeatherSettingsResponse = { on: await readWeatherOn(admin(c)) };
     return c.json(body);
   })
   .get("/invitations", async (c) => {

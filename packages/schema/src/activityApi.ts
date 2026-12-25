@@ -11,6 +11,7 @@ import { daysBetween, LocalDate } from "./dates";
 import { Id } from "./id";
 import { LIMITS, Name, Note, Timestamp } from "./primitives";
 import { Lap, Splits } from "./track";
+import { ActivityWeather } from "./weather";
 import { ZoneSeconds } from "./zones";
 
 /*
@@ -93,6 +94,8 @@ export const Activity = z.object({
   splits: Splits.nullable(),
   /** Null for a typed activity, one with no heart rate, or zones not set up when it was added. */
   zoneSeconds: ZoneSeconds.nullable(),
+  /** The weather at its start, asked once when it was added with weather on (feature spec §75.2, T3.27). */
+  weather: ActivityWeather.nullable(),
   shoeId: Id.nullable(),
   note: z.string().nullable(),
   version: z.number().int().positive(),

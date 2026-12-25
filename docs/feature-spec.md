@@ -2656,11 +2656,11 @@ Decided: built, and off until the owner or an admin turns it on. With it off not
 - **More > Weather** (`/more/weather`), for the owner and admins: one switch, "Show weather on activities", and under it exactly what turning it on does: "When someone adds an activity with a track, this install asks Open-Meteo, a weather service, for the weather at that hour, at the activity's start rounded to about a kilometre. The service is told the place and the hour, and nothing about who asked." Its credit is shown here, on each line of weather, and on Credits.
 - **Each member can leave it off for themselves**: "Weather on my activities" in Training settings, shown only when the install has it on, on unless changed (Default).
 - **On an activity**: one line, asked once when the activity is added and kept with it: the temperature, the wind in a word and a speed, and the sky in a word ("54 °F · light wind, 6 mph · cloudy"). The words are this app's own short list, for the service's codes. The server asks, never the phone (the plan's §10.2).
-- **Not filled in afterwards**: an activity added while weather was off, typed, or with no track has none, and nothing says it is missing (Default).
+- **Not filled in afterwards**: an activity added while weather was off, typed, or with no track has none, and nothing says it is missing (Default). Nor has one that started more than 90 days before it was added, which the service's forecast address does not answer for (T3.27, Default).
 - **If the service does not answer**, the activity is saved without it, and it is not asked again.
 - **A forecast for a program session**: with weather on, a session's screen ([§70.2](#702-a-session)) shows the next six hours as a short row, asked when the screen is opened with a connection, for the start of the member's latest activity with a track, rounded the same way. With no such activity there is none. It is not on Today (Default).
 - Nothing reads the weather: no pace is adjusted and no advice is given from it.
-- T3.27 reads the service's terms as they are then and records them in the plan before any of this is turned on; if they do not allow it, this section is withdrawn.
+- T3.27 reads the service's terms as they are then and records them in the plan before any of this is turned on; if they do not allow it, this section is withdrawn. **Read on 25 Dec 2026** (the plan's §2): free for non-commercial use under a daily limit, its data under CC BY 4.0 with credit; they allow this section.
 
 States drawn: Weather under More off and on; a member's own switch; an activity with its line, and without; a session with its forecast; the service not answering; a member who is not an admin, for whom the row is not there.
 

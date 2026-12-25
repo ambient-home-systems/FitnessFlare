@@ -243,3 +243,30 @@ export async function saveMapSettings(
       });
   await db.batch([set(MAP_ON, String(change.on)), set(MAP_CREDIT, change.credit)]);
 }
+
+// ---------------------------------------------------------------------------
+// Weather (T3.27, feature spec §75.2): "Show weather on activities", set by
+// the owner or an admin. Off unless turned on: with it off nothing is shown
+// and nothing is asked of the weather service.
+
+const WEATHER_ON = "weather_on";
+
+/** Whether the install has weather on. Off unless an owner or admin turned it on. */
+export async function readWeatherOn(scope: SystemScope | AdminScope): Promise<boolean> {
+  const stored = await rows(scope);
+  return stored.get(WEATHER_ON)?.value === "true";
+}
+
+/** Saves the install's weather switch. A read-only credential is refused. */
+export async function saveWeatherOn(scope: AdminScope, on: boolean): Promise<void> {
+  const db = systemOrm(scope, "write");
+  const now = new Date().toISOString();
+  const value = String(on);
+  await db
+    .insert(installSettings)
+    .values({ key: WEATHER_ON, value, updatedByMemberId: scope.actorMemberId, updatedAt: now })
+    .onConflictDoUpdate({
+      target: installSettings.key,
+      set: { value, updatedByMemberId: scope.actorMemberId, updatedAt: now },
+    });
+}

@@ -146,6 +146,7 @@ const WRITERS = [
 const SYSTEM_WRITERS = new Set([
   "saveProviderSettings",
   "saveMapSettings",
+  "saveWeatherOn",
   "createInvitation",
   "deleteOpenInvitation",
   "recordPasswordReset",

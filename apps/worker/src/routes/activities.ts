@@ -62,6 +62,7 @@ import { errorBody, jsonBody, notFound, queryParams } from "../http";
 import type { ActivityFileData, ActivityFileInput, ActivityZonesInput } from "../jobs/activities";
 import { queueJob } from "../jobs/queue";
 import { profileRoute } from "./profiles";
+import { weatherAskFor } from "./weather";
 
 // Activities and shoes (T3.17, Phase 3 plan §9, feature spec sections 62 to
 // 68), the member's alone. A file becomes an activity in two steps: its
@@ -365,6 +366,8 @@ export const activityFileRoutes = new Hono<AppEnv>()
           run.job,
           { assetId: inputOf(run).assetId, sha256: inputOf(run).sha256, worked },
           c.req.valid("json"),
+          // The weather at its start, when the install and the member have it on (T3.27).
+          await weatherAskFor(c, scope),
         );
       } catch (error) {
         // Saved, or removed, by another request meanwhile: answer it as it now is.

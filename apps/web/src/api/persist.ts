@@ -263,8 +263,10 @@ export function dropOldCopy(storage: Storage | null): void {
  * 10 (T3.20): a day's energy target holds exercise and the weekday shift; calculation
  *   settings hold both choices, and their answer the day's training.
  * 11 (T3.24): the copy holds seven days of activities, an activity opened, and shoes.
+ * 12 (T3.27): an activity holds the weather at its start, and Training's settings the
+ *   member's own weather switch.
  */
-export const CACHE_VERSION = "11";
+export const CACHE_VERSION = "12";
 
 /** The options the app's provider is given; a copy saved under another `buster` is dropped. */
 export function persistOptions(

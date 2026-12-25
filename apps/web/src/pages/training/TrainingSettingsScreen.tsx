@@ -440,6 +440,7 @@ export function TrainingSettingsScreen({
                 onChange={weather.onChange}
                 hint={strings.weather.memberHint}
               />
+              <StatusLine status={status} of="weather" />
             </li>
           ) : null}
         </Rows>

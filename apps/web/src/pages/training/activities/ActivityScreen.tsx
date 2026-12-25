@@ -514,6 +514,7 @@ export function ActivityScreen({
         <Card>
           <p className="text-footnote text-ink-secondary">{t.weather}</p>
           <p className="text-body">{view.weather}</p>
+          <p className="mt-1 text-footnote text-ink-secondary">{strings.weather.credit}</p>
         </Card>
       ) : null}
       {view.note ? (
