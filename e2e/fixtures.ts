@@ -19,7 +19,11 @@ function address(): string {
  * request's own header through; Cloudflare replaces it, so this works only
  * here.
  */
-export const test = base.extend<{ clientAddress: string; otherAddress: string }>({
+export const test = base.extend<{
+  clientAddress: string;
+  otherAddress: string;
+  failureNotes: undefined;
+}>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern, and it has none
   clientAddress: async ({}, use) => {
     await use(address());
@@ -32,6 +36,43 @@ export const test = base.extend<{ clientAddress: string; otherAddress: string }>
   extraHTTPHeaders: async ({ clientAddress }, use) => {
     await use({ "CF-Connecting-IP": clientAddress });
   },
+  /**
+   * When a test fails, what its page said: the browser's errors and warnings,
+   * failed requests, and what the screen showed, printed to the run's log, so
+   * a failure in CI can be read without its artifacts. Every value is invented
+   * test data.
+   */
+  failureNotes: [
+    async ({ page }, use, testInfo) => {
+      const notes: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error" || message.type() === "warning") {
+          notes.push(`console ${message.type()}: ${message.text().slice(0, 500)}`);
+        }
+      });
+      page.on("pageerror", (error) => notes.push(`page error: ${String(error).slice(0, 500)}`));
+      page.on("requestfailed", (request) =>
+        notes.push(`request failed: ${request.method()} ${new URL(request.url()).pathname}`),
+      );
+      page.on("response", (response) => {
+        if (response.status() >= 400) {
+          notes.push(`answer ${response.status()}: ${new URL(response.url()).pathname}`);
+        }
+      });
+      await use(undefined);
+      if (testInfo.status === testInfo.expectedStatus) return;
+      const screen = await page
+        .locator("body")
+        .ariaSnapshot({ timeout: 2_000 })
+        .catch(() => "(no snapshot)");
+      console.log(
+        [`--- What the page said: ${testInfo.title}`, ...notes.slice(-40), screen, "---"].join(
+          "\n",
+        ),
+      );
+    },
+    { auto: true },
+  ],
 });
 
 export { expect } from "@playwright/test";
