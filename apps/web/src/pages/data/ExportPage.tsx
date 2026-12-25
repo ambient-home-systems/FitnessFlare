@@ -67,6 +67,7 @@ function ExportContent({ me }: { me: MeResponse }) {
     <ExportScreen
       current={toExportState(view, timeZone)}
       photoCount={current.data?.photos ?? 0}
+      trackCount={current.data?.tracks ?? 0}
       today={today}
       timeZone={timeZone}
       asking={asking}
@@ -81,14 +82,15 @@ function ExportContent({ me }: { me: MeResponse }) {
         setPressFailed(false);
         setAsking(next);
       }}
-      onMake={(photos) =>
+      onMake={(photos, tracks) =>
         void press(async () => {
           pendingId.current ??= newId();
-          const made = await makeExport(profileId, pendingId.current, photos);
+          const made = await makeExport(profileId, pendingId.current, photos, tracks);
           pendingId.current = null;
           queryClient.setQueryData(keys.export(profileId), {
             export: made,
             photos: current.data?.photos ?? 0,
+            tracks: current.data?.tracks ?? 0,
           });
         })
       }

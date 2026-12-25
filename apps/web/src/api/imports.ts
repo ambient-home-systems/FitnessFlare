@@ -1,6 +1,7 @@
 import {
   AssetResponse,
   type CreateImportRequest,
+  type ExerciseNamesRequest,
   type ImportAnswers,
   ImportDetail,
   ImportsResponse,
@@ -111,6 +112,11 @@ const step = (profileId: string, id: string, what: string) =>
 
 export function sendMapping(profileId: string, id: string, body: ImportAnswers) {
   return api(step(profileId, id, "mapping"), { method: "POST", body, schema: ImportDetail });
+}
+
+/** A workout file's exercise names, each answered (T3.26, feature spec §74.2). */
+export function sendExerciseNames(profileId: string, id: string, body: ExerciseNamesRequest) {
+  return api(step(profileId, id, "exercises"), { method: "POST", body, schema: ImportDetail });
 }
 
 export function startImport(profileId: string, id: string, body: StartImportRequest) {

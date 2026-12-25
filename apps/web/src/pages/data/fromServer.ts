@@ -1,14 +1,20 @@
 import {
   type BuiltInMeasurementKind,
+  type CatalogExerciseSummary,
   type DateOrder,
+  type ExerciseNameView,
   type ImportAnswers,
   type ImportDetail,
   type ImportJobView,
+  LIMITS,
   type LocalDate,
   type MappingView,
   normalHeader,
+  type OwnExercise,
   readDateCell,
+  rowsNotFitting,
   type SavedMapping,
+  SET_RECORDS,
   type SetKind,
   type Settings,
   TRANSFER_COLUMNS,
@@ -25,6 +31,9 @@ import { distanceText } from "../training/activities/format";
 import { clock, distanceAmount, liftAmount } from "../training/format";
 import { fieldLabel, type MappingChoice } from "./ImportScreens";
 import type {
+  ExerciseAnswer,
+  ExerciseNames,
+  ExerciseOption,
   ImportFailure,
   ImportJob,
   Mapping,
@@ -479,4 +488,56 @@ export function failureOf(code: string): ImportFailure {
 
 export function toJob(view: ImportJobView): ImportJob {
   return view.state === "failed" ? { ...view, failure: failureOf(view.failure) } : view;
+}
+
+// ---------------------------------------------------------------------------
+// Exercise names (T3.26, feature spec §74.2).
+
+/**
+ * A workout file's names as their screen is given them: each found by name
+ * answered with what it was found as, the rest not answered, and the library
+ * to choose from, the member's own first, then the household's, then the
+ * catalog's not retired, as the server matches them.
+ */
+export function toExerciseNames(input: {
+  fileName: string;
+  views: readonly ExerciseNameView[];
+  exercises: readonly OwnExercise[];
+  catalog: readonly CatalogExerciseSummary[];
+}): ExerciseNames {
+  const live = input.exercises.filter((e) => !e.archived);
+  const library: ExerciseOption[] = [
+    ...live
+      .filter((e) => e.mine)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "own" as const })),
+    ...live
+      .filter((e) => !e.mine)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "household" as const })),
+    ...input.catalog
+      .filter((e) => !e.retired)
+      .map((e) => ({ ref: e.ref, name: e.name, records: e.records, source: "catalog" as const })),
+  ];
+  const made = input.exercises.filter((e) => e.mine).length;
+  return {
+    fileName: input.fileName,
+    names: input.views.map((view) => ({
+      name: view.name,
+      rows: view.rows,
+      records: view.records,
+      match: view.match ? { ref: view.match.ref, name: view.match.name } : null,
+      notFitting: Object.fromEntries(
+        SET_RECORDS.map((records) => [records, rowsNotFitting(view.shapes, records)]),
+      ),
+      answer: view.match ? { ref: view.match.ref } : null,
+    })),
+    library,
+    ownRoom: Math.max(0, LIMITS.ownExercises - made),
+  };
+}
+
+/** The answers as the request sends them. */
+export function toExerciseNamesRequest(answers: Record<string, NonNullable<ExerciseAnswer>>): {
+  names: Record<string, { ref: string } | "own" | "skip">;
+} {
+  return { names: { ...answers } };
 }

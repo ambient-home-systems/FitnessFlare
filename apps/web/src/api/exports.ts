@@ -28,8 +28,12 @@ export function useExport(profileId: string) {
  * so trying again after a dropped answer makes one export. A 409
  * `export_running` means one is already being made.
  */
-export function makeExport(profileId: string, id: string, photos: boolean) {
-  return api(base(profileId), { method: "POST", body: { id, photos }, schema: ExportView });
+export function makeExport(profileId: string, id: string, photos: boolean, tracks = false) {
+  return api(base(profileId), {
+    method: "POST",
+    body: { id, photos, tracks },
+    schema: ExportView,
+  });
 }
 
 /** "Delete now": the export's file is removed, and the export with it. */

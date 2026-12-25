@@ -43,6 +43,7 @@ describe("the export's answers", () => {
     expect(toExportState(view("making", { withPhotos: true }), "UTC")).toEqual({
       state: "making",
       withPhotos: true,
+      withTracks: false,
     });
     expect(toExportState(view("ready"), "UTC")).toEqual({
       state: "ready",
@@ -50,6 +51,7 @@ describe("the export's answers", () => {
       madeAt: FIXTURE_TIME,
       removesOn: "2026-12-08",
       withPhotos: false,
+      withTracks: false,
     });
     // Late on the 7th in New York is still the 7th there.
     expect(
@@ -162,5 +164,22 @@ describe("the export", () => {
     await renderAt("/more/export");
     fireEvent.click(await screen.findByRole("button", { name: t.make }));
     expect(await screen.findByText(t.pressFailed)).toBeTruthy();
+  });
+
+  it("sends tracks only when ticked (T3.26)", async () => {
+    let made: unknown = null;
+    stubApi({
+      "GET /me": ok(alexMe),
+      [`GET ${P}/exports`]: ok({ export: null, photos: 0, tracks: 4 }),
+      [`POST ${P}/exports`]: ({ body }) => {
+        made = body;
+        return { status: 201, body: view("making", { id: (body as { id: string }).id }) };
+      },
+    });
+    await renderAt("/more/export");
+    expect(await screen.findByText(t.tracksHint(4))).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: t.tracks }));
+    fireEvent.click(screen.getByRole("button", { name: t.make }));
+    await waitFor(() => expect(made).toMatchObject({ photos: false, tracks: true }));
   });
 });
