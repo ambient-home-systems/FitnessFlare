@@ -108,7 +108,11 @@ function resetSources() {
       secondaryMuscles: ["forearms"],
       level: "expert",
     }),
-    fedbEntry("Invented_Silent", "Invented Silent Hold", { instructions: [] }),
+    // No picture is ever taken from this source, so its muscles are the drawing.
+    fedbEntry("Invented_Silent", "Invented Silent Hold", { secondaryMuscles: [] }),
+    // Left out (the owner's decision of 25 Dec 2026): no steps, and no muscles to draw.
+    fedbEntry("Invented_Blank", "Invented Blank", { instructions: [] }),
+    fedbEntry("Invented_Nowhere", "Invented Nowhere", { primaryMuscles: [], secondaryMuscles: [] }),
   ];
   wger = [
     // The same exercise as one of Free Exercise DB's: its picture goes beside that one.
@@ -135,6 +139,12 @@ function resetSources() {
     wgerEntry(103, { translations: [english("Licensed Away", "<p>Do it.</p>", 5)] }),
     // Nothing to show but a name.
     wgerEntry(104, { translations: [english("Empty One", "")] }),
+    // Words, but no picture and no muscles: nothing to draw, so left out.
+    wgerEntry(105, {
+      translations: [english("Nothing To Draw", "<p>Do it.</p>")],
+      muscles: [],
+      muscles_secondary: [],
+    }),
   ];
   pictures = new Map([
     ["101/a.png", () => new Response(TINY_PNG)],
@@ -286,6 +296,15 @@ describe("reading the sources", () => {
     expect(
       fromFreeExerciseDb(fedbEntry("Long", "Long", { instructions: Array(41).fill("Step.") })),
     ).toBe("too_long");
+    // Nothing to show: no steps, or no muscles for the diagram that stands in for a picture.
+    expect(fromFreeExerciseDb(fedbEntry("Blank", "Blank", { instructions: [] }))).toBe(
+      "no_instructions",
+    );
+    expect(
+      fromFreeExerciseDb(
+        fedbEntry("Nowhere", "Nowhere", { primaryMuscles: ["not a muscle"], secondaryMuscles: [] }),
+      ),
+    ).toBe("nothing_to_draw");
   });
 
   it("maps a wger entry: the English words' license and author, each picture's own", () => {
@@ -348,7 +367,12 @@ describe("the import", () => {
       picturesRemoved: 0,
     });
     // ODbL: one text, one picture; a file that is not a picture; a name with no words.
-    expect(view.counts.leftOut).toMatchObject({ license: 2, not_image: 1, no_instructions: 1 });
+    expect(view.counts.leftOut).toMatchObject({
+      license: 2,
+      not_image: 1,
+      no_instructions: 2,
+      nothing_to_draw: 2,
+    });
 
     const exercises = await catalog();
     expect(exercises.map((e) => e.name)).toEqual([

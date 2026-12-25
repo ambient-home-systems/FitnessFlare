@@ -736,6 +736,7 @@ What it found and fixed:
 - **A routine's own screen was titled "Routines".** It now takes the routine's name once it is read, as its mock does (§49).
 - **The track's line:** the scale bar has a strip of its own under the line, so the end's name no longer falls on it, and a whole-mile or kilometre mark within 18 px of the start or the end is left out rather than drawn over its marker (`TrackCard.test.tsx`).
 - **An exercise's records:** the estimated maximum and the most volume in one workout are shown whole (§47, as the summary shows volume), and a warm-up or drop set in a past workout's line is marked "W" or "D" as on the workout screen (§43.3).
+- **The library walk (part 3)** was run in the owner's signed-in browser, through the same reads as `pnpm catalog:walk`: 1,803 exercises, every one of its 381 pictures served, every credit there; 111 failed, 109 of wger's with no picture and no muscles (nothing to draw) and the 2 of Free Exercise DB's with no steps (T3.3). The owner decided on 25 Dec 2026 to leave them out: the import now leaves out an exercise with no steps from either source (`no_instructions`), and one with no picture and no muscles (`nothing_to_draw`, a new reason in `CATALOG_LEFT_OUT`); the next import on an install retires those it already holds, as for anything gone from its source.
 
 ## 13. Decisions for the owner
 
