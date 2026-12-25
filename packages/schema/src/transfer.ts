@@ -63,23 +63,25 @@ export const TRANSFER_FILES = [
   "fasts",
   "mindfulness",
   "foods",
+  "workouts",
+  "activities",
+  "exercises",
 ] as const;
 export const TransferFile = z.enum(TRANSFER_FILES);
 export type TransferFile = z.infer<typeof TransferFile>;
 
 /**
  * Training's files (Phase 3 plan §11.3, feature spec §74.1; T3.16): a row a
- * set, a row an activity, and a row of the member's own exercises. The
- * format is defined here; the importer and the export take them up in T3.26,
- * which moves them into `TRANSFER_FILES`. Until then every function below
- * reads and writes them as it does the others.
+ * set, a row an activity, and a row of the member's own exercises. Defined
+ * in T3.16 and taken up by the importer and the export in T3.26, which moved
+ * them into `TRANSFER_FILES`.
  */
 export const TRAINING_FILES = ["workouts", "activities", "exercises"] as const;
 export type TrainingFile = (typeof TRAINING_FILES)[number];
 
-/** Every file of this app's format. */
-export const FORMAT_FILES = [...TRANSFER_FILES, ...TRAINING_FILES] as const;
-export type FormatFile = (typeof FORMAT_FILES)[number];
+/** Every file of this app's format: since T3.26, the same as `TRANSFER_FILES`. */
+export const FORMAT_FILES = TRANSFER_FILES;
+export type FormatFile = TransferFile;
 
 /**
  * What a cell holds. `json` is a list or an object written as JSON, for the

@@ -144,17 +144,23 @@ export {
 export {
   type ExportAssetKind,
   type ExportPhoto,
+  type ExportTrack,
   exportAssetWrite,
   exportFile,
   exportObject,
   exportPhotoPage,
   exportSettings,
+  exportTrackPage,
+  ownExerciseRows,
   ownFoodRows,
   ownMeals,
   photoContent,
   photoCount,
   removeExportAssets,
   startExportObject,
+  TRACK_PAGE,
+  trackContent,
+  trackCount,
 } from "./repos/exports";
 export {
   createFast,
@@ -408,6 +414,13 @@ export {
   updateRoutine,
   updateTrainingPlan,
 } from "./repos/training";
+export {
+  choosable,
+  type ExerciseLibrary,
+  exerciseLibrary,
+  type NewExercise,
+  workoutNameFor,
+} from "./repos/trainingImports";
 export {
   activityFileRows,
   distanceTrend,

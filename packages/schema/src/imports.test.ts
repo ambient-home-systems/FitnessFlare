@@ -26,6 +26,7 @@ const answers = (more: Partial<ImportAnswers>): ImportAnswers => ({
   decimal: null,
   units: {},
   mealTypes: {},
+  setKinds: {},
   ...more,
 });
 
