@@ -208,6 +208,13 @@ async function wger(context: StageContext): Promise<StageAnswer> {
       counts = plus(counts, { leftOut: { no_instructions: 1 } });
     } else if (!fitsCatalog(exercise.instructions)) {
       counts = plus(counts, { leftOut: { too_long: 1 } });
+    } else if (
+      exercise.pictures.length === 0 &&
+      exercise.primaryMuscles.length + exercise.secondaryMuscles.length === 0
+    ) {
+      // No picture and no muscles for the diagram: nothing to draw (the
+      // owner's decision of 25 Dec 2026, from the gate's library walk).
+      counts = plus(counts, { leftOut: { nothing_to_draw: 1 } });
     } else {
       own.push(exercise);
     }

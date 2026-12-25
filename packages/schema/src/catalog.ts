@@ -77,7 +77,8 @@ export type CatalogSourcesResponse = z.infer<typeof CatalogSourcesResponse>;
  * a license this app does not take; a picture that is not an image, too
  * large, or gone from its address; an exercise with no instructions and no
  * twin to show beside; one whose instructions are longer than the catalog
- * holds.
+ * holds; one with no picture and no muscles, which leaves nothing to draw
+ * (the owner's decision of 25 Dec 2026, from the gate's library walk).
  */
 export const CATALOG_LEFT_OUT = [
   "license",
@@ -86,6 +87,7 @@ export const CATALOG_LEFT_OUT = [
   "picture_missing",
   "no_instructions",
   "too_long",
+  "nothing_to_draw",
 ] as const;
 export const CatalogLeftOut = z.enum(CATALOG_LEFT_OUT);
 export type CatalogLeftOut = z.infer<typeof CatalogLeftOut>;

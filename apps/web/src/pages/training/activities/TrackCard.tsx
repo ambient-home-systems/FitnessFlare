@@ -31,6 +31,10 @@ function useWidth(first: number) {
 
 const MARGIN = 20;
 const MAX_HEIGHT = 260;
+/** The strip under the line that holds the scale bar, so no label falls on it. */
+const SCALE_STRIP = 22;
+/** A whole-distance mark this near the start or the end would hide its marker. */
+const MARK_CLEARANCE = 18;
 
 /**
  * The line of a track (feature spec §66.1), drawn by this app's own SVG from
@@ -81,7 +85,15 @@ export function TrackLine({
   const first = points.find((p) => p !== null) ?? null;
   const last = [...points].reverse().find((p) => p !== null) ?? null;
   const along = distanceAlong(track);
-  const marks = small || !along ? [] : wholeMarks(along, unit);
+  const clear = (x: number, y: number) =>
+    [first, last].every((end) => !end || Math.hypot(end.x - x, end.y - y) >= MARK_CLEARANCE);
+  const marks =
+    small || !along
+      ? []
+      : wholeMarks(along, unit).filter((mark) => {
+          const p = points[mark.index];
+          return p ? clear(p.x, p.y) : false;
+        });
   const bar = scaleBar(shape.metresPerPixel, width * 0.3, unit);
   const marked = markIndex === null ? null : (points[markIndex] ?? null);
   const together = first && last ? Math.hypot(first.x - last.x, first.y - last.y) < 24 : false;
@@ -91,7 +103,7 @@ export function TrackLine({
       {layer ? <div className="absolute inset-0 overflow-hidden rounded-sm">{layer}</div> : null}
       <svg
         width={width}
-        height={height}
+        height={small ? height : height + SCALE_STRIP}
         aria-hidden="true"
         focusable="false"
         className="relative block"
@@ -196,7 +208,7 @@ export function TrackLine({
           />
         ) : null}
         {small ? null : (
-          <g transform={`translate(${MARGIN / 2}, ${height - 8})`}>
+          <g transform={`translate(${MARGIN / 2}, ${height + SCALE_STRIP / 2})`}>
             <line x1={0} x2={bar.pixels} y1={0} y2={0} className="stroke-ink" strokeWidth={2} />
             <line x1={0} x2={0} y1={-4} y2={0} className="stroke-ink" strokeWidth={2} />
             <line

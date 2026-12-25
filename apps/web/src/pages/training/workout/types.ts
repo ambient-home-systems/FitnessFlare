@@ -150,7 +150,8 @@ export type ExerciseHistory = {
     id: string;
     date: LocalDate;
     name: string;
-    sets: SetNumbers[];
+    /** Each with its kind, so a warm-up and a drop set are marked as on the workout screen (§43.3). */
+    sets: (SetNumbers & { kind?: SetKind })[];
     link: Target;
   }[];
 };

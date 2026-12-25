@@ -89,6 +89,7 @@ export function exerciseHistoryOf({
       date: workout.localDate,
       name: workout.name,
       sets: workout.sets.map((set) => ({
+        kind: set.kind,
         weightKg: set.weightKg,
         reps: set.reps,
         durationS: set.durationS,

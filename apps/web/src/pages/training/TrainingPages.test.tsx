@@ -149,6 +149,8 @@ describe("routines and the plan on real data", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/training/routines/${request.id}`),
     );
+    // The routine opened is titled by its own name.
+    expect(await screen.findByRole("heading", { level: 1, name: "Legs" })).toBeTruthy();
   });
 
   it("puts a routine on a new plan", async () => {

@@ -30,6 +30,14 @@ export function liftText(kg: number, unit: LiftUnit): string {
   return t.weight(upToTwo(liftNumber(kg, unit)), t.units[unit]);
 }
 
+/** An estimated maximum, whole, in the unit weights are lifted in: "177 lb" (§47). */
+export function estimateText(kg: number, unit: LiftUnit): string {
+  const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
+    Math.round(liftNumber(kg, unit)),
+  );
+  return t.weight(whole, t.units[unit]);
+}
+
 /** Volume, whole, in the unit weights are lifted in: "12,450 lb" (§38.3). */
 export function volumeText(kg: number, unit: LiftUnit): string {
   const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(

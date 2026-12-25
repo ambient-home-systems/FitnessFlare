@@ -90,6 +90,12 @@ export function fromFreeExerciseDb(raw: unknown): SourceExercise | CatalogLeftOu
   const equipment = EQUIPMENT[entry.equipment?.trim().toLowerCase() ?? ""] ?? "other";
   const primary = muscles(entry.primaryMuscles);
   const instructions = (entry.instructions ?? []).map((step) => step.trim()).filter(Boolean);
+  const secondary = muscles(entry.secondaryMuscles).filter((muscle) => !primary.includes(muscle));
+  // Two entries at the reviewed commit have no steps (T3.3), and none of its
+  // pictures are taken: with no steps, or no muscles to draw, it has nothing
+  // to show (the owner's decision of 25 Dec 2026).
+  if (instructions.length === 0) return "no_instructions";
+  if (primary.length + secondary.length === 0) return "nothing_to_draw";
   if (!fitsCatalog(instructions)) return "too_long";
   return {
     source: "free_exercise_db",
@@ -100,8 +106,7 @@ export function fromFreeExerciseDb(raw: unknown): SourceExercise | CatalogLeftOu
     level: LEVELS[entry.level?.trim().toLowerCase() ?? ""] ?? null,
     records: recordsFor(category, equipment),
     primaryMuscles: primary,
-    secondaryMuscles: muscles(entry.secondaryMuscles).filter((muscle) => !primary.includes(muscle)),
-    // Two entries at the reviewed commit have none (T3.3): kept, and shown with no steps.
+    secondaryMuscles: secondary,
     instructions,
     license: "unlicense",
     author: null,

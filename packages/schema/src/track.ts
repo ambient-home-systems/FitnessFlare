@@ -232,10 +232,13 @@ export function trackOf(points: readonly RawPoint[]): Track {
       return Math.round(carry);
     });
   } else if (lat.some((v) => v !== null)) {
+    // Summed along the places as the file gave them: rounded first, a point a
+    // second walks a zigzag on the rounding grid and reads about 1% long.
     let total = 0;
     let last: [number, number] | null = null;
-    dist = lat.map((la, i) => {
-      const lo = lon[i] ?? null;
+    dist = points.map((p) => {
+      const la = p.lat ?? null;
+      const lo = p.lon ?? null;
       if (la !== null && lo !== null) {
         if (last) total += distanceBetween(last[0], last[1], la, lo);
         last = [la, lo];

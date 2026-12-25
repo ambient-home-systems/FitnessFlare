@@ -5,7 +5,15 @@ import { AppLink, type Target } from "../../../ui/AppLink";
 import { Card, Rows } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { Skeleton } from "../../../ui/Skeleton";
-import { addedText, clockText, distanceText, liftText, setText } from "./format";
+import {
+  addedText,
+  clockText,
+  distanceText,
+  estimateText,
+  liftText,
+  setText,
+  volumeText,
+} from "./format";
 import type { ExerciseHistory, HeldRecord, TrainingUnits } from "./types";
 
 const t = strings.workout.exerciseHistory;
@@ -14,9 +22,12 @@ const t = strings.workout.exerciseHistory;
 function recordValue(record: HeldRecord, units: TrainingUnits): string {
   switch (record.kind) {
     case "heaviest":
-    case "one_rep":
-    case "workout_volume":
       return liftText(record.value, units.weight);
+    // An estimate is shown whole, and volume too (§47), as the workout's summary shows it.
+    case "one_rep":
+      return estimateText(record.value, units.weight);
+    case "workout_volume":
+      return volumeText(record.value, units.weight);
     case "most_added":
     case "least_assistance":
       return addedText(record.value, units.weight);
@@ -190,7 +201,14 @@ export function ExerciseRecords({
                     </span>
                     <span className="block text-footnote text-ink-secondary tabular-nums">
                       {strings.workout.setList(
-                        workout.sets.map((set) => setText(set, history.records, units)),
+                        workout.sets.map((set) =>
+                          set.kind === "warmup" || set.kind === "drop"
+                            ? t.markedSet(
+                                strings.workout.set.mark[set.kind],
+                                setText(set, history.records, units),
+                              )
+                            : setText(set, history.records, units),
+                        ),
                       )}
                     </span>
                   </span>
