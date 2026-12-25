@@ -1701,6 +1701,7 @@ export const CASES = {
         program: "steady_running",
         startsOn: FIXTURE_DATE,
         weekdays: ["tuesday", "thursday", "saturday"],
+        firstWeek: 1,
         replaces:
           current === null
             ? null

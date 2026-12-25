@@ -143,6 +143,14 @@ export const keys = {
     [profileId, "testResults", kind, exerciseRef] as const,
   testActivities: (profileId: string, kind: string, today: string) =>
     [profileId, "testActivities", kind, today] as const,
+  /*
+   * Run programs (T3.25): the program in progress and earlier ones, kept on
+   * the phone so Today's session and its timer need no connection (§70.4);
+   * and the activities that could do a session, not kept.
+   */
+  programs: (profileId: string) => [profileId, "programs"] as const,
+  sessionActivities: (profileId: string, today: string) =>
+    [profileId, "sessionActivities", today] as const,
   /** An online search reads no profile data, but is kept under the member's ID like the rest. */
   providerSearch: (profileId: string, provider: string, q: string) =>
     [profileId, "providerSearch", provider, q] as const,

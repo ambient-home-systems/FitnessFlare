@@ -182,9 +182,11 @@ export const StopEnrolment = z
 export type StopEnrolment = z.infer<typeof StopEnrolment>;
 
 /**
- * `POST /program-enrolments`: "Start", with the client's ID, a first day and
- * three weekdays. With another program in progress it is refused unless
- * `replaces` names that one as read, which is stopped in the same batch.
+ * `POST /program-enrolments`: "Start", with the client's ID, a first day, two
+ * or three weekdays and the week to begin at (feature spec §70.6; the weeks
+ * before it are passed over on the first day, by the shared `startingAt()`).
+ * With another program in progress it is refused unless `replaces` names that
+ * one as read, which is stopped in the same batch.
  */
 export const StartProgramRequest = z
   .object({
@@ -192,6 +194,7 @@ export const StartProgramRequest = z
     program: ProgramKey,
     startsOn: LocalDate,
     weekdays: ProgramWeekdays,
+    firstWeek: z.number().int().positive().default(1),
     replaces: StopEnrolment.nullable(),
   })
   .strict();
@@ -239,6 +242,19 @@ export type UnmarkSessionQuery = z.infer<typeof UnmarkSessionQuery>;
 /** `POST /program-enrolments/:id/repeat-week`: "Repeat this week", at the version read. */
 export const RepeatWeekRequest = z.object({ version: z.number().int().positive() }).strict();
 export type RepeatWeekRequest = z.infer<typeof RepeatWeekRequest>;
+
+/**
+ * `POST /program-enrolments/:id/move-week`: "Move to another week" (feature
+ * spec §70.6), at the version read, on a day: the shared `moveToWeek()`'s marks.
+ */
+export const MoveWeekRequest = z
+  .object({
+    version: z.number().int().positive(),
+    week: z.number().int().positive(),
+    day: LocalDate,
+  })
+  .strict();
+export type MoveWeekRequest = z.infer<typeof MoveWeekRequest>;
 
 /** A session's key in a route, checked against its program by the server. */
 export const SessionParam = SessionKey;

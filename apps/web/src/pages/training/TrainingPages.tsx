@@ -140,6 +140,7 @@ function PlaceContent({ me }: { me: MeResponse }) {
         // Shoes (T3.24, feature spec §68).
         shoes: trainingLinks.shoes,
         tests: trainingLinks.tests,
+        programs: trainingLinks.programs,
       }}
     />
   );

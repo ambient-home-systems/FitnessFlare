@@ -1,4 +1,4 @@
-import { TimerRecord, TimerShape } from "@fitnessflare/schema";
+import { ProgramKey, SessionKey, TimerRecord, TimerShape } from "@fitnessflare/schema";
 import { useSyncExternalStore } from "react";
 import type { RunKind } from "./TimerScreens";
 
@@ -14,6 +14,14 @@ import type { RunKind } from "./TimerScreens";
 
 const runningKey = (memberId: string) => `fitnessflare.timer.${memberId}`;
 const shapesKey = (memberId: string) => `fitnessflare.timerShapes.${memberId}`;
+const forKey = (memberId: string) => `fitnessflare.timerFor.${memberId}`;
+
+/**
+ * The run program's session a running timer was started for (T3.25, feature
+ * spec §70.2): its end asks whether the session is done, on the session's
+ * own screen, not the Timers place's.
+ */
+export type TimerFor = { program: ProgramKey; session: SessionKey };
 
 /** Told when a member's running timer is kept or let go, on this page. */
 const listeners = new Set<() => void>();
@@ -48,8 +56,30 @@ export function readTimer(storage: Storage, memberId: string): TimerRecord | nul
 
 /** Keeps the member's running timer, or lets it go with null. One runs at a time on a phone. */
 export function keepTimer(storage: Storage, memberId: string, record: TimerRecord | null): void {
+  keepTimerFor(storage, memberId, record, null);
+}
+
+/** Keeps the member's running timer with the program session it runs, or none. */
+export function keepTimerFor(
+  storage: Storage,
+  memberId: string,
+  record: TimerRecord | null,
+  forSession: TimerFor | null,
+): void {
   writeJson(storage, runningKey(memberId), record);
+  writeJson(storage, forKey(memberId), record === null ? null : forSession);
   told();
+}
+
+/** The program session the member's running timer was started for, or null. */
+export function readTimerFor(storage: Storage, memberId: string): TimerFor | null {
+  if (readTimer(storage, memberId) === null) return null;
+  const raw = readJson(storage, forKey(memberId)) as Partial<TimerFor> | null;
+  const program = ProgramKey.safeParse(raw?.program);
+  const session = SessionKey.safeParse(raw?.session);
+  return program.success && session.success
+    ? { program: program.data, session: session.data }
+    : null;
 }
 
 /** The last timer set up of each kind on this phone. */
@@ -102,4 +132,19 @@ export function useRunningTimerKind(memberId: string | undefined): TimerShape["k
     () => (memberId ? (readTimer(localStorage, memberId)?.shape.kind ?? null) : null),
     () => null,
   );
+}
+
+/** The program session the running timer runs, as "program session" text so it compares by value. */
+export function useRunningTimerFor(memberId: string | undefined): TimerFor | null {
+  const text = useSyncExternalStore(
+    subscribe,
+    () => {
+      const found = memberId ? readTimerFor(localStorage, memberId) : null;
+      return found ? `${found.program} ${found.session}` : null;
+    },
+    () => null,
+  );
+  if (text === null) return null;
+  const [program, session] = text.split(" ");
+  return { program: program as ProgramKey, session: session as SessionKey };
 }

@@ -8,7 +8,8 @@ import { useSignedOut } from "../api/session";
 import { useOnline } from "../api/useOnline";
 import { useWorkoutSender } from "../api/workoutSender";
 import { isOpen, useWaitingWorkouts } from "../api/workoutStore";
-import { useRunningTimerKind } from "../pages/training/timerKeep";
+import { trainingLinks } from "../pages/training/links";
+import { useRunningTimerFor, useRunningTimerKind } from "../pages/training/timerKeep";
 import { minutesGone } from "../pages/training/workout/format";
 import { strings } from "../strings";
 import type { Target } from "../ui/AppLink";
@@ -127,9 +128,14 @@ export function SignedInFrame({
           resume: { to: `/training/workout/${encodeURIComponent(open.id)}` },
         }
       : undefined;
+  // A program session's timer opens on the session's own screen (§70.2).
+  const timerFor = useRunningTimerFor(memberId);
+  const timerHome = timerFor
+    ? trainingLinks.session(timerFor.program, timerFor.session)
+    : trainingLinks.timers;
   const timerBand =
-    timerKind && timerKind !== "rest" && path !== "/training/timers"
-      ? { kind: strings.timers.kinds[timerKind], open: { to: "/training/timers" } }
+    timerKind && timerKind !== "rest" && path !== timerHome.to
+      ? { kind: strings.timers.kinds[timerKind], open: timerHome }
       : undefined;
   const reset = me.data ? unseenReset(me.data.passwordResets, seenId) : undefined;
 

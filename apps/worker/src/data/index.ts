@@ -358,6 +358,7 @@ export {
   type InProgress,
   listEnrolments,
   markSession,
+  moveProgramWeek,
   type ProgramRefusal,
   removeEnrolment,
   repeatProgramWeek,

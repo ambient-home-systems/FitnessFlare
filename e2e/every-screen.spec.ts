@@ -267,6 +267,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       exerciseRef: null,
       note: null,
     });
+    // A run program begun at week 3, for the list, the program and a session (T3.25).
+    await send("POST", "/program-enrolments", {
+      id: uuidv7(),
+      program: "first_5k",
+      startsOn: today,
+      weekdays: ["monday", "wednesday", "friday"],
+      firstWeek: 3,
+      replaces: null,
+    });
     // A finished workout from the routine, for History and a workout read (T3.14).
     const workoutId = uuidv7();
     const workoutExerciseId = uuidv7();
@@ -383,6 +392,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/training/tests",
       "/training/tests/push_ups",
       "/training/tests/twelve_minute_run",
+      // Run programs (T3.25): the list, one in progress, one read, a session and one passed over.
+      "/training/programs",
+      "/training/programs/first_5k",
+      "/training/programs/walking_start",
+      "/training/programs/first_5k/session/3-1",
+      "/training/programs/first_5k/session/1-1",
       "/more/credits",
       "/more/passkeys",
       "/more/authenticator",

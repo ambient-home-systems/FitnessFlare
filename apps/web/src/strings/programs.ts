@@ -281,6 +281,10 @@ export const programStrings = {
   failed: "That did not save. Try again.",
   offline: "Starting, marking and stopping need a connection. The timer works without one.",
   offlineList: "Starting a program needs a connection.",
+  loadFailed: {
+    title: "Programs did not load",
+    body: "Check your connection and try again.",
+  },
   conflict: "This program changed on another device. What it holds now is shown.",
   forecastTitle: "The next six hours",
   forecastWhere: "Near where your latest activity with a track began.",

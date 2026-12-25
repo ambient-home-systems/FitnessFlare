@@ -65,6 +65,8 @@ const KEPT_KINDS = new Set([
   "exercise",
   "workouts",
   "lastSets",
+  // The run program in progress and earlier ones (T3.25, feature spec §70.4).
+  "programs",
   // Activities (T3.24, the plan's §9): seven days of summaries, an activity
   // opened, and shoes. Never a track (`activityTrack`), a file waiting for
   // review or the map.

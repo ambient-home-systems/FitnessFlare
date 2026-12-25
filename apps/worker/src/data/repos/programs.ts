@@ -1,5 +1,7 @@
 import {
   type MarkSessionRequest,
+  type MoveWeekRequest,
+  moveToWeek,
   nextSession,
   type ProgramDone,
   ProgramDone as ProgramDoneSchema,
@@ -13,8 +15,10 @@ import {
   type StartProgramRequest,
   type StopProgramRequest,
   sessionPlace,
+  startingAt,
   type UpdateEnrolmentRequest,
   wearsShoes,
+  weeksToBeginAt,
 } from "@fitnessflare/schema";
 import { desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { RowMoved } from "../core/errors";
@@ -116,8 +120,13 @@ export type ProgramRefusal =
   | { refused: "ended" }
   /** A session key the program does not have. */
   | { refused: "no_session" }
-  /** A session after the next one, which waits its turn (feature spec §70.3). */
+  /**
+   * A session after the next one, which waits its turn (feature spec §70.3),
+   * or one passed over, reached only by moving back to its week (§70.6).
+   */
   | { refused: "not_next" }
+  /** A week the program cannot begin at or move to (feature spec §70.6). */
+  | { refused: "no_week" }
   /** An activity that is not the member's. */
   | { refused: "no_activity" }
   /** An activity of a sport a program session is not (a run, a walk or a hike only). */
@@ -144,6 +153,8 @@ export async function startProgram(
   if (input.replaces !== null && aheadRefusal(input.replaces.endedOn)) {
     return { refused: "day_ahead" };
   }
+  const program = programOf(input.program);
+  if (!weeksToBeginAt(program).includes(input.firstWeek)) return { refused: "no_week" };
   const open = await currentRow(scope);
   if (open && (input.replaces === null || input.replaces.id !== open.id)) {
     return { inProgress: (await readOne(scope, open)) as ProgramEnrolment };
@@ -155,7 +166,8 @@ export async function startProgram(
       program: input.program,
       startsOn: input.startsOn,
       weekdays: JSON.stringify(input.weekdays),
-      done: "{}",
+      // Beginning at a later week passes the weeks before over, on the first day.
+      done: JSON.stringify(startingAt(program, input.firstWeek, input.startsOn)),
       endedOn: null,
     },
     // A start that races another breaks the open-program index: nothing is
@@ -263,6 +275,7 @@ export async function markSession(
   const { row, done } = open;
   const program = programOf(ProgramKey.parse(row.program));
   if (sessionPlace(program, session) === null) return { refused: "no_session" };
+  if (done[session]?.kind === "passed") return { refused: "not_next" };
   if (done[session] === undefined && nextSession(program, done) !== session) {
     return { refused: "not_next" };
   }
@@ -300,6 +313,8 @@ export async function unmarkSession(
   if (sessionPlace(programOf(ProgramKey.parse(row.program)), session) === null) {
     return { refused: "no_session" };
   }
+  // A session passed over is reached by moving back to its week (feature spec §70.6).
+  if (done[session]?.kind === "passed") return { refused: "not_next" };
   const { [session]: _gone, ...rest } = done;
   return await change(scope, row, version, { done: JSON.stringify(rest) });
 }
@@ -317,6 +332,28 @@ export async function repeatProgramWeek(
   const enrolment = toEnrolment(row, () => true);
   return await change(scope, row, version, {
     done: JSON.stringify(repeatWeek({ ...enrolment, done })),
+  });
+}
+
+/**
+ * "Move to another week" (feature spec §70.6): the shared `moveToWeek()`'s
+ * marks on the day of the move. Back takes the marks of that week and after
+ * away; forward passes over every session before it not yet marked.
+ */
+export async function moveProgramWeek(
+  scope: Scope,
+  id: string,
+  input: MoveWeekRequest,
+): Promise<UpdateResult<ProgramEnrolment> | ProgramRefusal> {
+  scope.mustWrite(programEnrolments);
+  const open = await openForMarks(scope, id);
+  if (open === null || "refused" in open) return open;
+  const { row, done } = open;
+  const enrolment = toEnrolment(row, () => true);
+  if (input.week > programOf(enrolment.program).weeks.length) return { refused: "no_week" };
+  if (aheadRefusal(input.day)) return { refused: "day_ahead" };
+  return await change(scope, row, input.version, {
+    done: JSON.stringify(moveToWeek({ ...enrolment, done }, input.week, input.day)),
   });
 }
 

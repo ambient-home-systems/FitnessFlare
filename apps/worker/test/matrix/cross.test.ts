@@ -1354,6 +1354,16 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
       as("otherMember", "POST", `/program-enrolments/${id}/repeat-week`, { version: 2 }),
   },
   {
+    name: "move a program to another week",
+    ref: () => own.program,
+    request: (id) =>
+      as("otherMember", "POST", `/program-enrolments/${id}/move-week`, {
+        version: 2,
+        week: 2,
+        day: DATE,
+      }),
+  },
+  {
     name: "mark a program's session",
     ref: () => own.program,
     request: (id) =>

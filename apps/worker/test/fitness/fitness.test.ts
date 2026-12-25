@@ -535,6 +535,63 @@ describe("run programs", () => {
     expect(stored?.done).toBe("{}");
   });
 
+  it("begins at a later week on two days, and moves back and forward (feature spec §70.6)", async () => {
+    const who = "owner" as const;
+    await refusal(
+      as(who, "POST", "/program-enrolments", { id: newId(), ...START, firstWeek: 10 }),
+      422,
+      "no_week",
+    );
+    let program = await enrolment(
+      as(who, "POST", "/program-enrolments", {
+        id: newId(),
+        ...START,
+        weekdays: ["tuesday", "saturday"],
+        firstWeek: 3,
+      }),
+      201,
+    );
+    expect(program.weekdays).toEqual(["tuesday", "saturday"]);
+    expect(Object.keys(program.done).sort()).toEqual(["1-1", "1-2", "1-3", "2-1", "2-2", "2-3"]);
+    expect(program.done["2-3"]).toEqual({ kind: "passed", day: DAY });
+    const path = (session: string) => `/program-enrolments/${program.id}/sessions/${session}`;
+    // A session passed over is reached only by moving back to its week.
+    await refusal(
+      as(who, "PUT", path("2-3"), { version: program.version, mark: { kind: "tick", day: DAY } }),
+      409,
+      "not_next",
+    );
+    await refusal(as(who, "DELETE", `${path("1-1")}?version=${program.version}`), 409, "not_next");
+    program = await enrolment(
+      as(who, "PUT", path("3-1"), { version: program.version, mark: { kind: "tick", day: DAY } }),
+    );
+    const move = (week: number, day = DAY) =>
+      as(who, "POST", `/program-enrolments/${program.id}/move-week`, {
+        version: program.version,
+        week,
+        day,
+      });
+    await refusal(move(11), 422, "no_week");
+    await refusal(move(2, TOMORROW), 422, "day_ahead");
+    // Back: weeks 2 and 3 begin again; week 1 stays passed.
+    program = await enrolment(move(2));
+    expect(Object.keys(program.done).sort()).toEqual(["1-1", "1-2", "1-3"]);
+    // Forward: what is not marked before week 5 is passed over on the day of the move.
+    program = await enrolment(
+      as(who, "PUT", path("2-1"), { version: program.version, mark: { kind: "tick", day: DAY } }),
+    );
+    program = await enrolment(move(5, addDays(DAY, -1)));
+    expect(program.done["2-1"]).toEqual({ kind: "tick", day: DAY });
+    expect(program.done["4-3"]).toEqual({ kind: "passed", day: addDays(DAY, -1) });
+    expect(program.done["5-1"]).toBeUndefined();
+    const stale = await as(who, "POST", `/program-enrolments/${program.id}/move-week`, {
+      version: program.version - 1,
+      week: 1,
+      day: DAY,
+    });
+    expect(stale.status).toBe(409);
+  });
+
   it("leaves out a mark whose activity is gone, however it went", async () => {
     const who = "admin" as const;
     const current = (await (await ok(as(who, "GET", "/program-enrolments"))).json()) as {

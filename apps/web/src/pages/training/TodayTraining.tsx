@@ -10,6 +10,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { activitiesQuery, recentActivitiesQuery, useActivityFiles } from "../../api/activities";
+import { useResultActivities } from "../../api/fitness";
+import { usePrograms } from "../../api/programs";
 import { useSignedOut } from "../../api/session";
 import { useSettings } from "../../api/today";
 import {
@@ -24,7 +26,10 @@ import { syncStateOf } from "../../api/workoutSender";
 import { isOpen, useWaitingWorkouts, type WaitingWorkout } from "../../api/workoutStore";
 import { openFiles, summaryOf } from "./activities/fromServer";
 import { trainingLinks } from "./links";
-import { TrainingCard, type TrainingDay } from "./workout/TrainingCard";
+import { programName } from "./programs/format";
+import { sessionOnDay } from "./programs/fromServer";
+import { activityName } from "./tests/fromServer";
+import { type SessionRow, TrainingCard, type TrainingDay } from "./workout/TrainingCard";
 import type { SyncState, WorkoutSummary } from "./workout/types";
 import { useStartWorkout, workoutLink as workoutLinkFrom } from "./workout/useStartWorkout";
 
@@ -91,6 +96,14 @@ export function TodayTraining({
   );
   const files = useActivityFiles(profileId, online && date === today);
   const starter = useStartWorkout(profileId, "today");
+  // The run program's session (§62, §70.3): kept on the phone like the rest.
+  const programs = usePrograms(profileId);
+  const enrolment = programs.data?.current ?? null;
+  const onDay = enrolment ? sessionOnDay(enrolment, date, today) : null;
+  const doneBy = useResultActivities(
+    profileId,
+    onDay?.mark?.kind === "activity" ? [onDay.mark.activityId] : [],
+  );
 
   const training = trainingSettingsOf(settings.data?.settings ?? DEFAULT_SETTINGS);
   const plannedId = routineOnDay(plans.data?.plans ?? [], date);
@@ -140,6 +153,25 @@ export function TodayTraining({
       (w) => w.routineId === plannedId && w.endedAt !== null,
     );
 
+  const session: SessionRow | null =
+    enrolment && onDay
+      ? {
+          program: programName(enrolment.program),
+          week: onDay.week,
+          session: onDay.session,
+          minutes: onDay.minutes,
+          done: onDay.mark !== null,
+          doneBy:
+            onDay.mark?.kind === "activity"
+              ? (() => {
+                  const activity = doneBy.get(onDay.mark.activityId);
+                  return activity ? activityName(activity, timeZone) : null;
+                })()
+              : null,
+          link: trainingLinks.session(enrolment.program, onDay.key),
+        }
+      : null;
+
   const activities = (activitiesAnswer.data?.activities ?? [])
     .filter((activity) => activity.localDate === date)
     .sort((x, y) => (x.startedAt < y.startedAt ? -1 : 1))
@@ -154,7 +186,8 @@ export function TodayTraining({
     workouts.length === 0 &&
     !open &&
     activities.length === 0 &&
-    toReview.length === 0
+    toReview.length === 0 &&
+    !onDay
   ) {
     return null;
   }
@@ -181,6 +214,7 @@ export function TodayTraining({
           }
         : null,
     failed: week.isError && !week.data,
+    session,
   };
   return (
     <>
