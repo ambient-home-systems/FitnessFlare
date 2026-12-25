@@ -5,7 +5,7 @@
 // and picture whose license asks for a credit has one to show. T3.29.
 //
 //   FITNESSFLARE_COOKIE='<the Cookie header of a signed-in session>' \
-//     node scripts/catalog-walk.mjs <the install's origin>
+//     pnpm catalog:walk <the install's origin>
 //
 // It reads through the API as the signed-in member, the same routes the app
 // reads, and writes nothing. It prints counts and the catalog IDs of what it

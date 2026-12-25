@@ -23,6 +23,7 @@
     "auth:generate": "pnpm --filter @fitnessflare/worker exec auth generate --config auth.config.ts --output src/data/core/auth-schema.ts --yes",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "check:data": "node scripts/check-data-access.mjs",
+    "catalog:walk": "node scripts/catalog-walk.mjs",
     "sample-data": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/sample-data.mjs",
     "deploy": "node scripts/deploy.mjs",
     "deploy:staging": "node scripts/deploy.mjs --env staging",
