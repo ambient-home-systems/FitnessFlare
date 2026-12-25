@@ -326,6 +326,34 @@ for (const colorScheme of ["light", "dark"] as const) {
       ],
     });
 
+    // Activities and shoes (T3.24): a pair, and a typed run in them two days ago, so
+    // History, Today's card, an activity, its editor and the shoes have rows (T3.29).
+    const shoeId = uuidv7();
+    await send("POST", "/shoes", {
+      id: shoeId,
+      name: "Road shoes",
+      startedOn: today,
+      retiredOn: null,
+      startDistanceM: 0,
+      targetDistanceM: 800_000,
+      usual: "run",
+    });
+    const activityId = uuidv7();
+    await send("POST", "/activities", {
+      id: activityId,
+      sport: "run",
+      localDate: today,
+      startedAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+      movingS: 1800,
+      distanceM: 5000,
+      name: "Screen check run",
+      avgHr: 150,
+      ascentM: 30,
+      energyKcal: null,
+      shoeId,
+      note: null,
+    });
+
     const visit = async (path: string) => {
       await page.goto(path);
       // The start sheet opens once the routines are read: wait for it before reading the page.
@@ -382,12 +410,23 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/training/settings",
       "/training/settings?view=plates",
       "/training/history",
+      "/training/activities/new",
+      `/training/activities/${activityId}`,
+      `/training/activities/${activityId}/edit`,
+      "/training/settings/zones",
+      "/training/shoes",
+      "/training/shoes/new",
+      `/training/shoes/${shoeId}`,
+      `/training/shoes/${shoeId}/edit`,
       `/training/workout/${workoutId}?from=history`,
       "/training/waiting",
       "/training/start?from=training",
       "/training/timers",
       "/training/timers?kind=steps",
       "/training/timers?kind=for_time",
+      "/training/timers?kind=intervals",
+      "/training/timers?kind=every_minute",
+      "/training/timers?kind=as_many_rounds",
       // Fitness tests (T3.25): the list, a test with a result and one with none.
       "/training/tests",
       "/training/tests/push_ups",
@@ -399,6 +438,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       "/training/programs/first_5k/session/3-1",
       "/training/programs/first_5k/session/1-1",
       "/more/credits",
+      "/more/food-and-training",
+      "/more/map",
       "/more/passkeys",
       "/more/authenticator",
       "/more/password-resets",

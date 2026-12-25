@@ -113,6 +113,9 @@ export const keys = {
   catalogImports: (profileId: string) => [profileId, "catalogImports"] as const,
   /** The last workouts and bests of a set of exercises, by their references in order. */
   lastSets: (profileId: string, refs: string) => [profileId, "lastSets", refs] as const,
+  /** An exercise's records and its latest workouts, on its screen (§47, §41.2). Not kept. */
+  exerciseRecords: (profileId: string, ref: string) => [profileId, "exerciseRecords", ref] as const,
+  exerciseHistory: (profileId: string, ref: string) => [profileId, "exerciseHistory", ref] as const,
   /*
    * Activities, shoes and zones (T3.24, the plan's §9): the phone keeps the
    * last seven days of activity summaries, an activity opened (its summary,

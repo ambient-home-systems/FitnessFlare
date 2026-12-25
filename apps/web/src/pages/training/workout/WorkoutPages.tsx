@@ -296,14 +296,24 @@ function StartContent({
   const close = () => void navigate({ to: START_BACK[from], replace: true } as never);
   const starter = useStartWorkout(me.member.id, from, { replace: true, onClosed: close });
   const started = useRef(false);
-  // With a routine it starts at once; otherwise the sheet is opened (§42).
+  // With a routine it starts at once; otherwise the sheet is opened (§42). A
+  // routine not in the copy the phone read back is looked for in the server's
+  // answer before the sheet stands in for it: the copy can be a moment older
+  // than the routine (T3.29: the end-to-end run's routine starts that never
+  // opened, a routine made just after Today's routines were saved).
+  const known = routine !== undefined && starter.hasRoutine(routine);
+  const settled = routine === undefined || known || starter.routinesFresh;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the routines are read.
   useEffect(() => {
     if (started.current || !starter.ready) return;
+    if (!settled) {
+      starter.readRoutines();
+      return;
+    }
     started.current = true;
     if (routine) starter.startRoutine(routine);
     else starter.openSheet();
-  }, [starter.ready]);
+  }, [starter.ready, settled]);
   // Behind the sheet, nothing; while the routines are read or one starts, a placeholder.
   const waiting = !starter.ready || (routine !== undefined && starter.sheet === null);
   return (

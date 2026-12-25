@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { useTestResults } from "../../api/fitness";
 import { conflictOf } from "../../api/foods";
 import { keys } from "../../api/queries";
 import { putSettings } from "../../api/settings";
@@ -25,6 +26,8 @@ import {
   putExerciseSettings,
   updateExercise,
   useCatalogExercise,
+  useExerciseHistory,
+  useExerciseRecords,
   useOwnExercise,
 } from "../../api/training";
 import { useOnline } from "../../api/useOnline";
@@ -67,7 +70,10 @@ import type {
   SettingsStatus,
 } from "./types";
 import { useTrainingData, useTrainingRefresh } from "./useTrainingData";
+import { workoutLink } from "./workout/addresses";
+import { ExerciseRecords } from "./workout/ExerciseRecords";
 import { minutesGone } from "./workout/format";
+import { exerciseHistoryOf } from "./workout/records";
 
 const t = strings.training;
 
@@ -244,6 +250,13 @@ function ExerciseContent({ me, exerciseRef }: { me: MeResponse; exerciseRef: str
   const [removing, setRemoving] = useState<Removing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const row = data.byRef.get(exerciseRef);
+  const recordsAnswer = useExerciseRecords(profileId, exerciseRef);
+  const historyAnswer = useExerciseHistory(profileId, exerciseRef);
+  const tests = useTestResults(
+    profileId,
+    "one_rep_max",
+    recordsAnswer.data?.records === "weight_reps" ? exerciseRef : null,
+  );
 
   const exercise: ExerciseDetail | "loading" | "failed" | "gone" = (() => {
     if (!parts) return "gone";
@@ -290,11 +303,56 @@ function ExerciseContent({ me, exerciseRef }: { me: MeResponse; exerciseRef: str
       });
   };
 
+  // Its records and history (§47, §41.2), read from the server each time: they
+  // are worked out when read, so the phone keeps none of them.
+  const liftUnits = { weight: data.units.lift, distance: data.units.distance };
+  const history: ReactNode = (() => {
+    if (recordsAnswer.data && historyAnswer.data) {
+      const shown = exerciseHistoryOf({
+        name: typeof exercise === "object" ? exercise.name : "",
+        records: recordsAnswer.data,
+        history: historyAnswer.data,
+        link: (id) => workoutLink(id),
+      });
+      const latest = tests.data?.results[0];
+      return (
+        <ExerciseRecords
+          history={shown}
+          units={liftUnits}
+          tested={
+            latest && shown.records === "weight_reps"
+              ? {
+                  kg: latest.value,
+                  day: latest.localDate,
+                  link: trainingLinks.test("one_rep_max", exerciseRef),
+                }
+              : undefined
+          }
+        />
+      );
+    }
+    if (!online) return <ExerciseRecords history="offline" units={liftUnits} />;
+    if (recordsAnswer.isError || historyAnswer.isError) {
+      return (
+        <ExerciseRecords
+          history="failed"
+          units={liftUnits}
+          onRetry={() => {
+            void recordsAnswer.refetch();
+            void historyAnswer.refetch();
+          }}
+        />
+      );
+    }
+    return <ExerciseRecords history="loading" units={liftUnits} />;
+  })();
+
   return (
     <>
       {problem ? <Notice problem>{problem}</Notice> : null}
       <ExerciseScreen
         exercise={exercise}
+        history={typeof exercise === "object" ? history : undefined}
         units={data.units}
         settingsStatus={status}
         offline={!online}

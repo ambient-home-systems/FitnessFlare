@@ -2,7 +2,8 @@ import { expect, test } from "./fixtures";
 import { acceptInvitation, invite, newAddress, uuidv7 } from "./helpers";
 
 /**
- * How long Today takes to show a full day, with its Check-in (T2.22), on a
+ * How long Today takes to show a full day, with its Check-in (T2.22) and its
+ * Training card with a plan, a workout and a run (T3.29), on a
  * slow phone and a slow connection (T1.22), ported from Recipeflare. The
  * phone is imitated: the processor is held to a quarter of its speed and the
  * network to a slow 4G link. It is a guard against the app growing heavy,
@@ -132,6 +133,120 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
     endedAt: hoursAgo(1),
   });
 
+  // Training on Today (T3.29): a plan with a routine today, a finished workout
+  // and a run, so the Training card draws the plan, a workout and an activity.
+  const exerciseId = uuidv7();
+  await send("POST", "/exercises", {
+    id: exerciseId,
+    name: "Slow Phone Squat",
+    visibility: "private",
+    category: "strength",
+    equipment: "barbell",
+    records: "weight_reps",
+    primaryMuscles: ["quadriceps"],
+    secondaryMuscles: [],
+    instructions: "",
+  });
+  const routineId = uuidv7();
+  await send("POST", "/routines", {
+    id: routineId,
+    name: "Slow Phone Legs",
+    note: null,
+    timer: null,
+    items: [
+      {
+        id: uuidv7(),
+        exerciseRef: `own:${exerciseId}`,
+        name: "Slow Phone Squat",
+        records: "weight_reps",
+        superset: null,
+        note: null,
+        rule: { kind: "none" },
+        sets: [1, 2, 3].map(() => ({
+          id: uuidv7(),
+          kind: "work",
+          weightKg: 80,
+          reps: 5,
+          durationS: null,
+          distanceM: null,
+        })),
+      },
+    ],
+  });
+  await send("POST", "/training-plans", {
+    id: uuidv7(),
+    name: "Every day",
+    weeks: [
+      Object.fromEntries(
+        ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((d) => [
+          d,
+          routineId,
+        ]),
+      ),
+    ],
+    startsOn: today,
+    endsOn: null,
+  });
+  const workoutId = uuidv7();
+  const workoutExerciseId = uuidv7();
+  const endedAt = hoursAgo(1);
+  await send("PUT", `/workouts/${workoutId}`, {
+    workout: {
+      id: workoutId,
+      rev: 1,
+      deletedAt: null,
+      localDate: today,
+      startedAt: hoursAgo(2),
+      endedAt,
+      name: "Slow Phone Morning",
+      kind: "strength",
+      routineId: null,
+      result: null,
+      note: null,
+    },
+    exercises: [
+      {
+        id: workoutExerciseId,
+        rev: 1,
+        deletedAt: null,
+        sort: 0,
+        exerciseRef: `own:${exerciseId}`,
+        name: "Slow Phone Squat",
+        records: "weight_reps",
+        superset: null,
+        note: null,
+      },
+    ],
+    sets: [0, 1, 2].map((sort) => ({
+      id: uuidv7(),
+      rev: 1,
+      deletedAt: null,
+      workoutExerciseId,
+      sort,
+      kind: "work",
+      weightKg: 80,
+      reps: 5,
+      durationS: null,
+      distanceM: null,
+      effort: null,
+      doneAt: endedAt,
+    })),
+  });
+  await send("POST", "/activities", {
+    id: uuidv7(),
+    sport: "run",
+    localDate: today,
+    startedAt: hoursAgo(3),
+    movingS: 1500,
+    distanceM: 5000,
+    name: "Slow Phone Run",
+    avgHr: null,
+    ascentM: null,
+    energyKcal: null,
+    shoeId: null,
+    note: null,
+  });
+
   // A phone that has never opened the app: the session, and nothing else.
   const state = await page.context().storageState();
   const phone = await browser.newContext({
@@ -152,12 +267,21 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
       .locator("section")
       .filter({ has: slow.getByRole("heading", { level: 2, name: "Check-in" }) })
       .getByText("Good", { exact: true });
+    const training = slow
+      .locator("section")
+      .filter({ has: slow.getByRole("heading", { level: 2, name: "Training" }) });
+    const trained = async () => {
+      await expect(training.getByText("Slow Phone Legs")).toBeVisible({ timeout: 30_000 });
+      await expect(training.getByText(/Slow Phone Morning/)).toBeVisible({ timeout: 30_000 });
+      await expect(training.getByText(/Slow Phone Run/)).toBeVisible({ timeout: 30_000 });
+    };
 
     // The first visit ever: everything comes over the network.
     let started = Date.now();
     await slow.goto("/today");
     await expect(row).toBeVisible({ timeout: 30_000 });
     await expect(mood).toBeVisible({ timeout: 30_000 });
+    await trained();
     const first = Date.now() - started;
 
     // Once the app is on the phone, its own files no longer travel. The
@@ -169,6 +293,7 @@ test("Today shows a full day within a few seconds on a slow phone, and sooner on
     await slow.reload();
     await expect(row).toBeVisible({ timeout: 30_000 });
     await expect(mood).toBeVisible({ timeout: 30_000 });
+    await trained();
     expect(await slow.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     const again = Date.now() - started;
 

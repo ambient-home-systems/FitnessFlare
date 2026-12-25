@@ -40,8 +40,11 @@ export function ExerciseRecords({
   history,
   units,
   tested,
+  onRetry = () => undefined,
 }: {
   history: ExerciseHistory | "loading" | "failed" | "offline";
+  /** Asks again after a failure. */
+  onRetry?: () => void;
   units: TrainingUnits;
   /**
    * The latest tested one-rep maximum (feature spec §69, T3.22): shown beside
@@ -60,7 +63,7 @@ export function ExerciseRecords({
     );
   }
   if (history === "failed") {
-    return <ScreenProblem title={t.failed} body={t.failedBody} onRetry={() => undefined} />;
+    return <ScreenProblem title={t.failed} body={t.failedBody} onRetry={onRetry} />;
   }
   if (history === "offline") {
     return (
