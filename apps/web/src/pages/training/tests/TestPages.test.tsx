@@ -3,7 +3,7 @@ import {
   type CreateTestRequest,
   DEFAULT_SETTINGS,
   type FitnessTest,
-  localDateIn,
+  localDateOf,
   TEST_KINDS,
   type TestKind,
   type UpdateTestRequest,
@@ -28,7 +28,8 @@ import { renderAt, type StubAnswer, type StubRequest, stubApi } from "../../../t
 const P = `/profiles/${alexMe.member.id}`;
 const ok = (body: unknown): StubAnswer => ({ status: 200, body });
 const f = strings.fitnessTests;
-const TODAY = localDateIn(alexMe.member.timeZone, new Date());
+// The phone's own today, as the pages use it (`useToday()`), not the member's zone.
+const TODAY = localDateOf(new Date());
 
 const result = (n: number, kind: TestKind, value: number, extra: Partial<FitnessTest> = {}) =>
   ({

@@ -4,7 +4,7 @@ import {
   type CreateTypedActivityRequest,
   DEFAULT_SETTINGS,
   type EnrolmentsResponse,
-  localDateIn,
+  localDateOf,
   type MarkSessionRequest,
   type MoveWeekRequest,
   type ProgramEnrolment,
@@ -39,7 +39,8 @@ import { sessionOnDay } from "./fromServer";
 const P = `/profiles/${alexMe.member.id}`;
 const ok = (body: unknown): StubAnswer => ({ status: 200, body });
 const p = strings.programs;
-const TODAY = localDateIn(alexMe.member.timeZone, new Date());
+// The phone's own today, as the pages use it (`useToday()`), not the member's zone.
+const TODAY = localDateOf(new Date());
 const ID = fixtureId(0x7e, 1);
 
 const enrolment = (extra: Partial<ProgramEnrolment> = {}): ProgramEnrolment => ({
