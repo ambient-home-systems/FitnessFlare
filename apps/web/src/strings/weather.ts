@@ -22,12 +22,20 @@ export const weatherStrings = {
   saved: "Saved",
   failed: "That did not save. Try again.",
   offline: "Changing this needs a connection.",
+  loadFailed: {
+    title: "Weather did not load",
+    body: "Check the connection and try again.",
+  },
   /** In Training settings, shown only when the install has it on. */
   memberSwitch: "Weather on my activities",
   memberHint: "The weather at the start of an activity with a track, asked once when it is added.",
   /** One line on an activity: "54 °F · light wind, 6 mph · cloudy". */
   line: (temperature: string, wind: string, sky: string) => `${temperature} · ${wind} · ${sky}`,
   wind: (word: string, speed: string) => `${word}, ${speed}`,
+  /** A temperature in the member's Check-in unit, whole degrees: "54 °F". */
+  temperature: { f: (value: string) => `${value} °F`, c: (value: string) => `${value} °C` },
+  /** A wind speed by the member's distance unit, whole: "6 mph". */
+  speed: { mi: (value: string) => `${value} mph`, km: (value: string) => `${value} km/h` },
   winds: {
     calm: "calm",
     light: "light wind",

@@ -49,6 +49,7 @@ import { reviewSession } from "../programs/fromServer";
 import { TrainingFrame } from "../TrainingPages";
 import { keepTimerFor, readTimerFor } from "../timerKeep";
 import { useTrainingRefresh } from "../useTrainingData";
+import { weatherUnitsOf } from "../weather";
 import { ActivityEditorScreen } from "./ActivityEditorScreen";
 import { ActivityScreen } from "./ActivityScreen";
 import { AddActivitySheet } from "./AddActivitySheet";
@@ -104,6 +105,7 @@ function useActivityBasics(me: MeResponse) {
   return {
     settings,
     units: activityUnitsOf(settings.data?.settings ?? DEFAULT_SETTINGS),
+    weatherUnits: weatherUnitsOf(settings.data?.settings ?? DEFAULT_SETTINGS),
     timeZone: me.member.timeZone,
   };
 }
@@ -372,7 +374,7 @@ function ActivityContent({ me, id }: { me: MeResponse; id: string }) {
   const today = useToday();
   const queryClient = useQueryClient();
   const refresh = useTrainingRefresh(profileId);
-  const { units, timeZone } = useActivityBasics(me);
+  const { units, weatherUnits, timeZone } = useActivityBasics(me);
   const activity = useActivity(profileId, id);
   const found = activity.data?.activity ?? null;
   const drawn = found?.hasTrack === true && found.hasPlaces;
@@ -425,6 +427,7 @@ function ActivityContent({ me, id }: { me: MeResponse; id: string }) {
   const pair = (shoes.data?.shoes ?? []).find((shoe) => shoe.id === found.shoeId) ?? null;
   const shown = viewOf(found, {
     timeZone,
+    weatherUnits,
     track: trackState,
     zones: zonesStateOf(found, zonesToday, workingSince !== null, trainingLinks.zones),
     shoes: pair ? { name: pair.name, link: trainingLinks.shoe(pair.id) } : null,

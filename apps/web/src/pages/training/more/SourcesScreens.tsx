@@ -209,10 +209,13 @@ export function SourcesScreen({
 export function CreditsScreen({
   sources,
   mapCredit = null,
+  weather = false,
 }: {
   sources: CatalogSource[];
   /** The map's credit line, when the install shows a map (T3.24, feature spec §66.2). */
   mapCredit?: string | null;
+  /** Whether the install has weather on, so its credit is named (T3.27, feature spec §75.2). */
+  weather?: boolean;
 }) {
   const brought = sources.filter((source) => source.last !== null);
   return (
@@ -248,6 +251,11 @@ export function CreditsScreen({
       {mapCredit ? (
         <Card>
           <p className="text-subhead">{c.map(mapCredit)}</p>
+        </Card>
+      ) : null}
+      {weather ? (
+        <Card>
+          <p className="text-subhead">{strings.weather.credit}</p>
         </Card>
       ) : null}
     </>

@@ -28,6 +28,7 @@ import {
   useOwnExercise,
 } from "../../api/training";
 import { useOnline } from "../../api/useOnline";
+import { useWeatherOn } from "../../api/weather";
 import { isOpen, isWaiting, useWaitingWorkouts } from "../../api/workoutStore";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
@@ -526,6 +527,8 @@ function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsV
   const [offer, setOffer] = useState<LiftUnit | null>(null);
   const current = settings.data?.settings;
   const training = current ? trainingSettingsOf(current) : null;
+  // The member's own weather switch is drawn only when the install has weather on (§75.2).
+  const weatherOn = useWeatherOn(profileId).data?.on === true;
 
   /** Each setting saves on its own (§54), the whole settings naming the version read. */
   const save = (key: SettingKey, patch: Partial<TrainingSettings>) => {
@@ -576,6 +579,11 @@ function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsV
       }}
       onDeclineOffer={() => setOffer(null)}
       onRetry={() => void settings.refetch()}
+      weather={
+        weatherOn && training
+          ? { on: training.weather, onChange: (on) => save("weather", { weather: on }) }
+          : undefined
+      }
     />
   );
 }

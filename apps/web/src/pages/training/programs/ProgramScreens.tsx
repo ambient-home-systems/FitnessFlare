@@ -794,8 +794,14 @@ export function ProgramScreen({
       })}
 
       {offline ? <p className="px-1 text-footnote text-ink-secondary">{p.offline}</p> : null}
+      {/*
+       * Two buttons, never one changed into the other: React would otherwise
+       * keep the element and its colours would fade from Start's to Stop's
+       * when the member's program arrives.
+       */}
       {enrolment ? (
         <Button
+          key="stop"
           variant="secondary"
           full
           className="text-danger"
@@ -807,6 +813,7 @@ export function ProgramScreen({
         </Button>
       ) : (
         <Button
+          key="start"
           full
           disabled={offline}
           icon={<Play aria-hidden="true" size={20} />}

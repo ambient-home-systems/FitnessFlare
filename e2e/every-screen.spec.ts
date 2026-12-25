@@ -508,6 +508,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/more/household/invite",
         "/more/providers",
         "/more/exercise-library",
+        "/more/weather",
       ]) {
         await ownerPage.goto(path);
         await check(ownerPage, `${path}, ${colorScheme}`);

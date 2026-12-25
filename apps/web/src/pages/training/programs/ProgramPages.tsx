@@ -38,6 +38,7 @@ import {
 } from "../../../api/programs";
 import { keys } from "../../../api/queries";
 import { useOnline } from "../../../api/useOnline";
+import { useForecast } from "../../../api/weather";
 import { strings } from "../../../strings";
 import { Card } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
@@ -50,6 +51,7 @@ import { PLACE_BACK, TrainingFrame } from "../TrainingPages";
 import { keepTimerFor, readTimer, readTimerFor, useRunningTimerFor } from "../timerKeep";
 import { useTimerSignals } from "../timerSignals";
 import { useTrainingData } from "../useTrainingData";
+import { forecastOf, weatherUnitsOf } from "../weather";
 import { programName } from "./format";
 import {
   earlierView,
@@ -427,6 +429,8 @@ function SessionContent({
       : [],
   );
   const free = useSessionActivities(profileId, today, mine?.done ?? {}, sheet === "activity");
+  // The next hours, asked when the screen opens with a connection (T3.27, §75.2).
+  const forecastAnswer = useForecast(profileId, online);
 
   // The timer kept on this phone for this session, if it is this one's.
   const keptFor = useRunningTimerFor(profileId);
@@ -492,6 +496,16 @@ function SessionContent({
   }
 
   const view = mine ? enrolmentView(mine, marked, timeZone) : null;
+  const hours = forecastAnswer.data?.forecast;
+  const forecast = forecastAnswer.isError
+    ? ("failed" as const)
+    : hours
+      ? forecastOf(
+          hours,
+          weatherUnitsOf(data.settings.data?.settings ?? DEFAULT_SETTINGS),
+          timeZone,
+        )
+      : undefined;
   return (
     <SessionScreen
       programKey={programKey}
@@ -504,6 +518,7 @@ function SessionContent({
       activities={(free.data ?? []).map((activity) =>
         sessionActivityView(activity, timeZone, data.units.distance),
       )}
+      forecast={forecast !== undefined && forecast.length === 0 ? undefined : forecast}
       status={status}
       offline={!online}
       links={{

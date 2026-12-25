@@ -37,9 +37,11 @@ export {
   providerSettingsSummary,
   readMapSettings,
   readProviderSettings,
+  readWeatherOn,
   saveMapSettings,
   saveProviderSettings,
   saveSavedMapping,
+  saveWeatherOn,
 } from "./core/install-settings";
 export {
   activeMember,
@@ -93,6 +95,7 @@ export {
   type FileActivity,
   getActivity,
   getActivityTrack,
+  latestPlacedTrack,
   listActivities,
   putTrackCopy,
   removeActivityFiles,
@@ -101,6 +104,8 @@ export {
   sweepActivityFiles,
   updateActivity,
   usualShoe,
+  type WeatherAsk,
+  weatherOnForMember,
   zoneSecondsWrite,
   zonesFor,
 } from "./repos/activities";

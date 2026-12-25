@@ -1,6 +1,7 @@
 import {
   type Activity,
   type ActivityEnergyView,
+  ActivityWeather,
   activityEnergy,
   type CreateTypedActivityRequest,
   EnergySource,
@@ -15,6 +16,7 @@ import {
   Sport,
   trainingSettingsOf,
   type UpdateActivityRequest,
+  type WeatherPlace,
   type ZoneSeconds,
   zonesOn,
 } from "@fitnessflare/schema";
@@ -81,12 +83,19 @@ function toActivity(row: Row, energy: ActivityEnergyView | null): Activity {
     laps: JSON.parse(row.laps) as Lap[],
     splits: parse<Splits>(row.splits),
     zoneSeconds: parse<ZoneSeconds>(row.zoneSeconds),
+    weather: weatherOf(row.weather),
     shoeId: row.shoeId,
     note: row.note,
     version: row.version,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+/** The weather kept with an activity, or null: one that no longer reads is left out, never guessed. */
+function weatherOf(text: string | null): ActivityWeather | null {
+  const read = ActivityWeather.safeParse(parse<unknown>(text));
+  return read.success ? read.data : null;
 }
 
 /**
@@ -388,6 +397,28 @@ export async function activityTrackBytes(
   };
 }
 
+/**
+ * The display copy of the member's latest activity with places, compressed,
+ * or null with none: where a session's forecast is asked for (T3.27,
+ * feature spec §75.2). The latest by its start.
+ */
+export async function latestPlacedTrack(scope: Scope): Promise<Uint8Array | null> {
+  const row = await scope
+    .rows(activities, eq(activities.hasPlaces, true))
+    .orderBy(desc(activities.startedAt), desc(activities.id))
+    .get();
+  if (!row?.displayAssetId) return null;
+  const found = await getAssetContent(scope, row.displayAssetId);
+  if (found?.body == null) return null;
+  return new Uint8Array(await new Response(found.body).arrayBuffer());
+}
+
+/** Whether the member has weather on for themselves: their own switch, on unless changed. */
+export async function weatherOnForMember(scope: Scope): Promise<boolean> {
+  const { settings } = await getSettings(scope);
+  return trainingSettingsOf(settings).weather;
+}
+
 /** The write that replaces an activity's time in zones alone, at the version read (feature spec §67.3). */
 export function zoneSecondsWrite(
   scope: Scope,
@@ -470,7 +501,25 @@ export type FileActivity = {
   laps: Lap[];
   splits: Splits | null;
   zoneSeconds: ZoneSeconds | null;
+  /**
+   * Where the track began, rounded to about a kilometre (T3.27): what the
+   * weather is asked for, if anything. Absent from a file read before, and
+   * null for a track with no places.
+   */
+  start?: WeatherPlace | null;
 };
+
+/**
+ * What asks the weather at a file activity's start (T3.27, feature spec
+ * §75.2): given the rounded place and the start as saved, the weather then,
+ * or null when it is off, not answered or not offered. Called only once the
+ * save has nothing left to refuse it, so the service is not asked for an
+ * activity that is not written.
+ */
+export type WeatherAsk = (
+  place: WeatherPlace,
+  startedAt: string,
+) => Promise<ActivityWeather | null>;
 
 /**
  * Saves a file's activity as its review left it (feature spec §63.3), and
@@ -483,6 +532,7 @@ export async function saveFileActivity(
   job: Job,
   file: { assetId: string; sha256: string; worked: FileActivity },
   choices: SaveActivityFileRequest,
+  askWeather: WeatherAsk | null = null,
 ): Promise<{ saved: Activity } | ActivityRefusal | { sameFile: string }> {
   scope.mustWrite(activities);
   const { worked } = file;
@@ -492,6 +542,9 @@ export async function saveFileActivity(
   if (refusal) return refusal;
   const already = await activityOfFile(scope, file.sha256);
   if (already !== null) return { sameFile: already };
+  // Asked once, here, and kept: never filled in afterwards (spec §75.2).
+  const weather =
+    askWeather && worked.start ? await askWeather(worked.start, choices.startedAt) : null;
 
   // A start moved at review moves the end with it: the times are the file's.
   const shift = Date.parse(choices.startedAt) - Date.parse(worked.startedAt);
@@ -526,7 +579,7 @@ export async function saveFileActivity(
         laps: JSON.stringify(worked.laps),
         splits: worked.splits === null ? null : JSON.stringify(worked.splits),
         zoneSeconds: worked.zoneSeconds === null ? null : JSON.stringify(worked.zoneSeconds),
-        weather: null,
+        weather: weather === null ? null : JSON.stringify(ActivityWeather.parse(weather)),
         shoeId: choices.shoeId,
         testKind: null,
         note: choices.note,

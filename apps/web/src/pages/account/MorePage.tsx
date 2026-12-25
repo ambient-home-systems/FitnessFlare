@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { signOut } from "../../api/auth";
+import { useWeatherOn } from "../../api/weather";
 import { sendBeforeSignOut } from "../../api/workoutSender";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { FOODS_LINK, TRAINING_LINK, TRAINING_TAB_READY, useFood, useTab } from "../../shell/tab";
@@ -48,7 +49,7 @@ export function MorePage() {
     <SignedInFrame place="more" title={strings.more.title}>
       {(me) => (
         <TabChoice memberId={me.member.id}>
-          {(tab, food) => (
+          {(tab, food, weatherOn) => (
             <MoreScreen
               name={me.member.displayName}
               email={me.member.email}
@@ -103,6 +104,8 @@ export function MorePage() {
                       exerciseLibrary: { to: "/more/exercise-library" },
                       // The install's map file (T3.24, feature spec §66.2).
                       map: { to: "/more/map" },
+                      // The install's weather switch (T3.27, feature spec §75.2).
+                      weather: { target: { to: "/more/weather" }, on: weatherOn },
                     }),
                 // Every member (§55.2).
                 credits: { to: "/more/credits" },
@@ -123,14 +126,16 @@ export function MorePage() {
 
 /**
  * The tab bar's second place, as the member chose (T3.12): the other one is a
- * row under More; and whether they track food.
+ * row under More; whether they track food; and whether the install has
+ * weather on, for the Weather row's line (T3.27).
  */
 function TabChoice({
   memberId,
   children,
 }: {
   memberId: string;
-  children: (tab: TabChoiceValue, food: boolean) => ReactNode;
+  children: (tab: TabChoiceValue, food: boolean, weatherOn: boolean) => ReactNode;
 }) {
-  return <>{children(useTab(memberId), useFood(memberId))}</>;
+  const weather = useWeatherOn(memberId);
+  return <>{children(useTab(memberId), useFood(memberId), weather.data?.on === true)}</>;
 }

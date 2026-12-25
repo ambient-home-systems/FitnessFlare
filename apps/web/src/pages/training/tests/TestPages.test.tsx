@@ -72,6 +72,7 @@ const RUN: Activity = {
   laps: [],
   splits: null,
   zoneSeconds: null,
+  weather: null,
   shoeId: null,
   note: null,
   version: 1,
