@@ -122,6 +122,7 @@ const WRITERS = [
   "deleteActivity",
   "putTrackCopy",
   "removeActivityFiles",
+  "sweepActivityFiles",
   "saveFileActivity",
   "closeReview",
   "createShoe",
@@ -153,6 +154,7 @@ const SYSTEM_WRITERS = new Set([
   "updateMember",
   "forgetOldIdempotencyKeys",
   "removeObjectsOfFormerMembers",
+  "removeStrayCatalogPictures",
   "saveSavedMapping",
   "deleteSavedMapping",
 ]);

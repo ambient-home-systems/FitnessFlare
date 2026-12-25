@@ -449,3 +449,38 @@ export function openCatalogWriter(
   }
   return makeWriter(systemOrm(scope, "write"), systemBucket(scope));
 }
+
+/**
+ * Removes the catalog's picture objects that no row names (the daily sweep,
+ * T3.28): left when a picture was dropped and its object's delete failed.
+ * A picture's row is always saved before its object is stored, and removed
+ * before its object, so an object with no row is never one being stored.
+ * This deletes objects only; the rows are still written by the catalog
+ * writer alone. Answers how many objects went.
+ */
+export async function removeStrayCatalogPictures(scope: SystemScope): Promise<number> {
+  const blobs = systemBucket(scope);
+  const db = systemOrm(scope, "read");
+  const prefix = objectKey("");
+  let removed = 0;
+  let cursor: string | undefined;
+  do {
+    const listed = await blobs.list({ prefix, cursor });
+    const ids = listed.objects.map((object) => object.key.slice(prefix.length));
+    if (ids.length > 0) {
+      const held = new Set(
+        (
+          await db
+            .select({ id: catalogExerciseImages.id })
+            .from(catalogExerciseImages)
+            .where(sql`${catalogExerciseImages.id} IN ${each(ids)}`)
+        ).map((row) => row.id),
+      );
+      const stray = ids.filter((id) => !held.has(id)).map(objectKey);
+      if (stray.length > 0) await blobs.delete(stray);
+      removed += stray.length;
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor !== undefined);
+  return removed;
+}

@@ -17,6 +17,7 @@ export {
   type CatalogImageInput,
   type CatalogWriter,
   openCatalogWriter,
+  removeStrayCatalogPictures,
   type SavedExercises,
   type StoredPicture,
 } from "./core/catalog";
@@ -97,6 +98,7 @@ export {
   removeActivityFiles,
   saveFileActivity,
   shoeActivities,
+  sweepActivityFiles,
   updateActivity,
   usualShoe,
   zoneSecondsWrite,
