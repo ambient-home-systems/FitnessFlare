@@ -258,6 +258,7 @@ const newShoeRoute = trainingPage("/training/shoes/new", "NewShoeRoute");
 const shoeRoute = trainingPage("/training/shoes/$shoeId", "ShoeRoute");
 const editShoeRoute = trainingPage("/training/shoes/$shoeId/edit", "EditShoeRoute");
 const mapSettingsRoute = trainingPage("/more/map", "MapSettingsRoute");
+const weatherSettingsRoute = trainingPage("/more/weather", "WeatherSettingsRoute");
 const exerciseSourcesRoute = trainingPage("/more/exercise-library", "ExerciseSourcesRoute");
 const creditsRoute = trainingPage("/more/credits", "CreditsRoute");
 // Fitness tests (T3.25): the list, and one test; a one-rep maximum's for one exercise.
@@ -1174,6 +1175,7 @@ const routeTree = rootRoute.addChildren([
   shoeRoute,
   editShoeRoute,
   mapSettingsRoute,
+  weatherSettingsRoute,
   exerciseSourcesRoute,
   creditsRoute,
   testsRoute,

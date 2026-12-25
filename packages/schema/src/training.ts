@@ -788,6 +788,11 @@ export const TrainingSettings = z
     showOnToday: z.boolean(),
     /** Heart-rate zones (feature spec §67, T3.16): absent in settings saved before, read as the default. */
     zones: ZoneSettings.default(DEFAULT_ZONE_SETTINGS),
+    /**
+     * "Weather on my activities" (feature spec §75.2, T3.27): used only when the
+     * install has weather on. Absent in settings saved before, read as on.
+     */
+    weather: z.boolean().default(true),
   })
   .strict();
 export type TrainingSettings = z.infer<typeof TrainingSettings>;
@@ -828,5 +833,6 @@ export function defaultTrainingSettings(bodyWeightUnit: "lb" | "kg" | "st"): Tra
     sound: true,
     showOnToday: true,
     zones: structuredClone(DEFAULT_ZONE_SETTINGS),
+    weather: true,
   };
 }

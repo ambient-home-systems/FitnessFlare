@@ -11,6 +11,7 @@ import {
   ShoeEditorPage,
   ShoePage,
   ShoesPage,
+  WeatherSettingsPage,
   ZonesPage,
 } from "./activities/SettingsPages";
 import { forSessionOf } from "./links";
@@ -155,6 +156,7 @@ export function EditShoeRoute() {
 }
 
 export const MapSettingsRoute = MapSettingsPage;
+export const WeatherSettingsRoute = WeatherSettingsPage;
 
 // Fitness tests (T3.25).
 

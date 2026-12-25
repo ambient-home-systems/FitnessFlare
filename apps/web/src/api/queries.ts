@@ -136,6 +136,14 @@ export const keys = {
   mapFile: (profileId: string) => [profileId, "mapFile"] as const,
   mapSettings: (profileId: string) => [profileId, "mapSettings"] as const,
   /**
+   * Weather (T3.27): whether the install has it on, its switch for Weather
+   * under More, and a session's forecast. None is kept: the forecast needs a
+   * connection, and the switch's row is drawn only when it is known.
+   */
+  weather: (profileId: string) => [profileId, "weather"] as const,
+  weatherSettings: (profileId: string) => [profileId, "weatherSettings"] as const,
+  forecast: (profileId: string) => [profileId, "forecast"] as const,
+  /**
    * Fitness tests (T3.25): each test's latest, one test's results, and the
    * activities offered for a test. None is kept: results need a connection.
    */

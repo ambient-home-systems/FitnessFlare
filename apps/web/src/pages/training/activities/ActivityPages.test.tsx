@@ -72,6 +72,7 @@ const walk: Activity = {
   laps: [],
   splits: built.splits,
   zoneSeconds: null,
+  weather: null,
   shoeId: SHOE_ID,
   note: "Invented note",
   version: 1,

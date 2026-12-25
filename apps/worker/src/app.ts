@@ -49,6 +49,7 @@ import {
 } from "./routes/training";
 import { trendRoutes } from "./routes/trends";
 import { waterContainerRoutes, waterRoutes } from "./routes/water";
+import { weatherRoutes } from "./routes/weather";
 import { exerciseHistoryRoutes, workoutRoutes } from "./routes/workouts";
 
 /**
@@ -140,6 +141,7 @@ export function createApp() {
     .route("/profiles/:profileId/catalog", catalogRoutes)
     .route("/profiles/:profileId/activities", activityRoutes)
     .route("/profiles/:profileId/map", mapRoutes)
+    .route("/profiles/:profileId/weather", weatherRoutes)
     .route("/profiles/:profileId/activity-files", activityFileRoutes)
     .route("/profiles/:profileId/shoes", shoeRoutes)
     .route("/profiles/:profileId/fitness-tests", fitnessTestRoutes)

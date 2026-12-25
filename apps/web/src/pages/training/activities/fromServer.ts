@@ -23,6 +23,7 @@ import {
 } from "@fitnessflare/schema";
 import type { Target } from "../../../ui/AppLink";
 import { localOf, momentOf } from "../../check-in/format";
+import { type WeatherUnits, weatherLine } from "../weather";
 import { draftSeconds } from "./ActivityEditorScreen";
 import { defaultName } from "./format";
 import type { ReviewDraft } from "./ReviewScreen";
@@ -146,6 +147,8 @@ export function viewOf(
   activity: Activity,
   input: {
     timeZone: string;
+    /** The member's units for the weather's line (§75.2). */
+    weatherUnits: WeatherUnits;
     track: TrackState;
     zones: ZonesState | null;
     shoes: { name: string; link: Target } | null;
@@ -173,8 +176,9 @@ export function viewOf(
     laps: activity.laps,
     zones: input.zones,
     shoes: input.shoes,
-    // Weather is T3.27's; programs and tests are T3.25's.
-    weather: null,
+    // Kept with the activity when it was added with weather on (T3.27, §75.2).
+    weather: activity.weather ? weatherLine(activity.weather, input.weatherUnits) : null,
+    // Programs and tests are T3.25's.
     session: null,
     test: null,
     offers: { test: false, session: false },

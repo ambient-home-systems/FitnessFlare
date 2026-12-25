@@ -10,6 +10,7 @@ import {
   useCatalogSources,
 } from "../../api/training";
 import { useOnline } from "../../api/useOnline";
+import { useWeatherOn } from "../../api/weather";
 import { SignedInFrame } from "../../shell/SignedInFrame";
 import { strings } from "../../strings";
 import { Notice } from "../../ui/Notice";
@@ -138,6 +139,7 @@ export function ExerciseSourcesPage() {
 function CreditsContent({ me }: { me: MeResponse }) {
   const answer = useCatalogSources(me.member.id);
   const map = useMap(me.member.id);
+  const weather = useWeatherOn(me.member.id);
   if (!answer.data) {
     return answer.isError ? (
       <ScreenProblem
@@ -153,6 +155,7 @@ function CreditsContent({ me }: { me: MeResponse }) {
     <CreditsScreen
       sources={sourcesOf(answer.data.sources, me.member.timeZone)}
       mapCredit={map.data?.map?.credit ?? null}
+      weather={weather.data?.on === true}
     />
   );
 }

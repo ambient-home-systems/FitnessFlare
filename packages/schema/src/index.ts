@@ -41,6 +41,7 @@ export * from "./transfer";
 export * from "./trends";
 export * from "./units";
 export * from "./water";
+export * from "./weather";
 export * from "./weight";
 export * from "./workouts";
 export * from "./zones";
