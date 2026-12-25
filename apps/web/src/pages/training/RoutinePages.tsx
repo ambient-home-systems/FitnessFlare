@@ -12,7 +12,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { conflictOf } from "../../api/foods";
-import { createRoutine, deleteRoutine, updateRoutine, workoutsQuery } from "../../api/training";
+import { useMe } from "../../api/queries";
+import {
+  createRoutine,
+  deleteRoutine,
+  routinesQuery,
+  updateRoutine,
+  workoutsQuery,
+} from "../../api/training";
 import { useOnline } from "../../api/useOnline";
 import { strings } from "../../strings";
 import { Notice } from "../../ui/Notice";
@@ -173,9 +180,16 @@ function RoutineContent({ me, id }: { me: MeResponse; id: string }) {
 }
 
 export function RoutinePage({ id }: { id: string }) {
+  // Titled by its own name once it is read, as its mock is (§49).
+  const memberId = useMe().data?.member.id;
+  const routines = useQuery({
+    ...routinesQuery(memberId ?? ""),
+    enabled: memberId !== undefined,
+  });
+  const name = routines.data?.routines.find((routine) => routine.id === id)?.name;
   return (
     <TrainingFrame
-      title={t.routines.title}
+      title={name ?? t.routines.title}
       back={{ label: t.routine.back, target: trainingLinks.routines }}
     >
       {(me) => <RoutineContent key={me.member.id} me={me} id={id} />}

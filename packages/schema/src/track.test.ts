@@ -10,6 +10,7 @@ import {
   displayCopy,
   distanceAtElapsed,
   distanceBetween,
+  EARTH_RADIUS_M,
   encodeTrack,
   lapsOf,
   movingTimeAtDistance,
@@ -194,6 +195,24 @@ describe("a pause", () => {
     expect(step).toBeCloseTo(100.08, 1);
     expect(summary.distanceM).toBeCloseTo(21 * step, -1);
     expect(summary.ascentM).toBe(0);
+  });
+
+  it("works distance out from the places as given, not as rounded for keeping", () => {
+    // A point a second, 2.78 m apart, heading north-east: 5,000 m in 30 minutes.
+    // Summed after rounding to five decimals it read 5,052 m (the gate's run).
+    const metresPerDegree = (EARTH_RADIUS_M * Math.PI) / 180;
+    const points = Array.from({ length: 1801 }, (_, i) => {
+      const along = (5000 / 1800) * i;
+      return {
+        t: start + i * 1000,
+        lat: 40.768 + (along * Math.cos(Math.PI / 6)) / metresPerDegree,
+        lon:
+          -73.9819 +
+          (along * Math.sin(Math.PI / 6)) / (metresPerDegree * Math.cos((40.768 * Math.PI) / 180)),
+      };
+    });
+    const summary = summarize(trackOf(checkPoints(points).points));
+    expect(Math.abs((summary.distanceM ?? 0) - 5000)).toBeLessThan(5);
   });
 
   it("holds no heart rate across it", () => {

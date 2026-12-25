@@ -435,6 +435,8 @@ export const workoutStrings = {
     history: "Your history",
     noHistory: "Workouts with this exercise will show here.",
     workoutLine: (day: string, name: string) => `${day} · ${name}`,
+    /** A warm-up or a drop set in a past workout's line, marked as on the workout screen: "W 65 lb × 8". */
+    markedSet: (mark: string, set: string) => `${mark} ${set}`,
     offline: "Records beyond what this phone holds need a connection.",
     failed: "Records did not load",
     failedBody: "Check the connection and try again.",
