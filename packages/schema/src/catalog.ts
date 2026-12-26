@@ -101,7 +101,11 @@ export const CatalogImportCounts = z.object({
   retired: z.number().int().min(0),
   picturesAdded: z.number().int().min(0),
   picturesRemoved: z.number().int().min(0),
-  leftOut: z.record(CatalogLeftOut, z.number().int().min(0)),
+  /**
+   * Partial: an import saved before a reason was added has no count for it
+   * (`nothing_to_draw`, 25 Dec 2026), and is still read.
+   */
+  leftOut: z.partialRecord(CatalogLeftOut, z.number().int().min(0)),
 });
 export type CatalogImportCounts = z.infer<typeof CatalogImportCounts>;
 
