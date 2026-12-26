@@ -84,6 +84,9 @@ test("a member's profile, settings, presets and weekly plan set the target Today
   expect(await blocking(page), "Goals").toEqual([]);
   await page.goto("/today");
   await expectToday(page);
+  // Today draws the phone's saved copy of the day first, and the day asked
+  // again once it is read: wait for the goal it brings before opening it.
+  await expect(page.getByRole("button", { name: new RegExp(`^Goal ${tried}`) })).toBeVisible();
   expect(await todaysTarget(page)).toBe(tried);
 
   // A preset, typed at 2,600 kcal.

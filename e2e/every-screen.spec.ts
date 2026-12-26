@@ -488,8 +488,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await visit(path);
     }
 
-    // Today's sheets: an entry, the day's water, the goal's breakdown.
-    await visit("/today");
+    // Today's sheets: an entry, the day's water, the goal's breakdown. On the
+    // day the entry was logged, not the phone's today: the visits above take
+    // minutes, and a run that crosses midnight would open an empty day.
+    await visit(`/today?date=${today}`);
     for (const [button, what] of [
       [/^Screen check oats/, "an entry's sheet"],
       [/Show the day's water/, "the day's water"],
