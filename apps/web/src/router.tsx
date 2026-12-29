@@ -877,6 +877,12 @@ const mockWeatherRoute = createRoute({
   validateSearch: validateScene("weatherSettings"),
   component: onDemand(() => import("./mock/MockWeather"), "MockWeather"),
 });
+const mockAlertsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mock/training/alerts",
+  validateSearch: validateScene("lockedAlerts"),
+  component: onDemand(() => import("./mock/MockAlerts"), "MockAlerts"),
+});
 const mockTrainingTrendsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/mock/trends/training",
@@ -1296,6 +1302,7 @@ const routeTree = rootRoute.addChildren([
   mockFitnessTestRoute,
   mockExerciseEnergyRoute,
   mockWeatherRoute,
+  mockAlertsRoute,
   mockTrainingTrendsRoute,
   mockTrainingTrendsTableRoute,
   mockTrainingTodayRoute,

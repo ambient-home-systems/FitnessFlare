@@ -80,6 +80,7 @@ const PHASE_3: { key: keyof typeof t.screens; target: Target }[] = [
   { key: "fitnessTest", target: { to: "/mock/training/test" } },
   { key: "exerciseEnergy", target: { to: "/mock/calculation/exercise" } },
   { key: "weatherSettings", target: { to: "/mock/more/weather" } },
+  { key: "lockedAlerts", target: { to: "/mock/training/alerts" } },
   { key: "trainingTrends", target: { to: "/mock/trends/training" } },
   { key: "trainingTrendsTable", target: { to: "/mock/trends/training-table" } },
   // T3.21: activities.

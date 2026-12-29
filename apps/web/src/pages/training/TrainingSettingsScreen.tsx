@@ -12,6 +12,7 @@ import {
 import { ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { strings } from "../../strings";
+import type { AlertsState } from "../../strings/alerts";
 import { AppLink, type Target } from "../../ui/AppLink";
 import { Button } from "../../ui/Button";
 import { Card, Rows, SectionTitle } from "../../ui/Card";
@@ -149,6 +150,41 @@ function SavedNumber({
   );
 }
 
+/**
+ * Alerts on a locked phone (plan §8.1): one switch for this phone. Turning
+ * it on asks iOS; what iOS or the install allows is said beneath it. It
+ * needs a connection either way.
+ */
+function AlertsRow({
+  alerts,
+  offline,
+}: {
+  alerts: { state: AlertsState; onChange: (on: boolean) => void };
+  offline: boolean;
+}) {
+  const a = strings.alerts;
+  const { state } = alerts;
+  const blocked = state === "notInstalled" || state === "unsupported" || state === "notSetUp";
+  const warn = state === "refused" || state === "failed" || blocked;
+  return (
+    <li className="py-1">
+      <Switch
+        label={a.switch}
+        checked={state === "on" || state === "asking"}
+        disabled={offline || blocked || state === "asking"}
+        onChange={alerts.onChange}
+        hint={warn ? undefined : a.hint[state]}
+      />
+      {warn ? (
+        <p className="mt-1 text-footnote font-semibold text-warn" role="status">
+          {a.hint[state]}
+        </p>
+      ) : null}
+      {state === "on" ? <p className="mt-1 text-footnote text-ink-secondary">{a.covers}</p> : null}
+    </li>
+  );
+}
+
 function Loading() {
   return (
     <div className="flex flex-col gap-3" aria-busy="true">
@@ -183,6 +219,7 @@ export function TrainingSettingsScreen({
   onDeclineOffer,
   onRetry,
   weather,
+  alerts,
 }: {
   settings: TrainingSettings | "loading" | "failed";
   view: TrainingSettingsView;
@@ -203,6 +240,11 @@ export function TrainingSettingsScreen({
    * when the install has weather on. Left out, there is no row at all.
    */
   weather?: { on: boolean; onChange: (on: boolean) => void };
+  /**
+   * Alerts on a locked phone (plan §8.1, T3.33): where they stand on this
+   * phone, and turning them on or off. Drawn only when given.
+   */
+  alerts?: { state: AlertsState; onChange: (on: boolean) => void };
 }) {
   if (settings === "loading") return <Loading />;
   if (settings === "failed") {
@@ -421,6 +463,7 @@ export function TrainingSettingsScreen({
             ) : null}
             <StatusLine status={status} of="sound" />
           </li>
+          {alerts ? <AlertsRow alerts={alerts} offline={offline} /> : null}
           <li className="py-1">
             <Switch
               label={t.showOnToday}

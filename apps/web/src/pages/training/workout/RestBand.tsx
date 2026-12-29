@@ -1,5 +1,6 @@
 import { BellOff } from "lucide-react";
 import { strings } from "../../../strings";
+import { type AlertOffer, AlertOfferCard, type NoAlert, NoAlertLine } from "../AlertParts";
 import { clockText, secondsBetween } from "./format";
 import type { RestView } from "./types";
 
@@ -18,6 +19,8 @@ export function RestBand({
   onLess,
   onMore,
   onSkip,
+  alertOffer,
+  noAlert,
 }: {
   rest: RestView;
   now: string;
@@ -26,6 +29,10 @@ export function RestBand({
   onLess: () => void;
   onMore: () => void;
   onSkip: () => void;
+  /** Alerts on a locked phone (T3.33): offered once, on the first rest. */
+  alertOffer?: AlertOffer;
+  /** Why a locked phone gives this rest no alert, when it does not. */
+  noAlert?: NoAlert;
 }) {
   const left = secondsBetween(now, rest.endsAt);
   const over = left <= 0;
@@ -75,6 +82,16 @@ export function RestBand({
         </div>
         {rest.endedUnseen ? (
           <p className="pr-3 pb-2 text-footnote text-ink-secondary">{t.locked}</p>
+        ) : null}
+        {noAlert && !over ? (
+          <div className="pr-3 pb-2">
+            <NoAlertLine why={noAlert} />
+          </div>
+        ) : null}
+        {alertOffer ? (
+          <div className="pr-3">
+            <AlertOfferCard offer={alertOffer} compact />
+          </div>
         ) : null}
       </section>
     </div>
