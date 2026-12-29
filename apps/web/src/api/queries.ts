@@ -144,6 +144,7 @@ export const keys = {
    * connection, and the switch's row is drawn only when it is known.
    */
   weather: (profileId: string) => [profileId, "weather"] as const,
+  pushSubscriptions: (profileId: string) => [profileId, "pushSubscriptions"] as const,
   weatherSettings: (profileId: string) => [profileId, "weatherSettings"] as const,
   forecast: (profileId: string) => [profileId, "forecast"] as const,
   /**

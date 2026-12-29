@@ -51,11 +51,13 @@ import { Skeleton } from "../../../ui/Skeleton";
 import { momentOf } from "../../check-in/format";
 import { makeTone, makeWakeLock } from "../../check-in/timerDevice";
 import { phoneTimeZone, useToday } from "../../today/useToday";
+import { useNoAlert } from "../alertKeeper";
 import { settingsRequest } from "../fromServer";
 import { ExerciseChooserSheet } from "../library/ExerciseChooserSheet";
 import { trainingLinks } from "../links";
 import { TimerPanel } from "../TimerScreens";
 import { useTimerSignals } from "../timerSignals";
+import { offerOf, useAlerts } from "../useAlerts";
 import { useTrainingData } from "../useTrainingData";
 import { workoutLink } from "./addresses";
 import { readDistance, readLift, readReps, readClock as readTyped } from "./format";
@@ -299,6 +301,10 @@ function WorkoutContent({
       }),
     [memberId],
   );
+  // Alerts on a locked phone on the rest band (plan §8.1, T3.34): offered once, and said when there is none.
+  const alerts = useAlerts(memberId);
+  const restOffer = offerOf(alerts, memberId);
+  const restNoAlert = useNoAlert(memberId, "rest");
   const [missing, setMissing] = useState<SetExtras["missing"]>({});
   const [assisted, setAssisted] = useState<Record<string, boolean>>({});
   const [sheet, setSheet] = useState<WorkoutSheet | null>(null);
@@ -985,6 +991,7 @@ function WorkoutContent({
       <WorkoutScreen
         workout={view}
         mode={mode}
+        restAlert={{ offer: restOffer, noAlert: restNoAlert }}
         units={units}
         now={new Date(now).toISOString()}
         timeZone={timeZone}

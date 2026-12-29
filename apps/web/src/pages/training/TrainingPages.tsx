@@ -69,6 +69,7 @@ import type {
   LibraryFilters,
   SettingsStatus,
 } from "./types";
+import { useAlerts } from "./useAlerts";
 import { useTrainingData, useTrainingRefresh } from "./useTrainingData";
 import { workoutLink } from "./workout/addresses";
 import { ExerciseRecords } from "./workout/ExerciseRecords";
@@ -587,6 +588,8 @@ function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsV
   const training = current ? trainingSettingsOf(current) : null;
   // The member's own weather switch is drawn only when the install has weather on (§75.2).
   const weatherOn = useWeatherOn(profileId).data?.on === true;
+  // Alerts on a locked phone, for this phone (plan §8.1, T3.34).
+  const alerts = useAlerts(profileId);
 
   /** Each setting saves on its own (§54), the whole settings naming the version read. */
   const save = (key: SettingKey, patch: Partial<TrainingSettings>) => {
@@ -613,6 +616,7 @@ function SettingsContent({ me, view }: { me: MeResponse; view: TrainingSettingsV
       // Whether this phone plays the tone and keeps the screen awake is checked on an iPhone with T3.14 and T3.15.
       cannot={[]}
       offer={offer}
+      alerts={{ state: alerts.state, onChange: alerts.onChange }}
       links={{
         plates: trainingLinks.plates,
         // Heart-rate zones (T3.24, feature spec §67), with what is set.

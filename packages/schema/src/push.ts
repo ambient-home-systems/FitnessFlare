@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Id } from "./id";
+import { Id } from "./id";
 import { LIMITS, Timestamp } from "./primitives";
 
 // Alerts on a locked phone (Phase 3 plan §8.1, T3.32): a phone's Web Push
@@ -59,19 +59,22 @@ export const PutPushSubscriptionRequest = z
 export type PutPushSubscriptionRequest = z.input<typeof PutPushSubscriptionRequest>;
 
 /** A subscription as the member reads it back: never its keys. */
-export type PushSubscriptionView = {
-  id: Id;
-  device: string | null;
-  createdAt: Timestamp;
-};
+export const PushSubscriptionView = z.object({
+  id: Id,
+  device: z.string().nullable(),
+  createdAt: Timestamp,
+});
+export type PushSubscriptionView = z.infer<typeof PushSubscriptionView>;
 
 /** `GET /push-subscriptions`: the install's public key, or null when alerts are not set up. */
-export type PushSubscriptionsResponse = {
-  publicKey: string | null;
-  subscriptions: PushSubscriptionView[];
-};
+export const PushSubscriptionsResponse = z.object({
+  publicKey: z.string().nullable(),
+  subscriptions: z.array(PushSubscriptionView),
+});
+export type PushSubscriptionsResponse = z.infer<typeof PushSubscriptionsResponse>;
 
-export type PushSubscriptionResponse = { subscription: PushSubscriptionView };
+export const PushSubscriptionResponse = z.object({ subscription: PushSubscriptionView });
+export type PushSubscriptionResponse = z.infer<typeof PushSubscriptionResponse>;
 
 /** What an alert is for, which decides its fixed words. */
 export const TimerAlertKind = z.enum(["rest", "timer"]);
@@ -86,18 +89,16 @@ export const PutTimerAlertRequest = z
   .strict();
 export type PutTimerAlertRequest = z.input<typeof PutTimerAlertRequest>;
 
-export type TimerAlertView = {
-  id: Id;
-  dueAt: Timestamp;
-  kind: TimerAlertKind;
-};
+export const TimerAlertView = z.object({ id: Id, dueAt: Timestamp, kind: TimerAlertKind });
+export type TimerAlertView = z.infer<typeof TimerAlertView>;
 
 /**
  * `PUT /timer-alerts/:id`'s answer. `queued` is false when the alert is
  * kept but no subscription of the member's would receive it, or the install
  * has no keys: the phone then says that a locked phone gives no alert.
  */
-export type TimerAlertResponse = { alert: TimerAlertView; queued: boolean };
+export const TimerAlertResponse = z.object({ alert: TimerAlertView, queued: z.boolean() });
+export type TimerAlertResponse = z.infer<typeof TimerAlertResponse>;
 
 /** How far ahead an alert may be: the longest timer, and a margin for its lead-in and +30 s. */
 export const TIMER_ALERT_AHEAD_MS = (LIMITS.timerSeconds + 600) * 1_000;
@@ -109,4 +110,5 @@ export const TIMER_ALERT_LATE_MS = 5_000;
  * What the push carries, encrypted to the phone: the kind and the alert's ID,
  * nothing else. The service worker words it from the app's own strings.
  */
-export type TimerAlertPush = { kind: TimerAlertKind; id: Id };
+export const TimerAlertPush = z.object({ kind: TimerAlertKind, id: Id });
+export type TimerAlertPush = z.infer<typeof TimerAlertPush>;

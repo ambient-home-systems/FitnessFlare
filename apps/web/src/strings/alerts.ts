@@ -49,6 +49,9 @@ export const alerts = {
     failed: "No alert while locked: it could not be set.",
   },
 
+  /** What a phone is called on the server, for the member's own list of phones. */
+  device: { iPhone: "iPhone", iPad: "iPad" },
+
   /** The alert itself, shown by the service worker. */
   push: {
     rest: { title: "Rest over", body: "Time for your next set." },

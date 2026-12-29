@@ -1,6 +1,7 @@
 import { ProgramKey, SessionKey, TimerRecord, TimerShape } from "@fitnessflare/schema";
 import { useSyncExternalStore } from "react";
 import type { RunKind } from "./TimerScreens";
+import { noticeTimers } from "./timerNotice";
 
 /*
  * What the phone keeps of a member's timers (T3.15; feature spec §51): the
@@ -69,6 +70,7 @@ export function keepTimerFor(
   writeJson(storage, runningKey(memberId), record);
   writeJson(storage, forKey(memberId), record === null ? null : forSession);
   told();
+  noticeTimers();
 }
 
 /** The program session the member's running timer was started for, or null. */

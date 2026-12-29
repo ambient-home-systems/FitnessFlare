@@ -43,6 +43,7 @@ import { strings } from "../../../strings";
 import { Card } from "../../../ui/Card";
 import { ScreenProblem } from "../../../ui/ScreenProblem";
 import { useToday } from "../../today/useToday";
+import { useNoAlert } from "../alertKeeper";
 import { ListLoading } from "../library/LibraryScreen";
 import { trainingLinks } from "../links";
 import { timerEndAt } from "../TimerPages";
@@ -335,6 +336,8 @@ function SessionTimer({
   const now = useNow(true);
   const state = timerState(record, now);
   const signals = useTimerSignals(record, now, { sound, keepAwake });
+  // A locked phone's alert for the session's timer (plan §8.1, T3.34), and why there is none.
+  const noAlert = useNoAlert(memberId, "timer");
   const [ending, setEnding] = useState(false);
   const [foundAgain] = useState(() => {
     const kept = readTimer(localStorage, memberId);
@@ -380,6 +383,7 @@ function SessionTimer({
         now={now}
         foundAgain={foundAgain}
         ending={ending}
+        noAlert={noAlert}
         onSkip={() => setRecord(skipLeadIn(record, Date.now()))}
         onPause={() => setRecord(pauseTimer(record, Date.now()))}
         onResume={() => {

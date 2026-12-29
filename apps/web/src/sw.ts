@@ -11,7 +11,13 @@
  * it to take over (`ACTIVATE`): the page then reloads at once, so it too never
  * mixes two releases (`src/sw/register.ts`). Built by
  * vite-plugin-pwa (injectManifest), which fills in `__WB_MANIFEST`.
+ *
+ * It also shows a locked phone's alert (plan §8.1, T3.34): the server's
+ * push carries only the alert's kind and ID, and the words are the app's own
+ * (`pushAlert()` in `src/sw/alerts.ts`). Pressing it opens the app.
  */
+
+import { openAppFrom, pushAlert } from "./sw/alerts";
 import {
   ACTIVATE,
   cacheName,
@@ -80,4 +86,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     where.kind === "shell" ? fromCache(SHELL, event.request) : fromCache(where.url, event.request),
   );
+});
+
+self.addEventListener("push", (event) => {
+  const alert = pushAlert(event.data);
+  // iOS asks that every push shows something, so one that cannot be read still shows its words.
+  event.waitUntil(self.registration.showNotification(alert.title, alert.options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openAppFrom(self.clients, self.location.origin));
 });
