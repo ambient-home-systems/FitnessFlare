@@ -1,5 +1,7 @@
 import type { Job } from "@fitnessflare/schema";
 import type { AppBindings, Scope } from "../data";
+import { pushKeysOf } from "../push";
+import { type AlertMessage, type AlertTools, alertToolsOf, delayUntil } from "./alerts";
 import type { JobMessage, RunnerTools } from "./runner";
 
 // The jobs queue (T2.3). Only src/jobs/ names its binding (`pnpm check:data`),
@@ -34,4 +36,31 @@ export async function queueJob(
     cursor,
   };
   await env.JOBS.send(message);
+}
+
+/** The alert tools (T3.32), from the Worker's bindings: its VAPID keys, and the queue. */
+export function alertTools(env: AppBindings): AlertTools {
+  return alertToolsOf(env.database, pushKeysOf(env), (message, delaySeconds) =>
+    env.JOBS.send(message, { delaySeconds }),
+  );
+}
+
+/**
+ * Sends an alert's message (T3.32, plan §8.1), delayed to arrive at its
+ * moment, for a route that has just put the alert. The member is the
+ * scope's own. A message for an alert that moves again later finds it
+ * changed and sends nothing.
+ */
+export async function queueAlert(
+  env: AppBindings,
+  scope: Scope,
+  alert: { id: string; dueAt: string },
+  now: Date,
+): Promise<void> {
+  const message: AlertMessage = {
+    alertId: alert.id,
+    memberId: scope.profileId,
+    dueAt: alert.dueAt,
+  };
+  await env.JOBS.send(message, { delaySeconds: delayUntil(alert.dueAt, now) });
 }

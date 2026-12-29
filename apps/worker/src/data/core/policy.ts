@@ -139,6 +139,10 @@ export const POLICY = {
   // Fitness tests and run programs (T3.18): the member's alone.
   fitness_tests: { owner: "member_id" },
   program_enrolments: { owner: "member_id" },
+  // Alerts on a locked phone (plan §8.1, T3.32): a member's phones and the
+  // alerts waiting for them, theirs alone.
+  push_subscriptions: { owner: "member_id" },
+  timer_alerts: { owner: "member_id" },
 
   // The exercise catalog (Phase 3 plan §4.1, decision 2; T3.5): read by
   // every member, written only by the catalog import. Nobody's data.

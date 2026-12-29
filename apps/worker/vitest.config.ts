@@ -29,6 +29,11 @@ export default defineConfig(async () => {
             // than read from a .dev.vars file. Invented values.
             APP_ORIGIN: "https://fitnessflare.test",
             AUTH_SECRET: "a-test-secret-that-is-at-least-32-characters-long",
+            // Alerts on a locked phone (T3.32): a VAPID key pair made for the
+            // tests alone, used nowhere else.
+            VAPID_PUBLIC_KEY:
+              "BEXVThXeHY0FVoxfOXan4RHI4QZ2h5DAlRQQj--mga-_PLMnKFgA9c3016I4SOPxXjAlOJnRUdKz9so-BR9aAqk",
+            VAPID_PRIVATE_KEY: "JocJVRYCAIopITRy6dB8GTigj0HuvwWDKVOyNi945hw",
           },
           // Tests never reach the network. A test that needs a provider's
           // answer hands the provider its own fetch.

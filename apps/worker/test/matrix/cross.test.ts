@@ -58,6 +58,8 @@ const own = {
   activityFile: "",
   shoe: "",
   fitnessTest: "",
+  pushSubscription: "",
+  timerAlert: "",
   program: "",
 };
 
@@ -140,6 +142,19 @@ const SHOE = {
   targetDistanceM: null,
   usual: null,
 };
+
+/** A phone's subscription (T3.32): Apple's push service, invented keys of the right size. */
+const PUSH = {
+  endpoint: "https://web.push.apple.com/owners-phone",
+  keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
+  device: "iPhone",
+};
+
+/** An alert due in `seconds` (T3.32). */
+const alertIn = (seconds: number) => ({
+  dueAt: new Date(Date.now() + seconds * 1000).toISOString(),
+  kind: "rest",
+});
 
 /** The owner's workout (T3.7), its every row at `rev`. */
 const ownersWorkout = (rev: number) => ({
@@ -435,6 +450,11 @@ beforeAll(async () => {
   own.activityAsset = (JSON.parse(fileJob?.input ?? "{}") as { assetId: string }).assetId;
   own.shoe = newId();
   await made(as("owner", "POST", "/shoes", { id: own.shoe, ...SHOE }));
+  // T3.32: a phone of the owner's that takes alerts, and an alert waiting.
+  own.pushSubscription = newId();
+  await made(as("owner", "PUT", `/push-subscriptions/${own.pushSubscription}`, PUSH));
+  own.timerAlert = newId();
+  await made(as("owner", "PUT", `/timer-alerts/${own.timerAlert}`, alertIn(30)));
   // T3.18: a test result of the owner's made from their activity, and a
   // program of theirs whose first session that activity did. The other
   // member has a program of their own, to name the owner's activity in.
@@ -492,6 +512,7 @@ async function ownersRows(): Promise<string[]> {
     "/measurement-categories",
     `/check-in/${DATE}`,
     `/check-in/${FAST_DATE}`,
+    "/push-subscriptions",
     `/fasts?from=2026-01-01&to=${FAST_DATE}`,
     `/mood-entries?from=${DATE}&to=${DATE}`,
     `/mindful-sessions?from=${DATE}&to=${DATE}`,
@@ -1303,6 +1324,18 @@ const PROBES: { name: string; ref: () => string; request: (id: string) => Promis
     ref: () => own.shoe,
     request: (id) => as("otherMember", "DELETE", `/shoes/${id}`),
   },
+  // T3.32: a phone that takes alerts, and an alert. Putting either under
+  // the owner's ID is a create with a taken ID: its own test, below.
+  {
+    name: "DELETE a phone that takes alerts",
+    ref: () => own.pushSubscription,
+    request: (id) => as("otherMember", "DELETE", `/push-subscriptions/${id}`),
+  },
+  {
+    name: "DELETE an alert",
+    ref: () => own.timerAlert,
+    request: (id) => as("otherMember", "DELETE", `/timer-alerts/${id}`),
+  },
   {
     name: "a pair's activities",
     ref: () => own.shoe,
@@ -1503,6 +1536,34 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
     expect(mine.status).toBe(404);
   });
 
+  // A phone's subscription and an alert are put under the phone's own ID, so
+  // the owner's IDs answer as a create with a taken ID does, 409, as a
+  // workout's do (T3.32), and the owner's rows are not changed.
+  it("refuses a phone or an alert put under the owner's ID, changing nothing", async () => {
+    const before = await env.DB.prepare(
+      "SELECT (SELECT endpoint FROM push_subscriptions WHERE id = ?) AS endpoint, (SELECT due_at FROM timer_alerts WHERE id = ?) AS due",
+    )
+      .bind(own.pushSubscription, own.timerAlert)
+      .first();
+    const phone = await as("otherMember", "PUT", `/push-subscriptions/${own.pushSubscription}`, {
+      ...PUSH,
+      endpoint: "https://web.push.apple.com/someone-else",
+    });
+    expect(phone.status).toBe(409);
+    const alert = await as("otherMember", "PUT", `/timer-alerts/${own.timerAlert}`, alertIn(90));
+    expect(alert.status).toBe(409);
+    const after = await env.DB.prepare(
+      "SELECT (SELECT endpoint FROM push_subscriptions WHERE id = ?) AS endpoint, (SELECT due_at FROM timer_alerts WHERE id = ?) AS due",
+    )
+      .bind(own.pushSubscription, own.timerAlert)
+      .first();
+    expect(after).toEqual(before);
+    const listed = (await (await as("otherMember", "GET", "/push-subscriptions")).json()) as {
+      subscriptions: unknown[];
+    };
+    expect(listed.subscriptions).toEqual([]);
+  });
+
   it("leaves the owner's rows as they were", async () => {
     expect(await ownersRows()).toEqual(before);
   });
@@ -1558,6 +1619,7 @@ describe("another member's row IDs, through the caller's own profile (T1.23)", (
       `/activities?from=${DATE}&to=${DATE}`,
       "/activity-files",
       "/shoes",
+      "/push-subscriptions",
       "/fitness-tests/latest",
       "/fitness-tests?kind=max_heart_rate",
       "/program-enrolments",

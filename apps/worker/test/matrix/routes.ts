@@ -250,6 +250,12 @@ export const ROUTES: readonly RouteRow[] = [
   route("POST", "/program-enrolments/:id/move-week", "program_enrolments", "write"),
   route("PUT", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
   route("DELETE", "/program-enrolments/:id/sessions/:session", "program_enrolments", "write"),
+  // T3.32: alerts on a locked phone.
+  route("GET", "/push-subscriptions", "push_subscriptions", "read"),
+  route("PUT", "/push-subscriptions/:id", "push_subscriptions", "write"),
+  route("DELETE", "/push-subscriptions/:id", "push_subscriptions", "write"),
+  route("PUT", "/timer-alerts/:id", "timer_alerts", "write"),
+  route("DELETE", "/timer-alerts/:id", "timer_alerts", "write"),
   // T3.5: the exercise catalog, read by every member and written by no route;
   // the import, for the owner and admins, a job of their own.
   route("GET", "/catalog/exercises", "catalog_exercises", "read"),

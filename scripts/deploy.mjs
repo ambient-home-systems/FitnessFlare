@@ -18,6 +18,9 @@
 //                      characters. Required by any deploy with a hostname, and
 //                      passed to the Worker as a secret. The Worker's other
 //                      sign-in setting, APP_ORIGIN, is made from APP_HOSTNAME.
+//   VAPID_PUBLIC_KEY   The install's key pair for alerts on a locked phone
+//   VAPID_PRIVATE_KEY  (T3.32), passed to the Worker as secrets when set.
+//                      Without them the app offers no alerts.
 //
 // Wrangler reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID itself.
 //
@@ -37,11 +40,12 @@ const migrationsDir = join(root, "apps", "worker", "migrations");
 
 /**
  * Worker secrets taken from the environment when they are set: the sign-in
- * secret (T0.6). Each is named in docs/operations.md, and passed to this
- * script by the deploy jobs. The food providers' key and contact are set in
- * the app (More, Food providers), not here.
+ * secret (T0.6), and the key pair that signs alerts on a locked phone
+ * (T3.32). Each is named in docs/operations.md, and passed to this script by
+ * the deploy jobs. The food providers' key and contact are set in the app
+ * (More, Food providers), not here.
  */
-const SECRET_NAMES = ["AUTH_SECRET"];
+const SECRET_NAMES = ["AUTH_SECRET", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"];
 
 /** The shortest AUTH_SECRET accepted, as in apps/worker/src/auth/settings.ts. */
 const MIN_SECRET_LENGTH = 32;
