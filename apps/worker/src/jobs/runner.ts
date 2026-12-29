@@ -381,15 +381,24 @@ export async function giveUpJob(body: JobMessage, database: Database): Promise<v
 /** True for the dead-letter queue, whatever the install calls its queues. */
 export const isDeadLetterQueue = (name: string) => name.endsWith("-dlq");
 
+/**
+ * A queue message that is not a job's, handled by whoever knows its shape
+ * (T3.32: an alert's). It acknowledges the message itself and answers true,
+ * or answers false when the message is not its either.
+ */
+export type OtherMessages = (message: Message<unknown>, deadLetter: boolean) => Promise<boolean>;
+
 /** One message of a batch: run its job, then acknowledge it or ask for it back. */
 async function handleMessage(
   message: Message<unknown>,
   deadLetter: boolean,
   handlers: JobHandlers,
   tools: RunnerTools,
+  other: OtherMessages | undefined,
 ): Promise<void> {
   const parsed = JobMessage.safeParse(message.body);
   if (!parsed.success) {
+    if (other !== undefined && (await other(message, deadLetter))) return;
     // Not one of ours. Bringing it back would not make it one.
     message.ack();
     return;
@@ -422,9 +431,10 @@ export async function handleJobBatch(
   batch: MessageBatch<unknown>,
   handlers: JobHandlers,
   tools: RunnerTools,
+  other?: OtherMessages,
 ): Promise<void> {
   const deadLetter = isDeadLetterQueue(batch.queue);
   await Promise.all(
-    batch.messages.map((message) => handleMessage(message, deadLetter, handlers, tools)),
+    batch.messages.map((message) => handleMessage(message, deadLetter, handlers, tools, other)),
   );
 }

@@ -69,6 +69,15 @@ They are secrets, not variables, so that GitHub masks them in the public deploy 
 
 Changing `AUTH_SECRET` signs everyone out, and makes existing TOTP secrets and backup codes unreadable, because they are stored encrypted with it. Set it once and leave it.
 
+**Alerts on a locked phone (T3.32).** Add two more environment secrets to each environment, a key pair of its own for each, so that the server can send a rest's or a timer's alert to a locked iPhone by Web Push:
+
+| Secret | Value |
+| --- | --- |
+| `VAPID_PUBLIC_KEY` | The public key: an uncompressed P-256 point, 65 bytes, in base64url (87 characters) |
+| `VAPID_PRIVATE_KEY` | Its private key: 32 bytes, in base64url (43 characters) |
+
+Make a pair on your own computer, never in CI, with Node: `node -e 'const k=require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"}).privateKey.export({format:"jwk"});const b=s=>Buffer.from(s,"base64url");console.log("VAPID_PUBLIC_KEY",Buffer.concat([Buffer.from([4]),b(k.x),b(k.y)]).toString("base64url"));console.log("VAPID_PRIVATE_KEY",k.d)'`. Paste each into its secret, then clear the terminal. The next deploy passes them to the Worker. Without them the app offers no alerts and says so; nothing else changes. Changing the pair later stops every phone's alerts until each member turns **Alerts on a locked phone** off and on again.
+
 On the `production` environment also set:
 
 - **Required reviewers:** leave it off. Starting the deploy by hand is the approval (the owner's decision of 30 Nov 2026, in the plan's Decisions). Anyone who can run workflows in the repository can then deploy production, so turn it on, with yourself as reviewer and **Prevent self-review** off, if someone else is ever given write access.
@@ -139,7 +148,8 @@ Every setting the deploys read. Later tasks add theirs here.
 | `APP_HOSTNAME` | Secret | `staging` and `production` environments | `scripts/deploy.mjs` |
 | `REQUIRE_HOSTNAME` | Set to `true` in the workflows | — | `scripts/deploy.mjs` |
 | `AUTH_SECRET` | Secret | `staging` and `production` environments; Worker secret | `scripts/deploy.mjs`, then the Worker's sign-in |
-| `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in |
+| `APP_ORIGIN` | Worker secret, made by the deploy from `APP_HOSTNAME` | — | The Worker's sign-in, and the sender named in each alert's signature (T3.32) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Secret | `staging` and `production` environments; Worker secrets | `scripts/deploy.mjs`, then `apps/worker/src/push.ts`: alerts on a locked phone (T3.32). Optional: without them, no alerts |
 | `AUTH_MODE`, `DEV_MEMBER_EMAIL`, `DEV_CREDENTIAL` | Local only, in `.dev.vars`; never set on a deployed Worker | — | The dev provider, on `localhost` only |
 | `AUTH_RATE_LIMIT` | Rate Limiting binding, in `wrangler.jsonc` | — | The Worker, in front of `/api/v1/auth` |
 | `JOBS` | Queue binding, in `wrangler.jsonc`; made by the deploy | — | `apps/worker/src/jobs/` only |

@@ -1362,3 +1362,54 @@ export const programEnrolments = sqliteTable(
       .where(sql`${table.endedOn} IS NULL`),
   ],
 );
+
+/**
+ * A phone's Web Push subscription (Phase 3 plan §8.1, T3.32): where the push
+ * service takes a member's alerts for that phone, and the two keys the alert
+ * is encrypted to. One a phone; a member keeps at most
+ * `LIMITS.pushSubscriptions`. The same endpoint twice is one row (the
+ * member's), replaced in place. One the push service says is gone is
+ * deleted. Private.
+ */
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    device: text("device"),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("push_subscriptions_member_endpoint_unique").on(table.memberId, table.endpoint),
+  ],
+);
+
+/**
+ * An alert waiting to be sent at a rest's or a timer's end (Phase 3 plan
+ * §8.1, T3.32), with the phone's ID. Moving it changes `due_at`; the queue's
+ * message for the old moment then finds it changed and sends nothing.
+ * Sending deletes it first, so a message delivered twice sends once. What it
+ * is for (`rest`, `timer`) decides its fixed words; nothing typed. Private.
+ */
+export const timerAlerts = sqliteTable(
+  "timer_alerts",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    dueAt: text("due_at").notNull(),
+    kind: text("kind").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("timer_alerts_member_due_idx").on(table.memberId, table.dueAt)],
+);

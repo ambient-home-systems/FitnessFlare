@@ -55,10 +55,12 @@ import {
   deletePlan,
   deleteProfile,
   deleteProgressPhoto,
+  deletePushSubscription,
   deleteRoutine,
   deleteSettingsRow,
   deleteShoe,
   deleteSleepSession,
+  deleteTimerAlert,
   deleteTrainingPlan,
   deleteWaterContainer,
   deleteWaterEntry,
@@ -125,10 +127,12 @@ import {
   listPresetRows,
   listProfiles,
   listProgressPhotos,
+  listPushSubscriptions,
   listRoutines,
   listSettingsRows,
   listShoes,
   listSleepSessions,
+  listTimerAlerts,
   listTrainingPlans,
   listWaterContainers,
   listWaterEntries,
@@ -142,6 +146,8 @@ import {
   putPlan,
   putPreset,
   putProfile,
+  putPushSubscription,
+  putTimerAlert,
   putWorkout,
   removeEnrolment,
   removeExercise,
@@ -514,6 +520,19 @@ const SHOE_BODY = {
   targetDistanceM: null,
   usual: null,
 };
+
+/** A phone's subscription (T3.32): Apple's push service, invented keys of the right size. */
+const PUSH_BODY = {
+  endpoint: "https://web.push.apple.com/matrix",
+  keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
+  device: "iPhone",
+};
+
+/** An alert a minute from now (T3.32). */
+const alertBody = () => ({
+  dueAt: new Date(Date.now() + 60_000).toISOString(),
+  kind: "rest" as const,
+});
 
 export const CASES = {
   user: SYSTEM,
@@ -1719,5 +1738,58 @@ export const CASES = {
     // A program is stopped, not removed, by a route; `removeEnrolment()` is
     // the matrix's own way to remove one, as `removeWorkout()` is.
     remove: (scope, id) => removeEnrolment(scope, id),
+  },
+
+  // T3.32. A member's phones that take alerts, and the alerts waiting for them.
+  push_subscriptions: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO push_subscriptions (id, member_id, endpoint, p256dh, auth, device, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'Matrix phone', 1, ?, ?)`,
+      )
+        .bind(
+          id,
+          profileId,
+          `https://web.push.apple.com/${id}`,
+          PUSH_BODY.keys.p256dh,
+          PUSH_BODY.keys.auth,
+          now(),
+          now(),
+        )
+        .run();
+      return id;
+    },
+    list: (scope) => listPushSubscriptions(scope),
+    get: async (scope, id) => (await listPushSubscriptions(scope)).find((s) => s.id === id) ?? null,
+    async create(scope, id) {
+      expect(await putPushSubscription(scope, id, PUSH_BODY)).toHaveProperty("created", true);
+    },
+    async update(scope, id) {
+      expect(await putPushSubscription(scope, id, PUSH_BODY)).toHaveProperty("created", false);
+    },
+    remove: (scope, id) => deletePushSubscription(scope, id),
+  },
+
+  timer_alerts: {
+    async seed(profileId) {
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO timer_alerts (id, member_id, due_at, kind, version, created_at, updated_at)
+         VALUES (?, ?, ?, 'timer', 1, ?, ?)`,
+      )
+        .bind(id, profileId, new Date(Date.now() + 120_000).toISOString(), now(), now())
+        .run();
+      return id;
+    },
+    list: (scope) => listTimerAlerts(scope),
+    get: async (scope, id) => (await listTimerAlerts(scope)).find((a) => a.id === id) ?? null,
+    async create(scope, id) {
+      expect(await putTimerAlert(scope, id, alertBody(), new Date())).toHaveProperty("saved");
+    },
+    async update(scope, id) {
+      expect(await putTimerAlert(scope, id, alertBody(), new Date())).toHaveProperty("saved");
+    },
+    remove: (scope, id) => deleteTimerAlert(scope, id),
   },
 } as const satisfies Record<PolicyTable, TableCase | CatalogCase | typeof SYSTEM | typeof INDEX>;

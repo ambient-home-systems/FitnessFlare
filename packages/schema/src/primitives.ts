@@ -217,6 +217,11 @@ export const LIMITS = {
    */
   xmlDepth: 32,
   xmlAttributes: 64,
+  /** Phones a member has allowed alerts on (plan §8.1, T3.32), and a push service's address. */
+  pushSubscriptions: 10,
+  pushEndpointLength: 1_024,
+  /** Alerts waiting to be sent for one member: a rest, a timer and a routine's timer, with room. */
+  timerAlerts: 10,
 } as const;
 
 /** ISO 8601 UTC with milliseconds, as the Worker writes it into columns ending `_at`. */

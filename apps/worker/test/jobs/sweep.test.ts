@@ -252,6 +252,7 @@ describe("the daily sweep (T2.3)", () => {
       staleReviews: 2,
       unplacedPhotos: 1,
       activityFiles: 7,
+      staleAlerts: 0,
     });
     await expectSwept(cast.owner.id, owner, mine);
     // Nothing of the other member's moved: the owner's scope cannot reach it.

@@ -9,6 +9,7 @@ import {
   type Scope,
   sweepActivityFiles,
   sweepAssets,
+  sweepStaleAlerts,
   sweepUnplacedPhotos,
   systemScope,
 } from "../data";
@@ -28,6 +29,7 @@ export type MemberSweep = {
   staleReviews: number;
   unplacedPhotos: number;
   activityFiles: number;
+  staleAlerts: number;
 };
 
 /** One member's part of the sweep, entirely inside their own scope. */
@@ -39,7 +41,9 @@ export async function sweepMember(scope: Scope, now: Date): Promise<MemberSweep>
   const unplacedPhotos = await sweepUnplacedPhotos(scope, now);
   // After the reviews: a review cancelled just now lets its files go today (T3.28).
   const activityFiles = await sweepActivityFiles(scope, now);
-  return { ...assets, stuckJobs, staleReviews, unplacedPhotos, activityFiles };
+  // Alerts no message will send (T3.32): more than an hour past their moment.
+  const staleAlerts = await sweepStaleAlerts(scope, now);
+  return { ...assets, stuckJobs, staleReviews, unplacedPhotos, activityFiles, staleAlerts };
 }
 
 /**

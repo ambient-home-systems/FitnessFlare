@@ -41,6 +41,7 @@ import { photoRoutes } from "./routes/photos";
 import { profileRoutes, settingsRoutes, weightRoutes } from "./routes/profile";
 import { openProfileScope } from "./routes/profiles";
 import { providerRoutes } from "./routes/providers";
+import { pushSubscriptionRoutes, timerAlertRoutes } from "./routes/push";
 import {
   exerciseRoutes,
   exerciseSettingsRoutes,
@@ -145,7 +146,9 @@ export function createApp() {
     .route("/profiles/:profileId/activity-files", activityFileRoutes)
     .route("/profiles/:profileId/shoes", shoeRoutes)
     .route("/profiles/:profileId/fitness-tests", fitnessTestRoutes)
-    .route("/profiles/:profileId/program-enrolments", programRoutes);
+    .route("/profiles/:profileId/program-enrolments", programRoutes)
+    .route("/profiles/:profileId/push-subscriptions", pushSubscriptionRoutes)
+    .route("/profiles/:profileId/timer-alerts", timerAlertRoutes);
 
   const app = new Hono<AppEnv>().route("/api/v1", v1);
 
