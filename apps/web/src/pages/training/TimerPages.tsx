@@ -29,6 +29,7 @@ import { Notice } from "../../ui/Notice";
 import { timeIn } from "../check-in/format";
 import { cannotDo } from "../check-in/timerDevice";
 import { phoneTimeZone, useToday } from "../today/useToday";
+import { useNoAlert } from "./alertKeeper";
 import { trainingLinks } from "./links";
 import {
   kindName,
@@ -52,6 +53,7 @@ import {
   useRunningTimerKind,
 } from "./timerKeep";
 import { useTimerSignals } from "./timerSignals";
+import { offerOf, useAlerts } from "./useAlerts";
 import { useTrainingData } from "./useTrainingData";
 import { emptyDraft } from "./workout/live";
 
@@ -138,6 +140,10 @@ function useNow(running: boolean): number {
 type Logged = { id: string; name: string; length: string; result: TimedResult };
 
 function TimersContent({ memberId, kind }: { memberId: string; kind: RunKind | null }) {
+  // Alerts on a locked phone (plan §8.1, T3.34): offered once, and said when one could not be set.
+  const alerts = useAlerts(memberId);
+  const alertOffer = offerOf(alerts, memberId);
+  const noAlert = useNoAlert(memberId, "timer");
   const today = useToday();
   const data = useTrainingData(memberId, today);
   const training = trainingSettingsOf(data.settings.data?.settings ?? DEFAULT_SETTINGS);
@@ -242,6 +248,7 @@ function TimersContent({ memberId, kind }: { memberId: string; kind: RunKind | n
         now={now}
         foundAgain={foundAgain}
         ending={ending}
+        noAlert={noAlert}
         onSkip={() => setRecord(skipLeadIn(record, Date.now()))}
         onPause={() => setRecord(pauseTimer(record, Date.now()))}
         onResume={() => {
@@ -268,6 +275,8 @@ function TimersContent({ memberId, kind }: { memberId: string; kind: RunKind | n
         sound={training.sound}
         cannot={training.keepAwake ? cannot : cannot.filter((what) => what !== "awake")}
         links={{ settings: trainingLinks.settings }}
+        alertOffer={alertOffer}
+        alertsOn={alerts.state === "on"}
         onStart={(shape: TimerShape) => {
           // The tone is opened by the press that starts the timer (§51).
           signals.prepare();

@@ -1,4 +1,5 @@
 import type { TimerRecord } from "@fitnessflare/schema";
+import { noticeTimers } from "../timerNotice";
 
 /*
  * The rest timer and a timed set counting (T3.14; feature spec §43.3, §44):
@@ -34,13 +35,13 @@ export type WorkoutClock = {
   skipped?: string[];
 };
 
-const keyOf = (memberId: string) => `fitnessflare.workoutClock.${memberId}`;
+export const clockKey = (memberId: string) => `fitnessflare.workoutClock.${memberId}`;
 
 /** The member's clock for a workout; an empty one for another workout. */
 export function readClock(storage: Storage, memberId: string, workoutId: string): WorkoutClock {
   const empty: WorkoutClock = { workoutId, rest: null, counting: {}, restFor: {} };
   try {
-    const raw = storage.getItem(keyOf(memberId));
+    const raw = storage.getItem(clockKey(memberId));
     if (!raw) return empty;
     const kept = JSON.parse(raw) as WorkoutClock;
     if (kept.workoutId !== workoutId) {
@@ -54,10 +55,11 @@ export function readClock(storage: Storage, memberId: string, workoutId: string)
 
 export function keepClock(storage: Storage, memberId: string, clock: WorkoutClock): void {
   try {
-    storage.setItem(keyOf(memberId), JSON.stringify(clock));
+    storage.setItem(clockKey(memberId), JSON.stringify(clock));
   } catch {
     // A full or closed storage: the rest is not found again after leaving, and nothing else is lost.
   }
+  noticeTimers();
 }
 
 /** A rest of `seconds` starting at `now`. */

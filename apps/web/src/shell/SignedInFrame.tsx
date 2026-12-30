@@ -8,6 +8,7 @@ import { useSignedOut } from "../api/session";
 import { useOnline } from "../api/useOnline";
 import { useWorkoutSender } from "../api/workoutSender";
 import { isOpen, useWaitingWorkouts } from "../api/workoutStore";
+import { useAlertKeeper } from "../pages/training/alertKeeper";
 import { trainingLinks } from "../pages/training/links";
 import { useRunningTimerFor, useRunningTimerKind } from "../pages/training/timerKeep";
 import { minutesGone } from "../pages/training/workout/format";
@@ -107,6 +108,8 @@ export function SignedInFrame({
   }, [memberId, queryClient]);
   // The member's waiting workouts go to the server while any signed-in page is open (T3.8).
   useWorkoutSender(memberId);
+  // A locked phone's alerts follow its rests and timers while any signed-in page is open (T3.34).
+  useAlertKeeper(memberId);
   // Training or Foods in the tab bar, as the member chose (T3.12, feature spec §39).
   const tab = useTab(memberId);
   // A member who does not track food sees no food in the frame either.
