@@ -1,4 +1,5 @@
 import { activityStrings } from "./activities";
+import { alerts as alertStrings } from "./alerts";
 import { checkInStrings } from "./checkIn";
 import { exportStrings, fieldNames, fileSize, importStrings } from "./data";
 import { formatDay, formatDayIn, formatDayTime } from "./dates";
@@ -46,6 +47,7 @@ export { MIN_PASSWORD_LENGTH } from "./signIn";
  * `mock.ts`, loaded only with the mock screens.
  */
 export const strings = {
+  alerts: alertStrings,
   app: {
     name: "FitnessFlare",
     /** What the home screen icon and the installed app are called. */

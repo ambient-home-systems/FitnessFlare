@@ -30,6 +30,7 @@ import { FIELD, FieldProblem, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { Sheet } from "../../ui/Sheet";
 import { Switch } from "../../ui/Switch";
+import { type AlertOffer, AlertOfferCard, type NoAlert, NoAlertLine } from "./AlertParts";
 
 /*
  * Training's timers (feature spec §51; T3.11's mock screens). Each screen is
@@ -369,6 +370,8 @@ export function TimerSetupScreen({
   cannot,
   links,
   onStart,
+  alertOffer,
+  alertsOn = false,
 }: {
   kind: RunKind;
   /** What it was last set up with on this phone, or the kind's first numbers. */
@@ -381,6 +384,10 @@ export function TimerSetupScreen({
   cannot: ("tone" | "awake")[];
   links: { settings: Target };
   onStart: (shape: TimerShape) => void;
+  /** Alerts on a locked phone (T3.33): offered once, until turned on or put off. */
+  alertOffer?: AlertOffer;
+  /** Alerts on a locked phone are on for this phone: the line under the form says so. */
+  alertsOn?: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(start));
   const [tried, setTried] = useState(triedAtFirst);
@@ -396,6 +403,7 @@ export function TimerSetupScreen({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <p className="px-1 text-subhead text-ink-secondary">{t.kindLines[kind]}</p>
+      {alertOffer ? <AlertOfferCard offer={alertOffer} /> : null}
       <Card>
         <div className="flex flex-col gap-4">
           {kind === "intervals" ? (
@@ -535,7 +543,9 @@ export function TimerSetupScreen({
         </p>
         {shown.whole ? <FieldProblem>{shown.whole}</FieldProblem> : null}
       </Card>
-      <p className="px-1 text-footnote text-ink-secondary">{sound ? t.locked : t.soundOff}</p>
+      <p className="px-1 text-footnote text-ink-secondary">
+        {alertsOn ? strings.alerts.lockedOn : sound ? t.locked : t.soundOff}
+      </p>
       {sound ? null : (
         <AppLink
           link={links.settings}
@@ -600,6 +610,7 @@ export function TimerRunScreen({
   onFinish,
   onKeepGoing,
   onConfirmEnd,
+  noAlert,
 }: {
   record: TimerRecord;
   now: number;
@@ -616,6 +627,8 @@ export function TimerRunScreen({
   onFinish: () => void;
   onKeepGoing: () => void;
   onConfirmEnd: () => void;
+  /** Why a locked phone gives this timer no alert (T3.33), when it does not. */
+  noAlert?: NoAlert;
 }) {
   const state = timerState(record, now);
   const { shape } = record;
@@ -635,6 +648,11 @@ export function TimerRunScreen({
   return (
     <>
       {foundAgain ? <Notice>{t.foundAgain}</Notice> : null}
+      {noAlert && state.phase !== "done" ? (
+        <div className="px-1">
+          <NoAlertLine why={noAlert} />
+        </div>
+      ) : null}
       <Card>
         <div className="flex flex-col items-center gap-2 py-6 text-center">
           <p className="text-title3 font-bold" data-testid="timer-phase">

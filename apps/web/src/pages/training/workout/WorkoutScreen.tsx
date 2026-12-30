@@ -8,6 +8,7 @@ import { FIELD, TextField } from "../../../ui/Field";
 import { Notice } from "../../../ui/Notice";
 import { Sheet } from "../../../ui/Sheet";
 import { UndoBand } from "../../today/DayParts";
+import type { AlertOffer, NoAlert } from "../AlertParts";
 import { clockText, lengthText, minutesGone, volumeText } from "./format";
 import { RestBand } from "./RestBand";
 import { type SetField, SetHeader, SetRow } from "./SetRow";
@@ -124,6 +125,7 @@ export function WorkoutScreen({
   timeZone,
   effortOn,
   rest,
+  restAlert,
   sound,
   next,
   sheet,
@@ -141,6 +143,8 @@ export function WorkoutScreen({
   now: string;
   timeZone: string;
   effortOn: boolean;
+  /** Alerts on a locked phone on the rest band (T3.33): the one-time offer, or why there is no alert. */
+  restAlert?: { offer?: AlertOffer; noAlert?: NoAlert };
   rest: RestView | null;
   /** Timers sound (§54). */
   sound: boolean;
@@ -331,6 +335,8 @@ export function WorkoutScreen({
             onLess={actions.onRestLess}
             onMore={actions.onRestMore}
             onSkip={actions.onRestSkip}
+            alertOffer={restAlert?.offer}
+            noAlert={restAlert?.noAlert}
           />
         </>
       ) : null}

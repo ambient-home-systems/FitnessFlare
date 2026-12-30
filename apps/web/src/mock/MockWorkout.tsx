@@ -3,6 +3,7 @@ import { sam } from "@fitnessflare/schema/fixtures";
 import { PersonStanding } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { TodayScreen, todayTitle } from "../pages/today/TodayScreen";
+import type { AlertOffer, NoAlert } from "../pages/training/AlertParts";
 import { ExerciseChooserSheet } from "../pages/training/library/ExerciseChooserSheet";
 import { MuscleDiagram } from "../pages/training/MuscleDiagram";
 import { STARTING_SHAPES, TimerPanel } from "../pages/training/TimerScreens";
@@ -188,6 +189,7 @@ function Workout<S extends MockScreen>({
   back,
   actions,
   extra,
+  restAlert,
 }: {
   screen: S;
   scene: SceneOf<S>;
@@ -208,6 +210,7 @@ function Workout<S extends MockScreen>({
   back?: { label: string; target: Target };
   actions: WorkoutActions;
   extra?: ReactNode;
+  restAlert?: { offer?: AlertOffer; noAlert?: NoAlert };
 }) {
   return (
     <Frame
@@ -225,6 +228,7 @@ function Workout<S extends MockScreen>({
         timeZone={MOCK_ZONE}
         effortOn={effortOn}
         rest={rest}
+        restAlert={restAlert}
         sound={sound}
         next={next}
         sheet={sheet}
@@ -406,6 +410,36 @@ export function MockWorkoutRest() {
         onRestMore: () => go("added"),
         onRestSkip: () => go("turned-off"),
       })}
+    />
+  );
+}
+
+/**
+ * The rest band with alerts on a locked phone (T3.33), for the alerts mock:
+ * the first rest with the one-time offer, or a rest with no alert.
+ */
+export function AlertRestScene({
+  scene,
+  path,
+  restAlert,
+  onDone,
+}: {
+  scene: SceneOf<"lockedAlerts">;
+  path: string;
+  restAlert: { offer?: AlertOffer; noAlert?: NoAlert };
+  onDone: () => void;
+}) {
+  const workout = WORKOUTS.partWay();
+  return (
+    <Workout
+      screen="lockedAlerts"
+      scene={scene}
+      path={path}
+      workout={workout}
+      rest={{ endsAt: fromNow(84) }}
+      restAlert={restAlert}
+      next={setId(workout, "bench", 1)}
+      actions={workoutActions(onDone)}
     />
   );
 }
